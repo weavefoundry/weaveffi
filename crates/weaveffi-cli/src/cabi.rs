@@ -9,7 +9,7 @@
 //! never re-derived.
 //!
 //! The normative description of what is rendered here is
-//! `docs/src/reference/abi.md`.
+//! `docs/src/content/docs/reference/abi.md`.
 
 use std::fmt::Write;
 

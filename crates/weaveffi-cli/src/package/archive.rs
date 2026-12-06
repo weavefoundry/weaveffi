@@ -133,6 +133,7 @@ pub fn gzip(bytes: &[u8]) -> Result<Vec<u8>> {
 /// # Errors
 ///
 /// Returns an error when writing an entry or compressing it fails.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn zip(entries: &[Entry<'_>]) -> Result<Vec<u8>> {
     let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     for entry in entries {
@@ -154,7 +155,18 @@ pub fn zip(entries: &[Entry<'_>]) -> Result<Vec<u8>> {
         .wrap_err("failed to finish the zip archive")
 }
 
+/// Zip archiving is unavailable on `wasm32` targets.
+///
+/// # Errors
+///
+/// Always returns an error on `wasm32`.
+#[cfg(target_arch = "wasm32")]
+pub fn zip(_entries: &[Entry<'_>]) -> Result<Vec<u8>> {
+    Err(miette::miette!("zip archives are not supported on wasm32"))
+}
+
 /// [`MTIME`] as a zip timestamp.
+#[cfg(not(target_arch = "wasm32"))]
 fn zip_mtime() -> zip::DateTime {
     zip::DateTime::from_date_and_time(1985, 10, 26, 8, 15, 0).unwrap_or_default()
 }

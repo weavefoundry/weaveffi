@@ -42,7 +42,7 @@ pub enum ValidationError {
         feature = "idl",
         diagnostic(help(
             "set the version field to the current schema version and update the \
-         document to match the current schema (see docs/src/reference/idl.md)"
+         document to match the current schema (see docs/src/content/docs/reference/idl.md)"
         ))
     )]
     UnsupportedSchemaVersion {

@@ -1,8 +1,8 @@
 # WeaveFFI Architecture
 
 The contributor guide to the architecture lives in
-[`docs/src/architecture.md`](docs/src/architecture.md), and the normative C
-ABI (revision 6) is [`docs/src/reference/abi.md`](docs/src/reference/abi.md).
+[`docs/src/content/docs/architecture.mdx`](docs/src/content/docs/architecture.mdx), and the normative C
+ABI (revision 6) is [`docs/src/content/docs/reference/abi.md`](docs/src/content/docs/reference/abi.md).
 Read them before changing a generator, the IDL or IR, validation, the
 producer macros, the runtime, or the orchestrator.
 

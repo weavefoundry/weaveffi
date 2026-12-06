@@ -1,0 +1,92 @@
+---
+interface Props {
+  caption?: string;
+}
+const {
+  caption = 'Two front doors converge on one validated Model and C ABI revision 6, emitting standalone packages for eleven languages.',
+} = Astro.props;
+---
+
+<figure class="wf-diagram">
+  <svg viewBox="0 0 920 310" role="img" aria-label="WeaveFFI pipeline from Rust macros or IDL through Model and C ABI revision 6 to eleven target languages">
+    <defs>
+      <marker id="wf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--wf-diagram-muted)" />
+      </marker>
+    </defs>
+
+    <!-- Front doors -->
+    <rect x="16" y="34" width="215" height="96" rx="12" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-accent)" stroke-width="1.8" />
+    <text x="34" y="64" fill="var(--wf-diagram-accent)" font-size="12" font-weight="700" font-family="ui-monospace, monospace">RUST PRODUCER</text>
+    <text x="34" y="88" fill="var(--wf-diagram-text)" font-size="14" font-weight="700">#[weaveffi::export]</text>
+    <text x="34" y="110" fill="var(--wf-diagram-muted)" font-size="12">Metadata embedded in cdylib</text>
+
+    <rect x="16" y="164" width="215" height="96" rx="12" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-secondary)" stroke-width="1.8" />
+    <text x="34" y="194" fill="var(--wf-diagram-secondary)" font-size="12" font-weight="700" font-family="ui-monospace, monospace">ANY C ABI LANGUAGE</text>
+    <text x="34" y="218" fill="var(--wf-diagram-text)" font-size="14" font-weight="700">YAML / JSON IDL</text>
+    <text x="34" y="240" fill="var(--wf-diagram-muted)" font-size="12">C, C++, Zig, or multi-file imports</text>
+
+    <!-- Arrows into Model -->
+    <path d="M 231 82 C 266 82 266 147 300 147" fill="none" stroke="var(--wf-diagram-muted)" stroke-width="1.8" marker-end="url(#wf-arrow)" />
+    <path d="M 231 212 C 266 212 266 147 300 147" fill="none" stroke="var(--wf-diagram-muted)" stroke-width="1.8" marker-end="url(#wf-arrow)" />
+
+    <!-- Validated Model + C ABI -->
+    <rect x="306" y="76" width="220" height="142" rx="14" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-border)" stroke-width="1.8" />
+    <text x="416" y="106" fill="var(--wf-diagram-accent)" font-size="12" font-weight="700" text-anchor="middle" font-family="ui-monospace, monospace">WEAVEFFI-MODEL</text>
+    <text x="416" y="132" fill="var(--wf-diagram-text)" font-size="15" font-weight="700" text-anchor="middle">Validated Model</text>
+    <line x1="330" y1="146" x2="502" y2="146" stroke="var(--wf-diagram-border)" stroke-width="1" />
+    <text x="416" y="169" fill="var(--wf-diagram-text)" font-size="13" font-weight="600" text-anchor="middle">C ABI Revision 6</text>
+    <text x="416" y="189" fill="var(--wf-diagram-muted)" font-size="11.5" text-anchor="middle">One namespace, contract hashes,</text>
+    <text x="416" y="205" fill="var(--wf-diagram-muted)" font-size="11.5" text-anchor="middle">value buffers, Arc objects</text>
+
+    <!-- Arrow into Generators -->
+    <line x1="526" y1="147" x2="578" y2="147" stroke="var(--wf-diagram-muted)" stroke-width="1.8" marker-end="url(#wf-arrow)" />
+
+    <!-- 11 Targets Box -->
+    <rect x="584" y="20" width="320" height="258" rx="14" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-border)" stroke-width="1.8" />
+    <text x="604" y="48" fill="var(--wf-diagram-accent)" font-size="12" font-weight="700" font-family="ui-monospace, monospace">11 STANDALONE TARGETS (ZERO GLUE)</text>
+
+    <text x="604" y="76" fill="var(--wf-diagram-muted)" font-size="11" font-weight="700">TIER 1</text>
+    <g font-family="ui-monospace, monospace" font-size="12" font-weight="600">
+      <rect x="604" y="86" width="54" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-accent)" stroke-width="1.2" />
+      <text x="631" y="104" fill="var(--wf-diagram-text)" text-anchor="middle">C</text>
+
+      <rect x="666" y="86" width="60" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-accent)" stroke-width="1.2" />
+      <text x="696" y="104" fill="var(--wf-diagram-text)" text-anchor="middle">C++</text>
+
+      <rect x="734" y="86" width="72" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-accent)" stroke-width="1.2" />
+      <text x="770" y="104" fill="var(--wf-diagram-text)" text-anchor="middle">Swift</text>
+
+      <rect x="814" y="86" width="72" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-accent)" stroke-width="1.2" />
+      <text x="850" y="104" fill="var(--wf-diagram-text)" text-anchor="middle">Kotlin</text>
+
+      <rect x="604" y="122" width="84" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-accent)" stroke-width="1.2" />
+      <text x="646" y="140" fill="var(--wf-diagram-text)" text-anchor="middle">Python</text>
+
+      <rect x="696" y="122" width="90" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-accent)" stroke-width="1.2" />
+      <text x="741" y="140" fill="var(--wf-diagram-text)" text-anchor="middle">Node.js</text>
+
+      <rect x="794" y="122" width="92" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-accent)" stroke-width="1.2" />
+      <text x="840" y="140" fill="var(--wf-diagram-text)" text-anchor="middle">.NET</text>
+    </g>
+
+    <text x="604" y="178" fill="var(--wf-diagram-muted)" font-size="11" font-weight="700">TIER 2</text>
+    <g font-family="ui-monospace, monospace" font-size="12" font-weight="600">
+      <rect x="604" y="188" width="54" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-secondary)" stroke-width="1.2" />
+      <text x="631" y="206" fill="var(--wf-diagram-text)" text-anchor="middle">Go</text>
+
+      <rect x="666" y="188" width="66" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-secondary)" stroke-width="1.2" />
+      <text x="699" y="206" fill="var(--wf-diagram-text)" text-anchor="middle">Ruby</text>
+
+      <rect x="740" y="188" width="64" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-secondary)" stroke-width="1.2" />
+      <text x="772" y="206" fill="var(--wf-diagram-text)" text-anchor="middle">Dart</text>
+
+      <rect x="812" y="188" width="74" height="28" rx="7" fill="var(--wf-diagram-bg)" stroke="var(--wf-diagram-secondary)" stroke-width="1.2" />
+      <text x="849" y="206" fill="var(--wf-diagram-text)" text-anchor="middle">Wasm</text>
+    </g>
+
+    <text x="604" y="246" fill="var(--wf-diagram-muted)" font-size="11.5">weaveffi package -> wheels, npm, XCFramework,</text>
+    <text x="604" y="262" fill="var(--wf-diagram-muted)" font-size="11.5">NuGet, Gradle, gems, pub, Go modules, CMake</text>
+  </svg>
+  <figcaption>{caption}</figcaption>
+</figure>

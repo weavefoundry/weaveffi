@@ -1,0 +1,383 @@
+---
+title: One API, 11 Languages
+description: Generate idiomatic, type-safe bindings for 11 languages from one API definition over a stable C ABI.
+template: splash
+hero:
+  title: One API definition. Eleven idiomatic languages.
+  tagline: Write safe Rust tagged with WeaveFFI's attributes, or declare a YAML/JSON IDL for C, C++, or Zig. Emit standalone, zero-glue packages for C, C++, Swift, Kotlin, Node.js, WebAssembly, Python, .NET, Dart, Go, and Ruby over C ABI revision 6.
+  actions:
+    - text: Get Started
+      link: /getting-started/
+      icon: right-arrow
+      variant: primary
+    - text: Try the Live Playground
+      link: /playground/
+      icon: laptop
+      variant: secondary
+    - text: Compare Tools
+      link: /comparison/
+      variant: minimal
+---
+
+import { Card, CardGrid, Tabs, TabItem, LinkCard } from '@astrojs/starlight/components';
+import PipelineDiagram from '../../components/diagrams/PipelineDiagram.astro';
+
+## Define once, call idiomatically everywhere
+
+Start with safe Rust (no `unsafe` glue) or a language-neutral YAML/JSON IDL. Every package is named after your library, never after WeaveFFI, so multiple WeaveFFI libraries coexist cleanly in one process.
+
+<Tabs>
+  <TabItem label="Rust Producer (src/lib.rs)">
+
+```rust
+{{#include examples/getting-started/src/lib.rs:lib}}
+```
+
+```bash
+weaveffi init       # writes weaveffi.toml pointing at this crate
+weaveffi generate   # builds the library, reads its embedded API, writes targets
+```
+
+  </TabItem>
+  <TabItem label="YAML IDL (mathlib.yml)">
+
+```yaml
+version: "0.13.0"
+doc: Integer arithmetic with a typed error and a greeting.
+
+errors:
+  - name: MathError
+    doc: Errors the math functions report.
+    codes:
+      - name: DivisionByZero
+        code: 1
+        message: division by zero
+
+functions:
+  - name: add
+    doc: Add two integers, wrapping on overflow.
+    params:
+      - { name: a, type: i32 }
+      - { name: b, type: i32 }
+    return: i32
+  - name: div
+    doc: Divide `a` by `b`, failing when `b` is zero.
+    params:
+      - { name: a, type: i32 }
+      - { name: b, type: i32 }
+    return: i32
+    throws: MathError
+  - name: greet
+    doc: Greet someone by name.
+    params:
+      - { name: name, type: string }
+    return: string
+```
+
+```bash
+weaveffi generate --target c,python   # emit the C header to implement plus any consumer target
+```
+
+  </TabItem>
+</Tabs>
+
+Pick a target below to see the exact idiomatic API WeaveFFI generates for `mathlib`:
+
+<Tabs syncKey="lang">
+  <TabItem label="Python">
+
+```python
+import mathlib
+
+print(mathlib.add(2, 3))        # 5
+print(mathlib.greet("Python"))  # Hello, Python!
+
+try:
+    mathlib.div(1, 0)
+except mathlib.MathError.DivisionByZero as e:
+    print(f"({e.code}) {e.message}")  # (1) division by zero
+```
+
+  </TabItem>
+  <TabItem label="Swift">
+
+```swift
+import Mathlib
+
+try MathlibLibrary.check()
+print(Mathlib.add(a: 2, b: 3))
+print(Mathlib.greet(name: "Swift"))
+
+do {
+    _ = try Mathlib.div(a: 1, b: 0)
+} catch MathError.divisionByZero(let message) {
+    print(message)
+}
+```
+
+  </TabItem>
+  <TabItem label="Kotlin">
+
+```kotlin
+import mathlib.MathException
+import mathlib.Mathlib
+
+println(Mathlib.add(2, 3))
+println(Mathlib.greet("Kotlin"))
+
+try {
+    Mathlib.div(1, 0)
+} catch (e: MathException.DivisionByZero) {
+    println("(${e.code}) ${e.message}")
+}
+```
+
+  </TabItem>
+  <TabItem label="Node.js">
+
+```ts
+import { add, div, greet, DivisionByZeroError } from 'mathlib';
+
+console.log(add(2, 3));
+console.log(greet('Node.js'));
+
+try {
+  div(1, 0);
+} catch (err) {
+  if (err instanceof DivisionByZeroError) {
+    console.error(`(${err.code}) ${err.message}`);
+  }
+}
+```
+
+  </TabItem>
+  <TabItem label=".NET">
+
+```csharp
+using System;
+using Mathlib;
+using static Mathlib.MathlibLibrary;
+
+Console.WriteLine(Add(2, 3));
+Console.WriteLine(Greet(".NET"));
+
+try
+{
+    Div(1, 0);
+}
+catch (MathException.DivisionByZero e)
+{
+    Console.Error.WriteLine($"({e.Code}) {e.Message}");
+}
+```
+
+  </TabItem>
+  <TabItem label="Go">
+
+```go
+if err := mathlib.Check(); err != nil {
+	log.Fatal(err)
+}
+fmt.Println(mathlib.Add(2, 3))
+fmt.Println(mathlib.Greet("Go"))
+
+if _, err := mathlib.Div(1, 0); err != nil {
+	var divErr *mathlib.DivisionByZeroError
+	if errors.As(err, &divErr) {
+		fmt.Printf("(%d) %s\n", divErr.Code(), divErr.Error())
+	}
+}
+```
+
+  </TabItem>
+  <TabItem label="C++">
+
+```cpp
+#include <iostream>
+#include "mathlib.hpp"
+
+std::cout << mathlib::add(2, 3) << "\n";
+std::cout << mathlib::greet("C++") << "\n";
+
+try {
+    (void)mathlib::div(1, 0);
+} catch (const mathlib::DivisionByZeroError& e) {
+    std::cerr << "(" << e.code() << ") " << e.what() << "\n";
+}
+```
+
+  </TabItem>
+  <TabItem label="C">
+
+```c
+mathlib_error err;
+int32_t sum = mathlib_add(2, 3, &err);
+
+mathlib_run name = {(const uint8_t*)"C", 1};
+mathlib_run text = mathlib_greet(name, &err);
+printf("%.*s\n", (int)text.len, (const char*)text.ptr);
+mathlib_run_free(text);
+
+(void)mathlib_div(1, 0, &err);
+if (err.code == mathlib_MathError_DivisionByZero) {
+    fprintf(stderr, "error %d: %.*s\n", err.code, (int)err.message_len, (const char*)err.message_ptr);
+    mathlib_error_clear(&err);
+}
+```
+
+  </TabItem>
+  <TabItem label="Dart">
+
+```dart
+import 'package:mathlib/mathlib.dart' as mathlib;
+
+print(mathlib.add(2, 3));
+print(mathlib.greet('Dart'));
+
+try {
+  mathlib.div(1, 0);
+} on mathlib.DivisionByZeroException catch (e) {
+  print('(${e.code}) ${e.message}');
+}
+```
+
+  </TabItem>
+  <TabItem label="Ruby">
+
+```ruby
+require 'mathlib'
+
+puts Mathlib.add(2, 3)
+puts Mathlib.greet('Ruby')
+
+begin
+  Mathlib.div(1, 0)
+rescue Mathlib::MathError::DivisionByZero => e
+  warn "(#{e.code}) #{e.message}"
+end
+```
+
+  </TabItem>
+  <TabItem label="WebAssembly">
+
+```ts
+import { init, add, div, greet, DivisionByZeroError } from 'mathlib';
+
+await init();
+console.log(add(2, 3));
+console.log(greet('WebAssembly'));
+
+try {
+  div(1, 0);
+} catch (err) {
+  if (err instanceof DivisionByZeroError) {
+    console.error(`(${err.code}) ${err.message}`);
+  }
+}
+```
+
+  </TabItem>
+</Tabs>
+
+## How it works
+
+<PipelineDiagram />
+
+## Built for real libraries
+
+<CardGrid>
+  <Card title="Real reference-counted objects" icon="puzzle">
+    Interfaces become native classes backed by `Arc<T>` with deterministic disposal (`close()`, `Dispose()`, `deinit`, RAII), a garbage-collector backstop, and safe concurrent use inside records, lists, maps, iterators, and async results.
+  </Card>
+  <Card title="Open, typed error domains" icon="warning">
+    Error domains become native exception hierarchies, Swift `Error` enums, or Go error types with structured payload fields. Adding new error codes never breaks already-deployed bindings.
+  </Card>
+  <Card title="Async with native cancellation" icon="rocket">
+    `async` functions lower to `Promise`s, `suspend fun`s, `Task`s, `async throws`, `Future`s, or awaitables. Cancelling an `AbortSignal`, `CancellationToken`, coroutine, or Swift `Task` drops the native future.
+  </Card>
+  <Card title="Callback interfaces" icon="random">
+    Declare a trait once and consumers implement a protocol, interface, or abstract class that your library can retain and call from any thread, with typed returns and typed error propagation back to Rust.
+  </Card>
+  <Card title="Bindings that refuse to drift" icon="approve-check-circle">
+    Every declaration exports a contract hash checked at load time. Stale bindings fail loudly naming the declaration that changed instead of misreading memory, while additive library changes keep loading.
+  </Card>
+  <Card title="Standalone publishable packages" icon="open-book">
+    No target requires compiled C glue or a WeaveFFI runtime install. `weaveffi build` and `weaveffi package` assemble wheels, npm tarballs, gems, XCFrameworks, NuGet packages, and more.
+  </Card>
+</CardGrid>
+
+## Eleven targets, one conformance gate
+
+Every target passes the same end-to-end conformance suite across three real producers (`calculator`, `codec`, and `kvstore`), asserting zero leaked objects, callbacks, iterators, cancel tokens, and allocations at exit.
+
+<div class="wf-target-grid not-content">
+  <a class="wf-target-card" href="/generators/c/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">C</span><span class="wf-target-card__tier wf-target-card__tier--t1">Tier 1</span></span>
+    <span class="wf-target-card__meta">Canonical C11 header + codecs</span>
+  </a>
+  <a class="wf-target-card" href="/generators/cpp/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">C++</span><span class="wf-target-card__tier wf-target-card__tier--t1">Tier 1</span></span>
+    <span class="wf-target-card__meta">Header-only C++17 RAII + CMake</span>
+  </a>
+  <a class="wf-target-card" href="/generators/swift/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">Swift</span><span class="wf-target-card__tier wf-target-card__tier--t1">Tier 1</span></span>
+    <span class="wf-target-card__meta">SwiftPM + XCFramework + async</span>
+  </a>
+  <a class="wf-target-card" href="/generators/kotlin/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">Kotlin</span><span class="wf-target-card__tier wf-target-card__tier--t1">Tier 1</span></span>
+    <span class="wf-target-card__meta">Android / JVM via JNA + coroutines</span>
+  </a>
+  <a class="wf-target-card" href="/generators/python/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">Python</span><span class="wf-target-card__tier wf-target-card__tier--t1">Tier 1</span></span>
+    <span class="wf-target-card__meta">ctypes + mypy strict + wheels</span>
+  </a>
+  <a class="wf-target-card" href="/generators/node/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">Node.js</span><span class="wf-target-card__tier wf-target-card__tier--t1">Tier 1</span></span>
+    <span class="wf-target-card__meta">ESM + TypeScript via koffi</span>
+  </a>
+  <a class="wf-target-card" href="/generators/dotnet/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">.NET</span><span class="wf-target-card__tier wf-target-card__tier--t1">Tier 1</span></span>
+    <span class="wf-target-card__meta">AOT LibraryImport + NuGet</span>
+  </a>
+  <a class="wf-target-card" href="/generators/go/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">Go</span><span class="wf-target-card__tier">Tier 2</span></span>
+    <span class="wf-target-card__meta">cgo module + context + iter.Seq</span>
+  </a>
+  <a class="wf-target-card" href="/generators/ruby/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">Ruby</span><span class="wf-target-card__tier">Tier 2</span></span>
+    <span class="wf-target-card__meta">Pure-Ruby gem via ffi</span>
+  </a>
+  <a class="wf-target-card" href="/generators/dart/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">Dart</span><span class="wf-target-card__tier">Tier 2</span></span>
+    <span class="wf-target-card__meta">dart:ffi + Flutter pub package</span>
+  </a>
+  <a class="wf-target-card" href="/generators/wasm/">
+    <span class="wf-target-card__head"><span class="wf-target-card__name">WebAssembly</span><span class="wf-target-card__tier">Tier 2</span></span>
+    <span class="wf-target-card__meta">Browser + Node ESM over wasm32</span>
+  </a>
+</div>
+
+## Where to next
+
+<CardGrid>
+  <LinkCard
+    title="Getting Started"
+    description="Build a Rust producer, call it from C and Python, or implement an IDL in C."
+    href="/getting-started/"
+  />
+  <LinkCard
+    title="Live Wasm Playground"
+    description="Edit a YAML or JSON IDL in your browser and inspect real generated code for all 11 languages."
+    href="/playground/"
+  />
+  <LinkCard
+    title="The Rust Producer Macros"
+    description="Every attribute and supported type, backed by compiled workspace examples."
+    href="/guides/producer-macro/"
+  />
+  <LinkCard
+    title="C ABI Contract (Revision 6)"
+    description="The normative boundary specification shared by producers and all eleven generators."
+    href="/reference/abi/"
+  />
+</CardGrid>

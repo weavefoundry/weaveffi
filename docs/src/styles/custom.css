@@ -1,0 +1,162 @@
+/* WeaveFFI documentation theme tokens and layout enhancements. */
+
+:root {
+  /* Comfortable reading width that gives dense ABI and comparison tables room. */
+  --sl-content-width: 52rem;
+
+  /* Warm amber/copper accent for dark mode (default Starlight dark variables). */
+  --sl-color-accent-low: #3b2307;
+  --sl-color-accent: #d97706;
+  --sl-color-accent-high: #fcd34d;
+
+  --sl-color-white: #f8fafc;
+  --sl-color-gray-1: #e2e8f0;
+  --sl-color-gray-2: #cbd5e1;
+  --sl-color-gray-3: #94a3b8;
+  --sl-color-gray-4: #64748b;
+  --sl-color-gray-5: #283347;
+  --sl-color-gray-6: #182030;
+  --sl-color-black: #0f141e;
+
+  --wf-diagram-bg: #141a27;
+  --wf-diagram-card: #1c2538;
+  --wf-diagram-border: #303e59;
+  --wf-diagram-accent: #f59e0b;
+  --wf-diagram-secondary: #38bdf8;
+  --wf-diagram-muted: #94a3b8;
+  --wf-diagram-text: #f1f5f9;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #fef3c7;
+  --sl-color-accent: #b45309;
+  --sl-color-accent-high: #78350f;
+
+  --sl-color-white: #0f172a;
+  --sl-color-gray-1: #1e293b;
+  --sl-color-gray-2: #334155;
+  --sl-color-gray-3: #475569;
+  --sl-color-gray-4: #64748b;
+  --sl-color-gray-5: #cbd5e1;
+  --sl-color-gray-6: #f1f5f9;
+  --sl-color-gray-7: #f8fafc;
+  --sl-color-black: #ffffff;
+
+  --wf-diagram-bg: #f8fafc;
+  --wf-diagram-card: #ffffff;
+  --wf-diagram-border: #cbd5e1;
+  --wf-diagram-accent: #b45309;
+  --wf-diagram-secondary: #0369a1;
+  --wf-diagram-muted: #475569;
+  --wf-diagram-text: #0f172a;
+}
+
+/* Make dense tables (comparison matrix, ABI tables, error catalog) cleanly scrollable. */
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.sl-markdown-content th,
+.sl-markdown-content td {
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+}
+
+.sl-markdown-content thead th {
+  white-space: nowrap;
+}
+
+/* Diagrams embedded in Markdown and MDX pages. */
+.wf-diagram {
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-bg);
+  overflow-x: auto;
+}
+
+.wf-diagram svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+
+.wf-diagram figcaption {
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--wf-diagram-muted);
+  text-align: center;
+}
+
+/* Landing page enhancements. */
+.hero {
+  padding-block: clamp(2rem, 5vw, 3.75rem);
+}
+
+.wf-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 1.25rem 0 2rem;
+}
+
+.wf-target-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--sl-color-gray-5);
+  background: var(--sl-color-gray-6);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.wf-target-card:hover {
+  border-color: var(--sl-color-accent);
+  transform: translateY(-1px);
+}
+
+.wf-target-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.wf-target-card__name {
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+.wf-target-card__tier {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--sl-color-gray-5);
+  color: var(--sl-color-gray-2);
+}
+
+.wf-target-card__tier--t1 {
+  border-color: var(--sl-color-accent);
+  color: var(--sl-color-accent-high);
+}
+
+.wf-target-card__meta {
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-3);
+}
+
+/* Playground page uses wider container. */
+body:has(.wf-playground) {
+  --sl-content-width: 82rem;
+}

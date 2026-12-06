@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F131D" />
+      <stop offset="100%" stop-color="#192133" />
+    </linearGradient>
+    <linearGradient id="accent" x1="120" y1="120" x2="540" y2="500" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#38BDF8" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <rect x="44" y="44" width="1112" height="542" rx="28" fill="#131826" stroke="#28344D" stroke-width="2" />
+  <g transform="translate(96, 108)">
+    <rect width="68" height="68" rx="16" fill="#0D1018" stroke="#2A3650" stroke-width="2" />
+    <path d="M14 22C23 22 25 46 34 46C43 46 45 22 54 22" stroke="#F59E0B" stroke-width="5.5" stroke-linecap="round" />
+    <path d="M14 34C23 34 25 22 34 22C43 22 45 34 54 34" stroke="#38BDF8" stroke-width="5.5" stroke-linecap="round" />
+    <path d="M14 46C23 46 25 34 34 34C43 34 45 46 54 46" stroke="#E2E8F0" stroke-width="5.5" stroke-linecap="round" />
+  </g>
+  <text x="184" y="156" fill="#F8FAFC" font-family="system-ui, -apple-system, Segoe UI, Inter, sans-serif" font-size="48" font-weight="800" letter-spacing="-1">WeaveFFI</text>
+  <text x="96" y="254" fill="#F8FAFC" font-family="system-ui, -apple-system, Segoe UI, Inter, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.4">One API definition.</text>
+  <text x="96" y="324" fill="url(#accent)" font-family="system-ui, -apple-system, Segoe UI, Inter, sans-serif" font-size="56" font-weight="800" letter-spacing="-1.4">Eleven idiomatic languages.</text>
+  <text x="96" y="392" fill="#94A3B8" font-family="system-ui, -apple-system, Segoe UI, Inter, sans-serif" font-size="26" font-weight="400">Safe Rust proc-macros or YAML/JSON IDL over a stable C ABI (revision 6).</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18" font-weight="600">
+    <rect x="96" y="454" width="66" height="40" rx="10" fill="#1E293B" stroke="#334155" />
+    <text x="129" y="480" fill="#E2E8F0" text-anchor="middle">C</text>
+    <rect x="174" y="454" width="80" height="40" rx="10" fill="#1E293B" stroke="#334155" />
+    <text x="214" y="480" fill="#E2E8F0" text-anchor="middle">C++</text>
+    <rect x="266" y="454" width="92" height="40" rx="10" fill="#1E293B" stroke="#334155" />
+    <text x="312" y="480" fill="#F59E0B" text-anchor="middle">Swift</text>
+    <rect x="370" y="454" width="102" height="40" rx="10" fill="#1E293B" stroke="#334155" />
+    <text x="421" y="480" fill="#38BDF8" text-anchor="middle">Kotlin</text>
+    <rect x="484" y="454" width="106" height="40" rx="10" fill="#1E293B" stroke="#334155" />
+    <text x="537" y="480" fill="#F59E0B" text-anchor="middle">Python</text>
+    <rect x="602" y="454" width="112" height="40" rx="10" fill="#1E293B" stroke="#334155" />
+    <text x="658" y="480" fill="#38BDF8" text-anchor="middle">Node.js</text>
+    <rect x="726" y="454" width="84" height="40" rx="10" fill="#1E293B" stroke="#334155" />
+    <text x="768" y="480" fill="#E2E8F0" text-anchor="middle">.NET</text>
+    <rect x="822" y="454" width="66" height="40" rx="10" fill="#1E293B" stroke="#334155" />
+    <text x="855" y="480" fill="#E2E8F0" text-anchor="middle">Go</text>
+    <rect x="900" y="454" width="82" height="40" rx="10" fill="#1E293B" stroke="#334155" />
+    <text x="941" y="480" fill="#E2E8F0" text-anchor="middle">Dart</text>
+    <rect x="994" y="454" width="82" height="40" rx="10" fill="#1E293B" stroke="#334155" />
+    <text x="1035" y="480" fill="#E2E8F0" text-anchor="middle">Ruby</text>
+  </g>
+  <text x="96" y="544" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20">weaveffi.com  |  WebAssembly + 10 native targets  |  MIT OR Apache-2.0</text>
+</svg>

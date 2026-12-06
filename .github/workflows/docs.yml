@@ -1,15 +1,15 @@
 name: docs
 
-# Publishes the book (and the Rust API docs) to the `gh-pages` branch, which
-# GitHub Pages serves at weaveffi.com:
+# Publishes the Starlight docs site (with the Wasm playground and Rust API docs)
+# to the `gh-pages` branch, which GitHub Pages serves at weaveffi.com:
 #
 #   * a push to `main` deploys under `/dev/`;
 #   * a release (`v{major}.{minor}.{patch}`) deploys under
-#     `/v{major}.{minor}/` and as the site root.
+#     `/v{major}.{minor}/` and as the site root (`/`).
 #
 # Every deploy keeps the files already on the branch, so each release's
-# book stays published at its own path. Each build sets the book's title to
-# the version it documents, so every page says which one it is.
+# docs stay published at its own path, and regenerates `/versions.json` so
+# the header version switcher stays up to date automatically.
 on:
   push:
     branches: [main]
@@ -58,6 +58,7 @@ jobs:
             {
               echo "ref=${{ github.sha }}"
               echo "dir=dev"
+              echo "label=dev"
               echo "title=WeaveFFI (dev)"
               echo "release=false"
             } >> "$GITHUB_OUTPUT"
@@ -66,6 +67,7 @@ jobs:
             {
               echo "ref=refs/tags/$tag"
               echo "dir=$minor"
+              echo "label=$minor"
               echo "title=WeaveFFI $minor"
               echo "release=true"
             } >> "$GITHUB_OUTPUT"
@@ -80,44 +82,97 @@ jobs:
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
 
       - name: Cache cargo
         uses: Swatinem/rust-cache@v2
 
-      - name: Install mdbook + mdbook-linkcheck2
-        # Keep this in sync with the docs linkcheck job in quality.yml.
-        uses: taiki-e/install-action@v2
+      - name: Install Node.js
+        uses: actions/setup-node@v4
         with:
-          tool: mdbook,mdbook-linkcheck2
+          node-version: 22
+          cache: npm
+          cache-dependency-path: docs/package-lock.json
+
+      - name: Install docs dependencies
+        run: npm --prefix docs ci
+
+      - name: Build Wasm playground bundle
+        run: bash scripts/build-playground.sh
 
       - name: Build Rust API docs
-        # The examples are the book's, not part of the API.
+        # The examples and playground crate are the docs site's, not part of the published API.
         run: >-
           cargo doc --workspace --all-features --no-deps
           --exclude mathlib --exclude macro-tour --exclude idl-examples
+          --exclude weaveffi-playground
 
-      # `assemble <site-url> <dir>` builds the book for one location (the
-      # site URL only affects the 404 page's links) and adds the API docs
-      # and the IDL schema next to it.
+      # `assemble <base> <dir> <kind> <label> <title>` builds Starlight for one
+      # mount point and copies the Rust API docs and IDL schema next to it.
       - name: Build the site
         env:
-          MDBOOK_BOOK__TITLE: ${{ steps.version.outputs.title }}
           DIR: ${{ steps.version.outputs.dir }}
+          LABEL: ${{ steps.version.outputs.label }}
+          TITLE: ${{ steps.version.outputs.title }}
           RELEASE: ${{ steps.version.outputs.release }}
         run: |
           assemble() {
-            MDBOOK_OUTPUT__HTML__SITE_URL="$1" mdbook build docs --dest-dir "$PWD/build/book"
-            rm -rf "$2"
-            mkdir -p "$2/api/rust"
-            cp -r build/book/html/. "$2/"
-            cp -r target/doc/. "$2/api/rust/"
-            cp weaveffi.schema.json "$2/"
-            rm -rf build/book
+            local base="$1"
+            local out="$2"
+            local kind="$3"
+            local label="$4"
+            local title="$5"
+
+            DOCS_BASE="$base" \
+            DOCS_VERSION_KIND="$kind" \
+            DOCS_VERSION_LABEL="$label" \
+            DOCS_TITLE="$title" \
+              npm --prefix docs run build
+
+            rm -rf "$out"
+            mkdir -p "$out/api/rust"
+            cp -r docs/dist/. "$out/"
+            cp -r target/doc/. "$out/api/rust/"
+            cp weaveffi.schema.json "$out/"
           }
-          assemble "/$DIR/" "site/versioned"
+
           if [ "$RELEASE" = true ]; then
-            assemble "/" "site/root"
+            assemble "/$DIR/" "site/versioned" "archived" "$LABEL" "$TITLE"
+            assemble "/" "site/root" "latest" "$LABEL" "WeaveFFI"
+          else
+            assemble "/$DIR/" "site/versioned" "dev" "dev" "$TITLE"
           fi
+
+      - name: Generate versions.json for the header version switcher
+        if: steps.version.outputs.release == 'true'
+        env:
+          CURRENT_DIR: ${{ steps.version.outputs.dir }}
+        run: |
+          git fetch --depth=1 origin gh-pages || true
+          existing=""
+          if git rev-parse --verify origin/gh-pages >/dev/null 2>&1; then
+            existing="$(git ls-tree --name-only origin/gh-pages | grep -E '^v[0-9]+\.[0-9]+$' || true)"
+          fi
+          EXISTING="$existing" CURRENT="$CURRENT_DIR" node -e '
+            const fs = require("node:fs");
+            const current = process.env.CURRENT;
+            const seen = new Set((process.env.EXISTING || "").split(/\s+/).filter(Boolean));
+            seen.add(current);
+            const parse = (v) => v.slice(1).split(".").map(Number);
+            const sorted = [...seen].sort((a, b) => {
+              const [am, an] = parse(a);
+              const [bm, bn] = parse(b);
+              return bm - am || bn - an;
+            });
+            const latest = sorted[0];
+            const versions = [
+              { label: `${latest} (latest)`, base: "/" },
+              ...sorted.map((v) => ({ label: v, base: `/${v}/` })),
+              { label: "dev (main)", base: "/dev/" },
+            ];
+            fs.writeFileSync("site/root/versions.json", JSON.stringify({ latest, versions }, null, 2) + "\n");
+          '
 
       - name: Deploy under /${{ steps.version.outputs.dir }}/
         uses: peaceiris/actions-gh-pages@v4

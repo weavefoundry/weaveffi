@@ -1,0 +1,94 @@
+---
+const rawBase = import.meta.env.BASE_URL ?? '/';
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+const versionLabel = process.env.DOCS_VERSION_LABEL ?? 'v0.26';
+const versionKind = process.env.DOCS_VERSION_KIND ?? 'latest';
+---
+
+<div
+  class="wf-version-switcher"
+  data-current-base={base}
+  data-current-label={versionLabel}
+  data-version-kind={versionKind}
+>
+  <label class="sr-only" for="wf-version-select">Documentation version</label>
+  <select id="wf-version-select" class="wf-version-select" aria-label="Documentation version">
+    <option value={base} selected>
+      {versionKind === 'dev' ? 'dev (main)' : `${versionLabel}${versionKind === 'latest' ? ' (latest)' : ''}`}
+    </option>
+  </select>
+</div>
+
+<script>
+  const root = document.querySelector<HTMLElement>('.wf-version-switcher');
+  const select = document.querySelector<HTMLSelectElement>('#wf-version-select');
+
+  if (root && select) {
+    const currentBase = root.dataset.currentBase || '/';
+
+    async function loadVersions() {
+      try {
+        const res = await fetch('/versions.json', { cache: 'no-cache' });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          latest?: string;
+          versions?: Array<{ label: string; base: string }>;
+        };
+        if (!Array.isArray(data.versions) || data.versions.length === 0) return;
+
+        select!.innerHTML = '';
+        for (const item of data.versions) {
+          const opt = document.createElement('option');
+          opt.value = item.base;
+          opt.textContent = item.label;
+          if (item.base === currentBase) {
+            opt.selected = true;
+          }
+          select!.appendChild(opt);
+        }
+      } catch {
+        // Local preview or offline build without /versions.json; keep single option.
+      }
+    }
+
+    select.addEventListener('change', () => {
+      const targetBase = select.value.endsWith('/') ? select.value : `${select.value}/`;
+      const path = window.location.pathname;
+      const rel = path.startsWith(currentBase) ? path.slice(currentBase.length) : path.replace(/^\/+/, '');
+      window.location.href = `${targetBase}${rel}${window.location.search}${window.location.hash}`;
+    });
+
+    loadVersions();
+  }
+</script>
+
+<style>
+  .wf-version-switcher {
+    display: flex;
+    align-items: center;
+  }
+
+  .wf-version-select {
+    appearance: none;
+    background-color: var(--sl-color-gray-6);
+    color: var(--sl-color-text);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.4rem;
+    padding: 0.25rem 1.6rem 0.25rem 0.55rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    background-image: linear-gradient(45deg, transparent 50%, var(--sl-color-gray-3) 50%),
+      linear-gradient(135deg, var(--sl-color-gray-3) 50%, transparent 50%);
+    background-position: calc(100% - 0.7rem) 55%, calc(100% - 0.45rem) 55%;
+    background-size: 0.3rem 0.3rem;
+    background-repeat: no-repeat;
+  }
+
+  .wf-version-select:hover,
+  .wf-version-select:focus-visible {
+    border-color: var(--sl-color-accent);
+    outline: none;
+  }
+</style>
