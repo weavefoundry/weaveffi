@@ -1,24 +1,47 @@
 ---
 const rawBase = import.meta.env.BASE_URL ?? '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
+const TARGETS = [
+  ['swift', 'Swift'],
+  ['kotlin', 'Kotlin'],
+  ['python', 'Python'],
+  ['node', 'Node.js'],
+  ['dotnet', '.NET'],
+  ['c', 'C'],
+  ['cpp', 'C++'],
+  ['go', 'Go'],
+  ['dart', 'Dart'],
+  ['ruby', 'Ruby'],
+  ['wasm', 'Wasm'],
+] as const;
+const defaultTarget = TARGETS[0][0];
 ---
 
-<div class="wf-playground not-content" data-base={base}>
+<div class="wf-playground not-content" data-assets={__WF_PLAYGROUND_DIR__ ? `${base}${__WF_PLAYGROUND_DIR__}` : ''}>
   <div class="wf-pg-toolbar">
     <div class="wf-pg-controls">
       <label class="wf-pg-field">
         <span>Preset</span>
         <select id="wf-pg-preset">
-          <option value="calculator">Calculator (Errors &amp; Typed Arrays)</option>
-          <option value="kvstore">KV Store (Objects, Callbacks, Async, Iterators)</option>
-          <option value="contacts">Contacts (Records &amp; Rich Enums)</option>
-          <option value="errorDemo">Validation Diagnostics Demo</option>
+          <option value="calculator">Calculator (errors and typed arrays)</option>
+          <option value="kvstore">KV store (objects, callbacks, async, and iterators)</option>
+          <option value="contacts">Contacts (records and rich enums)</option>
+          <option value="errorDemo">Validation diagnostics demo</option>
         </select>
       </label>
 
       <label class="wf-pg-field">
         <span>Package</span>
-        <input id="wf-pg-pkg" type="text" value="calculator" spellcheck="false" autocomplete="off" />
+        <input
+          id="wf-pg-pkg"
+          type="text"
+          value="calculator"
+          placeholder="api"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+        />
       </label>
 
       <label class="wf-pg-field">
@@ -30,28 +53,33 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
       </label>
     </div>
 
-    <div class="wf-pg-status" id="wf-pg-status" aria-live="polite">
-      <span id="wf-pg-dot" class="wf-pg-dot" data-state="loading"></span>
-      <span id="wf-pg-status-text">Loading WeaveFFI Wasm compiler...</span>
+    <div class="wf-pg-status" id="wf-pg-status">
+      <span id="wf-pg-dot" class="wf-pg-dot" data-state="loading" aria-hidden="true"></span>
+      <span id="wf-pg-status-text">Loading the WeaveFFI Wasm module...</span>
     </div>
   </div>
 
   <div class="wf-pg-targets" id="wf-pg-targets" role="tablist" aria-label="Target language">
-    <button type="button" role="tab" class="wf-pg-target is-active" data-target="swift" aria-selected="true">Swift</button>
-    <button type="button" role="tab" class="wf-pg-target" data-target="kotlin" aria-selected="false">Kotlin</button>
-    <button type="button" role="tab" class="wf-pg-target" data-target="python" aria-selected="false">Python</button>
-    <button type="button" role="tab" class="wf-pg-target" data-target="node" aria-selected="false">Node.js</button>
-    <button type="button" role="tab" class="wf-pg-target" data-target="dotnet" aria-selected="false">.NET</button>
-    <button type="button" role="tab" class="wf-pg-target" data-target="c" aria-selected="false">C</button>
-    <button type="button" role="tab" class="wf-pg-target" data-target="cpp" aria-selected="false">C++</button>
-    <button type="button" role="tab" class="wf-pg-target" data-target="go" aria-selected="false">Go</button>
-    <button type="button" role="tab" class="wf-pg-target" data-target="dart" aria-selected="false">Dart</button>
-    <button type="button" role="tab" class="wf-pg-target" data-target="ruby" aria-selected="false">Ruby</button>
-    <button type="button" role="tab" class="wf-pg-target" data-target="wasm" aria-selected="false">Wasm</button>
+    {
+      TARGETS.map(([name, label]) => (
+        <button
+          type="button"
+          role="tab"
+          id={`wf-pg-tab-${name}`}
+          class:list={['wf-pg-target', { 'is-active': name === defaultTarget }]}
+          data-target={name}
+          aria-selected={name === defaultTarget ? 'true' : 'false'}
+          aria-controls="wf-pg-output"
+          tabindex={name === defaultTarget ? 0 : -1}
+        >
+          {label}
+        </button>
+      ))
+    }
   </div>
 
   <div class="wf-pg-workspace">
-    <section class="wf-pg-pane wf-pg-pane--editor" aria-label="IDL editor">
+    <section class="wf-pg-pane wf-pg-pane--editor" aria-labelledby="wf-pg-editor-label">
       <div class="wf-pg-pane-head">
         <span id="wf-pg-editor-label">api.yml</span>
         <button type="button" id="wf-pg-reset" class="wf-pg-btn">Reset preset</button>
@@ -65,69 +93,93 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
           autocomplete="off"
           autocorrect="off"
           autocapitalize="off"
-          aria-label="IDL source code"
+          aria-label="IDL source"
+          aria-describedby="wf-pg-editor-hint"
         ></textarea>
       </div>
-      <div class="wf-pg-diagnostics" id="wf-pg-diagnostics" hidden></div>
+      <div class="wf-pg-diagnostics" id="wf-pg-diagnostics" role="region" aria-label="Diagnostics" hidden>
+      </div>
     </section>
 
-    <section class="wf-pg-pane wf-pg-pane--output" aria-label="Generated output">
+    <section
+      class="wf-pg-pane wf-pg-pane--output"
+      id="wf-pg-output"
+      role="tabpanel"
+      aria-labelledby={`wf-pg-tab-${defaultTarget}`}
+    >
       <div class="wf-pg-pane-head wf-pg-pane-head--files">
         <div class="wf-pg-files" id="wf-pg-files" role="tablist" aria-label="Generated files"></div>
         <div class="wf-pg-actions">
           <span class="wf-pg-meta" id="wf-pg-file-meta"></span>
-          <button type="button" id="wf-pg-copy" class="wf-pg-btn">Copy</button>
+          <button type="button" id="wf-pg-copy" class="wf-pg-btn" disabled>Copy</button>
         </div>
       </div>
-      <pre class="wf-pg-code-wrap"><code id="wf-pg-code" class="hljs">Loading generated output...</code></pre>
+      <pre
+        class="wf-pg-code-wrap"
+        id="wf-pg-code-panel"
+        role="tabpanel"
+        tabindex="0"
+        aria-label="Generated file"><code id="wf-pg-code">Loading generated output...</code></pre>
     </section>
   </div>
 
   <p class="wf-pg-footnote">
-    Compiled 100% locally in your browser by <code>weaveffi-playground.wasm</code>, built with
+    <span id="wf-pg-editor-hint">
+      In the editor, <kbd>Tab</kbd> indents and <kbd>Shift</kbd>+<kbd>Tab</kbd> outdents; press
+      <kbd>Esc</kbd> and then <kbd>Tab</kbd> to move focus out of it.
+    </span>
+    Everything runs locally: the page loads <code>weaveffi_playground.wasm</code>, WeaveFFI itself built with
     <code>weaveffi build --platforms wasm32</code> and bound with <code>weaveffi generate --target wasm</code>.
   </p>
+  <p class="sr-only" id="wf-pg-announce" role="status" aria-live="polite"></p>
+  <noscript><p class="wf-pg-noscript">The playground needs JavaScript and WebAssembly.</p></noscript>
 </div>
 
 <script>
   import hljs from 'highlight.js/lib/core';
-  import c from 'highlight.js/lib/languages/c';
-  import cpp from 'highlight.js/lib/languages/cpp';
-  import swift from 'highlight.js/lib/languages/swift';
-  import kotlin from 'highlight.js/lib/languages/kotlin';
-  import javascript from 'highlight.js/lib/languages/javascript';
-  import typescript from 'highlight.js/lib/languages/typescript';
-  import python from 'highlight.js/lib/languages/python';
-  import csharp from 'highlight.js/lib/languages/csharp';
-  import dart from 'highlight.js/lib/languages/dart';
-  import go from 'highlight.js/lib/languages/go';
-  import ruby from 'highlight.js/lib/languages/ruby';
-  import xml from 'highlight.js/lib/languages/xml';
-  import json from 'highlight.js/lib/languages/json';
-  import yaml from 'highlight.js/lib/languages/yaml';
-  import cmake from 'highlight.js/lib/languages/cmake';
-  import ini from 'highlight.js/lib/languages/ini';
-  import markdown from 'highlight.js/lib/languages/markdown';
-  import plaintext from 'highlight.js/lib/languages/plaintext';
+  import type { LanguageFn } from 'highlight.js';
 
-  hljs.registerLanguage('c', c);
-  hljs.registerLanguage('cpp', cpp);
-  hljs.registerLanguage('swift', swift);
-  hljs.registerLanguage('kotlin', kotlin);
-  hljs.registerLanguage('javascript', javascript);
-  hljs.registerLanguage('typescript', typescript);
-  hljs.registerLanguage('python', python);
-  hljs.registerLanguage('csharp', csharp);
-  hljs.registerLanguage('dart', dart);
-  hljs.registerLanguage('go', go);
-  hljs.registerLanguage('ruby', ruby);
-  hljs.registerLanguage('xml', xml);
-  hljs.registerLanguage('json', json);
-  hljs.registerLanguage('yaml', yaml);
-  hljs.registerLanguage('cmake', cmake);
-  hljs.registerLanguage('ini', ini);
-  hljs.registerLanguage('markdown', markdown);
-  hljs.registerLanguage('plaintext', plaintext);
+  // Each grammar is its own chunk, fetched the first time a file needs it.
+  const LANGUAGE_LOADERS: Record<string, () => Promise<{ default: LanguageFn }>> = {
+    c: () => import('highlight.js/lib/languages/c'),
+    cpp: () => import('highlight.js/lib/languages/cpp'),
+    swift: () => import('highlight.js/lib/languages/swift'),
+    kotlin: () => import('highlight.js/lib/languages/kotlin'),
+    javascript: () => import('highlight.js/lib/languages/javascript'),
+    typescript: () => import('highlight.js/lib/languages/typescript'),
+    python: () => import('highlight.js/lib/languages/python'),
+    csharp: () => import('highlight.js/lib/languages/csharp'),
+    dart: () => import('highlight.js/lib/languages/dart'),
+    go: () => import('highlight.js/lib/languages/go'),
+    ruby: () => import('highlight.js/lib/languages/ruby'),
+    xml: () => import('highlight.js/lib/languages/xml'),
+    json: () => import('highlight.js/lib/languages/json'),
+    yaml: () => import('highlight.js/lib/languages/yaml'),
+    cmake: () => import('highlight.js/lib/languages/cmake'),
+    ini: () => import('highlight.js/lib/languages/ini'),
+    markdown: () => import('highlight.js/lib/languages/markdown'),
+  };
+  const languageLoads = new Map<string, Promise<boolean>>();
+
+  function loadLanguage(lang: string): Promise<boolean> {
+    const loader = LANGUAGE_LOADERS[lang];
+    if (!loader) return Promise.resolve(false);
+    let load = languageLoads.get(lang);
+    if (!load) {
+      load = loader().then(
+        (mod) => {
+          hljs.registerLanguage(lang, mod.default);
+          return true;
+        },
+        () => {
+          languageLoads.delete(lang);
+          return false;
+        },
+      );
+      languageLoads.set(lang, load);
+    }
+    return load;
+  }
 
   interface GeneratedFile {
     path: string;
@@ -149,12 +201,27 @@ const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
     warnings: DiagnosticItem[];
   }
 
+  interface ConvertOutput {
+    ok: boolean;
+    source: string;
+    errors: DiagnosticItem[];
+  }
+
+  interface TargetInfo {
+    name: string;
+    description: string;
+  }
+
   interface PlaygroundModule {
     init: (source?: string | URL) => Promise<void>;
     currentSchemaVersion: () => string;
     currentAbiVersion: () => number;
+    listTargets: () => TargetInfo[];
     renderIdl: (source: string, format: string, packageName: string, targetName: string) => RenderOutput;
+    convertIdl: (source: string, fromFormat: string, toFormat: string) => ConvertOutput;
   }
+
+  type Format = 'yaml' | 'json';
 
   const PRESETS: Record<string, { pkg: string; format: 'yaml' | 'json'; code: string }> = {
     calculator: {
@@ -342,7 +409,7 @@ functions:
       pkg: 'broken',
       format: 'yaml',
       code: `version: "0.13.0"
-doc: Try fixing the three validation errors reported below!
+doc: Fix the validation errors listed under the editor to generate bindings.
 
 errors:
   - name: DemoError
@@ -362,6 +429,22 @@ functions:
     },
   };
 
+  // The file each target opens on: an exact path, or else the file with this
+  // extension named after the package, or else the first with the extension.
+  const MAIN_FILE: Record<string, { ext: string; path?: string }> = {
+    c: { ext: '.h' },
+    cpp: { ext: '.hpp' },
+    swift: { ext: '.swift' },
+    kotlin: { ext: '.kt' },
+    python: { ext: '.py' },
+    node: { ext: '.d.ts', path: 'index.d.ts' },
+    wasm: { ext: '.d.ts', path: 'index.d.ts' },
+    dotnet: { ext: '.cs' },
+    dart: { ext: '.dart', path: 'lib/src/api.dart' },
+    go: { ext: '.go', path: 'bindings.go' },
+    ruby: { ext: '.rb' },
+  };
+
   function detectHighlightLang(filePath: string): string {
     const lower = filePath.toLowerCase();
     if (lower.endsWith('.h')) return 'c';
@@ -374,7 +457,7 @@ functions:
     if (lower.endsWith('.go')) return 'go';
     if (lower.endsWith('.dart')) return 'dart';
     if (lower.endsWith('.rb') || lower.endsWith('.gemspec')) return 'ruby';
-    if (lower.endsWith('.d.ts') || lower.endsWith('.ts')) return 'typescript';
+    if (lower.endsWith('.ts')) return 'typescript';
     if (lower.endsWith('.js') || lower.endsWith('.mjs')) return 'javascript';
     if (lower.endsWith('.json')) return 'json';
     if (lower.endsWith('.yaml') || lower.endsWith('.yml')) return 'yaml';
@@ -384,70 +467,108 @@ functions:
     return 'plaintext';
   }
 
-  function pickDefaultFileIndex(files: GeneratedFile[], target: string): number {
-    if (files.length === 0) return 0;
-    const preferredPatterns: Record<string, RegExp[]> = {
-      c: [/\.h$/],
-      cpp: [/\.hpp$/],
-      swift: [/Sources\/[^/]+\/(?!WeaveFFIRuntime)[^/]+\.swift$/],
-      kotlin: [/src\/main\/kotlin\/.*(?<!CLibrary|Runtime|Abi|Codecs)\.kt$/],
-      python: [/\/(?!__init__)[^/]+\.py$/],
-      node: [/^index\.d\.ts$/, /^index\.js$/],
-      wasm: [/^index\.d\.ts$/, /^index\.js$/],
-      dotnet: [/(?<!Runtime)\.cs$/],
-      go: [/^bindings\.go$/],
-      dart: [/lib\/src\/api\.dart$/, /lib\/.*\.dart$/],
-      ruby: [/lib\/[^/]+\.rb$/],
-    };
-    const patterns = preferredPatterns[target] ?? [];
-    for (const pattern of patterns) {
-      const idx = files.findIndex((f) => pattern.test(f.path));
+  function pickDefaultFileIndex(files: GeneratedFile[], target: string, pkg: string): number {
+    const rule = MAIN_FILE[target];
+    if (!rule) return 0;
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const wanted = norm(pkg);
+    const stem = (p: string) => norm(p.slice(p.lastIndexOf('/') + 1, -rule.ext.length));
+    const tests = [
+      (p: string) => p === rule.path,
+      (p: string) => p.endsWith(rule.ext) && stem(p) === wanted,
+      (p: string) => p.endsWith(rule.ext),
+    ];
+    for (const test of tests) {
+      const idx = files.findIndex((f) => test(f.path));
       if (idx >= 0) return idx;
     }
     return 0;
   }
 
-  function escapeHtml(str: string): string {
-    return str
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;');
+  function plural(count: number, noun: string): string {
+    return `${count} ${noun}${count === 1 ? '' : 's'}`;
   }
 
-  const root = document.querySelector<HTMLElement>('.wf-playground');
-  if (root) {
-    const base = root.dataset.base || '/';
-    const presetEl = root.querySelector<HTMLSelectElement>('#wf-pg-preset')!;
-    const pkgEl = root.querySelector<HTMLInputElement>('#wf-pg-pkg')!;
-    const formatEl = root.querySelector<HTMLSelectElement>('#wf-pg-format')!;
-    const dotEl = root.querySelector<HTMLElement>('#wf-pg-dot')!;
-    const statusTextEl = root.querySelector<HTMLElement>('#wf-pg-status-text')!;
-    const targetsEl = root.querySelector<HTMLElement>('#wf-pg-targets')!;
-    const editorEl = root.querySelector<HTMLTextAreaElement>('#wf-pg-editor')!;
-    const editorLabelEl = root.querySelector<HTMLElement>('#wf-pg-editor-label')!;
-    const gutterEl = root.querySelector<HTMLElement>('#wf-pg-gutter')!;
-    const diagEl = root.querySelector<HTMLElement>('#wf-pg-diagnostics')!;
-    const filesEl = root.querySelector<HTMLElement>('#wf-pg-files')!;
-    const fileMetaEl = root.querySelector<HTMLElement>('#wf-pg-file-meta')!;
-    const codeEl = root.querySelector<HTMLElement>('#wf-pg-code')!;
-    const copyBtn = root.querySelector<HTMLButtonElement>('#wf-pg-copy')!;
-    const resetBtn = root.querySelector<HTMLButtonElement>('#wf-pg-reset')!;
+  function el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className: string,
+    text?: string,
+  ): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // Move focus and selection along a tablist with the arrow, Home, and End keys.
+  function wireTablistKeys(list: HTMLElement, select: (tab: HTMLButtonElement) => void) {
+    list.addEventListener('keydown', (e) => {
+      const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]:not([hidden])')];
+      const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      if (current < 0) return;
+      let next: number;
+      switch (e.key) {
+        case 'ArrowRight':
+          next = (current + 1) % tabs.length;
+          break;
+        case 'ArrowLeft':
+          next = (current - 1 + tabs.length) % tabs.length;
+          break;
+        case 'Home':
+          next = 0;
+          break;
+        case 'End':
+          next = tabs.length - 1;
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+      select(tabs[next]);
+      list.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+    });
+  }
+
+  function setupPlayground(root: HTMLElement) {
+    const assets = root.dataset.assets ?? '';
+    const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const presetEl = $<HTMLSelectElement>('#wf-pg-preset');
+    const pkgEl = $<HTMLInputElement>('#wf-pg-pkg');
+    const formatEl = $<HTMLSelectElement>('#wf-pg-format');
+    const dotEl = $('#wf-pg-dot');
+    const statusTextEl = $('#wf-pg-status-text');
+    const announceEl = $('#wf-pg-announce');
+    const targetsEl = $('#wf-pg-targets');
+    const outputEl = $('#wf-pg-output');
+    const editorEl = $<HTMLTextAreaElement>('#wf-pg-editor');
+    const editorLabelEl = $('#wf-pg-editor-label');
+    const gutterEl = $('#wf-pg-gutter');
+    const diagEl = $('#wf-pg-diagnostics');
+    const filesEl = $('#wf-pg-files');
+    const fileMetaEl = $('#wf-pg-file-meta');
+    const codePanelEl = $('#wf-pg-code-panel');
+    const codeEl = $('#wf-pg-code');
+    const copyBtn = $<HTMLButtonElement>('#wf-pg-copy');
+    const resetBtn = $<HTMLButtonElement>('#wf-pg-reset');
 
     let pg: PlaygroundModule | null = null;
-    let schemaVersion = '0.13.0';
-    let abiVersion = 6;
-    let activeTarget = 'swift';
+    let schemaVersion = '';
+    let abiVersion = 0;
+    let activeTarget =
+      targetsEl.querySelector<HTMLElement>('[aria-selected="true"]')?.dataset.target ?? 'swift';
+    let format: Format = 'yaml';
     let currentFiles: GeneratedFile[] = [];
     let activeFileIdx = 0;
-    let timer: number | undefined;
+    let errorLines = new Set<number>();
+    let compileTimer: number | undefined;
+    let copyTimer: number | undefined;
+    let renderToken = 0;
+    // The text a YAML-to-JSON conversion started from, so converting the
+    // untouched JSON back restores the original YAML and its comments.
+    let lastConversion: { yaml: string; json: string } | null = null;
 
-    function updateGutter() {
-      const lineCount = Math.max(1, editorEl.value.split('\n').length);
-      let out = '';
-      for (let i = 1; i <= lineCount; i++) {
-        out += i === lineCount ? `${i}` : `${i}\n`;
-      }
-      gutterEl.textContent = out;
+    function announce(text: string) {
+      if (announceEl.textContent !== text) announceEl.textContent = text;
     }
 
     function setStatus(kind: 'loading' | 'ready' | 'error', text: string) {
@@ -455,132 +576,271 @@ functions:
       statusTextEl.textContent = text;
     }
 
+    function setFormat(next: Format) {
+      format = next;
+      formatEl.value = next;
+      editorLabelEl.textContent = next === 'json' ? 'api.json' : 'api.yml';
+    }
+
+    function updateGutter() {
+      const lineCount = Math.max(1, editorEl.value.split('\n').length);
+      const parts: string[] = [];
+      for (let i = 1; i <= lineCount; i++) {
+        parts.push(errorLines.has(i) ? `<span class="wf-pg-gutter-error">${i}</span>` : `${i}`);
+      }
+      gutterEl.innerHTML = parts.join('\n');
+      gutterEl.scrollTop = editorEl.scrollTop;
+    }
+
+    // Replace `start..end` with `text` through the browser's editing
+    // commands so the change joins the textarea's undo history.
+    function editRange(start: number, end: number, text: string, selStart: number, selEnd: number) {
+      editorEl.focus();
+      editorEl.setSelectionRange(start, end);
+      if (!document.execCommand('insertText', false, text)) {
+        editorEl.setRangeText(text, start, end, 'end');
+        editorEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      editorEl.setSelectionRange(selStart, selEnd);
+    }
+
+    function shiftLines(outdent: boolean) {
+      const { value, selectionStart: start, selectionEnd: end } = editorEl;
+      if (!outdent && start === end) {
+        editRange(start, end, '  ', start + 2, start + 2);
+        return;
+      }
+      const blockStart = value.lastIndexOf('\n', start - 1) + 1;
+      const lastChar = end > start && value[end - 1] === '\n' ? end - 1 : end;
+      const newline = value.indexOf('\n', lastChar);
+      const blockEnd = newline === -1 ? value.length : newline;
+      let firstDelta = 0;
+      let totalDelta = 0;
+      const shifted = value
+        .slice(blockStart, blockEnd)
+        .split('\n')
+        .map((line, i) => {
+          const delta = outdent ? -(line.match(/^ {1,2}/)?.[0].length ?? 0) : 2;
+          if (i === 0) firstDelta = delta;
+          totalDelta += delta;
+          return outdent ? line.slice(-delta) : `  ${line}`;
+        })
+        .join('\n');
+      if (totalDelta === 0) return;
+      editRange(blockStart, blockEnd, shifted, Math.max(blockStart, start + firstDelta), end + totalDelta);
+    }
+
+    function jumpTo(line: number, column: number | null) {
+      const lines = editorEl.value.split('\n');
+      const row = Math.min(Math.max(line, 1), lines.length) - 1;
+      let offset = 0;
+      for (let i = 0; i < row; i++) offset += lines[i].length + 1;
+      // Columns count Unicode scalar values; convert them to UTF-16 units.
+      const prefix = Array.from(lines[row]).slice(0, Math.max(0, (column ?? 1) - 1)).join('');
+      const pos = offset + prefix.length;
+      editorEl.focus();
+      editorEl.setSelectionRange(pos, pos);
+      const lineHeight = parseFloat(getComputedStyle(editorEl).lineHeight) || 20;
+      editorEl.scrollTop = Math.max(0, row * lineHeight - editorEl.clientHeight / 3);
+    }
+
+    function selectFile(idx: number) {
+      activeFileIdx = idx;
+      renderFileView();
+    }
+
+    function renderFileTabs() {
+      const hadFocus = filesEl.contains(document.activeElement);
+      filesEl.replaceChildren(
+        ...currentFiles.map((file, idx) => {
+          const selected = idx === activeFileIdx;
+          const btn = el('button', `wf-pg-file-tab${selected ? ' is-active' : ''}`, file.path);
+          btn.type = 'button';
+          btn.id = `wf-pg-file-${idx}`;
+          btn.dataset.idx = String(idx);
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', String(selected));
+          btn.setAttribute('aria-controls', 'wf-pg-code-panel');
+          btn.tabIndex = selected ? 0 : -1;
+          return btn;
+        }),
+      );
+      const active = filesEl.querySelector<HTMLButtonElement>('.is-active');
+      if (!active) return;
+      if (hadFocus) active.focus();
+      // Scroll the strip itself; `scrollIntoView` could also scroll the page.
+      const tab = active.getBoundingClientRect();
+      const strip = filesEl.getBoundingClientRect();
+      if (tab.left < strip.left) filesEl.scrollLeft -= strip.left - tab.left + 8;
+      else if (tab.right > strip.right) filesEl.scrollLeft += tab.right - strip.right + 8;
+    }
+
     function renderFileView() {
-      filesEl.innerHTML = '';
+      const token = ++renderToken;
       if (currentFiles.length === 0) {
+        filesEl.replaceChildren();
         fileMetaEl.textContent = '';
-        codeEl.className = 'hljs';
-        codeEl.textContent = '// Fix the diagnostics on the left to generate bindings.';
+        copyBtn.disabled = true;
+        codePanelEl.removeAttribute('aria-labelledby');
+        codeEl.className = '';
+        codeEl.textContent = 'Fix the errors under the editor to generate bindings.';
         return;
       }
 
-      if (activeFileIdx >= currentFiles.length) {
-        activeFileIdx = 0;
-      }
-
-      currentFiles.forEach((file, idx) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.role = 'tab';
-        btn.className = `wf-pg-file-tab${idx === activeFileIdx ? ' is-active' : ''}`;
-        btn.setAttribute('aria-selected', idx === activeFileIdx ? 'true' : 'false');
-        btn.textContent = file.path;
-        btn.addEventListener('click', () => {
-          activeFileIdx = idx;
-          renderFileView();
-        });
-        filesEl.appendChild(btn);
-      });
+      if (activeFileIdx >= currentFiles.length) activeFileIdx = 0;
+      renderFileTabs();
 
       const file = currentFiles[activeFileIdx];
       const lang = detectHighlightLang(file.path);
-      const lineCount = file.contents.split('\n').length;
-      fileMetaEl.textContent = `${lineCount} lines`;
+      fileMetaEl.textContent = plural(file.contents.split('\n').length, 'line');
+      copyBtn.disabled = false;
+      codePanelEl.setAttribute('aria-labelledby', `wf-pg-file-${activeFileIdx}`);
+      codeEl.className = '';
+      codeEl.textContent = file.contents;
 
-      try {
-        const highlighted = hljs.highlight(file.contents, { language: lang, ignoreIllegals: true });
+      loadLanguage(lang).then((loaded) => {
+        if (!loaded || token !== renderToken) return;
+        const { value } = hljs.highlight(file.contents, { language: lang, ignoreIllegals: true });
         codeEl.className = `hljs language-${lang}`;
-        codeEl.innerHTML = highlighted.value;
-      } catch {
-        codeEl.className = 'hljs';
-        codeEl.textContent = file.contents;
+        codeEl.innerHTML = value;
+      });
+    }
+
+    function diagnosticCard(diag: DiagnosticItem, severity: 'error' | 'warning'): HTMLLIElement {
+      const card = el('li', `wf-pg-diag wf-pg-diag--${severity}`);
+      const head = el('div', 'wf-pg-diag-head');
+      head.append(el('span', 'wf-pg-diag-code', diag.code));
+      if (diag.line) {
+        const loc = `Line ${diag.line}${diag.column ? `, column ${diag.column}` : ''}`;
+        const jump = el('button', 'wf-pg-diag-loc', loc);
+        jump.type = 'button';
+        jump.title = 'Show in the editor';
+        jump.addEventListener('click', () => jumpTo(diag.line!, diag.column));
+        head.append(jump);
+      } else if (severity === 'warning') {
+        head.append(el('span', 'wf-pg-diag-severity', 'Warning'));
       }
+      card.append(head, el('div', 'wf-pg-diag-msg', diag.message));
+      if (diag.help) card.append(el('div', 'wf-pg-diag-help', `Help: ${diag.help}`));
+      return card;
     }
 
     function renderDiagnostics(errors: DiagnosticItem[], warnings: DiagnosticItem[]) {
+      errorLines = new Set(errors.flatMap((d) => (d.line ? [d.line] : [])));
+      updateGutter();
       if (errors.length === 0 && warnings.length === 0) {
         diagEl.hidden = true;
-        diagEl.innerHTML = '';
+        diagEl.replaceChildren();
         return;
       }
-
+      const list = el('ul', 'wf-pg-diag-list');
+      list.append(
+        ...errors.map((d) => diagnosticCard(d, 'error')),
+        ...warnings.map((d) => diagnosticCard(d, 'warning')),
+      );
+      diagEl.replaceChildren(list);
       diagEl.hidden = false;
-      const cards: string[] = [];
-
-      for (const err of errors) {
-        const loc = err.line ? `line ${err.line}${err.column ? `:${err.column}` : ''}` : '';
-        cards.push(`
-          <div class="wf-pg-diag wf-pg-diag--error">
-            <div class="wf-pg-diag-head">
-              <span class="wf-pg-diag-code">${escapeHtml(err.code)}</span>
-              ${loc ? `<span class="wf-pg-diag-loc">${escapeHtml(loc)}</span>` : ''}
-            </div>
-            <div class="wf-pg-diag-msg">${escapeHtml(err.message)}</div>
-            ${err.help ? `<div class="wf-pg-diag-help">Hint: ${escapeHtml(err.help)}</div>` : ''}
-          </div>
-        `);
-      }
-
-      for (const warn of warnings) {
-        cards.push(`
-          <div class="wf-pg-diag wf-pg-diag--warn">
-            <div class="wf-pg-diag-head">
-              <span class="wf-pg-diag-code">${escapeHtml(warn.code)}</span>
-              <span class="wf-pg-diag-loc">warning</span>
-            </div>
-            <div class="wf-pg-diag-msg">${escapeHtml(warn.message)}</div>
-          </div>
-        `);
-      }
-
-      diagEl.innerHTML = cards.join('');
     }
 
-    function runCompile(preserveFilePath = true) {
+    function runCompile(preserveFile = true) {
+      window.clearTimeout(compileTimer);
       if (!pg) return;
-      const prevPath = preserveFilePath ? currentFiles[activeFileIdx]?.path : undefined;
+      const prevPath = preserveFile ? currentFiles[activeFileIdx]?.path : undefined;
       const t0 = performance.now();
-      const res = pg.renderIdl(editorEl.value, formatEl.value, pkgEl.value, activeTarget);
+      let res: RenderOutput;
+      try {
+        res = pg.renderIdl(editorEl.value, format, pkgEl.value, activeTarget);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        currentFiles = [];
+        renderDiagnostics([], []);
+        renderFileView();
+        codeEl.textContent = `The generator failed unexpectedly: ${msg}`;
+        setStatus('error', 'Generator failure');
+        announce(`The generator failed unexpectedly: ${msg}`);
+        return;
+      }
       const elapsed = (performance.now() - t0).toFixed(1);
 
       renderDiagnostics(res.errors, res.warnings);
+      const warned = res.warnings.length > 0 ? `, ${plural(res.warnings.length, 'warning')}` : '';
 
       if (!res.ok) {
         currentFiles = [];
         activeFileIdx = 0;
         renderFileView();
-        setStatus('error', `${res.errors.length} error${res.errors.length === 1 ? '' : 's'} (${elapsed} ms)`);
+        const summary = `${plural(res.errors.length, 'error')}${warned}`;
+        setStatus('error', `${summary} · ${elapsed} ms`);
+        announce(summary);
         return;
       }
 
       currentFiles = res.files;
       const sameIdx = prevPath ? currentFiles.findIndex((f) => f.path === prevPath) : -1;
-      activeFileIdx = sameIdx >= 0 ? sameIdx : pickDefaultFileIndex(currentFiles, activeTarget);
+      activeFileIdx =
+        sameIdx >= 0 ? sameIdx : pickDefaultFileIndex(currentFiles, activeTarget, pkgEl.value.trim() || 'api');
       renderFileView();
 
-      const warnSuffix =
-        res.warnings.length > 0
-          ? ` | ${res.warnings.length} warning${res.warnings.length === 1 ? '' : 's'}`
-          : '';
-      setStatus(
-        'ready',
-        `Schema ${schemaVersion} | ABI ${abiVersion} | ${res.files.length} file${res.files.length === 1 ? '' : 's'} in ${elapsed} ms${warnSuffix}`,
-      );
+      const summary = `${plural(res.files.length, 'file')}${warned}`;
+      setStatus('ready', `Schema ${schemaVersion} · ABI ${abiVersion} · ${summary} in ${elapsed} ms`);
+      announce(`Generated ${summary}`);
     }
 
     function scheduleCompile() {
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => runCompile(true), 140);
+      window.clearTimeout(compileTimer);
+      compileTimer = window.setTimeout(() => runCompile(true), 150);
     }
 
     function loadPreset(key: string) {
       const preset = PRESETS[key] ?? PRESETS.calculator;
       pkgEl.value = preset.pkg;
-      formatEl.value = preset.format;
-      editorLabelEl.textContent = preset.format === 'json' ? 'api.json' : 'api.yml';
+      setFormat(preset.format);
+      lastConversion = null;
       editorEl.value = preset.code;
+      editorEl.scrollTop = 0;
       updateGutter();
       runCompile(false);
+    }
+
+    function selectTarget(btn: HTMLButtonElement) {
+      const target = btn.dataset.target;
+      if (!target || target === activeTarget) return;
+      activeTarget = target;
+      targetsEl.querySelectorAll<HTMLButtonElement>('[role="tab"]').forEach((tab) => {
+        const active = tab === btn;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+      });
+      outputEl.setAttribute('aria-labelledby', btn.id);
+      runCompile(false);
+    }
+
+    // Show exactly the targets this build registers, adding any the markup
+    // doesn't know about yet.
+    function syncTargets(targets: TargetInfo[]) {
+      const known = new Set(targets.map((t) => t.name));
+      targetsEl.querySelectorAll<HTMLButtonElement>('[role="tab"]').forEach((tab) => {
+        tab.hidden = !known.has(tab.dataset.target ?? '');
+      });
+      for (const { name, description } of targets) {
+        if (targetsEl.querySelector(`[data-target="${CSS.escape(name)}"]`)) continue;
+        const btn = el('button', 'wf-pg-target', name);
+        btn.type = 'button';
+        btn.id = `wf-pg-tab-${name}`;
+        btn.dataset.target = name;
+        btn.title = description;
+        btn.tabIndex = -1;
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', 'false');
+        btn.setAttribute('aria-controls', 'wf-pg-output');
+        targetsEl.append(btn);
+      }
+      const active = targetsEl.querySelector<HTMLButtonElement>(`[data-target="${CSS.escape(activeTarget)}"]`);
+      if (!active || active.hidden) {
+        const first = targetsEl.querySelector<HTMLButtonElement>('[role="tab"]:not([hidden])');
+        if (first) selectTarget(first);
+      }
     }
 
     editorEl.addEventListener('input', () => {
@@ -592,84 +852,169 @@ functions:
       gutterEl.scrollTop = editorEl.scrollTop;
     });
 
+    // `Esc` then `Tab` leaves the editor, so `Tab` indenting isn't a trap.
+    let tabReleased = false;
+    editorEl.addEventListener('blur', () => {
+      tabReleased = false;
+    });
     editorEl.addEventListener('keydown', (e) => {
-      if (e.key === 'Tab') {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') {
+        tabReleased = true;
+        return;
+      }
+      if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        if (tabReleased) {
+          tabReleased = false;
+          return;
+        }
         e.preventDefault();
-        const start = editorEl.selectionStart;
-        const end = editorEl.selectionEnd;
-        editorEl.value = `${editorEl.value.slice(0, start)}  ${editorEl.value.slice(end)}`;
-        editorEl.selectionStart = editorEl.selectionEnd = start + 2;
-        updateGutter();
-        scheduleCompile();
+        shiftLines(e.shiftKey);
+        return;
+      }
+      if (e.key !== 'Shift') tabReleased = false;
+      if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        // Keep the current line's indentation on the new line.
+        const { value, selectionStart: start, selectionEnd: end } = editorEl;
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        const indent = value.slice(lineStart, start).match(/^ */)?.[0] ?? '';
+        if (indent) {
+          e.preventDefault();
+          const pos = start + 1 + indent.length;
+          editRange(start, end, `\n${indent}`, pos, pos);
+        }
       }
     });
 
     pkgEl.addEventListener('input', scheduleCompile);
+
     formatEl.addEventListener('change', () => {
-      editorLabelEl.textContent = formatEl.value === 'json' ? 'api.json' : 'api.yml';
+      const next = formatEl.value as Format;
+      const prev = format;
+      if (next === prev) return;
+      const source = editorEl.value;
+      let converted: string | null = null;
+      if (next === 'yaml' && lastConversion && source === lastConversion.json) {
+        converted = lastConversion.yaml;
+        lastConversion = null;
+      } else if (pg && source.trim()) {
+        try {
+          const res = pg.convertIdl(source, prev, next);
+          if (res.ok) {
+            converted = res.source;
+            lastConversion = next === 'json' ? { yaml: source, json: converted } : null;
+          }
+        } catch {
+          // Leave the text as it is and let the compile report the problem.
+        }
+      }
+      setFormat(next);
+      if (converted !== null) {
+        editorEl.value = converted;
+        editorEl.scrollTop = 0;
+        updateGutter();
+      }
       runCompile(true);
     });
+
     presetEl.addEventListener('change', () => loadPreset(presetEl.value));
     resetBtn.addEventListener('click', () => loadPreset(presetEl.value));
 
     targetsEl.addEventListener('click', (e) => {
-      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('.wf-pg-target');
-      if (!btn || !btn.dataset.target) return;
-      activeTarget = btn.dataset.target;
-      targetsEl.querySelectorAll<HTMLButtonElement>('.wf-pg-target').forEach((el) => {
-        const active = el === btn;
-        el.classList.toggle('is-active', active);
-        el.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
-      runCompile(false);
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[role="tab"]');
+      if (btn) selectTarget(btn);
     });
+    wireTablistKeys(targetsEl, selectTarget);
+
+    filesEl.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[role="tab"]');
+      if (btn?.dataset.idx) selectFile(Number(btn.dataset.idx));
+    });
+    wireTablistKeys(filesEl, (tab) => selectFile(Number(tab.dataset.idx)));
 
     copyBtn.addEventListener('click', async () => {
       const file = currentFiles[activeFileIdx];
       if (!file) return;
+      let label: string;
       try {
         await navigator.clipboard.writeText(file.contents);
-        copyBtn.textContent = 'Copied!';
-        window.setTimeout(() => {
-          copyBtn.textContent = 'Copy';
-        }, 1400);
+        label = 'Copied';
+        announce(`Copied ${file.path}`);
       } catch {
-        copyBtn.textContent = 'Failed';
-        window.setTimeout(() => {
-          copyBtn.textContent = 'Copy';
-        }, 1400);
+        label = 'Copy failed';
+        announce(`Couldn't copy ${file.path}`);
       }
+      copyBtn.textContent = label;
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => {
+        copyBtn.textContent = 'Copy';
+      }, 1500);
     });
 
-    loadPreset('calculator');
+    loadPreset(presetEl.value);
 
     (async () => {
       try {
-        const moduleUrl = `${base}playground/index.js`;
-        const wasmUrl = `${base}playground/weaveffi_playground.wasm`;
-        const loaded = (await import(/* @vite-ignore */ moduleUrl)) as PlaygroundModule;
-        await loaded.init(wasmUrl);
+        if (typeof WebAssembly !== 'object') {
+          throw new Error("this browser doesn't support WebAssembly");
+        }
+        if (!assets) {
+          throw new Error('the bundle was not built');
+        }
+        const loaded = (await import(/* @vite-ignore */ `${assets}index.js`)) as PlaygroundModule;
+        await loaded.init(`${assets}weaveffi_playground.wasm`);
         pg = loaded;
         schemaVersion = pg.currentSchemaVersion();
         abiVersion = pg.currentAbiVersion();
+        syncTargets(pg.listTargets());
         runCompile(false);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        setStatus('error', `Failed to load Wasm playground: ${msg}`);
+        setStatus('error', "Couldn't load the playground");
+        announce(`Couldn't load the playground: ${msg}`);
+        codeEl.className = '';
         codeEl.textContent =
-          '// Could not load playground/weaveffi_playground.wasm.\n' +
-          '// Run `bash scripts/build-playground.sh` locally to build the Wasm bundle.\n';
+          `The playground's WebAssembly module failed to load (${msg}).\n\n` +
+          'Reload the page to try again. If you are building the docs locally, run\n' +
+          '`bash scripts/build-playground.sh` first.';
       }
     })();
   }
+
+  const root = document.querySelector<HTMLElement>('.wf-playground');
+  if (root) setupPlayground(root);
 </script>
 
 <style>
   .wf-playground {
+    /* highlight.js token colors matching the site's GitHub code themes. */
+    --wf-hl-keyword: #ff7b72;
+    --wf-hl-title: #d2a8ff;
+    --wf-hl-constant: #79c0ff;
+    --wf-hl-string: #a5d6ff;
+    --wf-hl-builtin: #ffa657;
+    --wf-hl-comment: #8b949e;
+    --wf-hl-tag: #7ee787;
+
     display: flex;
     flex-direction: column;
     gap: 0.9rem;
     margin-top: 0.5rem;
+  }
+
+  :global(:root[data-theme='light']) .wf-playground {
+    --wf-hl-keyword: #cf222e;
+    --wf-hl-title: #8250df;
+    --wf-hl-constant: #0550ae;
+    --wf-hl-string: #0a3069;
+    --wf-hl-builtin: #953800;
+    --wf-hl-comment: #59636e;
+    --wf-hl-tag: #116329;
+  }
+
+  .wf-playground :global(:is(button, select, input, [tabindex]):focus-visible) {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
   }
 
   .wf-pg-toolbar {
@@ -734,15 +1079,15 @@ functions:
   }
 
   .wf-pg-dot[data-state='loading'] {
-    background: #f59e0b;
+    background: var(--sl-color-orange);
   }
 
   .wf-pg-dot[data-state='ready'] {
-    background: #22c55e;
+    background: var(--sl-color-green);
   }
 
   .wf-pg-dot[data-state='error'] {
-    background: #ef4444;
+    background: var(--sl-color-red);
   }
 
   .wf-pg-targets {
@@ -760,7 +1105,10 @@ functions:
     font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
-    transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease,
+      color 120ms ease;
   }
 
   .wf-pg-target:hover {
@@ -769,9 +1117,9 @@ functions:
   }
 
   .wf-pg-target.is-active {
-    background: var(--sl-color-accent);
+    background: var(--sl-color-accent-low);
     border-color: var(--sl-color-accent);
-    color: #ffffff;
+    color: var(--sl-color-accent-high);
   }
 
   .wf-pg-workspace {
@@ -781,21 +1129,17 @@ functions:
     align-items: stretch;
   }
 
-  @media (max-width: 60rem) {
-    .wf-pg-workspace {
-      grid-template-columns: 1fr;
-    }
-  }
-
   .wf-pg-pane {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     border-radius: 0.75rem;
     border: 1px solid var(--sl-color-gray-5);
     background: var(--sl-color-black);
     overflow: hidden;
-    min-height: 34rem;
-    max-height: 44rem;
+    height: 44rem;
+    max-height: 80vh;
+    min-height: 26rem;
   }
 
   .wf-pg-pane-head {
@@ -811,19 +1155,18 @@ functions:
     color: var(--sl-color-gray-2);
   }
 
-  .wf-pg-pane-head--files {
-    flex-wrap: wrap;
-    row-gap: 0.4rem;
-  }
-
   .wf-pg-files {
     display: flex;
-    flex-wrap: wrap;
     gap: 0.3rem;
     min-width: 0;
+    flex: 1;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding: 2px;
   }
 
   .wf-pg-files :global(.wf-pg-file-tab) {
+    flex-shrink: 0;
     padding: 0.25rem 0.6rem;
     border-radius: 0.35rem;
     border: 1px solid transparent;
@@ -832,8 +1175,12 @@ functions:
     font-family: var(--sl-font-mono);
     font-size: 0.76rem;
     font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
-    transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease;
   }
 
   .wf-pg-files :global(.wf-pg-file-tab:hover) {
@@ -850,9 +1197,9 @@ functions:
 
   .wf-pg-actions {
     display: inline-flex;
+    flex-shrink: 0;
     align-items: center;
     gap: 0.6rem;
-    margin-left: auto;
   }
 
   .wf-pg-meta {
@@ -871,62 +1218,87 @@ functions:
     cursor: pointer;
   }
 
-  .wf-pg-btn:hover {
+  .wf-pg-btn:hover:not(:disabled) {
     border-color: var(--sl-color-accent);
+  }
+
+  .wf-pg-btn:disabled {
+    cursor: default;
+    opacity: 0.5;
   }
 
   .wf-pg-editor-wrap {
     position: relative;
     display: flex;
     flex: 1;
-    min-height: 18rem;
+    min-height: 12rem;
     overflow: hidden;
   }
 
-  .wf-pg-gutter {
+  .wf-pg-editor-wrap:focus-within {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: -2px;
+  }
+
+  .wf-pg-gutter,
+  .wf-pg-textarea {
     margin: 0;
-    padding: 0.85rem 0.6rem 0.85rem 0.75rem;
-    border-right: 1px solid var(--sl-color-gray-5);
-    background: var(--sl-color-gray-6);
-    color: var(--sl-color-gray-4);
     font-family: var(--sl-font-mono);
     font-size: 0.84rem;
     line-height: 1.5;
+  }
+
+  .wf-pg-gutter {
+    padding: 0.85rem 0.6rem 0.85rem 0.75rem;
+    border-right: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-gray-3);
     text-align: right;
     user-select: none;
     overflow: hidden;
-    min-width: 2.5rem;
+    min-width: 2.75rem;
+  }
+
+  .wf-pg-gutter :global(.wf-pg-gutter-error) {
+    color: var(--sl-color-red-high);
+    font-weight: 700;
   }
 
   .wf-pg-textarea {
     flex: 1;
-    margin: 0;
+    min-width: 0;
     padding: 0.85rem 0.9rem;
     border: 0;
     resize: none;
     background: transparent;
     color: var(--sl-color-white);
-    font-family: var(--sl-font-mono);
-    font-size: 0.84rem;
-    line-height: 1.5;
     white-space: pre;
     overflow: auto;
     tab-size: 2;
   }
 
+  /* The wrapper draws the focus ring so it also frames the gutter. */
+  .wf-pg-textarea:focus-visible,
   .wf-pg-textarea:focus {
     outline: none;
   }
 
   .wf-pg-diagnostics {
+    flex-shrink: 0;
     border-top: 1px solid var(--sl-color-gray-5);
     background: var(--sl-color-gray-6);
     padding: 0.65rem 0.75rem;
-    max-height: 13rem;
+    max-height: 40%;
     overflow-y: auto;
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag-list) {
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
   .wf-pg-diagnostics :global(.wf-pg-diag) {
@@ -938,15 +1310,16 @@ functions:
   }
 
   .wf-pg-diagnostics :global(.wf-pg-diag--error) {
-    border-left-color: #ef4444;
+    border-left-color: var(--sl-color-red);
   }
 
-  .wf-pg-diagnostics :global(.wf-pg-diag--warn) {
-    border-left-color: #f59e0b;
+  .wf-pg-diagnostics :global(.wf-pg-diag--warning) {
+    border-left-color: var(--sl-color-orange);
   }
 
   .wf-pg-diagnostics :global(.wf-pg-diag-head) {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.5rem;
     margin-bottom: 0.2rem;
@@ -955,25 +1328,42 @@ functions:
   }
 
   .wf-pg-diagnostics :global(.wf-pg-diag--error .wf-pg-diag-code) {
-    color: #f87171;
+    color: var(--sl-color-red-high);
   }
 
-  .wf-pg-diagnostics :global(.wf-pg-diag--warn .wf-pg-diag-code) {
-    color: #fbbf24;
+  .wf-pg-diagnostics :global(.wf-pg-diag--warning .wf-pg-diag-code) {
+    color: var(--sl-color-orange-high);
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag-loc),
+  .wf-pg-diagnostics :global(.wf-pg-diag-severity) {
+    color: var(--sl-color-gray-2);
+    font: inherit;
+    font-weight: 500;
   }
 
   .wf-pg-diagnostics :global(.wf-pg-diag-loc) {
-    color: var(--sl-color-gray-3);
-    font-weight: 500;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag-loc:hover) {
+    color: var(--sl-color-text-accent);
   }
 
   .wf-pg-diagnostics :global(.wf-pg-diag-msg) {
     color: var(--sl-color-white);
+    overflow-wrap: anywhere;
   }
 
   .wf-pg-diagnostics :global(.wf-pg-diag-help) {
     margin-top: 0.25rem;
-    color: var(--sl-color-gray-3);
+    color: var(--sl-color-gray-2);
+    overflow-wrap: anywhere;
   }
 
   .wf-pg-code-wrap {
@@ -994,65 +1384,121 @@ functions:
     color: var(--sl-color-white);
   }
 
-  .wf-pg-footnote {
+  .wf-pg-footnote,
+  .wf-pg-noscript {
     margin: 0;
     font-size: 0.82rem;
-    color: var(--sl-color-gray-3);
+    color: var(--sl-color-gray-2);
   }
 
-  /* Lightweight highlight.js token colors for both dark and light Starlight themes. */
+  .wf-pg-footnote kbd {
+    font-family: var(--sl-font-mono);
+    font-size: 0.75rem;
+    padding: 0 0.3rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+  }
+
   .wf-pg-code-wrap :global(.hljs-keyword),
-  .wf-pg-code-wrap :global(.hljs-selector-tag),
-  .wf-pg-code-wrap :global(.hljs-meta .hljs-keyword) {
-    color: #f472b6;
+  .wf-pg-code-wrap :global(.hljs-doctag),
+  .wf-pg-code-wrap :global(.hljs-meta .hljs-keyword),
+  .wf-pg-code-wrap :global(.hljs-template-tag),
+  .wf-pg-code-wrap :global(.hljs-type),
+  .wf-pg-code-wrap :global(.hljs-variable.language_) {
+    color: var(--wf-hl-keyword);
   }
   .wf-pg-code-wrap :global(.hljs-title),
-  .wf-pg-code-wrap :global(.hljs-section),
   .wf-pg-code-wrap :global(.hljs-title.class_),
   .wf-pg-code-wrap :global(.hljs-title.function_) {
-    color: #60a5fa;
+    color: var(--wf-hl-title);
   }
-  .wf-pg-code-wrap :global(.hljs-type),
-  .wf-pg-code-wrap :global(.hljs-built_in) {
-    color: #fbbf24;
+  .wf-pg-code-wrap :global(.hljs-attr),
+  .wf-pg-code-wrap :global(.hljs-attribute),
+  .wf-pg-code-wrap :global(.hljs-literal),
+  .wf-pg-code-wrap :global(.hljs-meta),
+  .wf-pg-code-wrap :global(.hljs-number),
+  .wf-pg-code-wrap :global(.hljs-operator),
+  .wf-pg-code-wrap :global(.hljs-variable),
+  .wf-pg-code-wrap :global(.hljs-section) {
+    color: var(--wf-hl-constant);
   }
   .wf-pg-code-wrap :global(.hljs-string),
-  .wf-pg-code-wrap :global(.hljs-attr) {
-    color: #34d399;
+  .wf-pg-code-wrap :global(.hljs-regexp),
+  .wf-pg-code-wrap :global(.hljs-meta .hljs-string) {
+    color: var(--wf-hl-string);
   }
-  .wf-pg-code-wrap :global(.hljs-number),
-  .wf-pg-code-wrap :global(.hljs-literal) {
-    color: #fb923c;
+  .wf-pg-code-wrap :global(.hljs-built_in),
+  .wf-pg-code-wrap :global(.hljs-symbol) {
+    color: var(--wf-hl-builtin);
   }
-  .wf-pg-code-wrap :global(.hljs-comment) {
-    color: #64748b;
+  .wf-pg-code-wrap :global(.hljs-comment),
+  .wf-pg-code-wrap :global(.hljs-code) {
+    color: var(--wf-hl-comment);
+  }
+  .wf-pg-code-wrap :global(.hljs-name),
+  .wf-pg-code-wrap :global(.hljs-quote),
+  .wf-pg-code-wrap :global(.hljs-selector-tag) {
+    color: var(--wf-hl-tag);
+  }
+  .wf-pg-code-wrap :global(.hljs-emphasis) {
     font-style: italic;
   }
+  .wf-pg-code-wrap :global(.hljs-strong),
+  .wf-pg-code-wrap :global(.hljs-section) {
+    font-weight: 700;
+  }
 
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-keyword),
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-selector-tag),
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-meta .hljs-keyword) {
-    color: #be185d;
+  @media (max-width: 60rem) {
+    .wf-pg-workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wf-pg-pane--editor {
+      height: 32rem;
+    }
+
+    .wf-pg-pane--output {
+      height: 36rem;
+    }
   }
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-title),
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-section),
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-title.class_),
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-title.function_) {
-    color: #1d4ed8;
-  }
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-type),
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-built_in) {
-    color: #b45309;
-  }
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-string),
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-attr) {
-    color: #047857;
-  }
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-number),
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-literal) {
-    color: #c2410c;
-  }
-  :global(:root[data-theme='light']) .wf-pg-code-wrap :global(.hljs-comment) {
-    color: #64748b;
+
+  @media (max-width: 40rem) {
+    .wf-pg-toolbar {
+      padding: 0.75rem;
+    }
+
+    .wf-pg-controls,
+    .wf-pg-field {
+      width: 100%;
+    }
+
+    .wf-pg-field > span {
+      min-width: 4.25rem;
+    }
+
+    .wf-pg-field select,
+    .wf-pg-field input {
+      flex: 1;
+      min-width: 0;
+      width: auto;
+    }
+
+    /* At 16px, iOS Safari doesn't zoom the page when a field takes focus. */
+    .wf-pg-field select,
+    .wf-pg-field input,
+    .wf-pg-gutter,
+    .wf-pg-textarea {
+      font-size: 1rem;
+    }
+
+    .wf-pg-pane--editor,
+    .wf-pg-pane--output {
+      height: 75vh;
+      min-height: 22rem;
+    }
+
+    .wf-pg-meta {
+      display: none;
+    }
   }
 </style>

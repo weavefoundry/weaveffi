@@ -155,11 +155,15 @@ pub fn zip(entries: &[Entry<'_>]) -> Result<Vec<u8>> {
         .wrap_err("failed to finish the zip archive")
 }
 
-/// Zip archiving is unavailable on `wasm32` targets.
+/// A zip archive of `entries`, which `wasm32` builds can't write.
+///
+/// The `zip` crate isn't a dependency on `wasm32`: its `getrandom`
+/// dependency imports wasm-bindgen glue that a plain WebAssembly host, such
+/// as the docs playground, doesn't provide.
 ///
 /// # Errors
 ///
-/// Always returns an error on `wasm32`.
+/// Always returns an error.
 #[cfg(target_arch = "wasm32")]
 pub fn zip(_entries: &[Entry<'_>]) -> Result<Vec<u8>> {
     Err(miette::miette!("zip archives are not supported on wasm32"))
