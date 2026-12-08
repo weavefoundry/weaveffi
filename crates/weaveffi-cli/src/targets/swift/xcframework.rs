@@ -44,8 +44,19 @@ pub(super) fn assemble(
         return Ok(None);
     }
     for tool in ["xcodebuild", "lipo"] {
-        if Command::new(tool).arg("-version").output().is_err() {
-            ctx.skip(what, format!("`{tool}` isn't installed (install Xcode)"));
+        // With only the Command Line Tools installed, `xcodebuild` starts but
+        // `-version` fails; `lipo -version` exits 1 even when it works.
+        let works = Command::new(tool)
+            .arg("-version")
+            .output()
+            .is_ok_and(|out| tool == "lipo" || out.status.success());
+        if !works {
+            ctx.skip(
+                what,
+                format!(
+                    "`{tool}` isn't available (install Xcode, not only the Command Line Tools)"
+                ),
+            );
             return Ok(None);
         }
     }
