@@ -104,13 +104,13 @@ consideration; inlining would stay the default.
 
 ## Testing
 
-### Windows conformance lanes (planned)
+### Windows lanes for every language (planned)
 
-The workspace's tests run on Windows, Linux, and macOS, but the conformance
-harness runs only on Linux and macOS. The `cargo xtask` driver behind
-`conformance/run.sh` is portable already; adding Windows lanes means making
-the per-language Bash scripts portable (or adding PowerShell equivalents)
-and installing each toolchain on Windows runners.
+The workspace's tests run on Windows, Linux, and macOS, but on Windows the
+conformance harness runs only the Python, .NET, and Node.js lanes (under Git
+Bash). The `cargo xtask` driver behind `conformance/run.sh` is portable
+already; the remaining lanes need their per-language scripts to run on
+Windows and their toolchains installed on Windows runners.
 
 ## Toward 1.0
 

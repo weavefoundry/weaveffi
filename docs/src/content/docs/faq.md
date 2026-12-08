@@ -125,8 +125,10 @@ The CLI is plain Rust and runs on Windows, and the workspace's tests run on
 Windows in CI. Headers carry a `{P}_API` macro that resolves to
 `__declspec(dllimport)` for consumers and `dllexport` when a C or C++
 producer defines `{P}_BUILD`, and every loader knows the `{library}.dll`
-naming. The conformance harness runs on Linux and macOS today; Windows lanes
-are on the [roadmap](/roadmap/#windows-conformance-lanes-planned).
+naming. The conformance harness runs every language on Linux and macOS, and
+the Python, .NET, and Node.js lanes on Windows too; Windows lanes for the
+other languages are on the
+[roadmap](/roadmap/#windows-lanes-for-every-language-planned).
 
 ## How do I distribute the native library?
 

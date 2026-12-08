@@ -77,7 +77,7 @@ The rules depend on the input:
 
 | | Rust producer (a crate) | IDL |
 |-|-----------------------|-----|
-| `name` | `[package] name`, else the crate's Cargo package name | `[package] name`, else the input file stem |
+| `name` | `[package] name`, else the crate's Cargo package name | `[package] name`, else the input file's name up to its first `.` |
 | `prefix` | the crate's library name (`[lib] name`, else the package name with `-` mapped to `_`) | `c_prefix`, else snake-case `name` |
 | `library` | same as `prefix` (the `cdylib` WeaveFFI builds) | `library`, else snake-case `name` |
 | metadata | `[package]`, falling back to `cargo metadata` (workspace-inherited `version.workspace = true` included) | `[package]` |

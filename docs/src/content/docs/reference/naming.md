@@ -66,8 +66,9 @@ name using the platform's file naming (`lib{library}.dylib`,
 `lib{library}.so`, `{library}.dll`). The targets that load the library at
 run time also accept an explicit path in the environment variable
 `{P}_LIBRARY` (for example `KVSTORE_LIBRARY`), which wins over bundled and
-system copies; the targets that link it when they're built (C, C++, Swift,
-and Go) find it through the platform linker.
+system copies. The targets that link it when they're built (C, C++, Swift,
+and Go) find it through the platform linker, though the C++ CMake target
+also links the file `{P}_LIBRARY` names when it's set.
 
 Nothing a generator emits is named after WeaveFFI; the only mentions are
 comments (the generated-file header and notes on regenerating or

@@ -283,9 +283,9 @@ The targets come in two tiers that pass the same conformance gate:
 - **Tier 2**: Go, Ruby, Dart, and WebAssembly. These are fully supported and
   conformance-tested, but may lag Tier 1 when the ABI grows.
 
-Every pull request runs formatting, clippy, rustdoc, the test suite and
-snapshot corpus on Linux, macOS, and Windows, a compile check of every
-snapshot fixture with each language's own toolchain, and an end-to-end
+Every pull request runs formatting, clippy, and rustdoc checks; the test
+suite and snapshot corpus on Linux, macOS, and Windows; a compile check of
+every snapshot fixture with each language's own toolchain; and an end-to-end
 conformance harness that builds real producers and runs generated consumers
 in all eleven languages on Linux and macOS (and the Python, .NET, and Node.js
 lanes on Windows), asserting that every native object, callback, iterator,
