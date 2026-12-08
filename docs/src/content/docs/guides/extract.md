@@ -49,7 +49,7 @@ next to the crate, or handing the API to a non-Rust implementation.
 weaveffi extract                       # the project's crate, YAML to stdout
 weaveffi extract path/to/crate -o api.yml
 weaveffi extract -f json -o api.json   # JSON
-weaveffi extract --library libkvstore.dylib
+weaveffi extract --library target/debug/libkvstore.dylib
 ```
 
 | Flag | Default | Meaning |

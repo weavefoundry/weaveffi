@@ -12,12 +12,14 @@ installs: wheels, npm tarballs, gems, a SwiftPM package with its
 
 ```bash
 weaveffi build --platforms darwin-arm64,ios-arm64,ios-sim-arm64
-weaveffi package --target python,node,swift
+weaveffi package --binaries target/weaveffi --target python,node,swift
 ```
 
-Both read `[project]`, `[package]`, and `[build]` from `weaveffi.toml` (or
-take an explicit input), and every artifact loads the library named by the
-identity's `library` field.
+`--binaries` hands `package` the libraries `build` just wrote; without it,
+`package` runs its own build for the `[build] platforms` in `weaveffi.toml`
+(else this machine's platform). Both read `[project]`, `[package]`, and
+`[build]` from `weaveffi.toml` (or take an explicit input), and every
+artifact loads the library named by the identity's `library` field.
 
 ## Build
 
@@ -56,9 +58,9 @@ target/weaveffi/
 
 Every platform is checked before anything compiles; a platform this machine
 can't build (a missing rustup target, a missing NDK, or a host that can't
-build it: Apple platforms need macOS, Windows needs Windows) is skipped with
-a warning naming the fix, and the run fails only when no requested platform
-can be built.
+build it: Apple platforms need macOS, Windows needs Windows, and Linux needs
+Linux) is skipped with a warning naming the fix, and the run fails only when
+no requested platform can be built.
 
 `build` and `package` follow one policy for a missing external tool (a C
 compiler, the NDK, Xcode, the .NET SDK): they warn, skip the artifact that
@@ -90,8 +92,10 @@ from the first library in the directory.
 | `c`, `cpp` | archives of the headers, the libraries per platform, and a `CMakeLists.txt` | attach to a release |
 
 Each target's page under [Generators](/generators/) documents its
-artifacts' names and layout. Each archive is deterministic (fixed timestamps
-and order), so the same builds always produce the same bytes and checksums.
+artifacts' names and layout. Each archive WeaveFFI writes is deterministic
+(fixed timestamps and order), so the same builds always produce the same
+bytes and checksums; the `.nupkg` comes from `dotnet pack`, which stamps the
+time, so it isn't.
 A target skips platforms its ecosystem has no slot for (a wheel has no
 Android tag, NuGet no `wasm32` runtime), and a target with nothing to ship
 is named in a note.

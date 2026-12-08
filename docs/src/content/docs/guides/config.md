@@ -147,7 +147,7 @@ orchestrator does every write. Every run renders every selected target, then:
   target's own directory is ignored.
 
 Commit the records with the generated bindings, so `generate --check` on a
-fresh checkout sees stale files too. `--dry-run` validates and prints every
+fresh checkout sees stale files too. `--dry-run` validates and lists every
 file the targets render, without writing.
 
 ## CI
