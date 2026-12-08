@@ -12,9 +12,9 @@ class, async functions return `std::future`, and `iter<T>` returns a lazy
 `Range<T>`.
 
 C++ is a [Tier 1](/stability/#target-tiers) target: it tracks every ABI
-revision as it lands and runs the full conformance suite in CI. The header
-compiles warning-free with `-Wall -Wextra -Werror` as C++17 (with
-`-Wpedantic`) and as C++20.
+revision as it lands and runs the full conformance suite in CI. CI compiles
+the wrapper with warnings as errors, as C++17 under
+`-Wall -Wextra -Wpedantic` and as C++20 under `-Wall -Wextra`.
 
 ## Quick example
 
@@ -37,9 +37,9 @@ int main() {
 
 ```text
 cpp/
-├── {library}.h      the C header (identical to the c target's)
-├── {library}.hpp    the wrapper; includes {library}.h
-├── CMakeLists.txt   INTERFACE target {library}::cpp
+├── {library}.h     # the C header (identical to the c target's)
+├── {library}.hpp   # the wrapper; includes {library}.h
+├── CMakeLists.txt  # INTERFACE target {library}::cpp
 └── README.md
 ```
 
@@ -65,17 +65,18 @@ add_subdirectory(path/to/cpp)
 target_link_libraries(app PRIVATE kvstore::cpp)
 ```
 
-The target adds the directory to the include path, requires C++17, and links
-the producer library. Set the `KVSTORE_LIBRARY` CMake cache variable or
-environment variable (in general `{PREFIX}_LIBRARY`) to a full path to link
-that file; otherwise the target links `kvstore` by name, which resolves to a
-CMake target of that name or `libkvstore` on the linker search path. Without
-CMake, add `cpp/` to the include path and link `-lkvstore`.
+The target adds the directory to the include path, requires the configured
+C++ standard (C++17 by default), and links the producer library. Set the
+`KVSTORE_LIBRARY` CMake cache variable or environment variable (in general
+`{P}_LIBRARY`) to a full path to link that file; otherwise the target
+links `kvstore` by name, which resolves to a CMake target of that name or
+`libkvstore` on the linker search path. Without CMake, add `cpp/` to the
+include path and link `-lkvstore`.
 
 Both headers can be included in one translation unit, in either order.
 
-`weaveffi package` writes `kvstore-{version}-cpp.tar.gz`: both headers under
-`include/`, each desktop platform's library under `lib/<platform>/`, a
+`weaveffi package` writes `cpp/kvstore-{version}-cpp.tar.gz`: both headers
+under `include/`, each desktop platform's library under `lib/<platform>/`, a
 README, and a `CMakeLists.txt` that links the host's library into
 `kvstore::cpp`, so the packaged build ignores `KVSTORE_LIBRARY` (see
 [Packaging](/guides/packaging/)).
@@ -118,7 +119,7 @@ with everything else.
 
 | IDL type | C++ type | Parameter |
 |---|---|---|
-| `i8` ... `u64`, `f32`, `f64`, `bool` | `int8_t` ... `uint64_t`, `float`, `double`, `bool` | by value |
+| `i8` to `u64`, `f32`, `f64`, `bool` | `int8_t` to `uint64_t`, `float`, `double`, `bool` | by value |
 | `string` | `std::string` | `std::string_view` |
 | `bytes` | `std::vector<uint8_t>` | `const std::vector<uint8_t>&` |
 | C-style enum | `enum class E : int32_t` | by value |
@@ -130,7 +131,7 @@ with everything else.
 | `T?` of a scalar, `bool`, or C-style enum | `std::optional<T>` | by value |
 | `[P]` of a numeric primitive | `std::vector<P>` | `const std::vector<P>&` |
 | other `T?`, `[T]`, `{K: V}` | `std::optional<T>`, `std::vector<T>`, `std::unordered_map<K, V>` | by const reference |
-| `iter<T>` | `Range<T>` (returns only) | n/a |
+| `iter<T>` | `Range<T>` (returns only) | not applicable |
 
 Every value crosses the ABI as one C value, in every position (a parameter,
 a return, an async result, an iterator item, and a callback argument or
@@ -138,13 +139,13 @@ return):
 
 - A string, bytes, a typed array (a list of a numeric primitive other than
   `u8`, such as `[i32]` or `[f64]`), and a value buffer cross as one
-  `{prefix}_run`, a pointer and a byte length. An argument's run points at
+  `{p}_run`, a pointer and a byte length. An argument's run points at
   the argument's own storage (a string's UTF-8 without a terminator, so
   interior NULs survive, or a vector's elements), so nothing is copied. A
   returned run is copied into a `std::string` or `std::vector` and released
-  with `{prefix}_run_free`.
+  with `{p}_run_free`.
 - An optional scalar, `bool`, or C-style enum (`i64?`, `Mode?`) crosses as
-  its `{prefix}_opt_*` struct of a presence flag and a value, never through
+  its `{p}_opt_*` struct of a presence flag and a value, never through
   a buffer.
 - Records, rich enums, and every other optional, list, and map cross as one
   value buffer. The header has one `detail::write` and one `detail::read`
@@ -152,7 +153,7 @@ return):
   by generic templates in the runtime, so a new composite shape never adds
   code.
 - An object crosses as a pointer, and a callback interface as its
-  `{prefix}_{Cb}` struct of a context and a vtable (see
+  `{p}_{Cb}` struct of a context and a vtable (see
   [Callback interfaces](#callback-interfaces)).
 
 Records are aggregates: build one with braces (`Entry{"key", value}`), and
@@ -283,14 +284,14 @@ kvstore::CancelToken token;
 std::future<uint32_t> pending = store.compact(60000, token);
 token.cancel();
 try {
-    pending.get();
+    (void)pending.get();
 } catch (const kvstore::Cancelled&) {
     // The runtime dropped the work.
 }
 ```
 
 An async result crosses like a return of its type: an optional scalar as its
-`{prefix}_opt_*` struct, a typed array as a run. `std::future` has no
+`{p}_opt_*` struct, a typed array as a run. `std::future` has no
 cancellation of its own, so destroying a future doesn't cancel the call;
 cancel its token instead.
 
@@ -311,7 +312,7 @@ public:
 ```
 
 Pass an implementation as `std::shared_ptr`. The wrapper boxes the pointer
-as the context of the `{prefix}_{Cb}` struct and pairs it with a static
+as the context of the `{p}_{Cb}` struct and pairs it with a static
 vtable (from `detail::Callbacks<Policy>`) whose `size` is its own `sizeof`
 and whose `free` deletes the box when the producer releases the
 implementation, which runs your destructor if nothing else holds it. For an
@@ -329,10 +330,10 @@ value arrives by const reference to a copy, an optional scalar as
 `std::optional<T>`, and an object by value as a wrapper you own.
 
 A method can return any type. A scalar is returned as is and an optional
-scalar as its `{prefix}_opt_*` struct; an object (`Store`,
+scalar as its `{p}_opt_*` struct; an object (`Store`,
 `std::optional<Store>`) hands the producer a fresh reference; a string,
 bytes, typed array, or buffered value is copied into a run allocated with
-`{prefix}_alloc`, which the producer adopts. A required object return that's
+`{p}_alloc`, which the producer adopts. A required object return that's
 null (a moved-from wrapper) and a value the producer can't decode are
 refused by the producer with -3.
 

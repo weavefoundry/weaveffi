@@ -149,6 +149,6 @@ shape, named by one canonical stem shared by every target (`list_i32`,
 `opt_Item`, `map_string_list_i64`); the C buffer header names them
 `{p}_buf_{stem}`. Lists of bytes and of fixed-width numbers (every integer
 and float type, but not `bool`, whose bytes must be validated) encode and
-decode with a single copy where the platform is little-endian. The `codec`
-sample's conformance lane checks every binding's codec against the Rust
-runtime's, in both directions.
+decode with a single copy where the platform is little-endian. The
+conformance lane of the [`codec` sample](/samples/#codec) checks every
+binding's codec against the Rust runtime's, in both directions.

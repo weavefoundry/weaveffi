@@ -35,14 +35,14 @@ For a package named `kvstore`:
 
 ```text
 swift/
-  Package.swift
-  Sources/
-    CKvstore/
-      kvstore.h              # copy of the C header
-      module.modulemap       # system library: links `kvstore`
-    Kvstore/
-      Kvstore.swift          # the wrapper API
-      WeaveFFIRuntime.swift  # runtime support: load check, codec, errors
+├── Package.swift
+└── Sources/
+    ├── CKvstore/
+    │   ├── kvstore.h              # copy of the C header
+    │   └── module.modulemap       # system library: links `kvstore`
+    └── Kvstore/
+        ├── Kvstore.swift          # the wrapper API
+        └── WeaveFFIRuntime.swift  # runtime support: load check, codec, errors
 ```
 
 The package, product, and Swift module are the package name in PascalCase
@@ -99,7 +99,7 @@ swift build -Xlinker -L/path/to/lib
 
 Swift binds the library at link time, so at run time the dynamic loader finds
 it the usual way (its install name, an rpath, or `DYLD_LIBRARY_PATH` and
-`LD_LIBRARY_PATH`). The `{PREFIX}_LIBRARY` variable other targets honor
+`LD_LIBRARY_PATH`). The `{P}_LIBRARY` variable other targets honor
 doesn't apply. There's no generated glue: the Swift module calls the C
 header's functions directly.
 
@@ -175,22 +175,22 @@ method's argument and return.
 | C-style enum | `enum E: Int32, CaseIterable, Sendable` | `int32_t` |
 | Record | `struct`, `Hashable` and `Sendable` | A run holding a value buffer |
 | Rich enum | `enum` with associated values, `Hashable` and `Sendable` | A run holding a value buffer |
-| `T?` of a number, `bool`, or C-style enum | `T?` | A `{prefix}_opt_{prim}` struct |
+| `T?` of a number, `bool`, or C-style enum | `T?` | A `{p}_opt_{prim}` struct |
 | `[T]` of a number other than `u8` | `[T]` | A run holding the packed elements (a typed array) |
 | Any other `T?`, `[T]`, `{K: V}` | `T?`, `[T]`, `[K: V]` | A run holding a value buffer |
 | Interface | `final class`, `Hashable` by identity, `@unchecked Sendable` | Object pointer |
 | `Interface?` | optional wrapper | Nullable pointer |
-| Callback interface | `any P`, where `protocol P: AnyObject, Sendable` | A `{prefix}_{P}` struct of a context and a vtable |
+| Callback interface | `any P`, where `protocol P: AnyObject, Sendable` | A `{p}_{Cb}` struct of a context and a vtable |
 | `Callback?` | `(any P)?` | The same struct, with a null vtable for `nil` |
 | `iter<T>` | `NativeSequence<T>` | Iterator handle |
 
-A run is the C header's `{prefix}_run`, `{ ptr, len }` with `len` in bytes,
+A run is the C header's `{p}_run`, `{ ptr, len }` with `len` in bytes,
 which the runtime calls `WvRun`. A parameter lends the Swift value's own
 storage for the call (`withUTF8`, `withUnsafeBytes`), or its encoding for a
 value buffer, with no copy; a returned run is copied once (or decoded in
-place) and then released with `{prefix}_run_free`. Strings cross as their
+place) and then released with `{p}_run_free`. Strings cross as their
 UTF-8 bytes with a length, so interior NULs survive. An optional scalar
-(`Int64?`, `Bool?`, `Priority?`) crosses as its `{prefix}_opt_{prim}`
+(`Int64?`, `Bool?`, `Priority?`) crosses as its `{p}_opt_{prim}`
 struct (`has` and `value`) in every position, never through a buffer.
 Floats round-trip bit for bit, including NaN and `-0.0`. `usize` and
 `isize` in a Rust producer are `u64` and `i64` (`UInt64`, `Int64`); a
@@ -288,7 +288,7 @@ pointer value), whatever its state. So a record or enum carrying objects is
 happens when the last Swift reference goes away. An interface member spelled
 like one the class declares (`ptr`, `clonePtr`, `wvRead`, `wvWrite`) gains a
 trailing `_` ([reserved member
-names](../reference/naming.md#identifiers-in-generated-code)).
+names](/reference/naming/#identifiers-in-generated-code)).
 
 ## Errors
 
@@ -421,7 +421,7 @@ expects one. The library may call it from any thread, which is why the
 protocol requires `Sendable`; a class guarding its own state can declare
 `@unchecked Sendable`.
 
-The argument crosses as the `{prefix}_{Loader}` struct: a context that
+The argument crosses as the `{p}_{Loader}` struct: a context that
 retains the implementation until the library calls the vtable's `free`
 (which may happen on any library thread), and a pointer to one process-wide
 vtable per protocol. An optional parameter (`loader: (any Loader)?`) passes
@@ -453,11 +453,11 @@ Arguments and returns follow the [ABI](/reference/abi/#callback-interfaces):
   argument arrives as a wrapper that adopted the reference the library
   passed, which the implementation may keep.
 - A returned number, `Bool`, or C-style enum crosses by value, and an
-  optional one as its `{prefix}_opt_{prim}` struct; a returned object
+  optional one as its `{p}_opt_{prim}` struct; a returned object
   (`Store` or `Store?`) as a fresh reference the library adopts; and a
   returned string, `Data`, typed array, or value buffer (a record, a rich
   enum, an optional, a list, or a map) as a run allocated with
-  `{prefix}_alloc`, which the library adopts.
+  `{p}_alloc`, which the library adopts.
 - A requirement declared `throws: KvError` may throw that enum: the library
   receives its code, message, and fields as the payload, exactly as if the
   producer had raised it (a Rust producer then renders the message from the
@@ -503,7 +503,7 @@ let expirations: [Int64?] = try store.expirations().collect()
 
 ## Known limitations
 
-- The library is linked at build time, so `{PREFIX}_LIBRARY` isn't honored and
+- The library is linked at build time, so `{P}_LIBRARY` isn't honored and
   library paths come from the linker and loader. A library the dynamic
   loader can't find, or one that lacks a declaration, stops the process
   before `main`, before `check()` can report anything.

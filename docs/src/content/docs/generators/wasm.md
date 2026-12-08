@@ -4,12 +4,12 @@ description: "Browser and Node.js ES module with TypeScript types over a wasm32-
 ---
 
 The WebAssembly target generates an npm package for a `wasm32-unknown-unknown`
-build of the library: an ES module with TypeScript declarations over a
-transport that stages values in the module's linear memory and calls its
+build of the library: an ES module with TypeScript declarations over a transport
+that stages values in the module's linear memory and calls its
 [C ABI](/reference/abi/) (revision 6). The JavaScript API is the
-[Node.js target](/generators/node/)'s, so the sections there on names, types, objects,
-errors, callbacks, and iterators apply here unchanged; this page covers what
-differs.
+[Node.js target](/generators/node/)'s, so the sections there on names, types,
+objects, errors, callbacks, and iterators apply here unchanged; this page covers
+what differs.
 
 WebAssembly is a [Tier 2](/stability/#target-tiers) target: it may lag
 behind a new ABI revision, but it passes the same conformance suite before a
@@ -27,9 +27,8 @@ console.log(greet('WebAssembly'));
 try {
   divide(1, 0);
 } catch (err) {
-  if (err instanceof DivisionByZeroError) {
-    console.error(`(${err.code}) ${err.message}`);
-  }
+  if (!(err instanceof DivisionByZeroError)) throw err;
+  console.error(`(${err.code}) ${err.message}`);
 }
 ```
 
@@ -39,13 +38,13 @@ For a library named `kvstore` (the snapshot fixtures use `kitchen_sink`):
 
 ```text
 wasm/
-├── package.json   ES module manifest
-├── index.js       the C signatures, `init()`, and the API
-├── index.d.ts     TypeScript declarations
-├── runtime.js     the shared runtime (codec, checks, errors, wrappers)
-├── debug.js       the `./debug` export: leak counters for tests
+├── package.json  # ES module manifest
+├── index.js      # the C signatures, `init()`, and the API
+├── index.d.ts    # TypeScript declarations
+├── runtime.js    # the shared runtime (codec, checks, errors, wrappers)
+├── debug.js      # the `./debug` export: leak counters for tests
 ├── debug.d.ts
-├── linear.js      the transport: loading, staging, table functions
+├── linear.js     # the transport: loading, staging, table functions
 └── README.md
 ```
 
@@ -60,7 +59,7 @@ The transport installs async completions and callback-interface methods in
 the module's function table, so link the module with an exported, growable
 table:
 
-```sh
+```bash
 RUSTFLAGS="-C link-arg=--export-table -C link-arg=--growable-table" \
   cargo build --release --target wasm32-unknown-unknown
 ```
@@ -73,10 +72,10 @@ module to `target/weaveffi/wasm32/{library}.wasm`.
 `init()` loads the module and checks it before any other export works: the
 module must implement ABI revision 6 and export every declaration's contract
 function with the hash the bindings were generated with (see the
-[Node.js page](/generators/node/#load-time-checks)). A failed check rejects with an
-`Error` naming the declaration (`kvstore: Store.put changed since these
-bindings were generated`). Until the promise resolves, every other call
-throws.
+[Node.js page](/generators/node/#load-time-checks)). A failed check rejects with
+an `Error` naming the declaration
+(`kvstore: Store.put changed since these bindings were generated`). Until the
+promise resolves, every other call throws.
 
 ```js
 import { init, Store } from 'kvstore';
@@ -85,7 +84,7 @@ await init();
 const store = Store.open('/tmp/data');
 ```
 
-Without an argument, `init()` reads the file named by the `{PREFIX}_LIBRARY`
+Without an argument, `init()` reads the file named by the `{P}_LIBRARY`
 environment variable (`KVSTORE_LIBRARY`) when it's set on Node.js, and
 otherwise loads `{library}.wasm` from next to `index.js` (by `fetch` in a
 browser, from disk on Node.js). It also takes a URL, a path (resolved
@@ -108,8 +107,8 @@ does, so the API above it is identical. Each bound function lowers its
 arguments to the module's C calling convention for `wasm32`, which Rust's
 `extern "C"` follows: integers of 32 bits or fewer, `bool`, `size_t`, and
 pointers are `i32`; `int64_t` and `uint64_t` are `i64`; `float` and
-`double` are `f32` and `f64`. A struct (a `{prefix}_run`, a
-`{prefix}_opt_*`, or a callback-interface argument) is passed indirectly, as
+`double` are `f32` and `f64`. A struct (a `{p}_run`, a
+`{p}_opt_*`, or a callback-interface argument) is passed indirectly, as
 the `i32` address of a copy the caller owns, and a struct return comes back
 through a hidden first `i32` parameter, the address the callee writes it to,
 with the function returning nothing. None of the ABI's structs is a single
@@ -128,8 +127,8 @@ codec_echo_opt_bool        (i32 ret*, i32 value*, i32 out_err) -> ()
 
 The copies live on a small stack the transport carves from linear memory,
 popped as each call returns. A run argument is staged in a run from
-`{prefix}_alloc` (8-aligned, so a typed array's elements are aligned for
-their type) and released with `{prefix}_run_free` once the call returns; a
+`{p}_alloc` (8-aligned, so a typed array's elements are aligned for
+their type) and released with `{p}_run_free` once the call returns; a
 returned run is copied out and released the same way. The transport reads
 and writes multi-byte values through a `DataView`. One error slot and one
 iterator item slot are reused by every call; they, the stack, and the
@@ -175,8 +174,8 @@ wasm32`). A cancelled call rejects with `CancelledError` (code -5).
 
 Callback interfaces work as on Node.js: returns of every family (a string,
 bytes, buffer, or typed-array return is copied into a run from
-`{prefix}_alloc` that the producer adopts, an optional scalar is a
-`{prefix}_opt_*` struct, and an object return is a new reference), errors
+`{p}_alloc` that the producer adopts, an optional scalar is a
+`{p}_opt_*` struct, and an object return is a new reference), errors
 reported by each method's `throws` (a domain's codes with their fields, -1
 for `throws: any`, -4 for a method that doesn't throw), and `null` for an
 optional callback (`Cb?`), which passes a null vtable. The vtable starts

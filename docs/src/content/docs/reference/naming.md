@@ -15,7 +15,7 @@ Rust producer, `Cargo.toml` (the full rules are in
 
 | Field | Meaning | Rust producer | IDL |
 |-------|---------|---------------|-----|
-| `name` | package name as published | `[package] name`, else the crate's package name | `[package] name`, else the input file stem |
+| `name` | package name as published | `[package] name`, else the crate's package name | `[package] name`, else the IDL file's name up to its first `.` |
 | `prefix` | C symbol prefix | the crate's library name | `[package] c_prefix`, else snake(`name`) |
 | `library` | native library base name | same as `prefix` | `[package] library`, else snake(`name`) |
 | `version`, `description`, `license`, `authors`, `homepage`, `repository` | metadata | `[package]`, falling back to `Cargo.toml` | `[package]` |
@@ -30,8 +30,9 @@ Two conversions turn an arbitrary name into identifiers:
   letter is uppercased, and existing capitals are kept; a leading digit gets
   an `N` prefix. `my-kv.store` becomes `MyKvStore`.
 
-`{P}` is the prefix uppercased. A `c_prefix` you set is itself passed
-through snake. Setting `c_prefix` or `library` for a Rust producer is an
+Elsewhere in these docs, `{p}` stands for the prefix and `{P}` for the
+prefix uppercased. A `c_prefix` you set is itself passed through snake.
+Setting `c_prefix` or `library` for a Rust producer is an
 error, because the attributes derive the prefix from the crate. A library
 read on its own with `--library` (no crate or IDL) takes its prefix from its
 embedded metadata, its `library` from its file name, and its `name` from
@@ -48,12 +49,12 @@ a `[generators.<target>]` table can override it with `name` (see
 | C | header `{library}.h` (and `{library}_buffer.h`); include guard `{P}_H`; export macro `{P}_API` |
 | C++ | header `{library}.hpp`, which includes `{library}.h`; one namespace `{library}` |
 | Swift | SwiftPM package, product, and module `PascalCase(name)` |
-| Kotlin | package `{prefix}`; free functions on an `object` named `PascalCase(name)` |
+| Kotlin | package `{p}`; free functions on an `object` named `PascalCase(name)` |
 | Node.js, WebAssembly | npm package `{name}` |
-| Python | distribution `{name}`; import package `{prefix}` |
+| Python | distribution `{name}`; import package `{p}` |
 | .NET | namespace, assembly, and NuGet id `PascalCase(name)`; free functions on the static class `{Namespace}Library` |
-| Dart | package `{prefix}` |
-| Go | module path `{name}`; package `{prefix}` without its underscores |
+| Dart | package `{p}` |
+| Go | module path `{name}`; package `{p}` without its underscores |
 | Ruby | gem `{name}`; module `PascalCase(name)` |
 
 Each language page is authoritative for its names and their overrides. For
@@ -71,8 +72,9 @@ and Go) find it through the platform linker.
 Nothing a generator emits is named after WeaveFFI; the only mentions are
 comments (the generated-file header and notes on regenerating or
 packaging) and the file name of the Swift runtime source,
-`WeaveFFIRuntime.swift`, which declares nothing named after WeaveFFI. Two libraries built with WeaveFFI therefore never collide in
-symbols, packages, types, or environment variables.
+`WeaveFFIRuntime.swift`, which declares nothing named after WeaveFFI. Two
+libraries built with WeaveFFI therefore never collide in symbols, packages,
+types, or environment variables.
 
 ## One namespace
 
@@ -89,11 +91,11 @@ their owner.
 
 C identifiers are the prefix and the IDL name, verbatim: `kvstore_open_store`
 for a function, `kvstore_Store_open` for a member, `kvstore_KvError_KeyNotFound`
-for an error code. IDL names are never re-cased in C, except that an
-iterator type's function part is PascalCase (`kvstore_Store_KeysIterator`
-for `Store.keys`). The full table is in the
-[C ABI contract](/reference/abi/#signatures); validation rejects any API in which two
-declarations produce the same identifier (`SymbolCollision`).
+for an error code. IDL names are never re-cased in C, except that an iterator
+type's function part is PascalCase (`kvstore_Store_KeysIterator` for
+`Store.keys`). The full table is in the
+[C ABI contract](/reference/abi/#signatures); validation rejects any API in
+which two declarations produce the same identifier (`SymbolCollision`).
 
 ## Identifiers in generated code
 
@@ -144,10 +146,11 @@ the generator add it.
 
 A name that's a keyword in the target language gains a trailing `_` (`type`
 becomes `type_`), a rule that's stable under repetition. (Ruby allows
-keywords as method names, so its members keep them: `entry.end`.) An interface member
-whose target spelling matches a member the generated object wrapper declares
-or inherits (its release method, say) gains a trailing `_` as well, so the
-wrapper keeps working; each language page lists its reserved member names.
+keywords as method names, so its members keep them: `entry.end`.) An
+interface member whose target spelling matches a member the generated object
+wrapper declares or inherits (its release method, say) gains a trailing `_`
+as well, so the wrapper keeps working; each language page lists its reserved
+member names.
 A free function whose name clashes with another name its target emits
 gains a trailing `_` too: in Go, a free function spelled like a type, a
 constructor, or a static (the `kvstore` sample's async `open_store` is

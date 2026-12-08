@@ -22,6 +22,10 @@ a missing declaration fails to link; the others load it at run time, resolve
 each function by name, and accept a full path to it in the `{P}_LIBRARY`
 environment variable (`KVSTORE_LIBRARY`).
 
+Throughout the generator pages, `{p}` is the library's C symbol prefix
+(`kvstore`) and `{P}` is the same prefix uppercased (`KVSTORE`); see
+[Naming](/reference/naming/#identity).
+
 ## Tiers
 
 Every target passes the same conformance lanes. **Tier 1** targets (C, C++,
@@ -76,10 +80,11 @@ Notes that apply across targets:
 Snapshot tests pin the generated text; the fixture check proves it's valid
 code. `scripts/check-fixtures.sh <target>` generates every fixture in
 `crates/weaveffi-cli/tests/fixtures/` (`kitchen_sink`, `edge_cases`,
-`imports`, `docs_everywhere`, `shapes`) together with the C header, then
-runs `scripts/fixtures/<target>.sh`, which compiles or type-checks the
-output with the target's own toolchain. CI runs one job per target. A
-missing tool is a printed skip locally and a failure when `CI=true`.
+`imports`, `docs_everywhere`, `shapes`, `recursive`) together with the C
+header, then runs `scripts/fixtures/<target>.sh`, which compiles or
+type-checks the output with the target's own toolchain. CI runs one job per
+target. A missing tool is a printed skip locally and a failure when
+`CI=true`.
 
 ## Conformance lanes
 
@@ -115,4 +120,5 @@ ONLY=c,go-kvstore SKIP_GEN=1 bash conformance/run.sh
 `SKIP` excludes lanes, `SKIP_GEN=1` reuses previously generated bindings,
 and `LANE_TIMEOUT` sets the per-lane limit in seconds (default 300). A
 missing toolchain skips its language with a note locally and fails it when
-`CI=true`. CI runs every language on Linux and macOS.
+`CI=true`. CI runs every language on Linux and macOS, and the Python, .NET,
+and Node.js lanes on Windows too.

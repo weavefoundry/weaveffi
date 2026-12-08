@@ -322,11 +322,11 @@ every target applies it the same way:
 Under every strategy, `-5` on an async call surfaces as the language's own
 cancellation error (see [Async and Cancellation](/guides/async/)).
 
-Error types are named after the IDL (each target's root error has a fixed
-name or the package's; see [Naming](/reference/naming/#errors)), never
-after WeaveFFI. Every target derives a domain's type name from its IDL name with one shared
-rule (see [Naming](/reference/naming/#errors)): `KvError` stays
-`KvError` (or becomes `KvException`), and `Failure` becomes `FailureError`.
+Error types are named after the IDL, never after WeaveFFI (see
+[Naming](/reference/naming/#errors)). Each target's root error has a fixed
+name or the package's, and every target derives a domain's type name from
+its IDL name with one shared rule: `KvError` stays `KvError` (or becomes
+`KvException`), and `Failure` becomes `FailureError`.
 
 A Rust producer's domain error message is its `Display` output, generated
 from the variant's `#[weaveffi(message = "...")]` template or doc comment.

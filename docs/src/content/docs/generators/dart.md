@@ -1,6 +1,6 @@
 ---
 title: "Dart"
-description: "Standalone dart:ffi package for Dart CLI and Flutter apps with Future async and thread-affine callbacks."
+description: "Standalone dart:ffi package for Dart command-line and Flutter apps, with Future-based async, lazy iterables, and thread-affine callbacks."
 ---
 
 The Dart target generates a standalone Dart package that calls the
@@ -34,11 +34,11 @@ void main() {
 
 ```text
 dart/
-  pubspec.yaml               package `{package}`, depends on `ffi`
-  README.md
-  lib/{package}.dart         the library: its imports and parts
-  lib/src/runtime/*.dart     the runtime (loader, errors, codecs, ...) and contract rows
-  lib/src/api.dart           every declaration of the library
+├── pubspec.yaml            # package `{package}`, depends on `ffi`
+├── README.md
+├── lib/{package}.dart      # the library: its imports and parts
+├── lib/src/runtime/*.dart  # the runtime (loader, errors, codecs, ...) and contract rows
+└── lib/src/api.dart        # every declaration of the library
 ```
 
 The whole binding is one Dart library split into parts, so you import a
@@ -75,7 +75,7 @@ dependencies:
 The bindings open the native library on first use: `libkvstore.dylib` on
 macOS, `libkvstore.so` on Linux and Android, and `kvstore.dll` on Windows,
 found through the platform's normal search. Set `KVSTORE_LIBRARY` (the
-identity's `{PREFIX}_LIBRARY` variable) to a full path to load a specific
+identity's `{P}_LIBRARY` variable) to a full path to load a specific
 build. On iOS, and on macOS when the file isn't found, the bindings look the
 symbols up in the running executable, which is how a statically linked or
 embedded library is found.
@@ -85,10 +85,10 @@ platform's library under `native/<platform>/`. The packaged loader picks the
 running platform's library (by `Abi.current()`) and looks for it in the
 package itself, resolved with `Isolate.resolvePackageUriSync`, then under the
 working directory (for a compiled app that copied `native/` next to itself),
-and only then on the system search path. `{PREFIX}_LIBRARY` still wins over
+and only then on the system search path. `{P}_LIBRARY` still wins over
 all of them. See [Packaging](/guides/packaging/).
 
-### Load-time checks
+## Load-time checks
 
 Before any other call, the bindings check the library and throw a
 `NativeLibraryException` if it can't be opened or doesn't match:
@@ -224,12 +224,12 @@ A function declared `throws: any` fails with a plain `NativeException`
 carrying `genericCode` and the producer's message (kvstore's `importLines`
 fails with "line 2: expected key=value").
 
-A failure of a function that isn't declared to throw is a bug in the
-producer, so it follows the [trap policy](/guides/errors-and-memory/#the-trap-policy):
-the binding throws a `NativeError`, an `Error` (not an `Exception`) carrying
-the runtime `code` and the producer's `message`. A marshalling failure of
-such a function (codec's `echoChar('ab')`) is a `NativeError` with
-`marshalCode`. Cancellation always surfaces as `CancelledException`.
+A failure of a function that isn't declared to throw is a bug in the producer,
+so it follows the [trap policy](/guides/errors-and-memory/#the-trap-policy): the
+binding throws a `NativeError`, an `Error` (not an `Exception`) carrying the
+runtime `code` and the producer's `message`. A marshalling failure of such a
+function (codec's `echoChar('ab')`) is a `NativeError` with `marshalCode`.
+Cancellation always surfaces as `CancelledException`.
 
 ## Async and cancellation
 
@@ -322,7 +322,7 @@ How a method runs depends on its return type:
   every call made before it.
 
 Every vtable the bindings pass is flagged thread-affine
-(`{PREFIX}_VTABLE_THREAD_AFFINE`; see
+(`{P}_VTABLE_THREAD_AFFINE`; see
 [Callback interfaces](/reference/abi/#callback-interfaces)). The producer
 records the thread that passed it and refuses to call a value-returning
 method from any other thread: the method doesn't run, and the producer sees

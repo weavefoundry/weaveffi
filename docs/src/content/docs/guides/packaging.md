@@ -21,16 +21,16 @@ identity's `library` field.
 
 ## Build
 
-`weaveffi build` finds the producer crate with `cargo metadata` (the
-project's crate, `[build] manifest`, or `--manifest-path`) and runs
-`cargo rustc --lib` once per platform with the artifact kinds that platform
-needs, so the crate's own `crate-type` doesn't matter. It builds with the
-`release` profile unless `--profile` (or `[build] profile`) names another,
-and with the project's Cargo features (`-F`/`--features`, `--all-features`,
-`--no-default-features`, or the `[build]` keys). A Rust producer's API is
-then read from the first library it built (see [Library Mode](/guides/extract/)),
-so nothing is compiled twice. `build` produces only the producer's library:
-no target needs compiled glue of its own.
+`weaveffi build` finds the producer crate with `cargo metadata` (the project's
+crate, `[build] manifest`, or `--manifest-path`) and runs `cargo rustc --lib`
+once per platform with the artifact kinds that platform needs, so the crate's
+own `crate-type` doesn't matter. It builds with the `release` profile unless
+`--profile` (or `[build] profile`) names another, and with the project's Cargo
+features (`-F`/`--features`, `--all-features`, `--no-default-features`, or the
+`[build]` keys). A Rust producer's API is then read from the first library it
+built (see [Library Mode](/guides/extract/)), so nothing is compiled twice.
+`build` produces only the producer's library: no target needs compiled glue of
+its own.
 
 | Platform | What `build` produces |
 |----------|------------------------|
@@ -109,9 +109,9 @@ is named in a note.
 | `linux-x64` | `x86_64-unknown-linux-gnu` | every desktop target |
 | `linux-arm64` | `aarch64-unknown-linux-gnu` | every desktop target |
 | `windows-x64` | `x86_64-pc-windows-msvc` | every desktop target |
-| `ios-arm64` | `aarch64-apple-ios` | `swift` |
-| `ios-sim-arm64` | `aarch64-apple-ios-sim` | `swift` |
-| `ios-sim-x64` | `x86_64-apple-ios` | `swift` |
+| `ios-arm64` | `aarch64-apple-ios` | `swift` (and `c`) |
+| `ios-sim-arm64` | `aarch64-apple-ios-sim` | `swift` (and `c`) |
+| `ios-sim-x64` | `x86_64-apple-ios` | `swift` (and `c`) |
 | `android-arm64` | `aarch64-linux-android` | `kotlin` (and `c`) |
 | `android-x64` | `x86_64-linux-android` | `kotlin` (and `c`) |
 | `wasm32` | `wasm32-unknown-unknown` | `wasm` (and `c`) |

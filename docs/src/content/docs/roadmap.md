@@ -107,9 +107,10 @@ consideration; inlining would stay the default.
 ### Windows conformance lanes (planned)
 
 The workspace's tests run on Windows, Linux, and macOS, but the conformance
-harness runs only on Linux and macOS. Adding Windows lanes means making
-`conformance/run.sh` and the per-language scripts portable (or adding
-PowerShell equivalents) and installing each toolchain on Windows runners.
+harness runs only on Linux and macOS. The `cargo xtask` driver behind
+`conformance/run.sh` is portable already; adding Windows lanes means making
+the per-language Bash scripts portable (or adding PowerShell equivalents)
+and installing each toolchain on Windows runners.
 
 ## Toward 1.0
 

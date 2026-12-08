@@ -1,140 +1,224 @@
 ---
 title: "Troubleshooting"
-description: "Diagnose and resolve common library loading, contract check, validation, marshalling, callback, async, and memory leak issues."
+description: "Diagnose common WeaveFFI problems: libraries that won't load or fail their contract check, producer build and validation errors, runtime error codes, async hangs, and leaks."
 ---
 
-Common issues when building producers, loading generated packages, or
-debugging FFI boundary errors, and how to resolve them.
+Each entry names a symptom (often the message you see), its cause, and the
+fix. The [error codes](/guides/errors-and-memory/#codes) and the
+[C ABI contract](/reference/abi/) explain the rules behind them.
 
-## Library loading and contract checks
+## Loading the library
 
-### `DYLD_LIBRARY_PATH` is ignored on macOS
+### The bindings can't find the native library
 
-macOS System Integrity Protection (SIP) strips `DYLD_LIBRARY_PATH` when
-invoking system binaries such as `/usr/bin/python3` or `/usr/bin/ruby`.
+A generated package that loads the library at run time (Python, Node.js,
+Kotlin, .NET, Dart, and Ruby) looks for it in three places, in order: the
+path in the `{P}_LIBRARY` environment variable, a copy bundled inside
+the package, and the system loader's search path. During development, either:
 
-- For runtime-loaded targets (Python, Node.js, Kotlin, .NET, Dart, Ruby),
-  set the library's own `{PREFIX}_LIBRARY` environment variable to the full
-  path of the `.dylib` (for example `MATHLIB_LIBRARY=$PWD/target/debug/libmathlib.dylib`),
-  or run `weaveffi generate --dev` to copy the library into the package.
-- For linked targets (C, C++, Swift, Go), embed an rpath at link time
-  (`-Wl,-rpath,/path/to/lib` or `@executable_path`).
+- run `weaveffi generate --dev`, which copies the library it just built into
+  each package that looks for a bundled copy and prints the variable to set for
+  the others (see [Library Mode](/guides/extract/#iterating-generate---dev)); or
+- set the variable to the library's full path, such as
+  `KVSTORE_LIBRARY=$PWD/target/debug/libkvstore.dylib`.
 
-### `LibraryLoadError`: "... changed since these bindings were generated" or "... is missing from the library"
+The packages `weaveffi package` writes bundle the library, so installed
+packages need neither.
 
-Every binding verifies both `{p}_abi_version()` and every declaration's
-contract hash before the first call. This error means the native library on
-disk was built from a different API or Cargo feature set than the bindings:
+The targets that link the library when they're built (C, C++, Swift, and
+Go) need it on the linker's and the loader's search paths. On macOS, System
+Integrity Protection strips `DYLD_LIBRARY_PATH` from any process started
+through a protected binary (`/bin/sh`, `/usr/bin/env`, the system
+`python3`), so prefer an rpath set at link time
+(`-Wl,-rpath,/path/to/lib`) over that variable.
 
-1. Rebuild the producer and regenerate bindings with the same features
-   (`weaveffi generate`, or put shipped features in `[build] features` in
-   `weaveffi.toml` so `generate`, `build`, and `package` always agree).
-2. If you pass `--library <path>` or set `{PREFIX}_LIBRARY`, verify it isn't
-   pointing at a stale `target/debug` or `target/release` copy.
-3. Gate CI on `weaveffi generate --check` so committed bindings can't drift.
+### "... changed since these bindings were generated" or "... is missing from the library"
 
-### "C ABI revision mismatch" on load
+Before the first call, every binding checks the contract of each
+declaration it was generated with, and this load error names the
+declaration that differs. The library was built from a different API, or
+with different Cargo features, than the one the bindings were generated
+from:
 
-The producer was built with a different `weaveffi` crate version than the
-`weaveffi-cli` binary that generated the bindings. Align the `weaveffi` crate
-version in `Cargo.toml` with `weaveffi --version`, rebuild the producer, and
-regenerate.
+1. Regenerate the bindings and rebuild the library with the same features.
+   Put the features you ship in `[build] features` so `generate`, `build`,
+   and `package` all use the same set (see
+   [Project Configuration](/guides/config/#build)).
+2. Check that `{P}_LIBRARY` or `--library` doesn't point at a stale
+   copy, such as an old `target/release` build.
+3. Run `weaveffi generate --check` in CI so committed bindings can't drift
+   from the producer.
 
-## Producer macro and validation errors
+A library with declarations the bindings don't know about loads fine.
+
+### The library implements a different C ABI revision
+
+The load error reports two revision numbers: the bindings' and the
+library's. The library the bindings loaded was built with a `weaveffi`
+crate from another WeaveFFI version than the CLI that generated them,
+often because a stale copy of the library was found first. Use the same
+WeaveFFI version for both (compare the `weaveffi` dependency in
+`Cargo.toml` with `weaveffi --version`), rebuild the library, regenerate
+the bindings, and check which copy of the library they load.
+
+## Building a Rust producer
 
 ### Unresolved `crate::__weaveffi`
 
-Every Rust producer crate must invoke `weaveffi::export_runtime!()` exactly
-once at the crate root (`src/lib.rs`). Missing it causes every
-`#[weaveffi::*]` attribute to fail with an unresolved `crate::__weaveffi`.
+The crate doesn't call `weaveffi::export_runtime!()`. Every attribute's
+expansion names a type that call defines, so add it once at the crate root
+(see [The Rust Producer Macros](/guides/producer-macro/#setup)).
 
-### `symbol ... is already defined` or `DuplicateName`
+### "... has no WeaveFFI metadata"
 
-A WeaveFFI library is one flat namespace across all Rust modules and imported
-IDL files. Two exported records, enums, error domains, interfaces, callback
-interfaces, or free functions can't share a name even in different modules.
-Rename one of the items.
+The library describes no declaration of the crate, usually because no item
+is tagged with a WeaveFFI attribute. (When the message adds "it has
+metadata for ...", the library holds only another WeaveFFI crate's API,
+such as a dependency's.) Tag the items to export with `#[weaveffi::export]`
+and the other attributes, call `weaveffi::export_runtime!()` once at the
+crate root, and build again.
 
-### `SlotCollision`
+### `symbol ... is already defined` or "duplicate name ..."
 
-A function or method parameter is named `self`, `ctx`, `out_err`, `callback`,
-`context`, or `cancel_token`. Those names are reserved for slots the C ABI
-inserts; rename the parameter in your Rust signature or IDL.
+A library is one namespace: neither Rust modules nor
+[imported IDL files](/reference/idl/#multi-file-idls) scope exported names.
+Two exported records, enums, error domains, interfaces, callback
+interfaces, or free functions with the same name fail the build of a Rust
+producer with `symbol ... is already defined`, and the validator reports
+the same clash in an IDL, even across imported files, as a duplicate name
+(`DuplicateName`). Rename one of them.
 
-### `ObjectInErrorPayload`
+### "`[package] c_prefix` and `[package] library` apply only to IDL inputs"
 
-An error code's fields can't reach an interface type (directly or through a
-record or rich enum). Error domains are open, so older consumers discard
-unknown error payloads without decoding them, which would leak any object
-reference inside. Pass an ID or plain data record instead.
+A Rust producer's C prefix and library name are its crate's library name
+(`[lib] name`, else the package name with `-` mapped to `_`), which the
+attributes compile into its symbols. Remove `c_prefix` and `library` from
+`[package]` in `weaveffi.toml`. To publish under another name, set
+`[package] name` or a target's `[generators.<target>] name`.
 
-### `Setting c_prefix or library for a Rust producer is an error`
+### "... was built with WeaveFFI schema ..., but this CLI reads schema ..."
 
-For a Rust crate, the proc macros read `CARGO_CRATE_NAME` at compile time, so
-the C prefix and native library name are fixed by `[lib] name` (or the Cargo
-package name with `-` replaced by `_`). Remove `c_prefix` and `library` from
-`[package]` in `weaveffi.toml`. You can still set `[package] name` or
-`[generators.<target>] name` to customize published package names.
+The CLI found metadata written by another WeaveFFI version. Build the
+producer with the same version of the `weaveffi` crate as the CLI.
 
-## Runtime errors and traps
+## Validation errors
 
-### Marshalling failure (code `-3`)
+Every command validates the API and explains each error it finds;
+`weaveffi validate --format json` also reports each error's code from the
+[error catalog](/reference/idl/#error-catalog). Two that surprise Rust
+authors:
 
-Code `-3` means a value crossing the boundary violated the ABI contract:
+### "... has the name of a slot the C ABI adds" (`SlotCollision`)
 
-- **Invalid UTF-8 or single-char check**: a `string` parameter contained
-  non-UTF-8 bytes, or a Rust `char` parameter received zero or multiple
-  Unicode scalar values.
-- **Misaligned or ragged typed array**: a typed-array run (`[i32]`, `[f64]`,
-  and so on) had a `len` not divisible by the element size or a pointer not
-  aligned for the element. Remember `len` is always **bytes**, not elements.
-- **Out-of-range `usize`, `isize`, or enum value**: a `u64` exceeded
-  `usize::MAX` on a 32-bit target (such as `wasm32`), or a C consumer passed
-  an undeclared enum discriminant or a `bool` byte other than `0` or `1`.
-- **Custom type `lift` rejected the input**: check the error message; it's
-  prefixed with `{param}: {error}`.
-- **Concurrent iterator access**: calling `_next` on an iterator while
-  another `_next` is in flight on the same iterator (from another thread or
-  re-entrantly from a callback) fails with `-3` rather than blocking.
+A parameter is named `self`, `ctx`, `out_err`, `callback`, `context`, or
+`cancel_token`, the name of a slot the C ABI adds to the signature. Rename
+the parameter.
 
-### Callback failures (code `-4`) and deadlocks
+### "error payloads can't carry objects, ..." (`ObjectInErrorPayload`)
 
-- **`callback called off its thread` (Dart)**: Dart can't synchronously run a
-  value-returning callback on a foreign thread, so its vtable sets
-  `VTABLE_THREAD_AFFINE`. Value-returning callbacks from Dart must be invoked
-  on the thread that registered them (`void` methods can still run from any
-  thread).
-- **Deadlock inside a callback**: never hold a `Mutex` or `RwLock` across a
-  callback call. The consumer's callback may call back into your library and
-  block on the same lock. Snapshot what you need, drop the guard, then invoke
-  the callback.
+An error code's fields reach an interface, directly or through a record or
+rich enum. Error domains are open, so a binding that doesn't know a code
+discards its payload without decoding it, which would leak any object
+inside. Carry an id or plain data instead.
 
-### Async hangs or `async function suspended with no executor on wasm32`
+## Errors at run time
 
-- **Hung future on native targets**: if you disabled the default `tokio`
-  feature (`default-features = false`), WeaveFFI uses a minimal
-  thread-per-call executor with no I/O or timer reactor. A future awaiting
-  `tokio::time::sleep` or Tokio networking will never wake unless `tokio` is
-  enabled or installed with `weaveffi::set_spawner`.
-- **Failure `-1` on `wasm32`**: `wasm32-unknown-unknown` has no threads, so
-  WeaveFFI polls futures inline before the launcher returns. A future that
-  stays `Pending` with nothing to wake it fails with `-1` rather than hanging
-  the tab.
-- **CPU-bound futures ignore cancellation**: cancellation drops the future at
-  its next `.await`. Yield periodically or poll `cancel.is_cancelled()` in
-  long loops.
+### Marshalling failures (code `-3`)
+
+A value crossing the boundary broke the ABI's rules. When a parameter is at
+fault, the message names it (`{param}: {message}`). The usual causes are:
+
+- **Text.** A `string` isn't valid UTF-8, or a Rust `char` parameter
+  received anything but exactly one Unicode scalar value.
+- **Typed arrays.** A typed array's `len` isn't a multiple of its element
+  size, or its pointer isn't aligned for the element. A run's `len` always
+  counts bytes, not elements.
+- **Out-of-range values.** An integer doesn't fit the Rust type (a `u64`
+  passed for a `usize` on a 32-bit target such as `wasm32`), an enum value
+  isn't declared, or a `bool` byte is neither `0` nor `1`.
+- **Null pointers and malformed buffers.** A run has a null pointer and a
+  non-zero length, a required object or `self` is null, or a value buffer
+  doesn't decode.
+- **Custom types.** A custom type's `lift` rejected the input, and the
+  message is the error it returned.
+- **Iterators.** An iterator's `_next` was called while another `_next` on
+  the same iterator was in progress.
+
+### Callback failures (code `-4`)
+
+Usually a consumer's callback implementation failed, and the message is the
+consumer's. Two messages mean something else:
+
+- **`callback called off its thread`.** Dart can run a callback that returns
+  a value only on its isolate's thread, so the Dart binding marks its
+  vtables [thread-affine](/guides/errors-and-memory/#thread-affine-callbacks),
+  and the runtime refuses such a call from any thread but the one that
+  passed the callback in. Call value-returning methods of a Dart callback
+  on that thread, or make them return nothing (`void` methods may run on
+  any thread).
+- **"the binding doesn't implement callback method ..."** The consumer's
+  bindings were generated before the method was added to the callback
+  interface. Regenerate them.
+
+### A deadlock in a callback
+
+The producer held a lock while it called the consumer, and the consumer's
+implementation called back into the library and waited on the same lock.
+Never hold a lock across a callback call: snapshot what you need, release
+the lock, then call out.
+
+### A binding traps on a call that declares no errors
+
+A call without `throws` that fails anyway (a panic is `-2`, an argument
+the producer couldn't lift is `-3`) is a producer bug, so the binding raises
+an unchecked error, or stops with `fatalError` in Swift and panics in Go,
+naming the code and the producer's message (see
+[the trap policy](/guides/errors-and-memory/#the-trap-policy)). Fix the bug
+the message describes. A function that can legitimately fail should return
+a `Result` so its failures are catchable.
+
+## Async calls
+
+### An async call never completes
+
+With the `weaveffi` crate's default features off
+(`default-features = false`), each async call runs on a thread of its own
+with no reactor, so a future that awaits Tokio's timers or I/O never wakes.
+Keep the default `tokio` feature, or install a Tokio spawner with
+`weaveffi::set_spawner` (see
+[Async and Cancellation](/guides/async/#choosing-an-executor)).
+
+### "async function suspended with no executor on wasm32"
+
+On `wasm32` there are no threads, so the runtime polls the future inline
+before the launcher returns. A future that's still pending once nothing can
+wake it (it awaits a timer or I/O) is dropped, and the call fails with `-1`
+and this message instead of hanging the module. On `wasm32`, async exports
+must finish after bounded work.
+
+### Cancelling doesn't stop the work
+
+Cancelling drops the future at its next suspension point, so a future that
+never suspends runs to completion and its result wins. Split long
+synchronous work with suspension points, or poll `cancel.is_cancelled()` in
+the loop.
 
 ## Finding leaks
 
-Enable the `leak-check` feature on `weaveffi` during tests and query
-`{prefix}_debug_live(kind)` after forcing garbage collection in the consumer:
+Enable the `weaveffi` crate's `leak-check` feature in test builds, force the
+consumer's garbage collector or finalizers to run, and read
+`{p}_debug_live(kind)`; every count should be zero:
 
-| `kind` | Resource counted | Common cause when non-zero |
-|--------|------------------|----------------------------|
-| `0` | Objects | Missing `close()` / `Dispose()` / `_destroy`, or missing `_clone` / double-decode on a value buffer |
-| `1` | Callbacks | Producer still retains an `Arc<dyn Trait>` (for example an active subscription) |
-| `2` | Iterators | Consumer broke out of iteration early without closing or destroying the iterator |
-| `3` | Cancel tokens | C consumer didn't call `{p}_cancel_token_destroy` |
-| `4` | Runs | Missing `{p}_run_free`, an uncleared `{p}_error` after a failure, or `{p}_error_clear` used instead of `{p}_error_free` on an async error |
+| `kind` | Counts | Common cause when non-zero |
+|--------|--------|----------------------------|
+| `0` | objects | a wrapper never closed or disposed, an object a C consumer never passed to `_destroy`, or an object-carrying value buffer freed without being decoded |
+| `1` | callbacks | the producer still holds a callback (for example, a listener subscribed to an object that's still alive) |
+| `2` | iterators | an iteration abandoned early without destroying the iterator |
+| `3` | cancel tokens | a C consumer that never called `{p}_cancel_token_destroy`, or a cancellable call still in flight |
+| `4` | runs | a returned run never passed to `{p}_run_free`, an error not cleared after a failure, or a `{p}_alloc` run never adopted |
 
-Kind `-1` returns `1` when `leak-check` is active and `0` when it's disabled.
+Kind `-1` returns `1` when the producer counts and `0` when it doesn't, so a
+harness can tell "nothing is live" from "nothing is counted". The counts
+don't cover the box of an async error: releasing one with
+`{p}_error_clear` instead of `{p}_error_free` leaks the box without showing
+up here.

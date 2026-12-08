@@ -42,7 +42,7 @@ pub enum ValidationError {
         feature = "idl",
         diagnostic(help(
             "set the version field to the current schema version and update the \
-         document to match the current schema (see docs/src/content/docs/reference/idl.md)"
+             document to match the current schema (see https://weaveffi.com/reference/idl/)"
         ))
     )]
     UnsupportedSchemaVersion {
@@ -98,7 +98,7 @@ pub enum ValidationError {
     #[cfg_attr(
         feature = "idl",
         diagnostic(help(
-            "error code names must be unique across the library; qualify one of them          (for example 'OrderNotFound')"
+            "error code names must be unique across the library; qualify one of them (for example 'OrderNotFound')"
         ))
     )]
     DuplicateErrorCodeName {

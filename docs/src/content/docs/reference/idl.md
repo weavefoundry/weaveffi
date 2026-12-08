@@ -108,8 +108,8 @@ boundary every value is [one C value](/reference/abi/#one-value-one-c-value): a
 scalar or C-style enum by value, an optional one (`i32?`, `Kind?`) as a
 `{p}_opt_*` struct, an interface as a pointer, and everything else as a
 `{p}_run` holding a string's UTF-8, raw bytes, a typed array (a list of any
-integer or float but `u8`), or a [value buffer](/reference/value-buffers/). Every
-binding surfaces them as its ordinary optional and list types; inside a
+integer or float but `u8`), or a [value buffer](/reference/value-buffers/).
+Every binding surfaces them as its ordinary optional and list types; inside a
 record, variant, or error payload every type uses the value-buffer encoding.
 
 **Map keys** must be an integer, `bool`, `string`, or a C-style enum, so
@@ -149,14 +149,15 @@ payload field.
 | `iter<T>` | no | yes (sync) | no | no | no | no | no |
 
 A record or rich enum may not contain itself by value, directly or through
-other records and variants (`RecursiveType`); a list, map, or optional of it
-is fine.
+optionals and other records and variants (`RecursiveType`). A list or map of
+it is fine, because those hold their elements indirectly; an optional isn't
+(`next: "Node?"` in `Node` is rejected, `children: "[Node]"` isn't).
 
 ## Records
 
 A record is a value type with named fields, crossing the ABI by value as a
-[value buffer](/reference/value-buffers/). Bindings map it to a data class, struct,
-or record type; no per-record C functions exist.
+[value buffer](/reference/value-buffers/). Bindings map it to a data class,
+struct, or record type; no per-record C functions exist.
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -442,10 +443,10 @@ Members are scoped to their owner: parameters to their callable, fields to
 their record or variant, variants to their enum, constructors, methods, and
 statics to their interface, and methods to their callback interface.
 
-Because a name identifies one declaration, a type reference is always the
-bare name. C symbols are the library's prefix and the name: a function
-`get_contact` is `{p}_get_contact`, a record `Contact` is `{p}_Contact`, and
-a method `get` on `Book` is `{p}_Book_get` (see [Naming](/reference/naming/) and the
+Because a name identifies one declaration, a type reference is always the bare
+name. C symbols are the library's prefix and the name: a function `get_contact`
+is `{p}_get_contact`, a record `Contact` is `{p}_Contact`, and a method `get` on
+`Book` is `{p}_Book_get` (see [Naming](/reference/naming/) and the
 [C ABI contract](/reference/abi/#signatures)).
 
 ## Documentation comments

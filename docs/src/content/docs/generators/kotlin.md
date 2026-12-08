@@ -40,17 +40,17 @@ For a library whose C prefix and library name are `kitchen_sink`:
 
 ```text
 kotlin/
-  settings.gradle.kts          repositories and the root project name
-  build.gradle.kts             Android library (or Kotlin/JVM), JNA, maven-publish
-  consumer-rules.pro           R8 keep rules (Android flavor only)
-  src/main/kotlin/kitchen_sink/
-    KitchenSink.kt             every public declaration and the KitchenSink object
-    CLibrary.kt                internal: the JNA binding, contract rows, vtables
-    Runtime.kt                 FfiException, NativeBugException, NativeSequence, NativeLibrary, lifetime
-    Abi.kt                     internal: the C structs JNA maps and the runtime surface
-    Buffers.kt                 value-buffer reader and writer, content equality (when the API needs them)
-    Codecs.kt                  one codec per composite type (when the API has any)
-    Async.kt                   coroutine bridge (when the API has async)
+├── settings.gradle.kts  # repositories and the root project name
+├── build.gradle.kts     # Android library (or Kotlin/JVM), JNA, maven-publish
+├── consumer-rules.pro   # R8 keep rules (Android flavor only)
+└── src/main/kotlin/kitchen_sink/
+    ├── KitchenSink.kt   # every public declaration and the KitchenSink object
+    ├── CLibrary.kt      # internal: the JNA binding, contract rows, vtables
+    ├── Runtime.kt       # FfiException, NativeBugException, NativeSequence, NativeLibrary, lifetime
+    ├── Abi.kt           # internal: the C structs JNA maps and the runtime surface
+    ├── Buffers.kt       # value-buffer reader and writer, content equality (when the API needs them)
+    ├── Codecs.kt        # one codec per composite type (when the API has any)
+    └── Async.kt         # coroutine bridge (when the API has async)
 ```
 
 The package defaults to the identity's C prefix (`kitchen_sink`), the
@@ -127,7 +127,7 @@ Without that call, the first use of the bindings throws the same
 `UnsatisfiedLinkError`; every later use throws `NoClassDefFoundError`. Both
 are `LinkageError`s, so `catch (e: LinkageError)` covers either.
 
-## How values cross
+## Type mapping
 
 `CLibrary.kt` declares one JNA `Library` interface, `CLibrary`, with a
 method per C function, named after its symbol and typed after the header,
@@ -206,15 +206,16 @@ the generated names valid:
   `Library` suffix: a `store` library with a `Store` interface puts its
   functions on `StoreLibrary`.
 
-Functions, methods, parameters, record fields, variant fields, and error
-payload fields are lowerCamelCase (`expires_at` is `expiresAt`). Keywords
-gain a trailing underscore (`class_`), as does a method named like a member
-every wrapper already declares or inherits (`close`, `handle`, `toString`,
-`wait`, ...; see [reserved member names](/reference/naming/#identifiers-in-generated-code)),
-and an error payload field named like a property every exception has
-(`message`, `code`, `cause`, ...): `CallbackFailed.message_`. Identifiers in
-backticks in IDL docs and deprecation messages are rewritten to these
-spellings (``Use `new_op` instead`` reads ``Use `newOp` instead``).
+Functions, methods, parameters, record fields, variant fields, and error payload
+fields are lowerCamelCase (`expires_at` is `expiresAt`). Keywords gain a
+trailing underscore (`class_`), as does a method named like a member every
+wrapper already declares or inherits (`close`, `handle`, `toString`, `wait`,
+...; see
+[reserved member names](/reference/naming/#identifiers-in-generated-code)), and
+an error payload field named like a property every exception has (`message`,
+`code`, `cause`, ...): `CallbackFailed.message_`. Identifiers in backticks in
+IDL docs and deprecation messages are rewritten to these spellings
+(``Use `new_op` instead`` reads ``Use `newOp` instead``).
 
 ## Objects and lifetime
 

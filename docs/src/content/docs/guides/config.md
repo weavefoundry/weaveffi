@@ -49,12 +49,13 @@ names a file explicitly. Without any file, every setting takes its default.
 |-----|---------|---------|
 | `input` | none | The API definition: a Rust producer crate (its directory, usually `"."`, or its `Cargo.toml`), whose API is read from its built library (see [Library Mode](/guides/extract/)), or a `.yml`, `.yaml`, or `.json` IDL (TOML is only for this file) |
 | `out` | `bindings` | Output directory for `generate` |
-| `targets` | every default target | Targets to generate when `--target` isn't given (`weaveffi init` writes `["c", "python"]`) |
+| `targets` | every target | Targets to generate when `--target` isn't given (`weaveffi init` writes `["c", "python"]`) |
 
 Paths are relative to the directory holding `weaveffi.toml`. Command-line
 arguments (the input, `-o`/`--out`, `-t`/`--target`) override the table. A
 `targets` entry that isn't a target is an error, so a typo can't silently
-generate nothing.
+generate nothing. The [CLI Reference](/reference/cli/) lists every flag
+and the setting it overrides.
 
 ## `[package]`
 
@@ -179,6 +180,6 @@ prints one JSON object with the result, counts, and any errors (each with a
   don't match them. Put shipped features in `[build] features` so every
   command sees the same set.
 - **Name overrides don't rename the library.** The targets that load the
-  library at run time also accept a full path in the `{PREFIX}_LIBRARY`
+  library at run time also accept a full path in the `{P}_LIBRARY`
   environment variable; the targets that link it (C, C++, Swift, and Go)
   find it when they're built (see each target's page).

@@ -1,16 +1,15 @@
 ---
 title: ".NET"
-description: "Trim- and AOT-friendly C# library over source-generated LibraryImport P/Invoke targeting .NET 8+."
+description: "Trim- and AOT-friendly C# class library for .NET 8 and later, over source-generated LibraryImport P/Invoke, with Task-based async and typed exceptions."
 ---
 
-The .NET target emits a standalone C# class library over the C ABI
-(revision 6). Native calls go through source-generated
+The .NET target emits a standalone C# class library over the C ABI (revision 6).
+Native calls go through source-generated
 [`[LibraryImport]`](https://learn.microsoft.com/en-us/dotnet/standard/native-interop/pinvoke-source-generation)
-declarations whose slots are all blittable, with runtime marshalling
-disabled for the assembly (`[assembly: DisableRuntimeMarshalling]`), and
-callbacks go through `[UnmanagedCallersOnly]` function pointers, so the
-bindings are trim- and AOT-friendly. The project targets `net8.0` and builds
-with any newer SDK.
+declarations whose slots are all blittable, with runtime marshalling disabled
+for the assembly (`[assembly: DisableRuntimeMarshalling]`), and callbacks go
+through `[UnmanagedCallersOnly]` function pointers, so the bindings are trim-
+and AOT-friendly. The project targets `net8.0` and builds with any newer SDK.
 
 .NET is a [Tier 1](/stability/#target-tiers) target: it tracks every ABI
 revision as it lands and runs the full conformance suite in CI.
@@ -41,10 +40,10 @@ For a package named `kvstore`:
 
 ```text
 dotnet/
-  Kvstore.cs        generated API: types, wrappers, native imports, contract
-  Runtime.cs        fixed runtime: exceptions, loader, codec, async and iterator helpers
-  Kvstore.csproj    SDK-style project with the NuGet metadata
-  README.md
+├── Kvstore.cs      # generated API: types, wrappers, native imports, contract
+├── Runtime.cs      # fixed runtime: exceptions, loader, codec, async and iterator helpers
+├── Kvstore.csproj  # SDK-style project with the NuGet metadata
+└── README.md
 ```
 
 The namespace, assembly name, and NuGet id are the package name in
@@ -86,7 +85,7 @@ dotnet pack bindings/dotnet/Kvstore.csproj -c Release
 The bindings load the native library by its base name (`kvstore`), so .NET
 probes `libkvstore.dylib`, `libkvstore.so`, or `kvstore.dll` next to the
 app and on the platform's library path. Set `KVSTORE_LIBRARY` (the
-`{PREFIX}_LIBRARY` variable) to a full path to load that file instead (and
+`{P}_LIBRARY` variable) to a full path to load that file instead (and
 only that file). The loader is a `DllImportResolver` on the generated
 assembly.
 
@@ -99,7 +98,7 @@ package is skipped with a warning). See [Packaging](/guides/packaging/).
 ## Load-time checks
 
 Every import resolves through the generated resolver, which loads the
-library once, checks `{prefix}_abi_version()` against 6, and then checks
+library once, checks `{p}_abi_version()` against 6, and then checks
 [the contract](/reference/abi/#the-contract): for every declaration the
 bindings were generated with (each function, interface, member, record,
 enum, callback interface and method, error domain, and error code), it
@@ -150,18 +149,18 @@ and return.
 |---|---|---|
 | `i8` ... `u64`, `f32`, `f64` | `sbyte` ... `ulong`, `float`, `double` | by value |
 | `bool` | `bool` | one `byte`, `0` or `1` (never the four-byte Win32 `BOOL`) |
-| `string` | `string` | an `FfiRun` (`{prefix}_run`) of UTF-8, encoded into a pooled buffer; interior NULs survive |
+| `string` | `string` | an `FfiRun` (`{p}_run`) of UTF-8, encoded into a pooled buffer; interior NULs survive |
 | `bytes` | `ReadOnlySpan<byte>` as a parameter, `byte[]` otherwise | an `FfiRun`, a parameter pinned in place |
 | C-style enum | `enum` with the IDL discriminants | `int32_t` |
 | record | positional `sealed record` | an `FfiRun` holding a value buffer |
 | rich enum | `abstract record` with one nested `sealed record` per variant | an `FfiRun` holding a value buffer |
-| `T?` of a scalar, `bool`, or C-style enum | `T?` (`int?`, `Color?`) | an `FfiOpt*` struct (`{prefix}_opt_{prim}`): a presence byte and the value |
+| `T?` of a scalar, `bool`, or C-style enum | `T?` (`int?`, `Color?`) | an `FfiOpt*` struct (`{p}_opt_{prim}`): a presence byte and the value |
 | other `T?` | `T?` | a value buffer (`Iface?` is a nullable pointer, `Cb?` a null vtable) |
 | `[P]` of `i8` ... `u64` (not `u8`), `f32`, `f64` | `ReadOnlySpan<P>` as a parameter, `P[]` otherwise | an `FfiRun` of packed elements, its length in bytes; a parameter is pinned in place, a result is copied once |
 | other `[T]` | `IReadOnlyList<T>` | a value buffer |
 | `{K: V}` | `IReadOnlyDictionary<K, V>` | a value buffer |
 | interface | `sealed class : IDisposable` | object pointer |
-| callback interface | `interface I{Name}` | an `FfiCallback` (`{prefix}_{Cb}`): the `ctx` and a static vtable, by value |
+| callback interface | `interface I{Name}` | an `FfiCallback` (`{p}_{Cb}`): the `ctx` and a static vtable, by value |
 | `iter<T>` | `IEnumerable<T>` | iterator handle |
 
 The runtime declares these structs once, all blittable and passed by value
@@ -179,7 +178,7 @@ field, a list element) the same types are ordinary lists:
 `IReadOnlyList<double>`.
 
 Returned strings, bytes, typed arrays, and buffers are copied and released
-with `{prefix}_run_free`. Records and rich enums encode themselves
+with `{p}_run_free`. Records and rich enums encode themselves
 (`WriteTo` and `ReadFrom`); optionals, lists, and maps go through the
 runtime's generic codec (`WriteList`, `ReadMap`, ...), handed a static lambda
 per element, so no code is generated per collection shape.
@@ -379,13 +378,13 @@ return is one C value too:
   `null` for a required object reaches the producer as null, which it
   rejects as a marshalling failure;
 - a string, bytes, typed array, record, rich enum, optional, list, or map is
-  written into a run allocated with `{prefix}_alloc` and returned as an
+  written into a run allocated with `{p}_alloc` and returned as an
   `FfiRun`, which the producer adopts and frees.
 
 An exception thrown by an implementation never unwinds into native code.
 A method declared `throws: SomeDomain` that throws that domain's exception
 reports the code, the message, and the code's fields (encoded as the error
-payload with `{prefix}_error_set_payload`), so the producer sees exactly
+payload with `{p}_error_set_payload`), so the producer sees exactly
 that domain error:
 
 ```csharp
@@ -420,7 +419,7 @@ are copied once, since the sequence outlives the call.
 
 - Only one `DllImportResolver` can exist per assembly. If you compile the
   generated sources into an assembly that already has one, the
-  `{PREFIX}_LIBRARY` override and the implicit load-time check are skipped;
+  `{P}_LIBRARY` override and the implicit load-time check are skipped;
   call `{Namespace}Library.Check()` yourself.
 - Object references cloned into a value buffer leak if encoding a later
   field throws before the call (for example a disposed wrapper in the same

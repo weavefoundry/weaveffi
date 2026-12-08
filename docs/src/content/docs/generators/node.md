@@ -1,15 +1,15 @@
 ---
 title: "Node.js"
-description: "Zero-build ESM + TypeScript npm package over koffi for Node.js."
+description: "Zero-build npm package for Node.js 18 and later: an ES module with TypeScript declarations over koffi, with Promise-based async, AbortSignal cancellation, and lazy iterators."
 ---
 
 The Node.js target generates an npm package: an ES module with TypeScript
 declarations that loads the producer's shared library with
-[koffi](https://koffi.dev) and calls its [C ABI](/reference/abi/)
-(revision 6) directly. There's no generated C, no addon, and nothing to
-compile at install time. The JavaScript API is shared with the
-[WebAssembly target](/generators/wasm/); only the transport underneath differs, so
-code written against one runs against the other.
+[koffi](https://koffi.dev) and calls its [C ABI](/reference/abi/) (revision 6)
+directly. There's no generated C, no addon, and nothing to compile at install
+time. The JavaScript API is shared with the
+[WebAssembly target](/generators/wasm/); only the transport underneath differs,
+so code written against one runs against the other.
 
 Node.js is a [Tier 1](/stability/#target-tiers) target: it tracks every
 ABI revision as it lands and runs the full conformance suite in CI.
@@ -25,9 +25,8 @@ console.log(greet('Node.js'));
 try {
   divide(1, 0);
 } catch (err) {
-  if (err instanceof DivisionByZeroError) {
-    console.error(`(${err.code}) ${err.message}`);
-  }
+  if (!(err instanceof DivisionByZeroError)) throw err;
+  console.error(`(${err.code}) ${err.message}`);
 }
 ```
 
@@ -37,12 +36,12 @@ For a library named `kvstore` (the snapshot fixtures use `kitchen_sink`):
 
 ```text
 node/
-├── package.json   ES module manifest, depending on a pinned koffi release
-├── index.js       the C signatures, the load-time checks, and the API
-├── index.d.ts     TypeScript declarations
-├── runtime.js     the shared runtime (codec, checks, errors, wrappers, load-time checks)
-├── native.js      the transport: loading the library with koffi and binding its symbols
-├── debug.js       the `./debug` export: leak counters for tests
+├── package.json  # ES module manifest, depending on a pinned koffi release
+├── index.js      # the C signatures, the load-time checks, and the API
+├── index.d.ts    # TypeScript declarations
+├── runtime.js    # the shared runtime (codec, checks, errors, wrappers, load-time checks)
+├── native.js     # the transport: loading the library with koffi and binding its symbols
+├── debug.js      # the `./debug` export: leak counters for tests
 ├── debug.d.ts
 └── README.md
 ```
@@ -58,14 +57,14 @@ The generated directory is a complete package. Install it like any other,
 and npm fetches koffi (which ships prebuilt binaries for every platform it
 supports):
 
-```sh
+```bash
 npm install ./node
 ```
 
 Importing the package loads the library. The first of these that exists
 wins:
 
-1. the path in the `{PREFIX}_LIBRARY` environment variable
+1. the path in the `{P}_LIBRARY` environment variable
    (`KVSTORE_LIBRARY`), the library file or the directory holding it;
 2. the copy in the `{package}-{os}-{cpu}` package npm installed for this
    platform (see [Packaging](#packaging));
@@ -110,7 +109,7 @@ and the bindings don't are fine, so a library that only adds to its API
 bindings. Since the import fails the same way when the library can't be
 found, `await import(...)` in a `try` can fall back.
 
-## Names
+## Naming
 
 A library is one namespace, and every declaration is a named export of the
 package: classes for interfaces and errors, frozen objects for C-style
@@ -156,7 +155,7 @@ shadow a global the generated code uses, such as `Map` or `TypeError`.
 | rich enum | tagged union | `{ tag: 'Circle', radius: 2.5 }` |
 | interface | `class` | See [Objects and lifetime](#objects-and-lifetime) |
 | callback interface | `interface` | Any object with the methods; see [Callback interfaces](#callback-interfaces) |
-| `T?` | `T \| null` | `undefined` is accepted as `null`. An optional scalar or C-style enum crosses directly as a `{prefix}_opt_*` struct, with no buffer |
+| `T?` | `T \| null` | `undefined` is accepted as `null`. An optional scalar or C-style enum crosses directly as a `{p}_opt_*` struct, with no buffer |
 | `[T]` | `T[]` | A list of `i8`, `i16`, `i32`, `i64`, `u16`, `u32`, `u64`, `f32`, or `f64` crosses as a typed array: an argument may be an array (checked element by element) or the matching typed array (`Float64Array` for `[f64]`, passed as is), and a result is a plain array |
 | `{K: V}` | `Record<string, V>` | `Record<number, V>` for integer keys of 32 bits or fewer, `Partial<Record<E, V>>` for C-style enum keys; keys are property names (strings) at run time, and a `Map` is accepted as an argument |
 | `iter<T>` | `NativeIterator<T>` | Lazy; an `IterableIterator<T>` with `close()` and `[Symbol.dispose]()` |
@@ -190,12 +189,12 @@ const $sigs = {
 };
 ```
 
-`native.js` declares the C structs (`{prefix}_run`, the `{prefix}_opt_*`
-structs, `{prefix}_error`, and the callback-interface argument) with koffi's
+`native.js` declares the C structs (`{p}_run`, the `{p}_opt_*`
+structs, `{p}_error`, and the callback-interface argument) with koffi's
 type syntax and binds each function by value, exactly as the header declares
 it. A bound function takes and returns one JavaScript value per C value: a
 `Uint8Array` for a run (lent for a parameter, and a copy for a return, whose
-run it then releases with `{prefix}_run_free`), the value or `null` for an
+run it then releases with `{p}_run_free`), the value or `null` for an
 optional scalar, a `bigint` handle or `null` for an object. After a
 synchronous call it reads the error slot, and on a failure it clears the
 slot and throws. The generated API above it does the rest: it encodes
@@ -292,7 +291,7 @@ implementation owns (close them, or let the garbage collector release
 them). A parameter of an optional callback interface (`Cb?`) takes `null`
 for none.
 
-An implementation crosses as the `{prefix}_{Cb}` struct: a context, an
+An implementation crosses as the `{p}_{Cb}` struct: a context, an
 integer the package maps back to the implementation, and the interface's
 static vtable. The vtable is built once per interface, the first time an
 implementation is passed, from JavaScript functions registered with koffi
@@ -306,8 +305,8 @@ form:
 | IDL return | Return from JavaScript | What the library receives |
 |------------|------------------------|---------------------------|
 | direct (numbers, `bool`, C-style enums) | the value | the value (integers range-checked) |
-| optional scalar (`i32?`, `Mode?`, ...) | the value, or `null` | a `{prefix}_opt_*` struct |
-| numeric list (`[f64]`, ...) | an array or the matching typed array | a copy in a run from `{prefix}_alloc`, which the library adopts |
+| optional scalar (`i32?`, `Mode?`, ...) | the value, or `null` | a `{p}_opt_*` struct |
+| numeric list (`[f64]`, ...) | an array or the matching typed array | a copy in a run from `{p}_alloc`, which the library adopts |
 | `string`, `bytes` | a `string`, a `Uint8Array` | a copy in a run the library adopts |
 | record, rich enum, other `T?`, `[T]`, `{K:V}` | the value | its encoding, in a run the library adopts |
 | `I` | a wrapper (never `null`) | a new strong reference to its object |

@@ -61,13 +61,13 @@ the crate. Two items with the same name export the same contract and
 metadata symbols, so the build fails with a `symbol ... is already defined`
 error on the second one.
 
-**Each declaration carries its contract and its description.** An
-attribute exports one contract function per declaration
-(`{prefix}_contract_{id}`, returning the hash of its canonical signature;
-see [the contract](/reference/abi/#the-contract)) and one metadata frame
-(see [Library Mode](/guides/extract/#how-the-api-is-embedded)). Both are computed
-from the same resolved types the CLI uses for the bindings, so a library and
-the bindings generated from it always agree.
+**Each declaration carries its contract and its description.** An attribute
+exports one contract function per declaration (`{p}_contract_{id}`, returning
+the hash of its canonical signature; see
+[the contract](/reference/abi/#the-contract)) and one metadata frame (see
+[Library Mode](/guides/extract/#how-the-api-is-embedded)). Both are computed
+from the same resolved types the CLI uses for the bindings, so a library and the
+bindings generated from it always agree.
 
 ## The attributes
 
@@ -173,12 +173,12 @@ IDL, and every binding raises a typed error for each code, with the code's
 fields as properties. `Book::add` below returns `Result<Contact,
 BookError>`.
 
-- **Codes.** Each variant's discriminant is its stable code: explicit,
-  positive, and unique within the domain. A variant may carry named fields,
-  which travel as the error's payload (a [value buffer](/reference/value-buffers/)
-  of the fields); Rust then requires the enum to be `#[repr(i32)]`. A field
-  can't reach an interface, directly or through a record or rich enum; the
-  CLI's validator reports it as `ObjectInErrorPayload`.
+- **Codes.** Each variant's discriminant is its stable code: explicit, positive,
+  and unique within the domain. A variant may carry named fields, which travel
+  as the error's payload (a [value buffer](/reference/value-buffers/) of the
+  fields); Rust then requires the enum to be `#[repr(i32)]`. A field can't reach
+  an interface, directly or through a record or rich enum; the CLI's validator
+  reports it as `ObjectInErrorPayload`.
 - **Messages.** The macro generates `Display` and `std::error::Error`, so
   the enum must implement `Debug`. A variant's message is its
   `#[weaveffi(message = "...")]` template, which may interpolate the
@@ -296,7 +296,7 @@ can't cross the ABI (a guard, a closure, a borrowed iterator) stays usable
 from Rust. An interface may have several exported `impl` blocks; the
 sections below add `Book`'s iterator, callback, and async members that way.
 
-The attribute also exports `{prefix}_{Type}_clone` and `_destroy`, which add
+The attribute also exports `{p}_{Type}_clone` and `_destroy`, which add
 and release a reference. Every binding wraps the reference in a class that
 releases it exactly once:
 
@@ -359,7 +359,7 @@ The rules:
   `()` or any value type, including an object (`Arc<T>`, or
   `Option<Arc<T>>` when the consumer may return none). A plain `T` is a
   compile error. The consumer allocates a returned run with
-  `{prefix}_alloc`, and the runtime adopts it for you.
+  `{p}_alloc`, and the runtime adopts it for you.
 - A callback interface is valid only as a parameter of a function or an
   interface member, never in a return, a record, a collection, or another
   callback.
@@ -435,7 +435,7 @@ declarations loads fine.
 
 The `weaveffi` crate's `leak-check` feature counts live objects, foreign
 callbacks, iterators, cancel tokens, and runs (including error messages).
-`{prefix}_debug_live(kind)` reports them (`0` objects, `1` callbacks, `2`
+`{p}_debug_live(kind)` reports them (`0` objects, `1` callbacks, `2`
 iterators, `3` tokens, `4` runs), and kind `-1` returns `1` to say the
 library counts. Without the feature the symbol still exists and returns `0`
 for every kind. Every sample enables it, and every conformance consumer

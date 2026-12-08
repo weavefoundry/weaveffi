@@ -53,7 +53,7 @@ Then add the directory to `fpath` in `~/.zshrc`, before `compinit` runs. If
 your configuration already calls `compinit` (as Oh My Zsh does), add only the
 first line, above that call:
 
-```zsh
+```zsh title="~/.zshrc"
 fpath=(~/.zfunc $fpath)
 autoload -Uz compinit && compinit
 ```
@@ -81,6 +81,6 @@ Open a new session to load it.
 
 Add this line to `~/.config/elvish/rc.elv`:
 
-```sh
+```text title="~/.config/elvish/rc.elv"
 eval (weaveffi completions elvish | slurp)
 ```

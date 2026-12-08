@@ -4,7 +4,7 @@ description: "Side-by-side comparison of WeaveFFI against UniFFI, Diplomat, cbin
 ---
 
 WeaveFFI sits in a crowded ecosystem of FFI tooling. This page is an honest,
-side-by-side look at how it compares to the projects you are most likely to
+side-by-side look at how it compares to the projects you're most likely to
 evaluate against it: **UniFFI** (Mozilla's multi-language generator),
 **Diplomat** (the Rust-to-many-languages tool behind ICU4X), **cbindgen** plus
 hand-written glue, the single-language bridges **swift-bridge**, **napi-rs**,
@@ -90,7 +90,7 @@ is ahead of WeaveFFI today.
 - **Diplomat has the more mature Kotlin and JS story for a Rust library.**
   It powers ICU4X, its bridge-crate model keeps everything in Rust, and its
   C++ backend is polished for slotting into existing C++ builds. Its opaques
-  support borrowed as well as owned references, which WeaveFFI does not
+  support borrowed as well as owned references, which WeaveFFI doesn't
   model (every WeaveFFI object crossing is a strong reference). Diplomat has
   no async support and no maps, and callbacks exist only on some backends.
 - **cbindgen is simpler if all you want is a C header.** WeaveFFI generates
@@ -111,7 +111,7 @@ is ahead of WeaveFFI today.
   C and C++ headers directly so you author no IDL. It also handles C++
   templates.
 - **autocxx is unmatched for "wrap an existing C++ library."** It reads your
-  C++ headers and uses bindgen plus cxx under the hood. WeaveFFI does not
+  C++ headers and uses bindgen plus cxx under the hood. WeaveFFI doesn't
   parse C++; you describe the surface you want to expose and implement the
   generated header.
 - **WeaveFFI's Wasm target is single-threaded.** The default
@@ -120,8 +120,7 @@ is ahead of WeaveFFI today.
   the call fails with `-1`, and there's little for an `AbortSignal` to
   cancel), and callback-interface methods fire only while a call into the
   module is on the stack. wasm-bindgen's `wasm-bindgen-futures` integrates
-  with the JS event loop natively; WeaveFFI targets only
-  `wasm32-unknown-unknown`, which has no threads.
+  with the JS event loop natively.
 - **The single-language tools package better for their one ecosystem.**
   `maturin` (with PyO3) and napi-rs's CLI build wheels and npm packages for
   every platform from one CI matrix with years of edge cases handled;
@@ -175,11 +174,10 @@ WeaveFFI is the right pick when you want:
    awaiting task, coroutine, or promise cancels the native call.
 7. **A CI-first CLI.** `validate`, `generate --check`, `extract`, `schema`,
    `build`, and `package` are designed to drop into pipelines, every
-   generator's output is
-   byte-for-byte deterministic, and generated consumers refuse to load a
-   producer built for a different ABI revision or from a different API
-   definition (a contract function per declaration, so adding a declaration
-   never breaks a deployed binding).
+   generator's output is byte-for-byte deterministic, and generated
+   consumers refuse to load a producer built for a different ABI revision
+   or from a different API definition (a contract function per
+   declaration, so adding a declaration never breaks a deployed binding).
 
 ## Other tools
 
@@ -222,7 +220,7 @@ WeaveFFI is the right pick when you want:
 
 WeaveFFI's IDL is intentionally close to UniFFI's UDL surface area (records,
 enums, interfaces, callback interfaces, error enums, `async`), which makes
-hand-porting straightforward in either direction. There is no automatic UDL
+hand-porting straightforward in either direction. There's no automatic UDL
 to WeaveFFI converter today. Going the other way, `weaveffi extract` prints
 the IDL a Rust producer's built library embeds, which is the
 starting point for reimplementing a Rust producer in another language. See

@@ -1,6 +1,6 @@
 ---
 title: "Ruby"
-description: "Pure-Ruby gem binding C ABI revision 6 through the ffi gem with no native extension compilation."
+description: "Pure-Ruby gem over the ffi gem, with no native extension to compile, Data records, typed errors, and lazy enumerators."
 ---
 
 The Ruby target generates a pure-Ruby gem that binds the C ABI (revision 6)
@@ -34,12 +34,12 @@ For a package named `kvstore` (prefix `kvstore`, library `kvstore`):
 
 ```text
 ruby/
-  kvstore.gemspec         gem `kvstore`, Ruby >= 3.2, depends on ffi ~> 1.16
-  README.md
-  lib/
-    kvstore.rb            require 'kvstore': module Kvstore, the bindings
-    kvstore/
-      runtime.rb          loader, load-time checks, errors, marshalling
+├── kvstore.gemspec     # gem `kvstore`, Ruby >= 3.2, depends on ffi ~> 1.16
+├── README.md
+└── lib/
+    ├── kvstore.rb      # require 'kvstore': module Kvstore, the bindings
+    └── kvstore/
+        └── runtime.rb  # loader, load-time checks, errors, marshalling
 ```
 
 Names come from the package identity:
@@ -58,7 +58,7 @@ constants, records, rich enums, interface classes, callback-interface
 modules, and library functions. The C functions are attached in a private
 `Native` module, and the marshalling the wrappers share lives in a private
 `Bridge` module (both are `private_constant`, so `Kvstore::Native` raises
-`NameError`). `lib/{prefix}/runtime.rb` is fixed code shipped with the
+`NameError`). `lib/{p}/runtime.rb` is fixed code shipped with the
 generator (the source lives in `targets/ruby/runtime/runtime.rb`); only the
 module name, the C prefix, and the library names are substituted into it.
 
@@ -94,7 +94,7 @@ gem install kvstore-1.0.0.gem
 
 The loader opens the library in this order:
 
-1. the path in `{PREFIX}_LIBRARY` (`KVSTORE_LIBRARY=/path/to/libkvstore.dylib`),
+1. the path in `{P}_LIBRARY` (`KVSTORE_LIBRARY=/path/to/libkvstore.dylib`),
 2. a copy bundled at `lib/native/` (platform gems from `weaveffi package`),
 3. `libkvstore.dylib`, `libkvstore.so`, or `kvstore.dll` on the system
    search path.
@@ -142,7 +142,7 @@ is missing from the library`, `kvstore: Store.put changed since these
 bindings were generated`). Declarations, error codes, and callback methods
 the library has and the bindings don't are fine, so a library that only adds
 to its API keeps working with older bindings. A failed `require` isn't
-recorded as loaded, so it can be retried (after setting `{PREFIX}_LIBRARY`,
+recorded as loaded, so it can be retried (after setting `{P}_LIBRARY`,
 for example).
 
 ## Type mapping
@@ -196,7 +196,7 @@ Arguments are checked before the call:
 
 Every run an argument borrows lives in native memory the `Native::Run`
 struct keeps alive for the call, and every run the library returns is
-copied into Ruby and released with `{prefix}_run_free` before the wrapper
+copied into Ruby and released with `{p}_run_free` before the wrapper
 returns.
 
 Records are `Data` classes: immutable, constructed with keywords or
@@ -413,7 +413,7 @@ Arguments and returns follow the
   `Store?`) as a fresh reference the library adopts (`nil` is NULL, which
   the library rejects where the return isn't optional); and a returned
   string, bytes, typed array, or value buffer as a run allocated with
-  `{prefix}_alloc`, which the library adopts.
+  `{p}_alloc`, which the library adopts.
 - A method that throws a domain may raise that domain's code classes: the
   library receives the code and the fields as the payload, exactly as if
   the producer had raised it (the caller then sees the domain's own message
@@ -425,8 +425,8 @@ Arguments and returns follow the
 ### Threads and the GVL
 
 Every call into the library except the trivial runtime helpers (`_clone`,
-`_destroy`, an iterator's `_destroy`, `{prefix}_run_free`, `{prefix}_alloc`,
-`{prefix}_debug_live`, the error and cancel-token functions, and the
+`_destroy`, an iterator's `_destroy`, `{p}_run_free`, `{p}_alloc`,
+`{p}_debug_live`, the error and cancel-token functions, and the
 load-time checks) releases the GVL (`blocking: true`), so a long call
 doesn't stall other Ruby threads. That's also what lets a callback arrive
 while the call that triggered it is in flight: a callback on the calling

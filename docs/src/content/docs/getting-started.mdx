@@ -33,7 +33,7 @@ weaveffi --version
 ```
 
   </TabItem>
-  <TabItem label="Homebrew (macOS & Linux)">
+  <TabItem label="Homebrew (macOS and Linux)">
 
 ```bash
 brew install weavefoundry/tap/weaveffi
@@ -183,7 +183,7 @@ On import the package checks the library's ABI revision and every
 declaration's contract, so a library built from incompatible source fails to
 load with an error naming the declaration that's missing or changed. To load
 a library from somewhere else, set `MATHLIB_LIBRARY` to its full path; every
-target that loads the library at run time honors that `{PREFIX}_LIBRARY`
+target that loads the library at run time honors that `{P}_LIBRARY`
 variable. The [Python page](/generators/python/) documents the generated
 surface.
 

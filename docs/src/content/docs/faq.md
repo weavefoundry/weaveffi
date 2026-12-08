@@ -49,15 +49,15 @@ per counted operation and are off by default.
 
 ## How are errors propagated?
 
-Every fallible C call takes a `{prefix}_error*` out-parameter; async calls
-receive one in their completion. Positive codes belong to the error domain
-the callable throws, negative codes are the runtime's (untyped, panic,
-marshalling, callback failure, cancelled). A function declared `throws:
-KvError` (a `Result<T, KvError>` in Rust) surfaces the domain's codes as
-typed errors in every language, and an unknown code added later as the
-domain's base error. A function declared `throws: any` (a `Result` with an
-untyped error such as `String`, `weaveffi::Error`, or `anyhow::Error`)
-surfaces its failure as the library's base error with a message. A function without `throws` traps on
+Every fallible C call takes a `{p}_error*` out-parameter; async calls receive
+one in their completion. Positive codes belong to the error domain the callable
+throws, negative codes are the runtime's (untyped, panic, marshalling, callback
+failure, cancelled). A function declared `throws: KvError` (a
+`Result<T, KvError>` in Rust) surfaces the domain's codes as typed errors in
+every language, and an unknown code added later as the domain's base error. A
+function declared `throws: any` (a `Result` with an untyped error such as
+`String`, `weaveffi::Error`, or `anyhow::Error`) surfaces its failure as the
+library's base error with a message. A function without `throws` traps on
 failure, since a failure there is a bug. See
 [Errors and Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel).
 
@@ -80,17 +80,16 @@ own copy of the small runtime.
 ## What happens if the bindings and the library drift apart?
 
 They refuse to load. Every generated consumer compares the library's ABI
-revision with the one it was generated against, and calls the contract
-function of every declaration it was generated with, checking that it
-exists and returns the same signature hash. On a mismatch it raises the language's load error (a
+revision with the one it was generated against, and calls the contract function
+of every declaration it was generated with, checking that it exists and returns
+the same signature hash. On a mismatch it raises the language's load error (a
 catchable one, in every language) naming the declaration that's missing or
-changed. The hashes cover declaration names, types, and flags, but not
-parameter or field names, documentation, or declaration order, so editing doc
-comments or renaming a parameter never breaks a deployed binding, and neither
-does adding a function, method, type, or error code, or appending a callback
-method to its interface.
-In CI, `weaveffi generate --check` catches stale committed bindings before they
-ship.
+changed. The hashes cover declaration names, types, and flags, but not parameter
+or field names, documentation, or declaration order, so editing doc comments or
+renaming a parameter never breaks a deployed binding, and neither does adding a
+function, method, type, or error code, or appending a callback method to its
+interface. In CI, `weaveffi generate --check` catches stale committed bindings
+before they ship.
 
 ## Does the CLI parse my Rust source?
 
@@ -123,9 +122,9 @@ generated yet. For the web, use the WebAssembly target. See
 ## Is it Windows-friendly?
 
 The CLI is plain Rust and runs on Windows, and the workspace's tests run on
-Windows in CI. Headers carry a `{PREFIX}_API` macro that resolves to
+Windows in CI. Headers carry a `{P}_API` macro that resolves to
 `__declspec(dllimport)` for consumers and `dllexport` when a C or C++
-producer defines `{PREFIX}_BUILD`, and every loader knows the `{library}.dll`
+producer defines `{P}_BUILD`, and every loader knows the `{library}.dll`
 naming. The conformance harness runs on Linux and macOS today; Windows lanes
 are on the [roadmap](/roadmap/#windows-conformance-lanes-planned).
 
@@ -149,14 +148,14 @@ objects passed to the producer are borrowed. See
 
 ## Which executor runs my async functions, and how does cancellation work?
 
-By default, Tokio (the `weaveffi` crate's default `tokio` feature): the
-current runtime when the call is made from inside one, otherwise one the
-library creates. With `default-features = false`, each call runs on a thread
-of its own. `weaveffi::set_spawner` installs any other executor and
-overrides both. Consumers see their native async idiom, and cancelling it (a Swift `Task`, a Kotlin coroutine, an
-`AbortSignal`, a `CancellationToken`, a Go `context`) cancels the native
-call: the runtime drops the future and completes with the cancelled code,
-which surfaces as the language's cancellation error. See
+By default, Tokio (the `weaveffi` crate's default `tokio` feature): the current
+runtime when the call is made from inside one, otherwise one the library
+creates. With `default-features = false`, each call runs on a thread of its own.
+`weaveffi::set_spawner` installs any other executor and overrides both.
+Consumers see their native async idiom, and cancelling it (a Swift `Task`, a
+Kotlin coroutine, an `AbortSignal`, a `CancellationToken`, a Go `context`)
+cancels the native call: the runtime drops the future and completes with the
+cancelled code, which surfaces as the language's cancellation error. See
 [Async and Cancellation](/guides/async/).
 
 ## What's the license?

@@ -12,8 +12,8 @@ WeaveFFI is published as four crates that share one version:
 | [`weaveffi-model`](https://docs.rs/weaveffi-model) | You're building a tool on the IR: parsing (with imports), validating, or extracting an API, reading library metadata, or reading the validated `Model`. Its default `idl` feature adds the YAML and JSON formats, the JSON Schema, and rich diagnostics. |
 | [`weaveffi-cli`](https://docs.rs/weaveffi-cli) | You want the `weaveffi` command (`cargo install weaveffi-cli`), or you're driving or extending the generators from Rust (`project::Project` loads a project, from a `build.rs` too). |
 
-- [Rust API Map](/api/rust-map/) lists the items a producer uses from `weaveffi`,
-  and the entry points of the other crates.
+- [Rust API Map](/api/rust-map/) lists the items a producer uses from
+  `weaveffi`, and the entry points of the other crates.
 - [Doc Comment Style](/api/doc-style/) is the convention for the doc comments
   themselves.
 

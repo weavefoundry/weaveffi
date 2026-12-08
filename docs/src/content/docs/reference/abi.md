@@ -14,9 +14,9 @@ this one, this one wins.
   built with the producer macros, or a C, C++, or Zig library implementing
   the header).
 - **Consumer**: generated bindings, or C code calling the header directly.
-- **`{p}`**: the library's C symbol prefix from its [identity](/reference/naming/), a
-  lower-snake identifier (`kvstore`). **`{P}`** is the same prefix
-  uppercased, used for macros (`KVSTORE`).
+- **`{p}`**: the library's C symbol prefix from its
+  [identity](/reference/naming/#identity), a lower-snake identifier (`kvstore`).
+  **`{P}`** is the same prefix uppercased, used for macros (`KVSTORE`).
 - **Run**: a contiguous allocation of bytes that crosses the boundary (a
   string, bytes, a typed array, a value buffer, an error message or
   payload).
@@ -133,6 +133,10 @@ version.
 
 Revision 6 is designed to grow without a revision 7: new declarations, new
 callback methods (appended), and new error codes are additive.
+
+**The contract.** Every declaration the consumer was generated with must
+exist in the library with the same canonical signature; see
+[The contract](#the-contract).
 
 ## The contract
 
@@ -303,9 +307,9 @@ a null `message_ptr` with length `0`, even on failure.
 
 What a callable may report depends on its `throws`:
 
-- **No `throws`.** Only runtime codes. A non-zero code is a producer bug or
-  a failed callback; consumers trap on it rather than report a typed error
-  (see [Errors and memory](/guides/errors-and-memory/)).
+- **No `throws`.** Only runtime codes. A non-zero code is a producer bug or a
+  failed callback; consumers trap on it rather than report a typed error (see
+  [Errors and Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel)).
 - **`throws: {Domain}`.** The domain's positive codes plus runtime codes.
   **Domains are open**: a consumer that receives a positive code it wasn't
   generated with (the producer gained a code since) maps it to the domain's
@@ -446,7 +450,8 @@ The runtime guarantees:
   completed. Producer code may still poll the token for cooperative cleanup.
 
 Which threads drive the futures is the producer's business; see
-[Async](/guides/async/) for the Rust runtime's executors.
+[Async and Cancellation](/guides/async/#choosing-an-executor) for the Rust
+runtime's executors.
 
 ## Iterators
 
@@ -466,11 +471,12 @@ exactly once, after exhaustion or to abandon the iteration.
 
 ## Value buffers
 
-Buffers have one encoding, specified in [Value Buffers](/reference/value-buffers/):
-little-endian, packed, `u32` lengths and counts, object tokens as `u64`.
-Error payloads use the same encoding, and so do optional scalars and
-numeric lists nested inside a buffer (a record's `i64?` field is a presence
-byte and a value; its `[f64]` field is a count and packed elements).
+Buffers have one encoding, specified in
+[Value Buffers](/reference/value-buffers/): little-endian, packed, `u32` lengths
+and counts, object tokens as `u64`. Error payloads use the same encoding, and so
+do optional scalars and numeric lists nested inside a buffer (a record's `i64?`
+field is a presence byte and a value; its `[f64]` field is a count and packed
+elements).
 
 ## Producers in other languages
 
@@ -495,4 +501,5 @@ adoption of a callback's returned run must all use the allocator `alloc`
 uses, with alignment 8. It honors `{P}_VTABLE_THREAD_AFFINE` and accepts
 short vtables. When building the library, define `{P}_BUILD` so the
 header's `{P}_API` macro exports symbols on Windows.
-`conformance/c/producer.c` is a complete example.
+[`conformance/c/producer.c`](https://github.com/weavefoundry/weaveffi/blob/main/conformance/c/producer.c)
+is a complete example.

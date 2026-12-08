@@ -3,8 +3,8 @@ title: "Doc comment style"
 description: "Rust doc comment and prose style conventions enforced across the WeaveFFI repository."
 ---
 
-This page describes how WeaveFFI's Rust doc comments are written. Follow it
-when you add or revise public API so the generated [Rust API docs](/api/rust-map/)
+This page describes how WeaveFFI's Rust doc comments are written. Follow it when
+you add or revise public API so the generated [Rust API docs](/api/rust-map/)
 read consistently and the doc lints stay green in CI.
 
 ## TL;DR
@@ -40,10 +40,11 @@ Prose in doc comments and Markdown follows the *Chicago Manual of Style*
 
 WeaveFFI follows the conventions in
 [RFC 1574](https://github.com/rust-lang/rfcs/blob/master/text/1574-more-api-documentation-conventions.md)
-and the [rustdoc book](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html).
-The standard section headings (`# Examples`, `# Errors`, `# Panics`,
-`# Safety`) play the role that `Args`, `Returns`, and `Raises` play in a
-Google-style docstring.
+and the
+[rustdoc book](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html).
+The standard section headings (`# Examples`, `# Errors`, `# Panics`, `# Safety`)
+play the role that `Args`, `Returns`, and `Raises` play in a Google-style
+docstring.
 
 ### Functions and methods
 
@@ -61,16 +62,14 @@ Google-style docstring.
 /// # Examples
 ///
 /// ```no_run
-/// use weaveffi_cli::codegen::Orchestrator;
-/// # use weaveffi_model::model::Model;
-/// # fn demo(model: &Model) -> miette::Result<()> {
-/// Orchestrator::new()
-///     .with_targets(["c", "swift"])
-///     .run(model, "./bindings".into())?;
+/// use my_crate::generate;
+/// # use weaveffi_model::ir::Api;
+/// # fn demo(api: Api) -> anyhow::Result<()> {
+/// generate(&api, "./generated", &["c", "swift"])?;
 /// # Ok(())
 /// # }
 /// ```
-pub fn generate(model: &Model, out_dir: &Utf8Path, targets: &[&str]) -> miette::Result<()> {
+pub fn generate(api: &Api, out_dir: &str, targets: &[&str]) -> anyhow::Result<()> {
     // ...
 }
 ```

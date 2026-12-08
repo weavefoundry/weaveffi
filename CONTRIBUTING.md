@@ -45,7 +45,7 @@ just test                        # cargo insta test --workspace --check: every t
 just snapshots                   # accept snapshot changes after reviewing them
 just fixtures [targets...]       # compile-check generated fixtures with each language's toolchain
 just conformance                 # end-to-end conformance harness (ONLY=python just conformance)
-just docs                        # build the mdBook
+just docs                        # build the playground and the Starlight docs site
 ```
 
 Run `just check` and `just test` before every push. Changes to a generator
@@ -338,7 +338,7 @@ fix/android-load-crash
   (`scripts/package-smoke.sh`) on Linux and macOS.
 - **Quality** (`quality.yml`): `cargo deny`, `cargo audit`, `cargo machete`,
   coverage with `cargo llvm-cov`, and the docs link check.
-- **Docs** (`docs.yml`): builds and deploys the mdBook and rustdoc, under `/dev/` from `main` and under `/v<major>.<minor>/` (and the site root) from a release tag.
+- **Docs** (`docs.yml`): builds and deploys the Starlight docs site (with the playground) and rustdoc, under `/dev/` from `main` and under `/v<major>.<minor>/` (and the site root) from a release tag.
 - **Bench** (`bench.yml`): a weekly sampled benchmark run, uploaded as an
   artifact. Pull requests run each benchmark once in `ci.yml`.
 - **Fuzz** (`fuzz.yml`): a daily 60-second run of every fuzz target from a

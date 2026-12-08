@@ -3,7 +3,7 @@ name = "idl-examples"
 version = "0.1.0"
 edition.workspace = true
 publish = false
-description = "The IDL documents the WeaveFFI book includes, validated by this crate's tests."
+description = "The IDL documents the WeaveFFI docs site includes, validated by this crate's tests."
 
 [dev-dependencies]
 weaveffi-model = { path = "../../crates/weaveffi-model" }

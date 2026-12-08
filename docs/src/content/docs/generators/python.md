@@ -6,7 +6,8 @@ description: "Pure-Python ctypes package with PEP 561 type annotations, dataclas
 The Python target produces a pip-installable package of pure-Python
 `ctypes` bindings over the C ABI (revision 6). There's no compilation step,
 no native extension, and no third-party runtime dependency; the package
-works on any Python 3.10+ interpreter that can load the producer library.
+works on any Python 3.10 or later interpreter that can load the producer
+library.
 The implementation module is fully annotated and the package ships
 `py.typed`, so type checkers read the bindings themselves (there's no
 separate stub to drift out of date), and the generated code is written to
@@ -43,12 +44,12 @@ For the `kvstore` sample (package name `kvstore`, C prefix `kvstore`):
 
 ```text
 python/
-├── pyproject.toml          # PEP 621 metadata, built with setuptools
+├── pyproject.toml   # PEP 621 metadata, built with setuptools
 ├── README.md
-└── kvstore/                # the import package, named after the C prefix
-    ├── __init__.py         # re-exports the module's __all__
-    ├── kvstore.py          # runtime, prototypes, and wrappers
-    └── py.typed            # PEP 561 marker
+└── kvstore/         # the import package, named after the C prefix
+    ├── __init__.py  # re-exports the module's __all__
+    ├── kvstore.py   # runtime, prototypes, and wrappers
+    └── py.typed     # PEP 561 marker
 ```
 
 The distribution name is the package identity's `name` and the import
@@ -80,7 +81,7 @@ pip install bindings/python
 
 At import, the module loads the producer library from the first of:
 
-1. the path in `{PREFIX}_LIBRARY` (for example `KVSTORE_LIBRARY`),
+1. the path in `{P}_LIBRARY` (for example `KVSTORE_LIBRARY`),
 2. a library bundled inside the package directory (what `weaveffi package`
    produces, and where `weaveffi generate --dev` copies the debug build), and
 3. the system loader's search path, by platform file name
@@ -125,7 +126,7 @@ _c_Store_count = _bind("kvstore_Store_count", ctypes.c_uint64, ctypes.c_void_p, 
 ```
 
 On macOS, the system `python3` strips `DYLD_LIBRARY_PATH`, so prefer
-`{PREFIX}_LIBRARY` there.
+`{P}_LIBRARY` there.
 
 ## Type mapping
 
@@ -134,8 +135,8 @@ returns hand out concrete ones (`list`, `dict`). Every value is one C value
 in every position (a parameter, a return, an async result, an iterator
 item, and a callback method's arguments and return), and the runtime
 mirrors the C structures as `ctypes.Structure` subclasses passed and
-returned by value: `_Run` for `{prefix}_run` (a pointer and a byte length)
-and `_OptI32`, `_OptF64`, and so on for each `{prefix}_opt_{prim}` (a
+returned by value: `_Run` for `{p}_run` (a pointer and a byte length)
+and `_OptI32`, `_OptF64`, and so on for each `{p}_opt_{prim}` (a
 presence flag and a value).
 
 | IDL type | Python type | Crosses the ABI as |
@@ -177,7 +178,7 @@ copied into a `list` and released.
 Strings and bytes pass without per-byte loops: a `str` is encoded once and
 its bytes are lent to the call as a run, so interior NUL characters
 survive. Returned strings, bytes, typed arrays, and buffers are copied with
-`ctypes.string_at` and released with `{prefix}_run_free`.
+`ctypes.string_at` and released with `{p}_run_free`.
 
 Every record and rich enum has one writer and one reader function
 (`_write_Entry`, `_read_Entry`), and so does every distinct composite type
@@ -225,7 +226,7 @@ returns. Two wrappers compare equal (and hash alike) when they hold the
 same native object, so `store.share() == store` and a record holding a
 `Store` compares by identity. An interface member named `close` is
 `close_`, so it never replaces the wrapper's own ([reserved member
-names](../reference/naming.md#identifiers-in-generated-code)).
+names](/reference/naming/#identifiers-in-generated-code)).
 
 A constructor named `new` becomes `__init__`; other constructors are
 `@classmethod` factories:
@@ -274,8 +275,8 @@ What a failed call raises follows its `throws`:
   domain's base class with its code and message.
 - `throws: any`: the root `Error` with code -1 and the producer's message.
 - A negative code on a throwing call (a panic, a marshalling failure, or a
-  failed callback) raises the root `Error` with that code; the constants
-  are `GENERIC_ERROR_CODE` (-1), `PANIC_ERROR_CODE` (-2),
+  failed callback) raises the root `Error` with that code; its class
+  constants are `Error.GENERIC_ERROR_CODE` (-1), `PANIC_ERROR_CODE` (-2),
   `MARSHAL_ERROR_CODE` (-3), and `FOREIGN_ERROR_CODE` (-4).
 
 A call that declares no errors can only fail through a bug, so it follows
@@ -352,7 +353,7 @@ and returns:
 - an object as a fresh strong reference the producer adopts (`None` is
   allowed only for `I?`);
 - a `str`, `bytes`, typed array, record, or other buffered value as a run
-  allocated with `{prefix}_alloc`, which the producer adopts and frees.
+  allocated with `{p}_alloc`, which the producer adopts and frees.
 
 ```python
 def _Loader_load(ctx: int | None, key: _Run, out_err: int | None) -> _Run:
@@ -366,7 +367,7 @@ def _Loader_load(ctx: int | None, key: _Run, out_err: int | None) -> _Run:
 
 Nothing unwinds through C. A method that throws a domain may raise that
 domain's codes, which reach the producer as that code with the fields as
-the error payload (`{prefix}_error_set` and `{prefix}_error_set_payload`):
+the error payload (`{p}_error_set` and `{p}_error_set_payload`):
 
 ```python
 class EmptyLoader(kvstore.Loader):

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/weavefoundry/weaveffi/actions/workflows/ci.yml/badge.svg)](https://github.com/weavefoundry/weaveffi/actions/workflows/ci.yml) [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue)](LICENSE-MIT) [![crates.io](https://img.shields.io/crates/v/weaveffi-cli.svg)](https://crates.io/crates/weaveffi-cli) [![Schema](https://img.shields.io/badge/schema-0.13.0-orange)](./weaveffi.schema.json) [![C ABI](https://img.shields.io/badge/C%20ABI-6-orange)](docs/src/content/docs/reference/abi.md)
 
-WeaveFFI generates idiomatic, type-safe bindings for 11 languages (C, C++,
+WeaveFFI generates idiomatic, type-safe bindings for eleven languages (C, C++,
 Swift, Kotlin, Node.js, WebAssembly, Python, .NET, Dart, Go, and Ruby) for any
 native library that exposes a C ABI. Write the library in Rust and tag the
 items you export with `#[weaveffi::export]` and its siblings, or describe it
@@ -287,8 +287,9 @@ Every pull request runs formatting, clippy, rustdoc, the test suite and
 snapshot corpus on Linux, macOS, and Windows, a compile check of every
 snapshot fixture with each language's own toolchain, and an end-to-end
 conformance harness that builds real producers and runs generated consumers
-in all 11 languages on Linux and macOS, asserting that every native object,
-callback, iterator, token, and allocation is released by the end of each run.
+in all eleven languages on Linux and macOS (and the Python, .NET, and Node.js
+lanes on Windows), asserting that every native object, callback, iterator,
+token, and allocation is released by the end of each run.
 
 ## Contributing
 

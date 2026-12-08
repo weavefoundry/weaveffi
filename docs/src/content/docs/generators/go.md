@@ -1,6 +1,6 @@
 ---
 title: "Go"
-description: "Self-contained cgo module with errors.As typed errors, context.Context cancellation, and Go 1.24 iter.Seq iterators."
+description: "Self-contained cgo module for Go 1.24 and later, with typed errors for errors.As, context.Context cancellation, and iter.Seq iterators."
 ---
 
 The Go target emits a self-contained cgo module that binds the library's
@@ -24,7 +24,7 @@ import (
 	"fmt"
 	"log"
 
-	calc "example.com/calculator"
+	calc "calculator" // the generated module's path
 )
 
 func main() {
@@ -49,13 +49,12 @@ For a library whose identity is `kvstore`:
 
 ```text
 go/
-  go.mod        module path (the package name, or `name`), go 1.24
-  README.md
-  kvstore.h     a copy of the C header
-  bindings.go   the API: types, wrappers, trampolines, load-time checks
-  runtime.go    Check, errors, runs, optional scalars, objects, callbacks,
-                iterators, async
-  codec.go      the value-buffer writer and reader
+├── go.mod       # module path (the package name, or `name`), go 1.24
+├── README.md
+├── kvstore.h    # a copy of the C header
+├── bindings.go  # the API: types, wrappers, trampolines, load-time checks
+├── runtime.go   # Check, errors, runs, optional scalars, objects, callbacks, iterators, async
+└── codec.go     # the value-buffer writer and reader
 ```
 
 Every Go file carries the standard `// Code generated ... DO NOT EDIT.`
@@ -116,7 +115,7 @@ The bindings include the bundled header and link with
 `#cgo LDFLAGS: -l{library}`, so a consumer supplies only the library's
 directory:
 
-```sh
+```bash
 export CGO_LDFLAGS="-L/path/to/lib"
 export LD_LIBRARY_PATH="/path/to/lib"   # DYLD_LIBRARY_PATH on macOS
 go build ./...
@@ -124,13 +123,13 @@ go build ./...
 
 cgo links the library into the program when it's built, and the
 platform's dynamic loader finds it when the program starts. The bindings
-never open the library themselves, so the `{PREFIX}_LIBRARY` override the
+never open the library themselves, so the `{P}_LIBRARY` override the
 other targets read at load time doesn't exist for Go; to choose the library
 at run time, set the loader's search path (`LD_LIBRARY_PATH`,
 `DYLD_LIBRARY_PATH`, or `PATH` on Windows). To record the directory in the
 binary instead, add an rpath when building:
 
-```sh
+```bash
 export CGO_LDFLAGS="-L/path/to/lib -Wl,-rpath,/path/to/lib"
 ```
 
@@ -261,8 +260,8 @@ fresh reference, so the wrapper you passed stays valid. Two wrappers may
 refer to the same object (a method that returns its receiver hands back a
 new wrapper); each is closed on its own.
 
-Because every wrapper has `Close`, an IDL method named `close` is
-`Close_` ([reserved member names](/reference/naming/#identifiers-in-generated-code)).
+Because every wrapper has `Close`, an IDL method named `close` is `Close_`
+([reserved member names](/reference/naming/#identifiers-in-generated-code)).
 
 ## Errors
 

@@ -1,13 +1,13 @@
 ---
 title: "Samples and Examples"
-description: "Tour of the tested book examples and the calculator, codec, and kvstore conformance samples."
+description: "Tour of the tested documentation examples and the calculator, codec, and kvstore conformance samples."
 ---
 
 The repository has two sets of producers. The **examples** in `examples/`
-are the code this book shows: small crates whose tests call their C
+are the code these docs show: small crates whose tests call their C
 functions, and IDL documents a test validates. The **samples** in
 `samples/` are the producers the
-[conformance harness](/generators/) runs in every language.
+[conformance harness](/generators/#conformance-lanes) runs in every language.
 
 ## Examples
 
