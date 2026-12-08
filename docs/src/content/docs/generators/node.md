@@ -1,6 +1,6 @@
 ---
 title: "Node.js"
-description: "Zero-build npm package for Node.js 18 and later: an ES module with TypeScript declarations over koffi, with Promise-based async, AbortSignal cancellation, and lazy iterators."
+description: "Zero-build npm package for Node.js 18 and later: an ES module with TypeScript types over koffi, with promises, AbortSignal cancellation, and lazy iterators."
 ---
 
 The Node.js target generates an npm package: an ES module with TypeScript

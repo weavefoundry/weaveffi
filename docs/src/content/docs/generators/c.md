@@ -1,6 +1,6 @@
 ---
 title: "C"
-description: "The canonical C ABI header and the value-buffer helper header that the WeaveFFI C target generates, with type mapping, ownership, errors, async, callbacks, and iterators."
+description: "The canonical C ABI header and value-buffer helper header the WeaveFFI C target generates: type mapping, ownership, errors, async, callbacks, and iterators."
 ---
 
 The C target emits the canonical header for a library's

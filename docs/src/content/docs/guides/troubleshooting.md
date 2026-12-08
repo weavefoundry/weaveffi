@@ -1,6 +1,6 @@
 ---
 title: "Troubleshooting"
-description: "Diagnose common WeaveFFI problems: libraries that won't load or fail their contract check, producer build and validation errors, runtime error codes, async hangs, and leaks."
+description: "Diagnose common WeaveFFI problems: libraries that won't load or fail their contract check, build and validation errors, error codes, async hangs, and leaks."
 ---
 
 Each entry names a symptom (often the message you see), its cause, and the
