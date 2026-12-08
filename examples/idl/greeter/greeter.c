@@ -1,12 +1,12 @@
 /* A producer written in C: it implements the header `weaveffi generate`
    wrote for greeter.yml (bindings/c/greeter.h). */
+/* ANCHOR: api */
 #define GREETER_BUILD /* export the symbols on Windows */
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include "greeter.h"
 
-/* ANCHOR: api */
 /* One contract function per declaration, as the header computed them. */
 GREETER_DEFINE_CONTRACT
 

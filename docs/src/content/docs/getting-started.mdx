@@ -129,7 +129,8 @@ that it no longer produces, using the generation records it keeps in
 The header is the contract every other binding is built on. Each value is
 one C value: a string is a `mathlib_run` (a pointer and a byte length, never
 NUL-terminated), every call overwrites a `mathlib_error` the caller provides,
-and a returned run is released with `mathlib_run_free`:
+and a returned run is released with `mathlib_run_free`. Save this as
+`main.c` in the crate root:
 
 ```c
 {{#include ../../examples/getting-started/main.c}}
@@ -160,12 +161,15 @@ every ownership rule the generated bindings follow for you.
 While you iterate, run `weaveffi generate --dev`: it generates as usual,
 then copies the library it built into the generated packages that look for
 a bundled copy (the Python package does) and prints how the other targets
-find it. Then install the package:
+find it. Then install the package into a virtual environment:
 
 ```bash
 weaveffi generate --dev
+python3 -m venv .venv && source .venv/bin/activate
 pip install ./bindings/python
 ```
+
+Save this as `main.py` and run `python main.py`:
 
 ```python
 import mathlib
@@ -196,10 +200,10 @@ weaveffi package --target python
 `weaveffi package` builds the library in release mode for this machine
 (that's `weaveffi build`), then writes installable artifacts to `dist/`:
 here a wheel with the library inside, which needs neither `MATHLIB_LIBRARY`
-nor a compiler:
+nor a compiler. Install it in place of the development package:
 
 ```bash
-pip install dist/python/mathlib-*.whl
+pip install --force-reinstall dist/python/mathlib-*.whl
 ```
 
 [Packaging](/guides/packaging/) covers more platforms (iOS, Android,
@@ -212,7 +216,7 @@ and implement it in any language that can export C symbols. Outside a Rust
 crate, `weaveffi init` writes a starter IDL and a `weaveffi.toml`:
 
 ```bash
-mkdir greeter && cd greeter
+cd .. && mkdir greeter && cd greeter
 weaveffi init           # writes greeter.yml and weaveffi.toml
 ```
 
@@ -230,15 +234,16 @@ prefix and the library are both `greeter`:
 {{#include ../../examples/idl/greeter/weaveffi.toml:config}}
 ```
 
-Generate the header and implement it:
+Generate the header, then implement it in `greeter.c`:
 
 ```bash
 weaveffi generate --target c     # writes bindings/c/greeter.h
 ```
 
-The API's own functions come first. `GREETER_DEFINE_CONTRACT` defines every
-contract function with the hashes the header was generated with, and a
-synchronous function stores a cleared error in `out_err` on success:
+The file defines `GREETER_BUILD` and includes the header, then implements
+the API's own functions. `GREETER_DEFINE_CONTRACT` defines every contract
+function with the hashes the header was generated with, and a synchronous
+function stores a cleared error in `out_err` on success:
 
 ```c
 {{#include ../../examples/idl/greeter/greeter.c:api}}
@@ -256,15 +261,16 @@ The [C ABI contract](/reference/abi/#producers-in-other-languages) lists
 what a hand-written producer owes its consumers, including honoring a
 vtable's `GREETER_VTABLE_THREAD_AFFINE` flag once the API has callbacks.
 Build it as `libgreeter.so` (`libgreeter.dylib` on macOS, `greeter.dll` on
-Windows). The file defines `GREETER_BUILD` before it includes the header, so
-the header's `GREETER_API` exports the symbols on Windows too:
+Windows). Because the file defines `GREETER_BUILD` before it includes the
+header, the header's `GREETER_API` exports the symbols on Windows too:
 
 ```bash
 cc -shared -fPIC -I bindings/c greeter.c -o libgreeter.so
 ```
 
 Then run `weaveffi generate` for the other targets; they load it exactly as
-they load a Rust producer. From Python, for example:
+they load a Rust producer. From Python, for example (in the virtual
+environment from earlier):
 
 ```bash
 weaveffi generate --target python
