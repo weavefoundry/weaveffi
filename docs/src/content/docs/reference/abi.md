@@ -247,7 +247,7 @@ void {p}_cancel_token_destroy({p}_cancel_token* token);     /* drops one referen
 uint64_t {p}_debug_live(int32_t kind);  /* leak counters */
 ```
 
-There is one `{p}_opt_{prim}` per scalar: `bool`, `i8`, `i16`, `i32`, `i64`,
+There's one `{p}_opt_{prim}` per scalar: `bool`, `i8`, `i16`, `i32`, `i64`,
 `u8`, `u16`, `u32`, `u64`, `f32`, and `f64`.
 
 Every function accepts null where a pointer is optional (`error_set`,

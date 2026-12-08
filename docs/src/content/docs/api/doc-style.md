@@ -87,7 +87,7 @@ Notes:
   describing when. Clippy's `missing_panics_doc` enforces this. If a panic
   path is provably unreachable (for example an `expect` on sanitized
   input), suppress it locally with a reason instead of documenting a panic
-  that cannot happen:
+  that can't happen:
 
   ```rust
   // `CString::new` is infallible here: interior NUL bytes are stripped above.

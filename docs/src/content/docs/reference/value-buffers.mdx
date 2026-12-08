@@ -83,7 +83,7 @@ A decoder rejects a buffer that:
 - repeats a key in a map;
 - has bytes left over after the complete value.
 
-A collection count is not checked against the bytes remaining, because an
+A collection count isn't checked against the bytes remaining, because an
 element's encoding can be empty; a decoder caps how much it preallocates
 from a count instead, so a hostile count fails when the elements run out.
 A malformed buffer is a contract violation between two sides generated from

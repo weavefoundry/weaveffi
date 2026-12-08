@@ -164,7 +164,7 @@ WeaveFFI is the right pick when you want:
    self-contained; `weaveffi build` cross-compiles the producer per platform
    and `weaveffi package` bundles it into wheels, npm tarballs, gems, an
    XCFramework SwiftPM package, a NuGet package, and Gradle, pub, Go, and
-   C/C++ distributions. There is no "install WeaveFFI" step on the consumer
+   C/C++ distributions. There's no "install WeaveFFI" step on the consumer
    side.
 6. **Idiomatic per-target output, not a lowest-common-denominator API.**
    Async functions become `async/await` in Swift, `Promise`s in Node and
