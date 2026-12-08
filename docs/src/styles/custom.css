@@ -71,6 +71,20 @@
   white-space: nowrap;
 }
 
+/* Wide tables scroll sideways; keep each row's label in view while they do. */
+.sl-markdown-content table:has(tr > :nth-child(5)) :is(th, td):first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: var(--sl-color-bg);
+  box-shadow: inset -1px 0 0 var(--sl-color-gray-5);
+}
+
+/* The comparison matrix has ten columns: give each one room to read. */
+.sl-markdown-content table:has(tr > :nth-child(9)) :is(th, td) {
+  min-width: 9.5rem;
+}
+
 /* Diagrams embedded in Markdown and MDX pages. They're HTML rather than SVG,
  * so their text stays at reading size and reflows in narrow columns. */
 .wf-diagram {
