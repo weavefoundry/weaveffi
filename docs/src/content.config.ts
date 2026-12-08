@@ -7,7 +7,8 @@ export const collections = {
     loader: docsLoader(),
     schema: docsSchema(),
   }),
-  // UI string overrides for Starlight's built-in English text.
+  // Overrides for Starlight's built-in UI strings (none yet). Starlight reads
+  // this collection on every build and warns when it doesn't exist.
   i18n: defineCollection({
     loader: i18nLoader(),
     schema: i18nSchema(),

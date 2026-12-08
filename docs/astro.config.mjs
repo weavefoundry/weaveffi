@@ -75,6 +75,8 @@ export default defineConfig({
   },
   integrations: [
     starlight({
+      // src/pages/404.astro renders the not-found page.
+      disable404Route: true,
       title: siteTitle,
       description:
         'Generate idiomatic, type-safe bindings for eleven languages from one API definition over a stable C ABI.',
