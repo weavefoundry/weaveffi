@@ -1,0 +1,36 @@
+---
+// Adds the Playground link and the version switcher next to the GitHub icon.
+// Starlight renders `SocialIcons` in the desktop header and in the mobile menu
+// footer, so both places get them.
+import Default from '@astrojs/starlight/components/SocialIcons.astro';
+import VersionSwitcher from './VersionSwitcher.astro';
+
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+---
+
+<a class="wf-nav-pill" href={`${base}playground/`}>Playground</a>
+<VersionSwitcher />
+<Default />
+
+<style>
+  .wf-nav-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid var(--sl-color-accent);
+    color: var(--sl-color-accent-high);
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 140ms ease;
+  }
+
+  .wf-nav-pill:hover,
+  .wf-nav-pill:focus-visible {
+    background-color: var(--sl-color-accent-low);
+  }
+</style>

@@ -1,12 +1,36 @@
+import fs from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
 import { pluginAnchorInclude } from './scripts/ec-anchor-include.mjs';
 
+const site = 'https://weaveffi.com';
 const rawBase = process.env.DOCS_BASE ?? '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 const siteTitle = process.env.DOCS_TITLE ?? 'WeaveFFI';
 const versionKind = process.env.DOCS_VERSION_KIND ?? 'latest'; // 'latest' | 'dev' | 'archived'
+
+// The version switcher and banner label this build `v{major}.{minor}`. The docs
+// workflow passes it in; local builds read it from the workspace manifest.
+if (!process.env.DOCS_VERSION_LABEL) {
+  const manifest = fs.readFileSync(new URL('../Cargo.toml', import.meta.url), 'utf8');
+  const [, major, minor] =
+    manifest.match(/\[workspace\.package\][^[]*?^version\s*=\s*"(\d+)\.(\d+)\./m) ?? [];
+  process.env.DOCS_VERSION_LABEL = major ? `v${major}.${minor}` : 'latest';
+}
+// `scripts/build-playground.sh` writes the playground's Wasm bundle to
+// `public/playground/<hash>/`; the playground page loads it from there.
+const playgroundDir = (() => {
+  const root = new URL('./public/playground/', import.meta.url);
+  if (!fs.existsSync(root)) return '';
+  const dirs = fs
+    .readdirSync(root, { withFileTypes: true })
+    .filter((d) => d.isDirectory() && fs.existsSync(new URL(`${d.name}/index.js`, root)))
+    .map((d) => ({ name: d.name, mtime: fs.statSync(new URL(d.name, root)).mtimeMs }))
+    .sort((a, b) => b.mtime - a.mtime);
+  return dirs.length ? `playground/${dirs[0].name}/` : '';
+})();
+
 const isNonLatest = versionKind === 'dev' || versionKind === 'archived';
 
 // Validate internal links strictly on root builds (`/`). Versioned `/dev/` and
@@ -14,42 +38,22 @@ const isNonLatest = versionKind === 'dev' || versionKind === 'archived';
 // links in `scripts/postbuild.mjs`.
 const enableLinksValidator = base === '/';
 
+// Starlight already emits og:title, og:description, og:url, og:site_name, and
+// twitter:card; these add the social preview image (a PNG, since most social
+// sites don't render SVG previews) and an icon for iOS home screens.
 const head = [
+  { tag: 'meta', attrs: { property: 'og:image', content: `${site}${base}og-image.png` } },
+  { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+  { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
   {
     tag: 'meta',
     attrs: {
-      property: 'og:type',
-      content: 'website',
+      property: 'og:image:alt',
+      content: 'WeaveFFI: one API definition, eleven idiomatic languages.',
     },
   },
-  {
-    tag: 'meta',
-    attrs: {
-      property: 'og:site_name',
-      content: 'WeaveFFI',
-    },
-  },
-  {
-    tag: 'meta',
-    attrs: {
-      property: 'og:image',
-      content: 'https://weaveffi.com/og-image.svg',
-    },
-  },
-  {
-    tag: 'meta',
-    attrs: {
-      name: 'twitter:card',
-      content: 'summary_large_image',
-    },
-  },
-  {
-    tag: 'meta',
-    attrs: {
-      name: 'twitter:image',
-      content: 'https://weaveffi.com/og-image.svg',
-    },
-  },
+  { tag: 'meta', attrs: { name: 'twitter:image', content: `${site}${base}og-image.png` } },
+  { tag: 'link', attrs: { rel: 'apple-touch-icon', href: `${base}apple-touch-icon.png` } },
 ];
 
 if (isNonLatest) {
@@ -63,17 +67,20 @@ if (isNonLatest) {
 }
 
 export default defineConfig({
-  site: 'https://weaveffi.com',
+  site,
   base,
   trailingSlash: 'always',
+  vite: {
+    define: { __WF_PLAYGROUND_DIR__: JSON.stringify(playgroundDir) },
+  },
   integrations: [
     starlight({
       title: siteTitle,
       description:
-        'Generate idiomatic, type-safe bindings for 11 languages from one API definition over a stable C ABI.',
+        'Generate idiomatic, type-safe bindings for eleven languages from one API definition over a stable C ABI.',
       favicon: '/favicon.svg',
       logo: {
-        src: './public/favicon.svg',
+        src: './src/assets/logo.svg',
         alt: 'WeaveFFI',
       },
       social: [
@@ -96,13 +103,13 @@ export default defineConfig({
         },
       },
       components: {
-        Header: './src/components/Header.astro',
+        SocialIcons: './src/components/SocialIcons.astro',
         Banner: './src/components/Banner.astro',
       },
       plugins: enableLinksValidator
         ? [
             starlightLinksValidator({
-              errorOnRelativeLinks: false,
+              errorOnRelativeLinks: true,
               exclude: [
                 '/api/rust/**',
                 '/weaveffi.schema.json',
@@ -172,7 +179,6 @@ export default defineConfig({
             { label: 'FAQ', slug: 'faq' },
             { label: 'Stability and Versioning', slug: 'stability' },
             { label: 'Roadmap', slug: 'roadmap' },
-            { label: 'Doc Comment Style', slug: 'api/doc-style' },
           ],
         },
         {
@@ -180,11 +186,8 @@ export default defineConfig({
           items: [
             { label: 'Rust Crates', slug: 'api' },
             { label: 'Rust API Map', slug: 'api/rust-map' },
-            {
-              label: 'Rustdoc Reference',
-              link: `${base}api/rust/weaveffi/`,
-              attrs: { target: '_blank', rel: 'noopener' },
-            },
+            { label: 'Rustdoc Reference', link: `${base}api/rust/weaveffi/` },
+            { label: 'Doc Comment Style', slug: 'api/doc-style' },
           ],
         },
       ],

@@ -8,8 +8,8 @@ name: docs
 #     `/v{major}.{minor}/` and as the site root (`/`).
 #
 # Every deploy keeps the files already on the branch, so each release's
-# docs stay published at its own path, and regenerates `/versions.json` so
-# the header version switcher stays up to date automatically.
+# docs stay published at its own path, and every deploy regenerates
+# `/versions.json`, which the header version switcher reads.
 on:
   push:
     branches: [main]
@@ -144,35 +144,39 @@ jobs:
             assemble "/$DIR/" "site/versioned" "dev" "dev" "$TITLE"
           fi
 
+      # Lists every `v{major}.{minor}` directory on `gh-pages` (plus the one
+      # being released) for the header version switcher, newest first.
       - name: Generate versions.json for the header version switcher
-        if: steps.version.outputs.release == 'true'
         env:
           CURRENT_DIR: ${{ steps.version.outputs.dir }}
+          RELEASE: ${{ steps.version.outputs.release }}
         run: |
           git fetch --depth=1 origin gh-pages || true
           existing=""
           if git rev-parse --verify origin/gh-pages >/dev/null 2>&1; then
             existing="$(git ls-tree --name-only origin/gh-pages | grep -E '^v[0-9]+\.[0-9]+$' || true)"
           fi
-          EXISTING="$existing" CURRENT="$CURRENT_DIR" node -e '
+          if [ "$RELEASE" = true ]; then
+            existing="$existing $CURRENT_DIR"
+          fi
+          mkdir -p site/meta
+          EXISTING="$existing" node -e '
             const fs = require("node:fs");
-            const current = process.env.CURRENT;
-            const seen = new Set((process.env.EXISTING || "").split(/\s+/).filter(Boolean));
-            seen.add(current);
             const parse = (v) => v.slice(1).split(".").map(Number);
-            const sorted = [...seen].sort((a, b) => {
+            const sorted = [...new Set((process.env.EXISTING || "").split(/\s+/).filter(Boolean))].sort((a, b) => {
               const [am, an] = parse(a);
               const [bm, bn] = parse(b);
               return bm - am || bn - an;
             });
             const latest = sorted[0];
             const versions = [
-              { label: `${latest} (latest)`, base: "/" },
+              ...(latest ? [{ label: `${latest} (latest)`, base: "/" }] : []),
               ...sorted.map((v) => ({ label: v, base: `/${v}/` })),
               { label: "dev (main)", base: "/dev/" },
             ];
-            fs.writeFileSync("site/root/versions.json", JSON.stringify({ latest, versions }, null, 2) + "\n");
+            fs.writeFileSync("site/meta/versions.json", JSON.stringify({ latest, versions }, null, 2) + "\n");
           '
+          cat site/meta/versions.json
 
       - name: Deploy under /${{ steps.version.outputs.dir }}/
         uses: peaceiris/actions-gh-pages@v4
@@ -196,3 +200,13 @@ jobs:
           keep_files: true
           cname: weaveffi.com
           commit_message: "docs: deploy ${{ steps.version.outputs.dir }} as the root"
+
+      - name: Publish versions.json at the site root
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: site/meta
+          keep_files: true
+          cname: weaveffi.com
+          commit_message: "docs: update versions.json for ${{ steps.version.outputs.dir }}"

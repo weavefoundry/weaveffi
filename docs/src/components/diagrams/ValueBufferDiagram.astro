@@ -1,38 +1,74 @@
-<figure class="wf-diagram">
-  <svg viewBox="0 0 880 260" role="img" aria-label="Packed little-endian byte layouts for a record, a string list, and an optional object token in WeaveFFI value buffers">
-    <!-- Row 1: Point { x: f64, y: f64 } -->
-    <text x="16" y="28" fill="var(--wf-diagram-text)" font-size="13" font-weight="700" font-family="ui-monospace, monospace">Record: Point {'{'} x: 1.5, y: -2.0 {'}'} (16 bytes, packed LE)</text>
-    <rect x="16" y="40" width="420" height="40" rx="6" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-accent)" stroke-width="1.5" />
-    <text x="226" y="57" fill="var(--wf-diagram-accent)" font-size="11" font-weight="700" text-anchor="middle" font-family="ui-monospace, monospace">x: f64 (8 bytes)</text>
-    <text x="226" y="73" fill="var(--wf-diagram-text)" font-size="11.5" text-anchor="middle" font-family="ui-monospace, monospace">00 00 00 00 00 00 F8 3F</text>
+---
+// Each cell's width follows its byte count, so the rows read as memory.
+interface Cell {
+  label: string;
+  bytes: number;
+  hex?: string;
+  text?: string;
+  tone: 'accent' | 'secondary' | 'muted';
+}
+interface Row {
+  title: string;
+  size: string;
+  cells: Cell[];
+  note?: string;
+}
 
-    <rect x="442" y="40" width="420" height="40" rx="6" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-secondary)" stroke-width="1.5" />
-    <text x="652" y="57" fill="var(--wf-diagram-secondary)" font-size="11" font-weight="700" text-anchor="middle" font-family="ui-monospace, monospace">y: f64 (8 bytes)</text>
-    <text x="652" y="73" fill="var(--wf-diagram-text)" font-size="11.5" text-anchor="middle" font-family="ui-monospace, monospace">00 00 00 00 00 00 00 C0</text>
+const rows: Row[] = [
+  {
+    title: 'Record: Point { x: 1.5, y: -2.0 }',
+    size: '16 bytes',
+    cells: [
+      { label: 'x: f64', bytes: 8, hex: '00 00 00 00 00 00 F8 3F', tone: 'accent' },
+      { label: 'y: f64', bytes: 8, hex: '00 00 00 00 00 00 00 C0', tone: 'secondary' },
+    ],
+  },
+  {
+    title: 'List of strings: ["hi"]',
+    size: '10 bytes',
+    cells: [
+      { label: 'count: u32 = 1', bytes: 4, hex: '01 00 00 00', tone: 'accent' },
+      { label: 'len: u32 = 2', bytes: 4, hex: '02 00 00 00', tone: 'secondary' },
+      { label: 'UTF-8', bytes: 2, hex: '68 69', tone: 'muted' },
+    ],
+  },
+  {
+    title: 'Optional interface: Store?',
+    size: '1 byte if absent, 9 if present',
+    cells: [
+      { label: 'flag: u8', bytes: 1, hex: '01', tone: 'accent' },
+      { label: 'object token: u64', bytes: 8, text: 'one strong reference', tone: 'secondary' },
+    ],
+    note: 'The writer encodes a fresh reference, and the reader adopts it.',
+  },
+];
+---
 
-    <!-- Row 2: [string] = ["hi"] -->
-    <text x="16" y="114" fill="var(--wf-diagram-text)" font-size="13" font-weight="700" font-family="ui-monospace, monospace">List of strings: ["hi"] (10 bytes)</text>
-    <rect x="16" y="126" width="280" height="40" rx="6" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-accent)" stroke-width="1.5" />
-    <text x="156" y="143" fill="var(--wf-diagram-accent)" font-size="11" font-weight="700" text-anchor="middle" font-family="ui-monospace, monospace">count: u32 = 1 (4 bytes)</text>
-    <text x="156" y="159" fill="var(--wf-diagram-text)" font-size="11.5" text-anchor="middle" font-family="ui-monospace, monospace">01 00 00 00</text>
-
-    <rect x="302" y="126" width="280" height="40" rx="6" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-secondary)" stroke-width="1.5" />
-    <text x="442" y="143" fill="var(--wf-diagram-secondary)" font-size="11" font-weight="700" text-anchor="middle" font-family="ui-monospace, monospace">len: u32 = 2 (4 bytes)</text>
-    <text x="442" y="159" fill="var(--wf-diagram-text)" font-size="11.5" text-anchor="middle" font-family="ui-monospace, monospace">02 00 00 00</text>
-
-    <rect x="588" y="126" width="274" height="40" rx="6" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-border)" stroke-width="1.5" />
-    <text x="725" y="143" fill="var(--wf-diagram-muted)" font-size="11" font-weight="700" text-anchor="middle" font-family="ui-monospace, monospace">UTF-8 bytes (no NUL)</text>
-    <text x="725" y="159" fill="var(--wf-diagram-text)" font-size="11.5" text-anchor="middle" font-family="ui-monospace, monospace">68 69 ("hi")</text>
-
-    <!-- Row 3: Optional Object Token (Store?) -->
-    <text x="16" y="200" fill="var(--wf-diagram-text)" font-size="13" font-weight="700" font-family="ui-monospace, monospace">Optional interface inside a buffer: Store? (1 byte absent, 9 bytes present)</text>
-    <rect x="16" y="212" width="180" height="40" rx="6" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-accent)" stroke-width="1.5" />
-    <text x="106" y="229" fill="var(--wf-diagram-accent)" font-size="11" font-weight="700" text-anchor="middle" font-family="ui-monospace, monospace">flag: u8 (1 byte)</text>
-    <text x="106" y="245" fill="var(--wf-diagram-text)" font-size="11.5" text-anchor="middle" font-family="ui-monospace, monospace">0x01 (present)</text>
-
-    <rect x="202" y="212" width="660" height="40" rx="6" fill="var(--wf-diagram-card)" stroke="var(--wf-diagram-secondary)" stroke-width="1.5" />
-    <text x="532" y="229" fill="var(--wf-diagram-secondary)" font-size="11" font-weight="700" text-anchor="middle" font-family="ui-monospace, monospace">object token: u64 (8 bytes) - carries one strong Arc reference</text>
-    <text x="532" y="245" fill="var(--wf-diagram-text)" font-size="11.5" text-anchor="middle" font-family="ui-monospace, monospace">writer calls _clone() before encoding; reader adopts reference once</text>
-  </svg>
-  <figcaption>Value buffers pack fields back to back in little-endian order with no alignment padding.</figcaption>
+<figure class="wf-diagram wf-buffers not-content">
+  {
+    rows.map((row) => (
+      <div class="wf-buffers__row">
+        <p class="wf-buffers__title">
+          <code>{row.title}</code> <span>({row.size})</span>
+        </p>
+        <div class="wf-buffers__cells">
+          {row.cells.map((cell) => (
+            <div class={`wf-buffers__cell wf-buffers__cell--${cell.tone}`} style={`flex-grow: ${cell.bytes}`}>
+              <span class="wf-buffers__label">{cell.label}</span>
+              {cell.hex ? (
+                <code class="wf-buffers__hex">{cell.hex}</code>
+              ) : (
+                <span class="wf-buffers__text">{cell.text}</span>
+              )}
+            </div>
+          ))}
+        </div>
+        {row.note && <p class="wf-buffers__note">{row.note}</p>}
+      </div>
+    ))
+  }
+  <figcaption>
+    Value buffers pack fields back to back in little-endian order with no alignment padding. Each
+    cell's width follows its size in bytes; strings carry no NUL terminator.
+  </figcaption>
 </figure>

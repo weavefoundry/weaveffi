@@ -8,9 +8,13 @@ const DIST_DIR = path.join(DOCS_DIR, 'dist');
 const rawBase = process.env.DOCS_BASE ?? '/';
 const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
-// Legacy mdBook `.html` routes mapped to their Starlight directory paths.
+// Legacy mdBook `.html` routes mapped to their Starlight directory paths. The
+// mdBook `README.md` chapters were served as `index.html`, which Starlight's
+// own `generators/` and `api/` pages replace.
 const LEGACY_REDIRECTS = [
   ['intro.html', ''],
+  ['print.html', ''],
+  ['toc.html', ''],
   ['getting-started.html', 'getting-started/'],
   ['architecture.html', 'architecture/'],
   ['samples.html', 'samples/'],
@@ -29,7 +33,6 @@ const LEGACY_REDIRECTS = [
   ['reference/value-buffers.html', 'reference/value-buffers/'],
   ['reference/naming.html', 'reference/naming/'],
   ['reference/completions.html', 'reference/completions/'],
-  ['generators/README.html', 'generators/'],
   ['generators/c.html', 'generators/c/'],
   ['generators/cpp.html', 'generators/cpp/'],
   ['generators/swift.html', 'generators/swift/'],
@@ -41,7 +44,6 @@ const LEGACY_REDIRECTS = [
   ['generators/dart.html', 'generators/dart/'],
   ['generators/go.html', 'generators/go/'],
   ['generators/ruby.html', 'generators/ruby/'],
-  ['api/README.html', 'api/'],
   ['api/rust.html', 'api/rust-map/'],
   ['api/doc-style.html', 'api/doc-style/'],
 ];
@@ -88,6 +90,33 @@ function rewriteVersionedLinks(dir) {
   };
   walk(dir);
   return updated;
+}
+
+/**
+ * Fail the build when an `{{#include ...}}` directive reached the HTML, which
+ * happens when one sits outside a fenced code block, where the Expressive Code
+ * plugin in `ec-anchor-include.mjs` doesn't see it.
+ */
+function findUnexpandedIncludes(dir) {
+  const found = [];
+  const walk = (cur) => {
+    for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
+      const full = path.join(cur, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+      } else if (entry.name.endsWith('.html') && fs.readFileSync(full, 'utf8').includes('{{#include')) {
+        found.push(path.relative(dir, full));
+      }
+    }
+  };
+  walk(dir);
+  return found;
+}
+
+const unexpanded = findUnexpandedIncludes(DIST_DIR);
+if (unexpanded.length > 0) {
+  console.error(`postbuild: unexpanded {{#include}} directives in ${unexpanded.join(', ')}`);
+  process.exit(1);
 }
 
 const rewrittenCount = rewriteVersionedLinks(DIST_DIR);

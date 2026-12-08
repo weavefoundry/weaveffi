@@ -1,7 +1,0 @@
-{
-  "latest": "v0.26",
-  "versions": [
-    { "label": "v0.26 (latest)", "base": "/" },
-    { "label": "dev (main)", "base": "/dev/" }
-  ]
-}
