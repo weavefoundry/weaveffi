@@ -36,8 +36,8 @@ In Rust, an `async fn` in an exported `impl` that returns `Self` (or the
 interface) is exported as such a static, and a free `async fn` returning
 the object works too. Async functions can't return iterators
 (`AsyncIteratorReturn`), and `cancellable` without `async` is a validation
-error (`CancellableNotAsync`). A Rust `async fn`
-can't borrow an optional parameter (`Option<&T>`); take `Option<T>`.
+error (`CancellableNotAsync`). A Rust `async fn` can't borrow an optional
+parameter (`Option<&T>`); take `Option<T>`.
 
 ## The C ABI shape
 
