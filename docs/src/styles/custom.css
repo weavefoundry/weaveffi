@@ -85,6 +85,14 @@
   min-width: 9.5rem;
 }
 
+/* On a phone, keep the pinned labels narrow enough to leave room for data. */
+@media (max-width: 50rem) {
+  .sl-markdown-content table:has(tr > :nth-child(5)) :is(th, td):first-child {
+    min-width: 6rem;
+    max-width: 7rem;
+  }
+}
+
 /* Diagrams embedded in Markdown and MDX pages. They're HTML rather than SVG,
  * so their text stays at reading size and reflows in narrow columns. */
 .wf-diagram {
