@@ -130,9 +130,13 @@ with every registered target and compiles the C header for each.
   `doc_markdown`). See the
   [doc comment style guide](docs/src/content/docs/api/doc-style.md).
 
-Preview the docs site locally with `just docs-dev` (run
-`bash scripts/build-playground.sh` first if you want the live Wasm playground
-working in preview).
+The docs site needs Node.js 22.12 or later. Install its dependencies once
+with `npm --prefix docs ci`, then preview it with `just docs-dev` or build it
+with `just docs`. The playground's Wasm bundle needs the
+`wasm32-unknown-unknown` Rust target (`rustup target add
+wasm32-unknown-unknown`); `just docs` builds it, and for `just docs-dev` run
+`bash scripts/build-playground.sh` first if you want the playground working
+in preview.
 
 ## Adding a new generator
 
