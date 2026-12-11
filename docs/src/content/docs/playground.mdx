@@ -1,0 +1,12 @@
+---
+title: Interactive Playground
+description: Edit a WeaveFFI YAML or JSON IDL in your browser and inspect the real generated bindings for all eleven languages, powered by WeaveFFI compiled to WebAssembly.
+template: splash
+editUrl: false
+---
+
+import PlaygroundApp from '../../components/PlaygroundApp.astro';
+
+Edit an IDL document, choose a package name and a target language, and inspect the exact bindings and diagnostics WeaveFFI generates as you type. Select a diagnostic's location to jump to it in the editor, and switch the format to convert the document between YAML and JSON.
+
+<PlaygroundApp />

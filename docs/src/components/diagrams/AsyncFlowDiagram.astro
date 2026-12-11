@@ -1,0 +1,71 @@
+---
+// A sequence diagram drawn with a three-lane grid: each message is an arrow
+// from one lane's lifeline to another's.
+interface Step {
+  from: 1 | 2 | 3;
+  to: 1 | 2 | 3;
+  label: string;
+  detail?: string;
+  tone: 'accent' | 'secondary' | 'muted';
+  dashed?: boolean;
+}
+
+const lanes = ['Consumer thread', 'C ABI launcher', 'Executor'];
+const steps: Step[] = [
+  { from: 1, to: 2, label: '1. f(args, cancel_token, callback, context)', tone: 'accent' },
+  { from: 2, to: 3, label: '2. copy runs, retain objects and token, spawn', tone: 'secondary' },
+  {
+    from: 2,
+    to: 1,
+    label: '3. returns at once; the consumer may free its arguments',
+    tone: 'muted',
+    dashed: true,
+  },
+  {
+    from: 1,
+    to: 3,
+    label: '4. optional: {p}_cancel_token_cancel(token)',
+    detail: 'wakes the future, and the runtime drops it',
+    tone: 'accent',
+    dashed: true,
+  },
+  {
+    from: 3,
+    to: 1,
+    label: '5. callback(context, err, result) fires exactly once',
+    detail: 'err is NULL on success, and its code is -5 when cancelled; the binding then settles its Promise, Task, Future, or coroutine',
+    tone: 'secondary',
+  },
+];
+---
+
+<figure class="wf-diagram wf-seq not-content">
+  <div class="wf-seq__grid" role="img" aria-label="Sequence of an async cancellable call: the consumer calls the launcher, the launcher spawns the work on the executor and returns at once, the consumer may cancel, and the executor fires the completion callback exactly once.">
+    {lanes.map((lane) => <div class="wf-seq__lane">{lane}</div>)}
+    {
+      steps.map((step) => {
+        const start = Math.min(step.from, step.to);
+        const end = Math.max(step.from, step.to);
+        return (
+          <div
+            class:list={[
+              'wf-seq__msg',
+              `wf-seq__msg--${step.tone}`,
+              step.to < step.from && 'wf-seq__msg--back',
+              step.dashed && 'wf-seq__msg--dashed',
+            ]}
+            style={`grid-column: ${start} / ${end + 1}; --span: ${end - start + 1}`}
+          >
+            <span class="wf-seq__label">{step.label}</span>
+            <span class="wf-seq__line" />
+            {step.detail && <span class="wf-seq__detail">{step.detail}</span>}
+          </div>
+        );
+      })
+    }
+  </div>
+  <figcaption>
+    The launcher takes its inputs before it returns, cancelling drops the future at its next
+    suspension point, and the completion fires exactly once.
+  </figcaption>
+</figure>

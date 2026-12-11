@@ -1,0 +1,57 @@
+---
+interface Props {
+  caption?: string;
+}
+const {
+  caption = 'Two front doors converge on one validated model and C ABI revision 6, which every generator reads to emit a standalone package.',
+} = Astro.props;
+
+const tier1 = ['C', 'C++', 'Swift', 'Kotlin', 'Python', 'Node.js', '.NET'];
+const tier2 = ['Go', 'Ruby', 'Dart', 'Wasm'];
+---
+
+<figure class="wf-diagram wf-pipeline not-content">
+  <div class="wf-pipeline__grid">
+    <div class="wf-pipeline__inputs">
+      <div class="wf-node wf-node--accent">
+        <span class="wf-node__kicker">Rust producer</span>
+        <code class="wf-node__title">#[weaveffi::export]</code>
+        <span class="wf-node__meta">API embedded in the compiled library</span>
+      </div>
+      <div class="wf-node wf-node--secondary">
+        <span class="wf-node__kicker">Any C ABI language</span>
+        <span class="wf-node__title">YAML or JSON IDL</span>
+        <span class="wf-node__meta">Implemented in C, C++, Zig, ...</span>
+      </div>
+    </div>
+
+    <span class="wf-pipeline__arrow" aria-hidden="true"></span>
+
+    <div class="wf-node wf-pipeline__model">
+      <span class="wf-node__kicker">weaveffi-model</span>
+      <span class="wf-node__title">Validated model</span>
+      <hr />
+      <span class="wf-node__subtitle">C ABI revision 6</span>
+      <span class="wf-node__meta">One namespace, contract hashes, value buffers, ref-counted objects</span>
+    </div>
+
+    <span class="wf-pipeline__arrow" aria-hidden="true"></span>
+
+    <div class="wf-node wf-pipeline__targets">
+      <span class="wf-node__kicker">Eleven standalone targets</span>
+      <span class="wf-pipeline__tier">Tier 1</span>
+      <ul class="wf-chips">
+        {tier1.map((name) => <li class="wf-chip wf-chip--accent">{name}</li>)}
+      </ul>
+      <span class="wf-pipeline__tier">Tier 2</span>
+      <ul class="wf-chips">
+        {tier2.map((name) => <li class="wf-chip wf-chip--secondary">{name}</li>)}
+      </ul>
+      <span class="wf-node__meta">
+        <code>weaveffi package</code> builds wheels, npm tarballs, an XCFramework, NuGet, Gradle,
+        gems, pub, Go modules, and CMake packages
+      </span>
+    </div>
+  </div>
+  <figcaption>{caption}</figcaption>
+</figure>

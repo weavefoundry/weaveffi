@@ -1,8 +1,8 @@
 # WeaveFFI
 
-[![CI](https://github.com/weavefoundry/weaveffi/actions/workflows/ci.yml/badge.svg)](https://github.com/weavefoundry/weaveffi/actions/workflows/ci.yml) [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue)](LICENSE-MIT) [![crates.io](https://img.shields.io/crates/v/weaveffi-cli.svg)](https://crates.io/crates/weaveffi-cli) [![Schema](https://img.shields.io/badge/schema-0.13.0-orange)](./weaveffi.schema.json) [![C ABI](https://img.shields.io/badge/C%20ABI-6-orange)](docs/src/reference/abi.md)
+[![CI](https://github.com/weavefoundry/weaveffi/actions/workflows/ci.yml/badge.svg)](https://github.com/weavefoundry/weaveffi/actions/workflows/ci.yml) [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue)](LICENSE-MIT) [![crates.io](https://img.shields.io/crates/v/weaveffi-cli.svg)](https://crates.io/crates/weaveffi-cli) [![Schema](https://img.shields.io/badge/schema-0.13.0-orange)](./weaveffi.schema.json) [![C ABI](https://img.shields.io/badge/C%20ABI-6-orange)](docs/src/content/docs/reference/abi.md)
 
-WeaveFFI generates idiomatic, type-safe bindings for 11 languages (C, C++,
+WeaveFFI generates idiomatic, type-safe bindings for eleven languages (C, C++,
 Swift, Kotlin, Node.js, WebAssembly, Python, .NET, Dart, Go, and Ruby) for any
 native library that exposes a C ABI. Write the library in Rust and tag the
 items you export with `#[weaveffi::export]` and its siblings, or describe it
@@ -88,7 +88,7 @@ Error messages come from the variants' doc comments (or
 [`examples/getting-started`](examples/getting-started/src/lib.rs) crate,
 which the workspace tests; [`examples/macro-tour`](examples/macro-tour/src/lib.rs)
 adds records, enums, objects, callbacks, iterators, async, and custom types,
-and the samples in [`samples/`](docs/src/samples.md) use every feature.
+and the samples in [`samples/`](docs/src/content/docs/samples.md) use every feature.
 
 **3. Generate bindings.** The package name, the C prefix (`mathlib_`), and
 the library name all come from the crate.
@@ -163,7 +163,7 @@ enum`, so their size is fixed on every compiler.
 Not writing the library in Rust? Describe the same API in an IDL (one file,
 or several with `imports:`), run `weaveffi init` outside a Cargo crate for a
 starter, generate `--target c`, and implement the header. See [Getting
-Started](docs/src/getting-started.md).
+Started](docs/src/content/docs/getting-started.mdx).
 
 ## Targets
 
@@ -183,8 +183,8 @@ Started](docs/src/getting-started.md).
 
 No target needs compiled glue: each binds the C ABI through its language's
 own FFI. Tier 1 targets get new ABI work first; Tier 2 targets may lag a
-release behind (see [Stability](docs/src/stability.md#target-tiers)). The
-[capability matrix](docs/src/generators/README.md) and the per-language
+release behind (see [Stability](docs/src/content/docs/stability.md#target-tiers)). The
+[capability matrix](docs/src/content/docs/generators/index.md) and the per-language
 pages have the details: type mapping, naming, loading, and known limits.
 
 ## Install
@@ -247,19 +247,21 @@ A Rust producer's package name, C prefix, and library name come from its
 `Cargo.toml`; an IDL's come from `[package]`. Commit the generated bindings
 with their generation records (`bindings/.weaveffi/`) and gate CI on
 `weaveffi generate --check`. See
-[Configuration](docs/src/guides/config.md).
+[Configuration](docs/src/content/docs/guides/config.md).
 
 ## Documentation
 
-The book lives at <https://weaveffi.com/> (sources in [`docs/`](docs/)),
-with each release's book under `/v{major}.{minor}/` and the development
-head under `/dev/`: [Getting Started](docs/src/getting-started.md), [the
-producer macros](docs/src/guides/producer-macro.md), [errors and
-memory](docs/src/guides/errors-and-memory.md), [async and
-cancellation](docs/src/guides/async.md), the [IDL
-reference](docs/src/reference/idl.md), the normative [C ABI
-contract](docs/src/reference/abi.md), and a
-[comparison](docs/src/comparison.md) with UniFFI, Diplomat, cbindgen, and
+The docs site lives at <https://weaveffi.com/> (sources in [`docs/`](docs/)),
+including an [interactive Wasm playground](https://weaveffi.com/playground/),
+with each release's docs under `/v{major}.{minor}/` and the development
+head under `/dev/`: [Getting Started](docs/src/content/docs/getting-started.mdx), [the
+producer macros](docs/src/content/docs/guides/producer-macro.md), [errors and
+memory](docs/src/content/docs/guides/errors-and-memory.md), [async and
+cancellation](docs/src/content/docs/guides/async.mdx), the [CLI
+reference](docs/src/content/docs/reference/cli.md), the [IDL
+reference](docs/src/content/docs/reference/idl.md), the normative [C ABI
+contract](docs/src/content/docs/reference/abi.md), and a
+[comparison](docs/src/content/docs/comparison.md) with UniFFI, Diplomat, cbindgen, and
 others. Every Rust snippet in the guides is included from a crate in
 [`examples/`](examples/) that the workspace compiles and tests.
 
@@ -270,8 +272,8 @@ and either may still change in a minor release. Revision 6 is designed to be
 extended additively (new declarations, new callback methods, and new error
 codes don't need a new revision), and every binding checks the revision and
 each declaration's contract when it loads the library. See [Stability and
-Versioning](docs/src/stability.md) for the policy and the
-[Roadmap](docs/src/roadmap.md) for what's next.
+Versioning](docs/src/content/docs/stability.md) for the policy and the
+[Roadmap](docs/src/content/docs/roadmap.md) for what's next.
 
 The targets come in two tiers that pass the same conformance gate:
 
@@ -281,12 +283,13 @@ The targets come in two tiers that pass the same conformance gate:
 - **Tier 2**: Go, Ruby, Dart, and WebAssembly. These are fully supported and
   conformance-tested, but may lag Tier 1 when the ABI grows.
 
-Every pull request runs formatting, clippy, rustdoc, the test suite and
-snapshot corpus on Linux, macOS, and Windows, a compile check of every
-snapshot fixture with each language's own toolchain, and an end-to-end
+Every pull request runs formatting, clippy, and rustdoc checks; the test
+suite and snapshot corpus on Linux, macOS, and Windows; a compile check of
+every snapshot fixture with each language's own toolchain; and an end-to-end
 conformance harness that builds real producers and runs generated consumers
-in all 11 languages on Linux and macOS, asserting that every native object,
-callback, iterator, token, and allocation is released by the end of each run.
+in all eleven languages on Linux and macOS (and the Python, .NET, and Node.js
+lanes on Windows), asserting that every native object, callback, iterator,
+token, and allocation is released by the end of each run.
 
 ## Contributing
 

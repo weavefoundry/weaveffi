@@ -45,7 +45,7 @@ just test                        # cargo insta test --workspace --check: every t
 just snapshots                   # accept snapshot changes after reviewing them
 just fixtures [targets...]       # compile-check generated fixtures with each language's toolchain
 just conformance                 # end-to-end conformance harness (ONLY=python just conformance)
-just docs                        # build the mdBook
+just docs                        # build the playground and the Starlight docs site
 ```
 
 Run `just check` and `just test` before every push. Changes to a generator
@@ -91,7 +91,7 @@ and otherwise look for a `python3.N` on PATH or Homebrew's Ruby (see
 ### Conformance
 
 `cargo xtask conformance` (or `conformance/run.sh`) builds the three sample producers (`calculator`,
-`codec`, and `kvstore`; see [Samples](docs/src/samples.md)) with leak counters
+`codec`, and `kvstore`; see [Samples](docs/src/content/docs/samples.md)) with leak counters
 on, generates bindings, and runs real consumers in every language against
 them: one lane per sample per language, named `<lang>-<sample>`, with its
 consumer in `conformance/<lang>/`. Each consumer must exit 0 with every leak
@@ -119,21 +119,28 @@ with every registered target and compiles the C header for each.
 
 ## Documentation
 
-- **Prose docs** live under `docs/src/` and build with
-  [mdBook](https://rust-lang.github.io/mdBook/). Follow `AGENTS.md` for
-  style. `scripts/check-links.sh` (needs `mdbook` and `mdbook-linkcheck2`)
-  fails on broken links, and CI runs it.
+- **Prose docs** live under `docs/src/content/docs/` and build with
+  [Astro Starlight](https://starlight.astro.build/). Follow `AGENTS.md` for
+  style. `scripts/check-links.sh` type-checks Astro components, expands
+  `{{#include}}` examples, and validates every internal link and heading
+  anchor; CI runs it on every PR.
 - **API docs** come from Rust doc comments. Every public item in the library
   crates has one, enforced by `#![deny(missing_docs)]` and the Clippy doc
   lints (`missing_errors_doc`, `missing_panics_doc`, `missing_safety_doc`,
   `doc_markdown`). See the
-  [doc comment style guide](docs/src/api/doc-style.md).
+  [doc comment style guide](docs/src/content/docs/api/doc-style.md).
 
-Preview the book with `mdbook serve docs -p 3000 -n 127.0.0.1`.
+The docs site needs Node.js 22.12 or later. Install its dependencies once
+with `npm --prefix docs ci`, then preview it with `just docs-dev` or build it
+with `just docs`. The playground's Wasm bundle needs the
+`wasm32-unknown-unknown` Rust target (`rustup target add
+wasm32-unknown-unknown`); `just docs` builds it, and for `just docs-dev` run
+`bash scripts/build-playground.sh` first if you want the playground working
+in preview.
 
 ## Adding a new generator
 
-Read the [architecture guide](docs/src/architecture.md) first; its "Adding a
+Read the [architecture guide](docs/src/content/docs/architecture.mdx) first; its "Adding a
 generator" section is the checklist. In short: add
 `crates/weaveffi-cli/src/targets/<lang>/` implementing `Target` (rendering
 from the bindings stored on the model, dispatching each value on its
@@ -144,7 +151,7 @@ it with one entry in `REGISTRY` in `crates/weaveffi-cli/src/targets/mod.rs`
 tests), add `scripts/fixtures/<lang>.sh` and `conformance/<lang>/` and list
 the target in the CI matrices and in `TARGETS` and `LANGS` in
 `xtask/src/main.rs` (a test checks that every list matches the registry),
-and document it, with its tier, under `docs/src/generators/`.
+and document it, with its tier, under `docs/src/content/docs/generators/`.
 
 ## Fuzzing
 
@@ -335,7 +342,7 @@ fix/android-load-crash
   (`scripts/package-smoke.sh`) on Linux and macOS.
 - **Quality** (`quality.yml`): `cargo deny`, `cargo audit`, `cargo machete`,
   coverage with `cargo llvm-cov`, and the docs link check.
-- **Docs** (`docs.yml`): builds and deploys the mdBook and rustdoc, under `/dev/` from `main` and under `/v<major>.<minor>/` (and the site root) from a release tag.
+- **Docs** (`docs.yml`): builds and deploys the Starlight docs site (with the playground) and rustdoc, under `/dev/` from `main` and under `/v<major>.<minor>/` (and the site root) from a release tag.
 - **Bench** (`bench.yml`): a weekly sampled benchmark run, uploaded as an
   artifact. Pull requests run each benchmark once in `ci.yml`.
 - **Fuzz** (`fuzz.yml`): a daily 60-second run of every fuzz target from a

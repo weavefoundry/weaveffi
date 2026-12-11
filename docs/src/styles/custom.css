@@ -1,0 +1,518 @@
+/* WeaveFFI documentation theme tokens and layout enhancements. */
+
+:root {
+  /* Comfortable reading width that gives dense ABI and comparison tables room. */
+  --sl-content-width: 52rem;
+
+  /* Warm amber/copper accent for dark mode (default Starlight dark variables). */
+  --sl-color-accent-low: #3b2307;
+  --sl-color-accent: #d97706;
+  --sl-color-accent-high: #fcd34d;
+
+  --sl-color-white: #f8fafc;
+  --sl-color-gray-1: #e2e8f0;
+  --sl-color-gray-2: #cbd5e1;
+  --sl-color-gray-3: #94a3b8;
+  --sl-color-gray-4: #64748b;
+  --sl-color-gray-5: #283347;
+  --sl-color-gray-6: #182030;
+  --sl-color-black: #0f141e;
+
+  --wf-diagram-bg: #141a27;
+  --wf-diagram-card: #1c2538;
+  --wf-diagram-border: #303e59;
+  --wf-diagram-accent: #f59e0b;
+  --wf-diagram-secondary: #38bdf8;
+  --wf-diagram-muted: #94a3b8;
+  --wf-diagram-text: #f1f5f9;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #fef3c7;
+  --sl-color-accent: #b45309;
+  --sl-color-accent-high: #78350f;
+
+  --sl-color-white: #0f172a;
+  --sl-color-gray-1: #1e293b;
+  --sl-color-gray-2: #334155;
+  --sl-color-gray-3: #475569;
+  --sl-color-gray-4: #64748b;
+  --sl-color-gray-5: #cbd5e1;
+  --sl-color-gray-6: #f1f5f9;
+  --sl-color-gray-7: #f8fafc;
+  --sl-color-black: #ffffff;
+
+  --wf-diagram-bg: #f8fafc;
+  --wf-diagram-card: #ffffff;
+  --wf-diagram-border: #cbd5e1;
+  --wf-diagram-accent: #b45309;
+  --wf-diagram-secondary: #0369a1;
+  --wf-diagram-muted: #475569;
+  --wf-diagram-text: #0f172a;
+}
+
+/* Make dense tables (comparison matrix, ABI tables, error catalog) cleanly scrollable. */
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.sl-markdown-content th,
+.sl-markdown-content td {
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+}
+
+.sl-markdown-content thead th {
+  white-space: nowrap;
+}
+
+/* Wide tables scroll sideways; keep each row's label in view while they do. */
+.sl-markdown-content table:has(tr > :nth-child(5)) :is(th, td):first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: var(--sl-color-bg);
+  box-shadow: inset -1px 0 0 var(--sl-color-gray-5);
+}
+
+/* The comparison matrix has ten columns: give each one room to read. */
+.sl-markdown-content table:has(tr > :nth-child(9)) :is(th, td) {
+  min-width: 9.5rem;
+}
+
+/* On a phone, keep the pinned labels narrow enough to leave room for data. */
+@media (max-width: 50rem) {
+  .sl-markdown-content table:has(tr > :nth-child(5)) :is(th, td):first-child {
+    min-width: 6rem;
+    max-width: 7rem;
+  }
+}
+
+/* Diagrams embedded in Markdown and MDX pages. They're HTML rather than SVG,
+ * so their text stays at reading size and reflows in narrow columns. */
+.wf-diagram {
+  container-type: inline-size;
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-bg);
+  color: var(--wf-diagram-text);
+  font-size: var(--sl-text-sm);
+  line-height: 1.45;
+}
+
+.wf-diagram code {
+  font-family: var(--__sl-font-mono);
+  font-size: 0.92em;
+  background: none;
+  padding: 0;
+  border: 0;
+}
+
+.wf-diagram figcaption {
+  margin-top: 1rem;
+  font-size: var(--sl-text-xs);
+  color: var(--wf-diagram-muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.wf-node {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.6rem;
+  border: 1.5px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-card);
+}
+
+.wf-node--accent {
+  border-color: var(--wf-diagram-accent);
+}
+
+.wf-node--secondary {
+  border-color: var(--wf-diagram-secondary);
+}
+
+.wf-node__kicker {
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--wf-diagram-accent);
+}
+
+.wf-node--secondary .wf-node__kicker {
+  color: var(--wf-diagram-secondary);
+}
+
+.wf-diagram .wf-node__title {
+  font-size: var(--sl-text-base);
+  font-weight: 700;
+}
+
+.wf-node__subtitle {
+  font-weight: 600;
+}
+
+.wf-node__meta {
+  font-size: var(--sl-text-xs);
+  color: var(--wf-diagram-muted);
+}
+
+.wf-node hr {
+  width: 100%;
+  margin: 0.35rem 0;
+  border: 0;
+  border-top: 1px solid var(--wf-diagram-border);
+}
+
+/* Pipeline: inputs -> model -> targets, stacked when the column is narrow. */
+.wf-pipeline__grid {
+  display: grid;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.wf-pipeline__inputs {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.wf-pipeline__model {
+  text-align: center;
+  align-items: center;
+}
+
+.wf-pipeline__arrow {
+  justify-self: center;
+  width: 2px;
+  height: 1.5rem;
+  background: var(--wf-diagram-muted);
+  position: relative;
+}
+
+.wf-pipeline__arrow::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  translate: -50% 0;
+  border: 6px solid transparent;
+  border-top: 8px solid var(--wf-diagram-muted);
+  border-bottom: 0;
+}
+
+.wf-pipeline__tier {
+  margin-top: 0.4rem;
+  font-size: var(--sl-text-xs);
+  font-weight: 700;
+  color: var(--wf-diagram-muted);
+}
+
+.wf-pipeline__targets .wf-node__meta {
+  margin-top: 0.5rem;
+}
+
+.wf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wf-chip {
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-bg);
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+}
+
+.wf-chip--accent {
+  border-color: var(--wf-diagram-accent);
+}
+
+.wf-chip--secondary {
+  border-color: var(--wf-diagram-secondary);
+}
+
+@container (min-width: 40rem) {
+  .wf-pipeline__grid {
+    grid-template-columns: minmax(0, 1fr) 1.5rem minmax(0, 1fr) 1.5rem minmax(0, 1.25fr);
+  }
+
+  .wf-pipeline__arrow {
+    width: 100%;
+    height: 2px;
+  }
+
+  .wf-pipeline__arrow::after {
+    left: auto;
+    right: -2px;
+    bottom: 50%;
+    translate: 0 50%;
+    border: 6px solid transparent;
+    border-left: 8px solid var(--wf-diagram-muted);
+    border-right: 0;
+  }
+}
+
+/* Value buffers: one row of byte cells per example, sized by byte count. */
+.wf-buffers__row + .wf-buffers__row {
+  margin-top: 1.1rem;
+}
+
+.wf-buffers__title {
+  margin: 0 0 0.4rem;
+  font-weight: 600;
+}
+
+.wf-buffers__title span {
+  color: var(--wf-diagram-muted);
+  font-weight: 400;
+}
+
+.wf-buffers__cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.wf-buffers__cell {
+  flex-basis: 0;
+  min-width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.4rem;
+  border: 1.5px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-card);
+}
+
+.wf-buffers__cell--accent {
+  border-color: var(--wf-diagram-accent);
+}
+
+.wf-buffers__cell--secondary {
+  border-color: var(--wf-diagram-secondary);
+}
+
+.wf-buffers__label {
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  font-weight: 700;
+  color: var(--wf-diagram-muted);
+}
+
+.wf-buffers__cell--accent .wf-buffers__label {
+  color: var(--wf-diagram-accent);
+}
+
+.wf-buffers__cell--secondary .wf-buffers__label {
+  color: var(--wf-diagram-secondary);
+}
+
+.wf-buffers__text {
+  font-size: var(--sl-text-xs);
+}
+
+.wf-buffers__note {
+  margin: 0.4rem 0 0;
+  font-size: var(--sl-text-xs);
+  color: var(--wf-diagram-muted);
+}
+
+/* Sequence diagram: three lanes with dashed lifelines under their headers,
+ * and each message an arrow between two lifelines. */
+.wf-seq__grid {
+  --lanes: 3;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(var(--lanes), minmax(0, 1fr));
+  row-gap: 1.1rem;
+  padding-bottom: 0.5rem;
+}
+
+.wf-seq__lane {
+  position: relative;
+  z-index: 1;
+  margin: 0 0.35rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1.5px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-card);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* The lifeline hangs from the header; the grid clips it at the bottom. */
+.wf-seq__lane::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 100vh;
+  border-left: 1.5px dashed var(--wf-diagram-muted);
+  opacity: 0.45;
+}
+
+.wf-seq__lane:first-child {
+  border-color: var(--wf-diagram-accent);
+}
+
+.wf-seq__lane:nth-child(3) {
+  border-color: var(--wf-diagram-secondary);
+}
+
+.wf-seq__msg {
+  --tone: var(--wf-diagram-text);
+  position: relative;
+  z-index: 2;
+  /* From one lane's center to another's: half a lane in from each end. */
+  margin-inline: calc(100% / (2 * var(--span)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.wf-seq__msg--accent {
+  --tone: var(--wf-diagram-accent);
+}
+
+.wf-seq__msg--secondary {
+  --tone: var(--wf-diagram-secondary);
+}
+
+.wf-seq__msg--muted {
+  --tone: var(--wf-diagram-muted);
+}
+
+.wf-seq__label,
+.wf-seq__detail {
+  /* A label may run past its arrow's ends, up to the lanes the arrow spans. */
+  width: max-content;
+  max-width: calc(100% + 100% / (var(--span) - 1));
+}
+
+.wf-seq__label {
+  padding-inline: 0.5rem;
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  background: var(--wf-diagram-bg);
+}
+
+.wf-seq__detail {
+  padding-inline: 0.5rem;
+  font-size: var(--sl-text-xs);
+  color: var(--wf-diagram-muted);
+  background: var(--wf-diagram-bg);
+}
+
+.wf-seq__line {
+  position: relative;
+  align-self: stretch;
+  height: 0;
+  border-top: 2px solid var(--tone);
+}
+
+.wf-seq__msg--dashed .wf-seq__line {
+  border-top-style: dashed;
+}
+
+.wf-seq__line::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: -1px;
+  border: 6px solid transparent;
+  border-left: 9px solid var(--tone);
+  border-right: 0;
+}
+
+.wf-seq__msg--back .wf-seq__line::after {
+  right: auto;
+  left: -1px;
+  border-left: 0;
+  border-right: 9px solid var(--tone);
+}
+
+/* Landing page enhancements. */
+.hero {
+  padding-block: clamp(2rem, 5vw, 3.75rem);
+}
+
+.wf-tier__title {
+  margin: 1.5rem 0 0.75rem;
+  font-size: var(--sl-text-lg);
+  color: var(--sl-color-white);
+}
+
+.wf-tier__note {
+  margin-inline-start: 0.5rem;
+  font-size: var(--sl-text-sm);
+  font-weight: 400;
+  color: var(--sl-color-gray-3);
+}
+
+.wf-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+.wf-target-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--sl-color-gray-5);
+  background: var(--sl-color-gray-6);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.wf-target-card:hover,
+.wf-target-card:focus-visible {
+  border-color: var(--sl-color-accent);
+  transform: translateY(-1px);
+}
+
+
+.wf-target-card__name {
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+
+
+.wf-target-card__meta {
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-3);
+}
+
+/* Playground page uses wider container. */
+body:has(.wf-playground) {
+  --sl-content-width: 82rem;
+}

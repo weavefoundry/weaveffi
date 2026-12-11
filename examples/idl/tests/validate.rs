@@ -1,4 +1,4 @@
-//! Every IDL document the book includes is checked here, the way
+//! Every IDL document the docs site includes is checked here, the way
 //! `weaveffi validate` checks it: loaded with its imports, then validated
 //! against an identity named after the file.
 

@@ -1,0 +1,125 @@
+---
+// A version picker filled from `/versions.json`, which the docs workflow
+// regenerates at the site root on every deploy. Without that file (a local
+// build, for example), it shows only the version being viewed.
+const base = import.meta.env.BASE_URL.endsWith('/')
+  ? import.meta.env.BASE_URL
+  : `${import.meta.env.BASE_URL}/`;
+const kind = process.env.DOCS_VERSION_KIND ?? 'latest';
+const label = process.env.DOCS_VERSION_LABEL ?? '';
+const currentLabel =
+  kind === 'dev' ? 'dev (main)' : kind === 'latest' ? `${label} (latest)` : label;
+---
+
+<div class="wf-version-switcher" data-current-base={base}>
+  <select class="wf-version-select" aria-label="Documentation version">
+    <option value={base} selected>{currentLabel}</option>
+  </select>
+</div>
+
+<script>
+  type Versions = { versions?: Array<{ label: string; base: string }> };
+
+  const withSlash = (path: string) => (path.endsWith('/') ? path : `${path}/`);
+
+  async function loadVersions(): Promise<Versions['versions']> {
+    try {
+      const res = await fetch('/versions.json', { cache: 'no-cache' });
+      if (!res.ok) return undefined;
+      const data = (await res.json()) as Versions;
+      return Array.isArray(data.versions) && data.versions.length > 0 ? data.versions : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Go to the same page in another version, or to its home page if that version lacks it. */
+  async function switchTo(currentBase: string, targetBase: string) {
+    const path = window.location.pathname;
+    const rel = path.startsWith(currentBase) ? path.slice(currentBase.length) : '';
+    const target = `${targetBase}${rel}`;
+    let destination = targetBase;
+    if (rel) {
+      try {
+        const res = await fetch(target, { method: 'HEAD' });
+        if (res.ok) destination = `${target}${window.location.hash}`;
+      } catch {
+        // Fall back to the version's home page.
+      }
+    }
+    window.location.href = destination;
+  }
+
+  const roots = document.querySelectorAll<HTMLElement>('.wf-version-switcher');
+  const versionsPromise = roots.length > 0 ? loadVersions() : Promise.resolve(undefined);
+
+  for (const root of roots) {
+    const select = root.querySelector<HTMLSelectElement>('select');
+    if (!select) continue;
+    const currentBase = root.dataset.currentBase || '/';
+    const current = select.options[0];
+
+    versionsPromise.then((versions) => {
+      if (!versions) return;
+      const options = versions.map(({ label, base }) => {
+        const option = new Option(label, withSlash(base));
+        option.selected = withSlash(base) === currentBase;
+        return option;
+      });
+      // Keep the version being viewed even when versions.json doesn't list it.
+      if (current && !options.some((option) => option.selected)) {
+        options.unshift(current);
+      }
+      select.replaceChildren(...options);
+    });
+
+    select.addEventListener('change', () => {
+      select.disabled = true;
+      void switchTo(currentBase, withSlash(select.value));
+    });
+
+    // Restore the picker when the browser brings this page back from its cache.
+    window.addEventListener('pageshow', () => {
+      select.disabled = false;
+      select.value = currentBase;
+    });
+  }
+</script>
+
+<style>
+  .wf-version-switcher {
+    display: flex;
+    align-items: center;
+  }
+
+  .wf-version-select {
+    appearance: none;
+    background-color: var(--sl-color-gray-6);
+    color: var(--sl-color-text);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.4rem;
+    padding: 0.25rem 1.6rem 0.25rem 0.55rem;
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    background-image:
+      linear-gradient(45deg, transparent 50%, var(--sl-color-gray-3) 50%),
+      linear-gradient(135deg, var(--sl-color-gray-3) 50%, transparent 50%);
+    background-position:
+      calc(100% - 0.7rem) 55%,
+      calc(100% - 0.45rem) 55%;
+    background-size: 0.3rem 0.3rem;
+    background-repeat: no-repeat;
+  }
+
+  .wf-version-select:hover {
+    border-color: var(--sl-color-accent);
+  }
+
+  .wf-version-select:focus-visible {
+    border-color: var(--sl-color-accent);
+    outline: 2px solid var(--sl-color-accent);
+    outline-offset: 1px;
+  }
+</style>

@@ -1,7 +1,7 @@
 //! The producer the getting-started walkthrough builds: integer arithmetic
-//! with a typed error, and a greeting. The book includes this file, and the
-//! README's quickstart repeats the region between the `lib` anchors (a test
-//! below keeps the two identical).
+//! with a typed error, and a greeting. The docs site includes this file, and
+//! the README's quickstart repeats the region between the `lib` anchors (a
+//! test below keeps the two identical).
 
 // ANCHOR: lib
 /// Errors the math functions report.

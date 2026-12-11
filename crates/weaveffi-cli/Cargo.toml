@@ -50,10 +50,14 @@ tempfile = { workspace = true }
 schemars = { workspace = true }
 flate2 = "1"
 base64 = "0.22"
-zip = { version = "9", default-features = false, features = ["deflate"] }
 sha2 = "0.10"
 tar = { version = "0.4", default-features = false }
 object = { version = "0.37", default-features = false, features = ["read", "wasm", "std"] }
+
+# On wasm32, zip's getrandom dependency pulls in wasm-bindgen imports that a
+# plain WebAssembly host (the docs playground) can't satisfy.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 assert_cmd = "2"

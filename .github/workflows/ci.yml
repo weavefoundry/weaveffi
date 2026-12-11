@@ -139,6 +139,9 @@ jobs:
               --library "target/wasm32-unknown-unknown/debug/$sample.wasm" > "wasm-$sample.yml"
             diff -u "native-$sample.yml" "wasm-$sample.yml"
           done
+      # The docs deploy builds the playground on `main`; catch a break here first.
+      - name: The docs playground builds for wasm32
+        run: bash scripts/build-playground.sh
 
   fixtures:
     # Snapshot tests pin the generated text; this compiles or type-checks it

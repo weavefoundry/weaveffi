@@ -1,0 +1,197 @@
+---
+title: "CLI Reference"
+description: "Complete reference for every weaveffi subcommand, flag, default value, and exit code."
+---
+
+Every WeaveFFI workflow runs through the `weaveffi` binary, which the
+`weaveffi-cli` crate installs. With a `[project] input` in
+[`weaveffi.toml`](/guides/config/), commands need no arguments and can run
+from any directory inside the project: they find the nearest `weaveffi.toml`
+at or above the current directory.
+
+## Global flags
+
+| Flag | Meaning |
+|------|---------|
+| `-q`, `--quiet` | Print only errors and warnings; accepted before or after any subcommand |
+| `-h`, `--help` | Print help for the CLI or a subcommand (`weaveffi help <command>` works too) |
+| `-V`, `--version` | Print the `weaveffi` version |
+
+## Shared arguments
+
+Most subcommands share three groups of arguments:
+
+- **Input and config**: an optional positional `[INPUT]`, either a Rust
+  producer crate (its directory or `Cargo.toml`), whose API is read from its
+  built library, or an IDL document (`.yml`, `.yaml`, or `.json`). It
+  defaults to `[project] input`. `--config <PATH>` names the
+  `weaveffi.toml` to use; by default it's the nearest one at or above the
+  input (or the current directory when there's no input).
+- **Cargo features**: `-F, --features <LIST>` (comma-separated),
+  `--all-features`, and `--no-default-features`. Passing any of these
+  replaces `[build] features`, `all_features`, and `no_default_features` for
+  every build the command runs.
+- **Targets**: `-t, --target <TARGETS>`, a comma-separated list of target
+  names: `c`, `cpp`, `swift`, `kotlin`, `node`, `wasm`, `python`, `dotnet`,
+  `dart`, `go`, and `ruby` (see [Generators](/generators/)). It defaults to
+  `[project] targets`, else every target. An unknown name is a usage error.
+
+## Commands
+
+### `weaveffi init`
+
+Create a starter `weaveffi.toml` (and, outside a Rust crate, a starter IDL
+file). Inside a Cargo crate, it sets `[project] input` to `"."` and lists
+what the crate still needs: the `weaveffi` dependency, an exported item, or
+a `weaveffi::export_runtime!()` call. It never edits `Cargo.toml` or source
+files.
+
+```bash
+weaveffi init [DIR] [OPTIONS]
+```
+
+| Argument or flag | Default | Meaning |
+|------------------|---------|---------|
+| `[DIR]` | `.` | Project directory, created if it doesn't exist |
+| `--name <NAME>` | the directory name | Package name for a new IDL project; also names the IDL file |
+| `--force` | off | Overwrite an existing `weaveffi.toml` |
+
+### `weaveffi generate`
+
+Build a Rust producer (unless `--library` is given) or load an IDL, validate
+the API, and render bindings for every selected target. Only files whose
+contents changed are rewritten, and files a previous run wrote that the
+current run no longer produces are removed, using the generation records in
+`{out}/.weaveffi/{target}.json`.
+
+```bash
+weaveffi generate [INPUT] [OPTIONS]
+```
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `-t, --target <TARGETS>` | `[project] targets`, else every target | Comma-separated targets to generate |
+| `-o, --out <DIR>` | `[project] out`, else `./bindings` | Output directory |
+| `--config <PATH>` | discovered | Path to `weaveffi.toml` |
+| `--library <PATH>` | build the crate | Read a Rust producer's API from an existing `cdylib`, `staticlib`, or `.wasm` |
+| `--profile <NAME>` | `dev` | Cargo profile for building a Rust producer |
+| `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features for building a Rust producer |
+| `--warn` | off | Also report advisory lints |
+| `--dry-run` | off | List every file the targets render, without writing (conflicts with `--check`, `--diff`, and `--dev`) |
+| `--check` | off | Write nothing; list the files that would change and exit `1` if any would (conflicts with `--dev`) |
+| `--diff` | off | Write nothing; print a unified diff of what would change (with `--check`, also exit `1` on drift; conflicts with `--dev`) |
+| `--dev` | off | After writing, copy the Rust producer's shared library into the packages that bundle one and print how the others find it (Rust producers only) |
+
+### `weaveffi validate`
+
+Validate a Rust producer's embedded API or an IDL document without generating
+files.
+
+```bash
+weaveffi validate [INPUT] [OPTIONS]
+```
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--config <PATH>` | discovered | Path to `weaveffi.toml` |
+| `--library <PATH>` | build the crate | Read a Rust producer's API from an existing `cdylib`, `staticlib`, or `.wasm` |
+| `--profile <NAME>` | `dev` | Cargo profile for building a Rust producer |
+| `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features for building a Rust producer |
+| `--warn` | off | Also report advisory lints (`Undocumented`, `DeepNesting`, `LargeEnumVariantCount`; see [Warnings](/reference/idl/#warnings)) |
+| `-f, --format <FORMAT>` | `human` | `human` or `json`: one JSON object on standard output with `ok` and either the declaration counts and warnings or the errors, even when the project can't be loaded |
+
+### `weaveffi build`
+
+Cross-compile a Rust producer for each requested platform into
+`weaveffi/<platform>/` in the crate's Cargo target directory (usually
+`target/weaveffi/<platform>/`). See
+[Packaging](/guides/packaging/#build) for the platform table and the
+artifacts produced per OS.
+
+```bash
+weaveffi build [INPUT] [OPTIONS]
+```
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--platforms <LIST>` | `[build] platforms`, else the host | Comma-separated platform IDs (`darwin-arm64`, `darwin-x64`, `linux-x64`, `linux-arm64`, `windows-x64`, `ios-arm64`, `ios-sim-arm64`, `ios-sim-x64`, `android-arm64`, `android-x64`, `wasm32`) |
+| `--profile <NAME>` | `[build] profile`, else `release` | Cargo profile |
+| `--manifest-path <PATH>` | `[build] manifest`, else the input's crate | Producer crate's `Cargo.toml` |
+| `--config <PATH>` | discovered | Path to `weaveffi.toml` |
+| `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features |
+| `--warn` | off | Also report advisory lints |
+| `--strict` | off | Exit `1` if a platform is skipped because its toolchain is missing |
+
+### `weaveffi package`
+
+Build native libraries (unless `--binaries` points to prebuilt ones) and
+write installable artifacts for each target: wheels, npm tarballs, gems, a
+SwiftPM package with its `XCFramework`, a NuGet package, and Gradle, pub,
+Go, and C/C++ distributions. See [Packaging](/guides/packaging/#package).
+
+```bash
+weaveffi package [INPUT] [OPTIONS]
+```
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `-t, --target <TARGETS>` | `[project] targets`, else every target | Comma-separated targets to package |
+| `-o, --out <DIR>` | `[package] dist`, else `./dist` | Dist directory for the artifacts |
+| `--binaries <DIR>` | run `build` | Package existing builds laid out as `<dir>/<platform>/` instead of compiling |
+| `--platforms <LIST>` | `[build] platforms`, else the host; with `--binaries`, every platform directory present | Comma-separated platform IDs, as for `build` |
+| `--profile <NAME>` | `[build] profile`, else `release` | Cargo profile |
+| `--manifest-path <PATH>` | `[build] manifest`, else the input's crate | Producer crate's `Cargo.toml` |
+| `--config <PATH>` | discovered | Path to `weaveffi.toml` |
+| `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features |
+| `--warn` | off | Also report advisory lints |
+| `--strict` | off | Exit `1` if a platform or artifact is skipped because a tool is missing (a cross-compilation toolchain, Xcode, or the .NET SDK) |
+
+### `weaveffi extract`
+
+Print the IDL embedded in a Rust producer's built library. See
+[Library Mode](/guides/extract/).
+
+```bash
+weaveffi extract [INPUT] [OPTIONS]
+```
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `-o, --out <FILE>` | standard output | Write the extracted IDL to a file |
+| `-f, --format <FORMAT>` | `yaml` | `yaml` or `json` |
+| `--library <PATH>` | build the crate | Read an existing built library instead of compiling |
+| `--profile <NAME>` | `dev` | Cargo profile |
+| `--config <PATH>` | discovered | Path to `weaveffi.toml` |
+| `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features |
+
+### `weaveffi schema`
+
+Print the JSON Schema (draft 7) for the IDL document, or its schema version.
+
+```bash
+weaveffi schema [OPTIONS]
+```
+
+| Flag | Default | Meaning |
+|------|---------|---------|
+| `--version` | off | Print the IDL schema version this build reads and writes (`0.13.0`) instead |
+| `--format <FORMAT>` | `json-schema` | Export format; `json-schema` is the only one |
+
+### `weaveffi completions`
+
+Print a shell completion script to standard output. See
+[Shell Completions](/reference/completions/) for installation instructions.
+
+```bash
+weaveffi completions <SHELL>
+```
+
+`<SHELL>` is one of `bash`, `zsh`, `fish`, `powershell`, or `elvish`.
+
+## Exit codes
+
+| Code | Meaning |
+|------|---------|
+| `0` | Success, including advisory `--warn` diagnostics and skipped platforms or artifacts without `--strict` |
+| `1` | A validation error, generation drift under `--check`, a skipped platform or artifact under `--strict`, or any other failure (a build, I/O, or configuration error) |
+| `2` | Invalid usage, reported by the argument parser: an unknown flag or target, a missing or invalid value, or conflicting flags |

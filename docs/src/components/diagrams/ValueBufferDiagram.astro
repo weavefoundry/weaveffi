@@ -1,0 +1,74 @@
+---
+// Each cell's width follows its byte count, so the rows read as memory.
+interface Cell {
+  label: string;
+  bytes: number;
+  hex?: string;
+  text?: string;
+  tone: 'accent' | 'secondary' | 'muted';
+}
+interface Row {
+  title: string;
+  size: string;
+  cells: Cell[];
+  note?: string;
+}
+
+const rows: Row[] = [
+  {
+    title: 'Record: Point { x: 1.5, y: -2.0 }',
+    size: '16 bytes',
+    cells: [
+      { label: 'x: f64', bytes: 8, hex: '00 00 00 00 00 00 F8 3F', tone: 'accent' },
+      { label: 'y: f64', bytes: 8, hex: '00 00 00 00 00 00 00 C0', tone: 'secondary' },
+    ],
+  },
+  {
+    title: 'List of strings: ["hi"]',
+    size: '10 bytes',
+    cells: [
+      { label: 'count: u32 = 1', bytes: 4, hex: '01 00 00 00', tone: 'accent' },
+      { label: 'len: u32 = 2', bytes: 4, hex: '02 00 00 00', tone: 'secondary' },
+      { label: 'UTF-8', bytes: 2, hex: '68 69', tone: 'muted' },
+    ],
+  },
+  {
+    title: 'Optional interface: Store?',
+    size: '1 byte if absent, 9 if present',
+    cells: [
+      { label: 'flag: u8', bytes: 1, hex: '01', tone: 'accent' },
+      { label: 'object token: u64', bytes: 8, text: 'one strong reference', tone: 'secondary' },
+    ],
+    note: 'The writer encodes a fresh reference, and the reader adopts it.',
+  },
+];
+---
+
+<figure class="wf-diagram wf-buffers not-content">
+  {
+    rows.map((row) => (
+      <div class="wf-buffers__row">
+        <p class="wf-buffers__title">
+          <code>{row.title}</code> <span>({row.size})</span>
+        </p>
+        <div class="wf-buffers__cells">
+          {row.cells.map((cell) => (
+            <div class={`wf-buffers__cell wf-buffers__cell--${cell.tone}`} style={`flex-grow: ${cell.bytes}`}>
+              <span class="wf-buffers__label">{cell.label}</span>
+              {cell.hex ? (
+                <code class="wf-buffers__hex">{cell.hex}</code>
+              ) : (
+                <span class="wf-buffers__text">{cell.text}</span>
+              )}
+            </div>
+          ))}
+        </div>
+        {row.note && <p class="wf-buffers__note">{row.note}</p>}
+      </div>
+    ))
+  }
+  <figcaption>
+    Value buffers pack fields back to back in little-endian order with no alignment padding. Each
+    cell's width follows its size in bytes; strings carry no NUL terminator.
+  </figcaption>
+</figure>

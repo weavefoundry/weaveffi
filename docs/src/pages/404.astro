@@ -1,0 +1,24 @@
+---
+// Starlight's own 404 route is turned off (`disable404Route` in
+// astro.config.mjs) so this page can offer links back into the docs without
+// colliding with the catch-all docs route.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+---
+
+<StarlightPage
+  frontmatter={{
+    title: 'Page not found',
+    description: "The requested page doesn't exist in this version of the WeaveFFI documentation.",
+    template: 'splash',
+    editUrl: false,
+    pagefind: false,
+    hero: {
+      title: '404',
+      tagline: "That page doesn't exist in this version of the WeaveFFI documentation.",
+      actions: [
+        { text: 'Back to Home', link: '/' },
+        { text: 'Getting Started', link: '/getting-started/', variant: 'secondary' },
+      ],
+    },
+  }}
+/>

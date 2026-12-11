@@ -7,7 +7,7 @@
 //! `::weaveffi::__rt::...`, so every `unsafe` pointer operation a producer
 //! performs has one audited home here. The module is hidden and isn't part
 //! of the crate's semver surface. The normative description of the contract
-//! it implements is `docs/src/reference/abi.md` in the WeaveFFI repository.
+//! it implements is `docs/src/content/docs/reference/abi.md` in the WeaveFFI repository.
 #![allow(unsafe_code)]
 
 pub mod buffer;

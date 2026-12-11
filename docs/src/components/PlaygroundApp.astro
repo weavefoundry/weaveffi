@@ -1,0 +1,1504 @@
+---
+const rawBase = import.meta.env.BASE_URL ?? '/';
+const base = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
+
+const TARGETS = [
+  ['swift', 'Swift'],
+  ['kotlin', 'Kotlin'],
+  ['python', 'Python'],
+  ['node', 'Node.js'],
+  ['dotnet', '.NET'],
+  ['c', 'C'],
+  ['cpp', 'C++'],
+  ['go', 'Go'],
+  ['dart', 'Dart'],
+  ['ruby', 'Ruby'],
+  ['wasm', 'Wasm'],
+] as const;
+const defaultTarget = TARGETS[0][0];
+---
+
+<div class="wf-playground not-content" data-assets={__WF_PLAYGROUND_DIR__ ? `${base}${__WF_PLAYGROUND_DIR__}` : ''}>
+  <div class="wf-pg-toolbar">
+    <div class="wf-pg-controls">
+      <label class="wf-pg-field">
+        <span>Preset</span>
+        <select id="wf-pg-preset">
+          <option value="calculator">Calculator (errors and typed arrays)</option>
+          <option value="kvstore">KV store (objects, callbacks, async, and iterators)</option>
+          <option value="contacts">Contacts (records and rich enums)</option>
+          <option value="errorDemo">Validation diagnostics demo</option>
+        </select>
+      </label>
+
+      <label class="wf-pg-field">
+        <span>Package</span>
+        <input
+          id="wf-pg-pkg"
+          type="text"
+          value="calculator"
+          placeholder="api"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+        />
+      </label>
+
+      <label class="wf-pg-field">
+        <span>Format</span>
+        <select id="wf-pg-format">
+          <option value="yaml" selected>YAML</option>
+          <option value="json">JSON</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="wf-pg-status" id="wf-pg-status">
+      <span id="wf-pg-dot" class="wf-pg-dot" data-state="loading" aria-hidden="true"></span>
+      <span id="wf-pg-status-text">Loading the WeaveFFI Wasm module...</span>
+    </div>
+  </div>
+
+  <div class="wf-pg-targets" id="wf-pg-targets" role="tablist" aria-label="Target language">
+    {
+      TARGETS.map(([name, label]) => (
+        <button
+          type="button"
+          role="tab"
+          id={`wf-pg-tab-${name}`}
+          class:list={['wf-pg-target', { 'is-active': name === defaultTarget }]}
+          data-target={name}
+          aria-selected={name === defaultTarget ? 'true' : 'false'}
+          aria-controls="wf-pg-output"
+          tabindex={name === defaultTarget ? 0 : -1}
+        >
+          {label}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="wf-pg-workspace">
+    <section class="wf-pg-pane wf-pg-pane--editor" aria-labelledby="wf-pg-editor-label">
+      <div class="wf-pg-pane-head">
+        <span id="wf-pg-editor-label">api.yml</span>
+        <button type="button" id="wf-pg-reset" class="wf-pg-btn">Reset preset</button>
+      </div>
+      <div class="wf-pg-editor-wrap">
+        <pre class="wf-pg-gutter" id="wf-pg-gutter" aria-hidden="true">1</pre>
+        <textarea
+          id="wf-pg-editor"
+          class="wf-pg-textarea"
+          spellcheck="false"
+          autocomplete="off"
+          autocorrect="off"
+          autocapitalize="off"
+          aria-label="IDL source"
+          aria-describedby="wf-pg-editor-hint"
+        ></textarea>
+      </div>
+      <div class="wf-pg-diagnostics" id="wf-pg-diagnostics" role="region" aria-label="Diagnostics" hidden>
+      </div>
+    </section>
+
+    <section
+      class="wf-pg-pane wf-pg-pane--output"
+      id="wf-pg-output"
+      role="tabpanel"
+      aria-labelledby={`wf-pg-tab-${defaultTarget}`}
+    >
+      <div class="wf-pg-pane-head wf-pg-pane-head--files">
+        <div class="wf-pg-files" id="wf-pg-files" role="tablist" aria-label="Generated files"></div>
+        <div class="wf-pg-actions">
+          <span class="wf-pg-meta" id="wf-pg-file-meta"></span>
+          <button type="button" id="wf-pg-copy" class="wf-pg-btn" disabled>Copy</button>
+        </div>
+      </div>
+      <pre
+        class="wf-pg-code-wrap"
+        id="wf-pg-code-panel"
+        role="tabpanel"
+        tabindex="0"
+        aria-label="Generated file"><code id="wf-pg-code">Loading generated output...</code></pre>
+    </section>
+  </div>
+
+  <p class="wf-pg-footnote">
+    <span id="wf-pg-editor-hint">
+      In the editor, <kbd>Tab</kbd> indents and <kbd>Shift</kbd>+<kbd>Tab</kbd> outdents; press
+      <kbd>Esc</kbd> and then <kbd>Tab</kbd> to move focus out of it.
+    </span>
+    Everything runs locally: the page loads <code>weaveffi_playground.wasm</code>, WeaveFFI itself built with
+    <code>weaveffi build --platforms wasm32</code> and bound with <code>weaveffi generate --target wasm</code>.
+  </p>
+  <p class="sr-only" id="wf-pg-announce" role="status" aria-live="polite"></p>
+  <noscript><p class="wf-pg-noscript">The playground needs JavaScript and WebAssembly.</p></noscript>
+</div>
+
+<script>
+  import hljs from 'highlight.js/lib/core';
+  import type { LanguageFn } from 'highlight.js';
+
+  // Each grammar is its own chunk, fetched the first time a file needs it.
+  const LANGUAGE_LOADERS: Record<string, () => Promise<{ default: LanguageFn }>> = {
+    c: () => import('highlight.js/lib/languages/c'),
+    cpp: () => import('highlight.js/lib/languages/cpp'),
+    swift: () => import('highlight.js/lib/languages/swift'),
+    kotlin: () => import('highlight.js/lib/languages/kotlin'),
+    javascript: () => import('highlight.js/lib/languages/javascript'),
+    typescript: () => import('highlight.js/lib/languages/typescript'),
+    python: () => import('highlight.js/lib/languages/python'),
+    csharp: () => import('highlight.js/lib/languages/csharp'),
+    dart: () => import('highlight.js/lib/languages/dart'),
+    go: () => import('highlight.js/lib/languages/go'),
+    ruby: () => import('highlight.js/lib/languages/ruby'),
+    xml: () => import('highlight.js/lib/languages/xml'),
+    json: () => import('highlight.js/lib/languages/json'),
+    yaml: () => import('highlight.js/lib/languages/yaml'),
+    cmake: () => import('highlight.js/lib/languages/cmake'),
+    ini: () => import('highlight.js/lib/languages/ini'),
+    markdown: () => import('highlight.js/lib/languages/markdown'),
+  };
+  const languageLoads = new Map<string, Promise<boolean>>();
+
+  function loadLanguage(lang: string): Promise<boolean> {
+    const loader = LANGUAGE_LOADERS[lang];
+    if (!loader) return Promise.resolve(false);
+    let load = languageLoads.get(lang);
+    if (!load) {
+      load = loader().then(
+        (mod) => {
+          hljs.registerLanguage(lang, mod.default);
+          return true;
+        },
+        () => {
+          languageLoads.delete(lang);
+          return false;
+        },
+      );
+      languageLoads.set(lang, load);
+    }
+    return load;
+  }
+
+  interface GeneratedFile {
+    path: string;
+    contents: string;
+  }
+
+  interface DiagnosticItem {
+    code: string;
+    message: string;
+    help: string | null;
+    line: number | null;
+    column: number | null;
+  }
+
+  interface RenderOutput {
+    ok: boolean;
+    files: GeneratedFile[];
+    errors: DiagnosticItem[];
+    warnings: DiagnosticItem[];
+  }
+
+  interface ConvertOutput {
+    ok: boolean;
+    source: string;
+    errors: DiagnosticItem[];
+  }
+
+  interface TargetInfo {
+    name: string;
+    description: string;
+  }
+
+  interface PlaygroundModule {
+    init: (source?: string | URL) => Promise<void>;
+    currentSchemaVersion: () => string;
+    currentAbiVersion: () => number;
+    listTargets: () => TargetInfo[];
+    renderIdl: (source: string, format: string, packageName: string, targetName: string) => RenderOutput;
+    convertIdl: (source: string, fromFormat: string, toFormat: string) => ConvertOutput;
+  }
+
+  type Format = 'yaml' | 'json';
+
+  const PRESETS: Record<string, { pkg: string; format: 'yaml' | 'json'; code: string }> = {
+    calculator: {
+      pkg: 'calculator',
+      format: 'yaml',
+      code: `version: "0.13.0"
+doc: Small arithmetic library with typed errors, optional scalars, and typed arrays.
+
+errors:
+  - name: CalcError
+    doc: Arithmetic failures.
+    codes:
+      - name: DivisionByZero
+        code: 1
+        message: division by zero
+  - name: ParseError
+    doc: Parsing failures with structured payload fields.
+    codes:
+      - name: NotANumber
+        code: 1
+        message: "not a number: {text}"
+        fields:
+          - { name: text, type: string }
+
+functions:
+  - name: add
+    doc: Add two integers, wrapping on overflow.
+    params:
+      - { name: a, type: i32 }
+      - { name: b, type: i32 }
+    return: i32
+  - name: divide
+    doc: Divide a by b, failing when b is zero.
+    params:
+      - { name: a, type: i32 }
+      - { name: b, type: i32 }
+    return: i32
+    throws: CalcError
+  - name: parse
+    doc: Parse an integer from text.
+    params:
+      - { name: text, type: string }
+    return: i32
+    throws: ParseError
+  - name: mean
+    doc: Arithmetic mean of a typed array, or none when empty.
+    params:
+      - { name: values, type: "[f64]" }
+    return: "f64?"
+  - name: running_total
+    doc: Cumulative sum of integers (typed array in and out).
+    params:
+      - { name: values, type: "[i32]" }
+    return: "[i32]"
+`,
+    },
+    kvstore: {
+      pkg: 'kvstore',
+      format: 'yaml',
+      code: `version: "0.13.0"
+doc: Key-value store exercising objects, callbacks, iterators, and cancellable async.
+
+enums:
+  - name: EntryKind
+    doc: Storage persistence mode.
+    variants:
+      - { name: Persistent, value: 0 }
+      - { name: Volatile, value: 1 }
+
+records:
+  - name: Entry
+    doc: A stored key-value entry.
+    fields:
+      - { name: key, type: string }
+      - { name: value, type: bytes }
+      - { name: kind, type: EntryKind }
+      - { name: expires_at, type: "i64?" }
+      - { name: tags, type: "[string]" }
+
+errors:
+  - name: KvError
+    doc: Errors reported by store operations.
+    codes:
+      - name: KeyNotFound
+        code: 1001
+        message: "key not found: {key}"
+        fields:
+          - { name: key, type: string }
+      - name: StoreFull
+        code: 1002
+        message: "store capacity exceeded"
+
+callbacks:
+  - name: Listener
+    doc: Observer invoked from producer threads when entries change.
+    methods:
+      - name: on_put
+        doc: Called after a key is stored.
+        params:
+          - { name: entry, type: Entry }
+
+interfaces:
+  - name: Store
+    doc: Reference-counted key-value store handle.
+    constructors:
+      - name: open
+        doc: Open a store at path.
+        params:
+          - { name: path, type: string }
+        throws: KvError
+    methods:
+      - name: put
+        doc: Store a value with an optional TTL in seconds.
+        params:
+          - { name: key, type: string }
+          - { name: value, type: bytes }
+          - { name: ttl_seconds, type: "i64?" }
+        throws: KvError
+      - name: get
+        doc: Look up an entry by key.
+        params:
+          - { name: key, type: string }
+        return: Entry
+        throws: KvError
+      - name: keys
+        doc: Stream matching keys lazily.
+        params:
+          - { name: prefix, type: "string?" }
+        return: iter<string>
+        throws: KvError
+      - name: subscribe
+        doc: Register a consumer callback listener.
+        params:
+          - { name: listener, type: Listener }
+      - name: compact
+        doc: Compact storage asynchronously with cancellation.
+        return: u64
+        async: true
+        cancellable: true
+        throws: KvError
+`,
+    },
+    contacts: {
+      pkg: 'contacts',
+      format: 'yaml',
+      code: `version: "0.13.0"
+doc: Records, rich algebraic enums, and nested maps.
+
+enums:
+  - name: Kind
+    doc: Contact category (C-style enum).
+    variants:
+      - { name: Personal, value: 0 }
+      - { name: Work, value: 10 }
+      - { name: Other }
+  - name: Change
+    doc: Event emitted when the address book changes (rich enum).
+    variants:
+      - name: Added
+        fields:
+          - { name: contact, type: Contact }
+      - name: Removed
+        fields:
+          - { name: id, type: u64 }
+      - name: Cleared
+
+records:
+  - name: Contact
+    doc: A single address book entry.
+    fields:
+      - { name: id, type: u64 }
+      - { name: name, type: string }
+      - { name: kind, type: Kind }
+      - { name: labels, type: "{string:string}" }
+
+functions:
+  - name: format_change
+    doc: Render a Change event as a summary string.
+    params:
+      - { name: change, type: Change }
+    return: string
+`,
+    },
+    errorDemo: {
+      pkg: 'broken',
+      format: 'yaml',
+      code: `version: "0.13.0"
+doc: Fix the validation errors listed under the editor to generate bindings.
+
+errors:
+  - name: DemoError
+    codes:
+      - name: BadCode
+        code: 0
+        message: codes must be positive
+
+functions:
+  - name: greet
+    params:
+      - { name: self, type: string }
+      - { name: lookup, type: "{f64:string}" }
+    return: MissingType
+    cancellable: true
+`,
+    },
+  };
+
+  // The file each target opens on: an exact path, or else the file with this
+  // extension named after the package, or else the first with the extension.
+  const MAIN_FILE: Record<string, { ext: string; path?: string }> = {
+    c: { ext: '.h' },
+    cpp: { ext: '.hpp' },
+    swift: { ext: '.swift' },
+    kotlin: { ext: '.kt' },
+    python: { ext: '.py' },
+    node: { ext: '.d.ts', path: 'index.d.ts' },
+    wasm: { ext: '.d.ts', path: 'index.d.ts' },
+    dotnet: { ext: '.cs' },
+    dart: { ext: '.dart', path: 'lib/src/api.dart' },
+    go: { ext: '.go', path: 'bindings.go' },
+    ruby: { ext: '.rb' },
+  };
+
+  function detectHighlightLang(filePath: string): string {
+    const lower = filePath.toLowerCase();
+    if (lower.endsWith('.h')) return 'c';
+    if (lower.endsWith('.hpp') || lower.endsWith('.cpp')) return 'cpp';
+    if (lower.endsWith('.swift')) return 'swift';
+    if (lower.endsWith('.kt') || lower.endsWith('.kts')) return 'kotlin';
+    if (lower.endsWith('.py')) return 'python';
+    if (lower.endsWith('.cs')) return 'csharp';
+    if (lower.endsWith('.csproj') || lower.endsWith('.xml')) return 'xml';
+    if (lower.endsWith('.go')) return 'go';
+    if (lower.endsWith('.dart')) return 'dart';
+    if (lower.endsWith('.rb') || lower.endsWith('.gemspec')) return 'ruby';
+    if (lower.endsWith('.ts')) return 'typescript';
+    if (lower.endsWith('.js') || lower.endsWith('.mjs')) return 'javascript';
+    if (lower.endsWith('.json')) return 'json';
+    if (lower.endsWith('.yaml') || lower.endsWith('.yml')) return 'yaml';
+    if (lower.endsWith('.toml')) return 'ini';
+    if (lower.endsWith('cmakelists.txt')) return 'cmake';
+    if (lower.endsWith('.md')) return 'markdown';
+    return 'plaintext';
+  }
+
+  function pickDefaultFileIndex(files: GeneratedFile[], target: string, pkg: string): number {
+    const rule = MAIN_FILE[target];
+    if (!rule) return 0;
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const wanted = norm(pkg);
+    const stem = (p: string) => norm(p.slice(p.lastIndexOf('/') + 1, -rule.ext.length));
+    const tests = [
+      (p: string) => p === rule.path,
+      (p: string) => p.endsWith(rule.ext) && stem(p) === wanted,
+      (p: string) => p.endsWith(rule.ext),
+    ];
+    for (const test of tests) {
+      const idx = files.findIndex((f) => test(f.path));
+      if (idx >= 0) return idx;
+    }
+    return 0;
+  }
+
+  function plural(count: number, noun: string): string {
+    return `${count} ${noun}${count === 1 ? '' : 's'}`;
+  }
+
+  function el<K extends keyof HTMLElementTagNameMap>(
+    tag: K,
+    className: string,
+    text?: string,
+  ): HTMLElementTagNameMap[K] {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  // Move focus and selection along a tablist with the arrow, Home, and End keys.
+  function wireTablistKeys(list: HTMLElement, select: (tab: HTMLButtonElement) => void) {
+    list.addEventListener('keydown', (e) => {
+      const tabs = [...list.querySelectorAll<HTMLButtonElement>('[role="tab"]:not([hidden])')];
+      const current = tabs.indexOf(document.activeElement as HTMLButtonElement);
+      if (current < 0) return;
+      let next: number;
+      switch (e.key) {
+        case 'ArrowRight':
+          next = (current + 1) % tabs.length;
+          break;
+        case 'ArrowLeft':
+          next = (current - 1 + tabs.length) % tabs.length;
+          break;
+        case 'Home':
+          next = 0;
+          break;
+        case 'End':
+          next = tabs.length - 1;
+          break;
+        default:
+          return;
+      }
+      e.preventDefault();
+      select(tabs[next]);
+      list.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus();
+    });
+  }
+
+  function setupPlayground(root: HTMLElement) {
+    const assets = root.dataset.assets ?? '';
+    const $ = <T extends HTMLElement = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const presetEl = $<HTMLSelectElement>('#wf-pg-preset');
+    const pkgEl = $<HTMLInputElement>('#wf-pg-pkg');
+    const formatEl = $<HTMLSelectElement>('#wf-pg-format');
+    const dotEl = $('#wf-pg-dot');
+    const statusTextEl = $('#wf-pg-status-text');
+    const announceEl = $('#wf-pg-announce');
+    const targetsEl = $('#wf-pg-targets');
+    const outputEl = $('#wf-pg-output');
+    const editorEl = $<HTMLTextAreaElement>('#wf-pg-editor');
+    const editorLabelEl = $('#wf-pg-editor-label');
+    const gutterEl = $('#wf-pg-gutter');
+    const diagEl = $('#wf-pg-diagnostics');
+    const filesEl = $('#wf-pg-files');
+    const fileMetaEl = $('#wf-pg-file-meta');
+    const codePanelEl = $('#wf-pg-code-panel');
+    const codeEl = $('#wf-pg-code');
+    const copyBtn = $<HTMLButtonElement>('#wf-pg-copy');
+    const resetBtn = $<HTMLButtonElement>('#wf-pg-reset');
+
+    let pg: PlaygroundModule | null = null;
+    let schemaVersion = '';
+    let abiVersion = 0;
+    let activeTarget =
+      targetsEl.querySelector<HTMLElement>('[aria-selected="true"]')?.dataset.target ?? 'swift';
+    let format: Format = 'yaml';
+    let currentFiles: GeneratedFile[] = [];
+    let activeFileIdx = 0;
+    let errorLines = new Set<number>();
+    let compileTimer: number | undefined;
+    let copyTimer: number | undefined;
+    let renderToken = 0;
+    // The text a YAML-to-JSON conversion started from, so converting the
+    // untouched JSON back restores the original YAML and its comments.
+    let lastConversion: { yaml: string; json: string } | null = null;
+
+    function announce(text: string) {
+      if (announceEl.textContent !== text) announceEl.textContent = text;
+    }
+
+    function setStatus(kind: 'loading' | 'ready' | 'error', text: string) {
+      dotEl.dataset.state = kind;
+      statusTextEl.textContent = text;
+    }
+
+    function setFormat(next: Format) {
+      format = next;
+      formatEl.value = next;
+      editorLabelEl.textContent = next === 'json' ? 'api.json' : 'api.yml';
+    }
+
+    function updateGutter() {
+      const lineCount = Math.max(1, editorEl.value.split('\n').length);
+      const parts: string[] = [];
+      for (let i = 1; i <= lineCount; i++) {
+        parts.push(errorLines.has(i) ? `<span class="wf-pg-gutter-error">${i}</span>` : `${i}`);
+      }
+      gutterEl.innerHTML = parts.join('\n');
+      gutterEl.scrollTop = editorEl.scrollTop;
+    }
+
+    // Replace `start..end` with `text` through the browser's editing
+    // commands so the change joins the textarea's undo history.
+    function editRange(start: number, end: number, text: string, selStart: number, selEnd: number) {
+      editorEl.focus();
+      editorEl.setSelectionRange(start, end);
+      if (!document.execCommand('insertText', false, text)) {
+        editorEl.setRangeText(text, start, end, 'end');
+        editorEl.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      editorEl.setSelectionRange(selStart, selEnd);
+    }
+
+    function shiftLines(outdent: boolean) {
+      const { value, selectionStart: start, selectionEnd: end } = editorEl;
+      if (!outdent && start === end) {
+        editRange(start, end, '  ', start + 2, start + 2);
+        return;
+      }
+      const blockStart = value.lastIndexOf('\n', start - 1) + 1;
+      const lastChar = end > start && value[end - 1] === '\n' ? end - 1 : end;
+      const newline = value.indexOf('\n', lastChar);
+      const blockEnd = newline === -1 ? value.length : newline;
+      let firstDelta = 0;
+      let totalDelta = 0;
+      const shifted = value
+        .slice(blockStart, blockEnd)
+        .split('\n')
+        .map((line, i) => {
+          const delta = outdent ? -(line.match(/^ {1,2}/)?.[0].length ?? 0) : 2;
+          if (i === 0) firstDelta = delta;
+          totalDelta += delta;
+          return outdent ? line.slice(-delta) : `  ${line}`;
+        })
+        .join('\n');
+      if (totalDelta === 0) return;
+      editRange(blockStart, blockEnd, shifted, Math.max(blockStart, start + firstDelta), end + totalDelta);
+    }
+
+    function jumpTo(line: number, column: number | null) {
+      const lines = editorEl.value.split('\n');
+      const row = Math.min(Math.max(line, 1), lines.length) - 1;
+      let offset = 0;
+      for (let i = 0; i < row; i++) offset += lines[i].length + 1;
+      // Columns count Unicode scalar values; convert them to UTF-16 units.
+      const prefix = Array.from(lines[row]).slice(0, Math.max(0, (column ?? 1) - 1)).join('');
+      const pos = offset + prefix.length;
+      editorEl.focus();
+      editorEl.setSelectionRange(pos, pos);
+      const lineHeight = parseFloat(getComputedStyle(editorEl).lineHeight) || 20;
+      editorEl.scrollTop = Math.max(0, row * lineHeight - editorEl.clientHeight / 3);
+    }
+
+    function selectFile(idx: number) {
+      activeFileIdx = idx;
+      renderFileView();
+    }
+
+    function renderFileTabs() {
+      const hadFocus = filesEl.contains(document.activeElement);
+      filesEl.replaceChildren(
+        ...currentFiles.map((file, idx) => {
+          const selected = idx === activeFileIdx;
+          const btn = el('button', `wf-pg-file-tab${selected ? ' is-active' : ''}`, file.path);
+          btn.type = 'button';
+          btn.id = `wf-pg-file-${idx}`;
+          btn.dataset.idx = String(idx);
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', String(selected));
+          btn.setAttribute('aria-controls', 'wf-pg-code-panel');
+          btn.tabIndex = selected ? 0 : -1;
+          return btn;
+        }),
+      );
+      const active = filesEl.querySelector<HTMLButtonElement>('.is-active');
+      if (!active) return;
+      if (hadFocus) active.focus();
+      // Scroll the strip itself; `scrollIntoView` could also scroll the page.
+      const tab = active.getBoundingClientRect();
+      const strip = filesEl.getBoundingClientRect();
+      if (tab.left < strip.left) filesEl.scrollLeft -= strip.left - tab.left + 8;
+      else if (tab.right > strip.right) filesEl.scrollLeft += tab.right - strip.right + 8;
+    }
+
+    function renderFileView() {
+      const token = ++renderToken;
+      if (currentFiles.length === 0) {
+        filesEl.replaceChildren();
+        fileMetaEl.textContent = '';
+        copyBtn.disabled = true;
+        codePanelEl.removeAttribute('aria-labelledby');
+        codeEl.className = '';
+        codeEl.textContent = 'Fix the errors under the editor to generate bindings.';
+        return;
+      }
+
+      if (activeFileIdx >= currentFiles.length) activeFileIdx = 0;
+      renderFileTabs();
+
+      const file = currentFiles[activeFileIdx];
+      const lang = detectHighlightLang(file.path);
+      fileMetaEl.textContent = plural(file.contents.split('\n').length, 'line');
+      copyBtn.disabled = false;
+      codePanelEl.setAttribute('aria-labelledby', `wf-pg-file-${activeFileIdx}`);
+      codeEl.className = '';
+      codeEl.textContent = file.contents;
+
+      loadLanguage(lang).then((loaded) => {
+        if (!loaded || token !== renderToken) return;
+        const { value } = hljs.highlight(file.contents, { language: lang, ignoreIllegals: true });
+        codeEl.className = `hljs language-${lang}`;
+        codeEl.innerHTML = value;
+      });
+    }
+
+    function diagnosticCard(diag: DiagnosticItem, severity: 'error' | 'warning'): HTMLLIElement {
+      const card = el('li', `wf-pg-diag wf-pg-diag--${severity}`);
+      const head = el('div', 'wf-pg-diag-head');
+      head.append(el('span', 'wf-pg-diag-code', diag.code));
+      if (diag.line) {
+        const loc = `Line ${diag.line}${diag.column ? `, column ${diag.column}` : ''}`;
+        const jump = el('button', 'wf-pg-diag-loc', loc);
+        jump.type = 'button';
+        jump.title = 'Show in the editor';
+        jump.addEventListener('click', () => jumpTo(diag.line!, diag.column));
+        head.append(jump);
+      } else if (severity === 'warning') {
+        head.append(el('span', 'wf-pg-diag-severity', 'Warning'));
+      }
+      card.append(head, el('div', 'wf-pg-diag-msg', diag.message));
+      if (diag.help) card.append(el('div', 'wf-pg-diag-help', `Help: ${diag.help}`));
+      return card;
+    }
+
+    function renderDiagnostics(errors: DiagnosticItem[], warnings: DiagnosticItem[]) {
+      errorLines = new Set(errors.flatMap((d) => (d.line ? [d.line] : [])));
+      updateGutter();
+      if (errors.length === 0 && warnings.length === 0) {
+        diagEl.hidden = true;
+        diagEl.replaceChildren();
+        return;
+      }
+      const list = el('ul', 'wf-pg-diag-list');
+      list.append(
+        ...errors.map((d) => diagnosticCard(d, 'error')),
+        ...warnings.map((d) => diagnosticCard(d, 'warning')),
+      );
+      diagEl.replaceChildren(list);
+      diagEl.hidden = false;
+    }
+
+    function runCompile(preserveFile = true) {
+      window.clearTimeout(compileTimer);
+      if (!pg) return;
+      const prevPath = preserveFile ? currentFiles[activeFileIdx]?.path : undefined;
+      const t0 = performance.now();
+      let res: RenderOutput;
+      try {
+        res = pg.renderIdl(editorEl.value, format, pkgEl.value, activeTarget);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        currentFiles = [];
+        renderDiagnostics([], []);
+        renderFileView();
+        codeEl.textContent = `The generator failed unexpectedly: ${msg}`;
+        setStatus('error', 'Generator failure');
+        announce(`The generator failed unexpectedly: ${msg}`);
+        return;
+      }
+      const elapsed = (performance.now() - t0).toFixed(1);
+
+      renderDiagnostics(res.errors, res.warnings);
+      const warned = res.warnings.length > 0 ? `, ${plural(res.warnings.length, 'warning')}` : '';
+
+      if (!res.ok) {
+        currentFiles = [];
+        activeFileIdx = 0;
+        renderFileView();
+        const summary = `${plural(res.errors.length, 'error')}${warned}`;
+        setStatus('error', `${summary} · ${elapsed} ms`);
+        announce(summary);
+        return;
+      }
+
+      currentFiles = res.files;
+      const sameIdx = prevPath ? currentFiles.findIndex((f) => f.path === prevPath) : -1;
+      activeFileIdx =
+        sameIdx >= 0 ? sameIdx : pickDefaultFileIndex(currentFiles, activeTarget, pkgEl.value.trim() || 'api');
+      renderFileView();
+
+      const summary = `${plural(res.files.length, 'file')}${warned}`;
+      setStatus('ready', `Schema ${schemaVersion} · ABI ${abiVersion} · ${summary} in ${elapsed} ms`);
+      announce(`Generated ${summary}`);
+    }
+
+    function scheduleCompile() {
+      window.clearTimeout(compileTimer);
+      compileTimer = window.setTimeout(() => runCompile(true), 150);
+    }
+
+    function loadPreset(key: string) {
+      const preset = PRESETS[key] ?? PRESETS.calculator;
+      pkgEl.value = preset.pkg;
+      setFormat(preset.format);
+      lastConversion = null;
+      editorEl.value = preset.code;
+      editorEl.scrollTop = 0;
+      updateGutter();
+      runCompile(false);
+    }
+
+    function selectTarget(btn: HTMLButtonElement) {
+      const target = btn.dataset.target;
+      if (!target || target === activeTarget) return;
+      activeTarget = target;
+      targetsEl.querySelectorAll<HTMLButtonElement>('[role="tab"]').forEach((tab) => {
+        const active = tab === btn;
+        tab.classList.toggle('is-active', active);
+        tab.setAttribute('aria-selected', String(active));
+        tab.tabIndex = active ? 0 : -1;
+      });
+      outputEl.setAttribute('aria-labelledby', btn.id);
+      runCompile(false);
+    }
+
+    // Show exactly the targets this build registers, adding any the markup
+    // doesn't know about yet.
+    function syncTargets(targets: TargetInfo[]) {
+      const known = new Set(targets.map((t) => t.name));
+      targetsEl.querySelectorAll<HTMLButtonElement>('[role="tab"]').forEach((tab) => {
+        tab.hidden = !known.has(tab.dataset.target ?? '');
+      });
+      for (const { name, description } of targets) {
+        if (targetsEl.querySelector(`[data-target="${CSS.escape(name)}"]`)) continue;
+        const btn = el('button', 'wf-pg-target', name);
+        btn.type = 'button';
+        btn.id = `wf-pg-tab-${name}`;
+        btn.dataset.target = name;
+        btn.title = description;
+        btn.tabIndex = -1;
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', 'false');
+        btn.setAttribute('aria-controls', 'wf-pg-output');
+        targetsEl.append(btn);
+      }
+      const active = targetsEl.querySelector<HTMLButtonElement>(`[data-target="${CSS.escape(activeTarget)}"]`);
+      if (!active || active.hidden) {
+        const first = targetsEl.querySelector<HTMLButtonElement>('[role="tab"]:not([hidden])');
+        if (first) selectTarget(first);
+      }
+    }
+
+    editorEl.addEventListener('input', () => {
+      updateGutter();
+      scheduleCompile();
+    });
+
+    editorEl.addEventListener('scroll', () => {
+      gutterEl.scrollTop = editorEl.scrollTop;
+    });
+
+    // `Esc` then `Tab` leaves the editor, so `Tab` indenting isn't a trap.
+    let tabReleased = false;
+    editorEl.addEventListener('blur', () => {
+      tabReleased = false;
+    });
+    editorEl.addEventListener('keydown', (e) => {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') {
+        tabReleased = true;
+        return;
+      }
+      if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        if (tabReleased) {
+          tabReleased = false;
+          return;
+        }
+        e.preventDefault();
+        shiftLines(e.shiftKey);
+        return;
+      }
+      if (e.key !== 'Shift') tabReleased = false;
+      if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        // Keep the current line's indentation on the new line.
+        const { value, selectionStart: start, selectionEnd: end } = editorEl;
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        const indent = value.slice(lineStart, start).match(/^ */)?.[0] ?? '';
+        if (indent) {
+          e.preventDefault();
+          const pos = start + 1 + indent.length;
+          editRange(start, end, `\n${indent}`, pos, pos);
+        }
+      }
+    });
+
+    pkgEl.addEventListener('input', scheduleCompile);
+
+    formatEl.addEventListener('change', () => {
+      const next = formatEl.value as Format;
+      const prev = format;
+      if (next === prev) return;
+      const source = editorEl.value;
+      let converted: string | null = null;
+      if (next === 'yaml' && lastConversion && source === lastConversion.json) {
+        converted = lastConversion.yaml;
+        lastConversion = null;
+      } else if (pg && source.trim()) {
+        try {
+          const res = pg.convertIdl(source, prev, next);
+          if (res.ok) {
+            converted = res.source;
+            lastConversion = next === 'json' ? { yaml: source, json: converted } : null;
+          }
+        } catch {
+          // Leave the text as it is and let the compile report the problem.
+        }
+      }
+      setFormat(next);
+      if (converted !== null) {
+        editorEl.value = converted;
+        editorEl.scrollTop = 0;
+        updateGutter();
+      }
+      runCompile(true);
+    });
+
+    presetEl.addEventListener('change', () => loadPreset(presetEl.value));
+    resetBtn.addEventListener('click', () => loadPreset(presetEl.value));
+
+    targetsEl.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[role="tab"]');
+      if (btn) selectTarget(btn);
+    });
+    wireTablistKeys(targetsEl, selectTarget);
+
+    filesEl.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('[role="tab"]');
+      if (btn?.dataset.idx) selectFile(Number(btn.dataset.idx));
+    });
+    wireTablistKeys(filesEl, (tab) => selectFile(Number(tab.dataset.idx)));
+
+    copyBtn.addEventListener('click', async () => {
+      const file = currentFiles[activeFileIdx];
+      if (!file) return;
+      let label: string;
+      try {
+        await navigator.clipboard.writeText(file.contents);
+        label = 'Copied';
+        announce(`Copied ${file.path}`);
+      } catch {
+        label = 'Copy failed';
+        announce(`Couldn't copy ${file.path}`);
+      }
+      copyBtn.textContent = label;
+      window.clearTimeout(copyTimer);
+      copyTimer = window.setTimeout(() => {
+        copyBtn.textContent = 'Copy';
+      }, 1500);
+    });
+
+    loadPreset(presetEl.value);
+
+    (async () => {
+      try {
+        if (typeof WebAssembly !== 'object') {
+          throw new Error("this browser doesn't support WebAssembly");
+        }
+        if (!assets) {
+          throw new Error('the bundle was not built');
+        }
+        const loaded = (await import(/* @vite-ignore */ `${assets}index.js`)) as PlaygroundModule;
+        await loaded.init(`${assets}weaveffi_playground.wasm`);
+        pg = loaded;
+        schemaVersion = pg.currentSchemaVersion();
+        abiVersion = pg.currentAbiVersion();
+        syncTargets(pg.listTargets());
+        runCompile(false);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        setStatus('error', "Couldn't load the playground");
+        announce(`Couldn't load the playground: ${msg}`);
+        codeEl.className = '';
+        codeEl.textContent =
+          `The playground's WebAssembly module failed to load (${msg}).\n\n` +
+          'Reload the page to try again. If you are building the docs locally, run\n' +
+          '`bash scripts/build-playground.sh` first.';
+      }
+    })();
+  }
+
+  const root = document.querySelector<HTMLElement>('.wf-playground');
+  if (root) setupPlayground(root);
+</script>
+
+<style>
+  .wf-playground {
+    /* highlight.js token colors matching the site's GitHub code themes. */
+    --wf-hl-keyword: #ff7b72;
+    --wf-hl-title: #d2a8ff;
+    --wf-hl-constant: #79c0ff;
+    --wf-hl-string: #a5d6ff;
+    --wf-hl-builtin: #ffa657;
+    --wf-hl-comment: #8b949e;
+    --wf-hl-tag: #7ee787;
+
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+    margin-top: 0.5rem;
+  }
+
+  :global(:root[data-theme='light']) .wf-playground {
+    --wf-hl-keyword: #cf222e;
+    --wf-hl-title: #8250df;
+    --wf-hl-constant: #0550ae;
+    --wf-hl-string: #0a3069;
+    --wf-hl-builtin: #953800;
+    --wf-hl-comment: #59636e;
+    --wf-hl-tag: #116329;
+  }
+
+  .wf-playground :global(:is(button, select, input, [tabindex]):focus-visible) {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: 2px;
+  }
+
+  .wf-pg-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+  }
+
+  .wf-pg-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+  }
+
+  .wf-pg-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--sl-color-gray-2);
+  }
+
+  .wf-pg-field select,
+  .wf-pg-field input {
+    background: var(--sl-color-black);
+    color: var(--sl-color-white);
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.45rem;
+    padding: 0.32rem 0.55rem;
+    font-size: 0.82rem;
+    font-family: var(--sl-font);
+  }
+
+  .wf-pg-field input {
+    width: 8.5rem;
+    font-family: var(--sl-font-mono);
+  }
+
+  .wf-pg-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8rem;
+    font-family: var(--sl-font-mono);
+    color: var(--sl-color-gray-2);
+  }
+
+  .wf-pg-dot {
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 999px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .wf-pg-dot[data-state='loading'] {
+    background: var(--sl-color-orange);
+  }
+
+  .wf-pg-dot[data-state='ready'] {
+    background: var(--sl-color-green);
+  }
+
+  .wf-pg-dot[data-state='error'] {
+    background: var(--sl-color-red);
+  }
+
+  .wf-pg-targets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .wf-pg-target {
+    padding: 0.35rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-gray-2);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      border-color 120ms ease,
+      background-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .wf-pg-target:hover {
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-white);
+  }
+
+  .wf-pg-target.is-active {
+    background: var(--sl-color-accent-low);
+    border-color: var(--sl-color-accent);
+    color: var(--sl-color-accent-high);
+  }
+
+  .wf-pg-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .wf-pg-pane {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-radius: 0.75rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-black);
+    overflow: hidden;
+    height: 44rem;
+    max-height: 80vh;
+    min-height: 26rem;
+  }
+
+  .wf-pg-pane-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+    font-size: 0.8rem;
+    font-family: var(--sl-font-mono);
+    color: var(--sl-color-gray-2);
+  }
+
+  .wf-pg-files {
+    display: flex;
+    gap: 0.3rem;
+    min-width: 0;
+    flex: 1;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    padding: 2px;
+  }
+
+  .wf-pg-files :global(.wf-pg-file-tab) {
+    flex-shrink: 0;
+    padding: 0.25rem 0.6rem;
+    border-radius: 0.35rem;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--sl-color-gray-3);
+    font-family: var(--sl-font-mono);
+    font-size: 0.76rem;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease;
+  }
+
+  .wf-pg-files :global(.wf-pg-file-tab:hover) {
+    color: var(--sl-color-white);
+    background: var(--sl-color-gray-5);
+  }
+
+  .wf-pg-files :global(.wf-pg-file-tab.is-active) {
+    color: var(--sl-color-accent-high);
+    background: var(--sl-color-black);
+    border-color: var(--sl-color-accent);
+    font-weight: 700;
+  }
+
+  .wf-pg-actions {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .wf-pg-meta {
+    font-size: 0.75rem;
+    color: var(--sl-color-gray-3);
+  }
+
+  .wf-pg-btn {
+    padding: 0.22rem 0.6rem;
+    border-radius: 0.35rem;
+    border: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-black);
+    color: var(--sl-color-gray-1);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .wf-pg-btn:hover:not(:disabled) {
+    border-color: var(--sl-color-accent);
+  }
+
+  .wf-pg-btn:disabled {
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  .wf-pg-editor-wrap {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 12rem;
+    overflow: hidden;
+  }
+
+  .wf-pg-editor-wrap:focus-within {
+    outline: 2px solid var(--sl-color-text-accent);
+    outline-offset: -2px;
+  }
+
+  .wf-pg-gutter,
+  .wf-pg-textarea {
+    margin: 0;
+    font-family: var(--sl-font-mono);
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .wf-pg-gutter {
+    padding: 0.85rem 0.6rem 0.85rem 0.75rem;
+    border-right: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-gray-3);
+    text-align: right;
+    user-select: none;
+    overflow: hidden;
+    min-width: 2.75rem;
+  }
+
+  .wf-pg-gutter :global(.wf-pg-gutter-error) {
+    color: var(--sl-color-red-high);
+    font-weight: 700;
+  }
+
+  .wf-pg-textarea {
+    flex: 1;
+    min-width: 0;
+    padding: 0.85rem 0.9rem;
+    border: 0;
+    resize: none;
+    background: transparent;
+    color: var(--sl-color-white);
+    white-space: pre;
+    overflow: auto;
+    tab-size: 2;
+  }
+
+  /* The wrapper draws the focus ring so it also frames the gutter. */
+  .wf-pg-textarea:focus-visible,
+  .wf-pg-textarea:focus {
+    outline: none;
+  }
+
+  .wf-pg-diagnostics {
+    flex-shrink: 0;
+    border-top: 1px solid var(--sl-color-gray-5);
+    background: var(--sl-color-gray-6);
+    padding: 0.65rem 0.75rem;
+    max-height: 40%;
+    overflow-y: auto;
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag-list) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag) {
+    padding: 0.5rem 0.65rem;
+    border-radius: 0.45rem;
+    border-left: 3px solid;
+    font-size: 0.8rem;
+    background: var(--sl-color-black);
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag--error) {
+    border-left-color: var(--sl-color-red);
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag--warning) {
+    border-left-color: var(--sl-color-orange);
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag-head) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.2rem;
+    font-family: var(--sl-font-mono);
+    font-weight: 700;
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag--error .wf-pg-diag-code) {
+    color: var(--sl-color-red-high);
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag--warning .wf-pg-diag-code) {
+    color: var(--sl-color-orange-high);
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag-loc),
+  .wf-pg-diagnostics :global(.wf-pg-diag-severity) {
+    color: var(--sl-color-gray-2);
+    font: inherit;
+    font-weight: 500;
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag-loc) {
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag-loc:hover) {
+    color: var(--sl-color-text-accent);
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag-msg) {
+    color: var(--sl-color-white);
+    overflow-wrap: anywhere;
+  }
+
+  .wf-pg-diagnostics :global(.wf-pg-diag-help) {
+    margin-top: 0.25rem;
+    color: var(--sl-color-gray-2);
+    overflow-wrap: anywhere;
+  }
+
+  .wf-pg-code-wrap {
+    margin: 0;
+    padding: 0.9rem 1rem;
+    flex: 1;
+    overflow: auto;
+    background: var(--sl-color-black);
+    font-family: var(--sl-font-mono);
+    font-size: 0.82rem;
+    line-height: 1.5;
+  }
+
+  .wf-pg-code-wrap code {
+    background: transparent;
+    padding: 0;
+    font-family: inherit;
+    color: var(--sl-color-white);
+  }
+
+  .wf-pg-footnote,
+  .wf-pg-noscript {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--sl-color-gray-2);
+  }
+
+  .wf-pg-footnote kbd {
+    font-family: var(--sl-font-mono);
+    font-size: 0.75rem;
+    padding: 0 0.3rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+  }
+
+  .wf-pg-code-wrap :global(.hljs-keyword),
+  .wf-pg-code-wrap :global(.hljs-doctag),
+  .wf-pg-code-wrap :global(.hljs-meta .hljs-keyword),
+  .wf-pg-code-wrap :global(.hljs-template-tag),
+  .wf-pg-code-wrap :global(.hljs-type),
+  .wf-pg-code-wrap :global(.hljs-variable.language_) {
+    color: var(--wf-hl-keyword);
+  }
+  .wf-pg-code-wrap :global(.hljs-title),
+  .wf-pg-code-wrap :global(.hljs-title.class_),
+  .wf-pg-code-wrap :global(.hljs-title.function_) {
+    color: var(--wf-hl-title);
+  }
+  .wf-pg-code-wrap :global(.hljs-attr),
+  .wf-pg-code-wrap :global(.hljs-attribute),
+  .wf-pg-code-wrap :global(.hljs-literal),
+  .wf-pg-code-wrap :global(.hljs-meta),
+  .wf-pg-code-wrap :global(.hljs-number),
+  .wf-pg-code-wrap :global(.hljs-operator),
+  .wf-pg-code-wrap :global(.hljs-variable),
+  .wf-pg-code-wrap :global(.hljs-section) {
+    color: var(--wf-hl-constant);
+  }
+  .wf-pg-code-wrap :global(.hljs-string),
+  .wf-pg-code-wrap :global(.hljs-regexp),
+  .wf-pg-code-wrap :global(.hljs-meta .hljs-string) {
+    color: var(--wf-hl-string);
+  }
+  .wf-pg-code-wrap :global(.hljs-built_in),
+  .wf-pg-code-wrap :global(.hljs-symbol) {
+    color: var(--wf-hl-builtin);
+  }
+  .wf-pg-code-wrap :global(.hljs-comment),
+  .wf-pg-code-wrap :global(.hljs-code) {
+    color: var(--wf-hl-comment);
+  }
+  .wf-pg-code-wrap :global(.hljs-name),
+  .wf-pg-code-wrap :global(.hljs-quote),
+  .wf-pg-code-wrap :global(.hljs-selector-tag) {
+    color: var(--wf-hl-tag);
+  }
+  .wf-pg-code-wrap :global(.hljs-emphasis) {
+    font-style: italic;
+  }
+  .wf-pg-code-wrap :global(.hljs-strong),
+  .wf-pg-code-wrap :global(.hljs-section) {
+    font-weight: 700;
+  }
+
+  @media (max-width: 60rem) {
+    .wf-pg-workspace {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .wf-pg-pane--editor {
+      height: 32rem;
+    }
+
+    .wf-pg-pane--output {
+      height: 36rem;
+    }
+  }
+
+  @media (max-width: 40rem) {
+    .wf-pg-toolbar {
+      padding: 0.75rem;
+    }
+
+    .wf-pg-controls,
+    .wf-pg-field {
+      width: 100%;
+    }
+
+    .wf-pg-field > span {
+      min-width: 4.25rem;
+    }
+
+    .wf-pg-field select,
+    .wf-pg-field input {
+      flex: 1;
+      min-width: 0;
+      width: auto;
+    }
+
+    /* At 16px, iOS Safari doesn't zoom the page when a field takes focus. */
+    .wf-pg-field select,
+    .wf-pg-field input,
+    .wf-pg-gutter,
+    .wf-pg-textarea {
+      font-size: 1rem;
+    }
+
+    .wf-pg-pane--editor,
+    .wf-pg-pane--output {
+      height: 75vh;
+      min-height: 22rem;
+    }
+
+    .wf-pg-meta {
+      display: none;
+    }
+  }
+</style>
