@@ -9,7 +9,7 @@ hero:
     dark: ../../assets/hero-dark.svg
     light: ../../assets/hero-light.svg
     alt: ''
-  tagline: Write safe Rust tagged with WeaveFFI's attributes, or describe the API in a YAML or JSON IDL and implement it in any language that exports C symbols. WeaveFFI generates standalone, idiomatic packages for eleven languages, all calling one stable C ABI.
+  tagline: Tag safe Rust with attributes, or describe the API in a YAML or JSON interface definition (IDL) and implement it in any language that exports C symbols. WeaveFFI generates standalone, idiomatic packages that all call one stable C ABI.
   actions:
     - text: Get Started
       link: /getting-started/
@@ -39,8 +39,9 @@ Start with safe Rust (no `unsafe` glue) or a language-neutral YAML or JSON IDL. 
 ```
 
 ```bash
-weaveffi init       # writes weaveffi.toml pointing at this crate
-weaveffi generate   # builds the library, reads its embedded API, writes targets
+cargo install weaveffi-cli   # or: brew install weavefoundry/tap/weaveffi
+weaveffi init                # writes weaveffi.toml pointing at this crate
+weaveffi generate            # builds the library, reads its embedded API, writes targets
 ```
 
   </TabItem>
@@ -289,38 +290,36 @@ try {
 <PipelineDiagram />
 
 **One definition, two front doors.** A Rust producer tags ordinary items
-(`#[weaveffi::export]` on a function or an `impl` block,
-`#[weaveffi::record]` on a struct, and so on). Each attribute emits the
-item's `extern "C"` functions and embeds a description of the item in the
-compiled library, and the CLI reads that description back out to emit the
-bindings, so the bindings describe exactly the library you compiled,
-`#[cfg]` and Cargo features included. A non-Rust producer writes an
-[IDL](/reference/idl/) instead and implements the C header WeaveFFI
-generates from it.
+(`#[weaveffi::export]` on a function or an `impl` block, `#[weaveffi::record]`
+on a struct, and so on). Each attribute emits the item's `extern "C"` functions
+and embeds a description of the item in the compiled library. The CLI reads
+that description back out, so the bindings describe exactly the library you
+compiled, `#[cfg]` and Cargo features included. A non-Rust producer writes an
+[IDL](/reference/idl/) instead and implements the C header WeaveFFI generates
+from it.
 
-**One library, one namespace.** Every record, enum, error domain,
-interface, callback interface, and function has a name unique across the
-library, and every C symbol is the library's prefix plus that name
-(`kvstore_Store_open`). An IDL may still be split across files with
-`imports:`, and a Rust crate across modules; neither changes a name.
+**Your names, everywhere.** The package, the C symbols, and the native library
+are all named after your crate or IDL: `kvstore` gives `kvstore_Store_open`,
+`libkvstore.so`, an npm or PyPI package named `kvstore`, and a NuGet package
+named `Kvstore`. Names are unique across the library, so splitting a crate into
+modules or an IDL into files never changes one. See
+[Naming](/reference/naming/).
 
-**Identity drives every name.** A library has one resolved
-[identity](/reference/naming/): a package `name`, a C symbol `prefix`, and a
-native `library` base name. For a Rust producer all three come from the crate
-(`kvstore` gives `kvstore_Store_open`, `libkvstore.so`, an npm or PyPI package
-named `kvstore`, and a NuGet package named `Kvstore`).
+**A small, explicit C ABI.** Every value crosses as exactly one C value, in
+every position:
 
-**A small, explicit C ABI.** In [revision 6](/reference/abi/) every value
-crosses as exactly one C value, in every position: a scalar by value, an
-optional scalar as a `{p}_opt_*` struct, an object as a pointer, and
-everything else (strings, bytes, typed arrays of numbers, and the
-serialized [value buffers](/reference/value-buffers/) that carry records,
-rich enums, and the remaining optionals, lists, and maps) as one
-`{p}_run`, a pointer and a byte length. A callback interface is one
-`{ctx, vtable}` struct. Every fallible call reports through a `{p}_error`
-struct carrying a code, a length-delimited message, and the code's fields.
-Async functions complete through a callback that fires exactly once, and
-cancellation is a first-class runtime code.
+- numbers, bools, and C-style enums by value, and optional ones as a small
+  struct;
+- objects as pointers, and callback interfaces as a context pointer with a
+  table of functions;
+- everything else as a pointer and a byte length: strings, bytes, arrays of
+  numbers, and the serialized [value buffers](/reference/value-buffers/) that
+  carry records and other composite types.
+
+Errors carry a code, a message, and typed fields, and an async function
+completes through a callback that fires exactly once. The
+[C ABI contract](/reference/abi/) specifies all of it, so you can implement or
+call a library from any language that speaks C.
 
 ## Built for real libraries
 

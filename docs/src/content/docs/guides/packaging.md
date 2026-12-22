@@ -56,11 +56,11 @@ target/weaveffi/
   wasm32/        kvstore.wasm
 ```
 
-Every platform is checked before anything compiles; a platform this machine
-can't build (a missing rustup target, a missing NDK, or a host that can't
-build it: Apple platforms need macOS, Windows needs Windows, and Linux needs
-Linux) is skipped with a warning naming the fix, and the run fails only when
-no requested platform can be built.
+Every platform is checked before anything compiles. One this machine can't
+build is skipped with a warning naming the fix: its rustup target or the NDK is
+missing, or the host is the wrong one (Apple platforms need macOS, Windows
+needs Windows, and Linux needs Linux). The run fails only when no requested
+platform can be built.
 
 `build` and `package` follow one policy for a missing external tool (a C
 compiler, the NDK, Xcode, the .NET SDK): they warn, skip the artifact that
@@ -91,14 +91,15 @@ from the first library in the directory.
 | `go` | a module with the libraries and cgo flags that link the right one | push the module to its repository |
 | `c`, `cpp` | archives of the headers, the libraries per platform, and a `CMakeLists.txt` | attach to a release |
 
-Each target's page under [Generators](/generators/) documents its
-artifacts' names and layout. Each archive WeaveFFI writes is deterministic
-(fixed timestamps and order), so the same builds always produce the same
-bytes and checksums; the `.nupkg` comes from `dotnet pack`, which stamps the
-time, so it isn't.
-A target skips platforms its ecosystem has no slot for (a wheel has no
-Android tag, NuGet no `wasm32` runtime), and a target with nothing to ship
-is named in a note.
+Each target's page under [Generators](/generators/) documents its artifacts'
+names and layout. Each archive WeaveFFI writes is deterministic (fixed
+timestamps and order), so the same builds always produce the same bytes and
+checksums. The exception is the `.nupkg`, because `dotnet pack` stamps the
+time.
+
+A target skips platforms its ecosystem has no slot for (a wheel has no Android
+tag, NuGet no `wasm32` runtime), and a target with nothing to ship is named in
+a note.
 
 ## Platforms
 
@@ -122,15 +123,15 @@ is named in a note.
 
 ## Swift and the XCFramework
 
-`package` fuses the Apple static libraries into `C{Module}.xcframework`
-(iOS device, iOS simulator, and macOS slices, with a group's architectures
-fused by `lipo`), zips it, and writes its SHA-256 checksum. The packaged
-`Package.swift` declares the C module as a `.binaryTarget(url:checksum:)`,
-so apps link the library with no flags. The URL comes from the Swift
-target's configuration (see [Swift](/generators/swift/)); to publish,
-upload the archive to that URL and commit the package to the repository
-consumers depend on. This step runs `xcodebuild`, so it needs macOS with
-Xcode; elsewhere the Swift package is skipped.
+`package` combines the Apple static libraries into `C{Module}.xcframework` (one
+slice each for iOS devices, the iOS simulator, and macOS, with `lipo` combining
+the architectures within a slice), zips it, and writes its SHA-256 checksum.
+The packaged `Package.swift` declares the C module as a
+`.binaryTarget(url:checksum:)`, so apps link the library with no flags. The URL
+comes from the Swift target's configuration (see [Swift](/generators/swift/));
+to publish, upload the archive to that URL and commit the package to the
+repository consumers depend on. This step runs `xcodebuild`, so it needs macOS
+with Xcode; elsewhere the Swift package is skipped.
 
 ## What still needs the ecosystem's tools
 
@@ -166,13 +167,13 @@ jobs:
           - { runner: windows-latest, platforms: windows-x64, targets: "" }
     runs-on: ${{ matrix.runner }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.targets }}
       - run: cargo install weaveffi-cli
       - run: weaveffi build --platforms ${{ matrix.platforms }} --strict
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: weaveffi-${{ matrix.runner }}
           path: target/weaveffi/
@@ -181,8 +182,8 @@ jobs:
     needs: build
     runs-on: macos-latest   # the XCFramework needs xcodebuild
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           pattern: weaveffi-*
           path: prebuilt

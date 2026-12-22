@@ -32,12 +32,12 @@ if you also want a plain `cargo build` to produce the dynamic library.
 
 **The prefix is the crate name.** Every C symbol starts with the crate's
 library name (`[lib] name`, else the package name with `-` mapped to `_`),
-which the attributes read from `CARGO_CRATE_NAME` as they expand. The CLI
-derives the same prefix from `cargo metadata`, and it isn't configurable:
-setting `[package] c_prefix` or `library` in `weaveffi.toml` for a Rust
-producer is an error. The `macro-tour` crate exports `macro_tour_add`,
-`macro_tour_Book_new`, `macro_tour_error_clear`, and so on, and builds
-`libmacro_tour.so`.
+which the attributes read from `CARGO_CRATE_NAME` as they expand. The rest of
+this page writes that prefix as `{p}`. The CLI derives the same prefix from
+`cargo metadata`, and it isn't configurable: setting `[package] c_prefix` or
+`library` in `weaveffi.toml` for a Rust producer is an error. The `macro-tour`
+crate exports `macro_tour_add`, `macro_tour_Book_new`,
+`macro_tour_error_clear`, and so on, and builds `libmacro_tour.so`.
 
 **`export_runtime!()` exactly once,** at the crate root:
 
@@ -63,10 +63,10 @@ build fails with a `symbol ... is already defined` error on the second one.
 
 **Each declaration carries its contract and its description.** An attribute
 exports one contract function per declaration (`{p}_contract_{id}`, returning
-the hash of its canonical signature; see
-[the contract](/reference/abi/#the-contract)) and one metadata frame (see
-[Library Mode](/guides/extract/#how-the-api-is-embedded)). Both are computed
-from the same resolved types the CLI uses for the bindings, so a library and the
+the hash of its canonical signature; see [the
+contract](/reference/abi/#the-contract)) and one metadata frame (see [Library
+Mode](/guides/extract/#how-the-api-is-embedded)). Both are computed from the
+same resolved types the CLI uses for the bindings, so a library and the
 bindings generated from it always agree.
 
 ## The attributes
@@ -97,6 +97,11 @@ another crate.
 
 ## Types
 
+In the table below, a **run** is a pointer and a byte length passed by value, a
+[value buffer](/reference/value-buffers/) is a serialized value inside one, and
+`-3` is the runtime's code for a value it couldn't accept. [Errors and
+Memory](/guides/errors-and-memory/) explains all three.
+
 | Rust | IDL | Crosses the ABI as |
 |------|-----|--------------------|
 | `i8`..`i64`, `u8`..`u64`, `f32`, `f64`, `bool` | same | the scalar; a `bool` is a C `bool`, checked to be `0` or `1` |
@@ -120,11 +125,11 @@ binding (`i64?` is an optional integer and `[f64]` a list of doubles in every
 language); only the transport differs, and inside a value buffer every type
 uses the buffer encoding. A reference (`&str`, `&[u8]`, `&[f64]`, `&Contact`,
 `&Book`) is a calling convention, not an IDL distinction: the generated
-function lends the lifted argument for the call, and a `&[T]` of a typed-array
-element reads the caller's array in place (except `&[usize]` and `&[isize]`,
-which are converted into a copy). Objects compose with every buffered shape, so
-`Vec<Arc<T>>`, `Option<Arc<T>>`, an `Arc<T>` record field, and
-`weaveffi::Iter<Arc<T>>` all work.
+function lends the converted argument for the call, and a `&[T]` of a
+typed-array element reads the caller's array in place (except `&[usize]` and
+`&[isize]`, which are converted into a copy). Objects compose with every
+buffered shape, so `Vec<Arc<T>>`, `Option<Arc<T>>`, an `Arc<T>` record field,
+and `weaveffi::Iter<Arc<T>>` all work.
 
 A parameter that fails these checks fails the call with `-3` and a message
 of the form `{param}: {message}`, where a rejected value is quoted (`value:
@@ -176,28 +181,28 @@ IDL, and every binding raises a typed error for each code, with the code's
 fields as properties. `Book::add` below returns `Result<Contact,
 BookError>`.
 
-- **Codes.** Each variant's discriminant is its stable code: explicit, positive,
-  and unique within the domain. A variant may carry named fields, which travel
-  as the error's payload (a [value buffer](/reference/value-buffers/) of the
-  fields); Rust then requires the enum to be `#[repr(i32)]`. A field can't reach
-  an interface, directly or through a record or rich enum; the CLI's validator
-  reports it as `ObjectInErrorPayload`.
-- **Messages.** The macro generates `Display` and `std::error::Error`, so
-  the enum must implement `Debug`. A variant's message is its
-  `#[weaveffi(message = "...")]` template, which may interpolate the
-  variant's fields by name (`{id}`, or `{id:?}` for `Debug`), else the first
-  line of its doc comment, else the variant name.
-  `BookError::NotFound { id: 99 }.to_string()` is `no contact with id 99`,
-  the message every binding's error carries. To write `Display` yourself
-  (with thiserror, say), write `#[weaveffi::error(no_display)]`; the enum
-  must then implement `Display`, and the macro generates neither impl.
+- **Codes.** Each variant's discriminant is its stable code: explicit,
+  positive, and unique within the domain. A variant may carry named fields,
+  which travel as the error's payload (a [value
+  buffer](/reference/value-buffers/) of the fields); Rust then requires the
+  enum to be `#[repr(i32)]`. A field can't reach an interface, directly or
+  through a record or rich enum; the CLI's validator reports it as
+  `ObjectInErrorPayload`.
+- **Messages.** The macro generates `Display` and `std::error::Error`, so the
+  enum must implement `Debug`. A variant's message is its
+  `#[weaveffi(message = "...")]` template, which may interpolate the variant's
+  fields by name (`{id}`, or `{id:?}` for `Debug`), else the first line of its
+  doc comment, else the variant name.
+  `BookError::NotFound { id: 99 }.to_string()` is `no contact with id 99`, the
+  message every binding's error carries. To write `Display` yourself (with
+  thiserror, say), write `#[weaveffi::error(no_display)]`; the enum must then
+  implement `Display`, and the macro generates neither impl.
 - **Names.** Code values only need to be unique within their domain (two
   domains may both use `1`), but code names must be unique across the whole
-  library (`DuplicateErrorCodeName`), because several targets flatten them
-  into one namespace.
-- **Open domains.** Adding a code later never breaks a deployed binding,
-  which reports an unknown code as the domain's base error with its code and
-  message.
+  library (`DuplicateErrorCodeName`), because several targets flatten them into
+  one namespace.
+- **Open domains.** Adding a code later never breaks a deployed binding, which
+  reports an unknown code as the domain's base error with its code and message.
 
 ### Untyped errors
 
@@ -251,12 +256,11 @@ on a struct:
 - `repr` is a type that crosses on its own (`String`, an integer, a record,
   `Vec::<u8>`, ...). It's parsed as an expression, so write a generic repr with
   a turbofish or through a type alias. The IDL, the contract, and every binding
-  see the repr, so `email_domain` is `email_domain(email: string) -> string`
-  and a `Timeout` parameter is a `u64`.
-- `lift: fn(R) -> Result<T, E>` with `E: Display` runs on the way in. A
-  failure fails the call with the marshalling code `-3` and `E`'s message,
-  prefixed with the parameter's name (`email: "ada" is not an email
-  address`).
+  see the repr, so `email_domain` takes and returns a `string` in the IDL, and
+  a `Timeout` parameter is a `u64`.
+- `lift: fn(R) -> Result<T, E>` with `E: Display` runs on the way in. A failure
+  fails the call with the marshalling code `-3` and `E`'s message, prefixed
+  with the parameter's name (`email: "ada" is not an email address`).
 - `lower: fn(&T) -> R` runs on the way out.
 
 A custom type works as a parameter, return, async result, iterator item,
@@ -268,8 +272,8 @@ type is up to the consumer.
 Don't use `Option<T>` or `Vec<T>` of a custom type directly as a parameter or
 return when its repr is a number, a `bool`, or a C-style enum. The generated
 bindings and the runtime disagree on how those cross, which can corrupt values
-or crash the process. They're fine inside a record or a map, or when the repr
-is a `String`.
+or crash the process ([issue 66](https://github.com/weavefoundry/weaveffi/issues/66)). They're fine inside a record or a
+map, or when the repr is a `String`.
 :::
 
 ## Interfaces
@@ -405,7 +409,7 @@ you need, release the lock, then call out, as `Book::add` does.
 
 ## Async functions and cancellation
 
-An `async fn` (a free function, method, or static) lowers to a launcher that
+An `async fn` (a free function, method, or static) becomes a C function that
 returns immediately and a completion callback that fires exactly once. A
 trailing `weaveffi::CancelToken` parameter makes it cancellable:
 
@@ -447,11 +451,13 @@ declarations loads fine.
 
 The `weaveffi` crate's `leak-check` feature counts live objects, foreign
 callbacks, iterators, cancel tokens, and runs (including error messages).
-`{p}_debug_live(kind)` reports them (`0` objects, `1` callbacks, `2`
-iterators, `3` tokens, `4` runs), and kind `-1` returns `1` to say the
-library counts. Without the feature the symbol still exists and returns `0`
-for every kind. Every sample enables it, and every conformance consumer
-asserts that all five counts are zero at exit.
+`{p}_debug_live(kind)` reports them (`0` objects, `1` callbacks, `2` iterators,
+`3` tokens, `4` runs), and kind `-1` returns `1` to say the library counts.
+Without the feature the symbol still exists and returns `0` for every kind.
+Every sample enables it, and every conformance consumer asserts that all five
+counts are zero at exit. [Finding
+leaks](/guides/troubleshooting/#finding-leaks) lists what usually causes a
+count that isn't.
 
 ```toml
 [dependencies]
@@ -494,7 +500,6 @@ generate --check` in CI.
 
 ## See also
 
-- [Samples and Examples](/samples/): `kvstore` uses every IDL feature.
-- [C ABI Contract](/reference/abi/): what the generated functions
-  implement.
+- [Samples and Examples](/samples/): `kvstore` uses nearly every feature.
+- [C ABI Contract](/reference/abi/): what the generated functions implement.
 - [Rust API Map](/api/rust-map/): the items the `weaveffi` crate exports.

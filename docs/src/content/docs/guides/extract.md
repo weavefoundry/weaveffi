@@ -1,14 +1,14 @@
 ---
 title: "Library Mode"
-description: "How WeaveFFI reads a Rust producer's API directly from its compiled library, extracts an IDL, and runs in dev or build.rs mode."
+description: "How WeaveFFI reads a Rust producer's API from its compiled library, and how to extract an IDL, iterate with --dev, and generate from a build script."
 ---
 
-The CLI never reads Rust source. A Rust producer's API is read from the
-library the crate builds: each WeaveFFI attribute embeds a description of its
-declaration in the compiled library, and `weaveffi generate`, `validate`,
-`extract`, `build`, and `package` read it back out. The bindings therefore
-describe exactly what the library was compiled with: `#[cfg]`, Cargo
-features, type aliases, and macro expansion all resolved.
+The CLI never reads Rust source. It works in **library mode**: a Rust
+producer's API is read from the library the crate builds. Each WeaveFFI
+attribute embeds a description of its declaration in the compiled library, and
+`weaveffi generate`, `validate`, `extract`, `build`, and `package` read it back
+out. The bindings therefore describe exactly what the library was compiled
+with: `#[cfg]`, Cargo features, type aliases, and macro expansion all resolved.
 
 A Rust project's input is the crate: its directory (`[project] input = "."`,
 which `weaveffi init` writes) or its `Cargo.toml`.
@@ -21,23 +21,24 @@ weaveffi generate --library target/x86_64-unknown-linux-gnu/release/libkvstore.s
 ```
 
 Without `--library`, the CLI resolves the crate with `cargo metadata` (its
-name, version, library name, and target directory), runs `cargo rustc --lib
---crate-type cdylib --profile <profile>` with the project's Cargo features
-(Cargo's errors and warnings print as usual), and reads the `cdylib` it
-built, so the crate needs no `crate-type` of its own. `--profile` defaults
-to `dev`, and the features are `-F`/`--features`, `--all-features`, and
-`--no-default-features`, else `[build] features`, `all_features`, and
-`no_default_features` (see [Project Configuration](/guides/config/#build)): the
-same set every build of the producer uses, so the bindings and the shipped
-libraries agree on every `#[cfg(feature = "...")]`.
+name, version, library name, and target directory), runs
+`cargo rustc --lib --crate-type cdylib --profile <profile>`, and reads the
+`cdylib` it built, so the crate needs no `crate-type` of its own. Cargo's
+errors and warnings print as usual.
+
+`--profile` defaults to `dev`. The Cargo features come from `-F`/`--features`,
+`--all-features`, and `--no-default-features`, else from the matching `[build]`
+keys (see [Project Configuration](/guides/config/#build)). Every build of the
+producer uses the same set, so the bindings and the shipped libraries agree on
+every `#[cfg(feature = "...")]`.
 
 `--library` skips the build and reads the given file: a shared library, a
-static archive, or a `.wasm` module, for any platform (an Android `.so`
-reads fine on a Mac). With no crate at all (no input argument and no
-`[project] input`), `--library` reads the library on its own: the prefix
-comes from its metadata and the library name from its file name, and a file
-holding the metadata of several WeaveFFI crates is an error that asks for
-the crate.
+static archive, or a `.wasm` module, for any platform (an Android `.so` reads
+fine on a Mac). With no crate at all (no input argument and no
+`[project] input`), `--library` reads the library on its own: the prefix comes
+from its metadata and the library name from its file name. If the file holds
+the metadata of several WeaveFFI crates, the CLI stops with an error that asks
+for the crate.
 
 ## Extracting an IDL
 
@@ -61,8 +62,8 @@ weaveffi extract --library target/debug/libkvstore.dylib
 | `-F`, `--features`; `--all-features`; `--no-default-features` | `[build]`'s | The Cargo features to build the crate with |
 | `--config` | discovered | The `weaveffi.toml` to use |
 
-The document is validated before it's printed, so what `extract` prints
-always generates. An IDL input is an error: there's nothing to extract.
+The document is validated before it's printed, so what `extract` prints always
+generates. Passing an IDL as the input is an error: there's nothing to extract.
 
 The extracted IDL carries no package identity. When you generate from it,
 the identity comes from `[package]` in `weaveffi.toml` (IDL rules), not from
@@ -72,14 +73,14 @@ the generated bindings must load the Rust library.
 ## How the API is embedded
 
 For every declaration (a function, an interface and each of its members, a
-record, an enum, an error domain, a callback interface) the attribute emits
-an exported static holding one **frame**, a little-endian `u32` length and
-then compact JSON recording the declaration (in the IDL's own shape), the
-source location of its attribute, the crate's prefix, the schema version,
-and the ABI revision. The static is named the crate's uppercase prefix,
-`_META_`, and 16 uppercase hex digits of the FNV-1a 64 hash of the
-declaration's path (`Book.add`), so it never collides with another
-declaration or another crate:
+record, an enum, an error domain, a callback interface) the attribute emits an
+exported static holding one **frame**: a little-endian `u32` length, then
+compact JSON recording the declaration (in the IDL's own shape), the source
+location of its attribute, the crate's prefix, the schema version, and the ABI
+revision. The static's name is the crate's uppercase prefix, then `_META_`,
+then the 64-bit FNV-1a hash of the declaration's path (`Book.add`) as 16
+uppercase hex digits, so it never collides with another declaration or another
+crate:
 
 ```rust
 #[unsafe(export_name = "MACRO_TOUR_META_...")]
@@ -118,16 +119,17 @@ call.
 packages at the library the API was read from (the one it just built, or
 `--library`'s):
 
-- it copies the library into each generated package that looks for a
-  bundled copy (when the library is a shared library), so it loads with no
-  environment variables;
+- it copies the library into each generated package that looks for a bundled
+  copy (when the library is a shared library), so it loads with no environment
+  variables;
 - for every other target that loads the library at run time, it prints the
-  `{P}_LIBRARY=<path>` to set;
-- for the targets that link the library when they're built (C, C++, Swift,
-  and Go), it prints the directory to link with (`-L<dir> -l{library}`) and
-  to put on the loader path;
-- WebAssembly needs a `wasm32` build, which `--dev` doesn't make (`weaveffi
-  build --platforms wasm32` does).
+  environment variable to set, named after the crate's prefix
+  (`KVSTORE_LIBRARY=<path>`);
+- for the targets that link the library when they're built (C, C++, Swift, and
+  Go), it prints the directory to link with (`-L<dir> -l{library}`) and to put
+  on the loader path;
+- WebAssembly needs a `wasm32` build, which `--dev` doesn't make
+  (`weaveffi build --platforms wasm32` does).
 
 `--dev` needs a Rust producer (or `--library`), and can't be combined with
 `--check`, `--diff`, or `--dry-run`. Rerun it after changing the crate:
@@ -199,11 +201,11 @@ instead: `weaveffi generate` in CI or a `cargo xtask`.
 | a tagged record, enum, or interface | its name |
 
 Compositions map recursively: `Option<Vec<i32>>` is `[i32]?` and
-`Vec<Arc<Book>>` is `[Book]`. An `async fn` sets `async: true`, and `()`
-and `Result<(), E>` returns are no return. A callback method's `Result<T,
-E>` follows the same rule as a function's: a domain `E` throws that domain,
-and an untyped one (`ForeignError` included) throws `any`. A type is named
-in the IDL by its declaration's name alone, wherever in the crate it's
+`Vec<Arc<Book>>` is `[Book]`. An `async fn` sets `async: true`, and a function
+that returns `()` or `Result<(), E>` has no `return:`. A callback method's
+`Result<T, E>` follows the same rule as a function's: a domain `E` throws that
+domain, and an untyped one (`ForeignError` included) throws `any`. A type is
+named in the IDL by its declaration's name alone, wherever in the crate it's
 declared.
 
 ## Limits

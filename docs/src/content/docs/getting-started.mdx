@@ -5,16 +5,22 @@ description: "Build a Rust or C producer library, generate bindings, call it fro
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
 
-This guide builds a small Rust library, generates bindings for it, and calls
-it from C and from Python. A second, shorter path at the end starts from an
-IDL instead and implements the generated C header in C. The code on this
-page is the [`examples/getting-started`](https://github.com/weavefoundry/weaveffi/tree/main/examples/getting-started)
-crate and the [`examples/idl/greeter`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl/greeter)
+This guide builds a small Rust library, generates bindings for it, and calls it
+from C and from Python. A second, shorter path at the end starts from an IDL
+(an interface definition in YAML or JSON) instead and implements the generated
+header in C. The code on this page is the
+[`examples/getting-started`](https://github.com/weavefoundry/weaveffi/tree/main/examples/getting-started)
+crate and the
+[`examples/idl/greeter`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl/greeter)
 project, which the workspace's tests build and call.
 
 ## Install the CLI
 
-You need a stable [Rust toolchain](https://rustup.rs/) to build Rust producers. Install the `weaveffi` CLI with Cargo, `cargo-binstall`, or Homebrew:
+You need a stable [Rust toolchain](https://rustup.rs/), 1.89 or newer. The
+steps that call the library also need a C compiler and Python 3.10 or newer,
+and their shell commands are written for macOS and Linux.
+
+Install the `weaveffi` CLI with Cargo, `cargo-binstall`, or Homebrew:
 
 <Tabs>
   <TabItem label="Cargo">
@@ -72,14 +78,14 @@ A few things to notice:
   (`mathlib_error_clear`, `mathlib_run_free`, and so on). A library is one
   namespace, so a symbol is the prefix and the item's name, wherever in the
   crate the item is declared.
-- `Result<i32, MathError>` makes `div` throw the `MathError` domain. The
-  enum's discriminants are the stable error codes, and the macro generates
-  its `Display` from each variant's doc comment (or a
-  `#[weaveffi(message = "...")]` template), which is the message consumers
-  see. A `Result` whose error type is an untyped error (`String`,
-  `std::io::Error`, `weaveffi::Error`) works too: it throws a message
-  without a code to match on.
-- `weaveffi::export_runtime!()` appears exactly once, at the crate root.
+- `Result<i32, MathError>` makes `div` throw the `MathError` error domain (a
+  named set of codes). The enum's discriminants are the stable error codes, and
+  the macro generates its `Display` from each variant's doc comment (or a
+  `#[weaveffi(message = "...")]` template), which is the message consumers see.
+  A `Result` whose error type is an untyped error (`String`, `std::io::Error`,
+  `weaveffi::Error`) works too: it throws a message without a code to match on.
+- `weaveffi::export_runtime!()` exports the runtime functions. Call it exactly
+  once, at the crate root.
 
 The [producer macro guide](/guides/producer-macro/) covers records, enums,
 objects, callbacks, iterators, async functions, and custom types.
@@ -111,26 +117,26 @@ weaveffi generate
 ```
 
 `weaveffi generate` builds the library with Cargo's `dev` profile (pass
-`--profile <name>` for another, and `-F`/`--features` for Cargo features),
-then reads the API from the library it built: the attributes embed a
-description of every exported declaration in the library, so the bindings
-match the compiled code exactly, `#[cfg]` included. `weaveffi extract`
-prints that description as an IDL.
+`--profile <name>` for another, and `-F`/`--features` for Cargo features), then
+reads the API from the library it built. The attributes embed a description of
+every exported declaration there, so the bindings match the compiled code
+exactly, `#[cfg]` included. `weaveffi extract` prints that description as an
+IDL (see [Library Mode](/guides/extract/)).
 
 The output has one directory per target: the C target writes
 `bindings/c/mathlib.h`, and the Python target writes an installable package
 named `mathlib`. Run `weaveffi generate` again after any change: it rewrites
-only the files whose contents changed and removes files a previous run wrote
-that it no longer produces, using the generation records it keeps in
-`bindings/.weaveffi/` (commit them with the bindings).
+only the files whose contents changed, and removes files a previous run wrote
+that it no longer produces. It tracks them in the generation records under
+`bindings/.weaveffi/`, so commit those with the bindings.
 
 ## Call it from C
 
-The header is the contract every other binding is built on. Each value is
-one C value: a string is a `mathlib_run` (a pointer and a byte length, never
-NUL-terminated), every call overwrites a `mathlib_error` the caller provides,
-and a returned run is released with `mathlib_run_free`. Save this as
-`main.c` in the crate root:
+The header is the contract every other binding is built on. Each value crosses
+as one C value. A string is a `mathlib_run`, a pointer and a byte length with
+no NUL terminator, and you release a run the library returns with
+`mathlib_run_free`. Every call overwrites a `mathlib_error` that you provide.
+Save this as `main.c` in the crate root:
 
 ```c
 {{#include ../../examples/getting-started/main.c}}
@@ -149,12 +155,12 @@ error 1: division by zero
 Hello, C!
 ```
 
-The first check is the one every generated binding makes for you when it
-loads the library: `mathlib_abi_version()` must equal the header's
-`MATHLIB_ABI_VERSION`, and `mathlib_contract_check()` returns the name of
-the first declaration the library has changed since the header was
-generated, or `NULL`. [Errors and Memory](/guides/errors-and-memory/) states
-every ownership rule the generated bindings follow for you.
+The check at the top of `main` is the one every other generated binding makes
+for you before the first call: `mathlib_abi_version()` must equal the header's
+`MATHLIB_ABI_VERSION`, and `mathlib_contract_check()` returns the name of the
+first declaration the library has changed since the header was generated, or
+`NULL`. [Errors and Memory](/guides/errors-and-memory/) states every ownership
+rule the generated bindings follow for you.
 
 ## Call it from Python
 
@@ -183,13 +189,12 @@ except mathlib.MathError as e:
     print(e)                      # (1) division by zero
 ```
 
-On import the package checks the library's ABI revision and every
-declaration's contract, so a library built from incompatible source fails to
-load with an error naming the declaration that's missing or changed. To load
-a library from somewhere else, set `MATHLIB_LIBRARY` to its full path; every
-target that loads the library at run time honors that `{P}_LIBRARY`
-variable. The [Python page](/generators/python/) documents the generated
-surface.
+On import the package checks the library's ABI revision and every declaration's
+contract, so a library built from incompatible source fails to load with an
+error naming the declaration that's missing or changed. To load a library from
+somewhere else, set `MATHLIB_LIBRARY` to its full path; every target that loads
+the library at run time honors the same variable, named after the library's
+prefix. The [Python page](/generators/python/) documents the generated surface.
 
 ## Ship it
 
@@ -250,19 +255,22 @@ function stores a cleared error in `out_err` on success:
 ```
 
 Every producer also exports the runtime surface: the ABI revision, one
-allocator for every run it hands out (8-aligned, released by its own
-`run_free`), the error helpers, cancel tokens, and the leak counter:
+allocator for every run it hands out (8-aligned, and released by
+`greeter_run_free`), the error helpers, cancel tokens, and the leak counter:
 
 ```c
 {{#include ../../examples/idl/greeter/greeter.c:runtime}}
 ```
 
-The [C ABI contract](/reference/abi/#producers-in-other-languages) lists
-what a hand-written producer owes its consumers, including honoring a
-vtable's `GREETER_VTABLE_THREAD_AFFINE` flag once the API has callbacks.
+The [C ABI contract](/reference/abi/#producers-in-other-languages) lists what a
+hand-written producer owes its consumers, including the rule for [thread-affine
+callbacks](/guides/errors-and-memory/#thread-affine-callbacks) once the API has
+callback interfaces.
+
 Build it as `libgreeter.so` (`libgreeter.dylib` on macOS, `greeter.dll` on
-Windows). Because the file defines `GREETER_BUILD` before it includes the
-header, the header's `GREETER_API` exports the symbols on Windows too:
+Windows; the commands below use the Linux name). Because the file defines
+`GREETER_BUILD` before it includes the header, the header's `GREETER_API`
+exports the symbols on Windows too:
 
 ```bash
 cc -shared -fPIC -I bindings/c greeter.c -o libgreeter.so
@@ -282,11 +290,13 @@ GREETER_LIBRARY=$PWD/libgreeter.so python3 -c "import greeter; print(greeter.add
 
 - [Project Configuration](/guides/config/): `[package]` metadata, `[build]`
   settings, per-target options, and how regeneration cleans up stale files.
-- [Packaging](/guides/packaging/): building every platform and publishing
-  the artifacts.
+- [Packaging](/guides/packaging/): building every platform and publishing the
+  artifacts.
 - [Samples and Examples](/samples/): the tested example crates, and three
   complete producers from the minimal `calculator` to the feature-complete
   `kvstore`.
 - [Generators](/generators/): what each language gets.
-- Gate CI on `weaveffi generate --check` so committed bindings can't drift;
-  see [Stability and Versioning](/stability/#ci-workflow).
+- [Troubleshooting](/guides/troubleshooting/): what to do when a library won't
+  load or a build fails.
+- Gate CI on `weaveffi generate --check` so committed bindings can't drift; see
+  [Stability and Versioning](/stability/#ci-workflow).

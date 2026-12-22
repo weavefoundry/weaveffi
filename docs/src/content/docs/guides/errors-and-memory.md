@@ -3,12 +3,16 @@ title: "Errors and Memory"
 description: "Ownership rules, runs, objects, callback vtables, open error domains, the trap policy, and leak checking across the C ABI."
 ---
 
-This guide states who owns every value that crosses the C ABI and how
-failures travel back to the caller. The generated bindings follow these rules
-for you; they matter when you consume the C header directly, implement it by
-hand, or audit a binding. The [C ABI contract](/reference/abi/) is the
-normative text. Examples use the `kvstore` and `calculator` samples, whose
-prefixes are `kvstore` and `calculator`.
+This guide states who owns every value that crosses the C ABI and how failures
+travel back to the caller. The generated bindings follow these rules for you;
+they matter when you consume the C header directly, implement it by hand, or
+audit a binding. The [C ABI contract](/reference/abi/) is the normative text.
+
+In C names, `{p}` stands for the library's
+[prefix](/reference/naming/#identity) and `{P}` for the prefix uppercased,
+`{I}` for an interface's name, and `{Cb}` for a callback interface's. Most
+examples use the [samples](/samples/) `kvstore` and `calculator`, whose
+prefixes are their names.
 
 ## How values cross
 
@@ -16,13 +20,23 @@ Every value crosses as exactly one C value, chosen by its family, in every
 position: a parameter, a return, an async result, an iterator item, and a
 callback method's argument and return.
 
-| Family | IDL types | C value | Into the producer (parameter) | Out of the producer (return, async result, iterator item) | Callback argument | Callback return |
-|--------|-----------|---------|-------------------------------|-----------------------------------------------------------|-------------------|-----------------|
-| Direct | integers, `f32`, `f64`, `bool`, C-style enums | the scalar (an enum is an `int32_t`) | copied | copied | copied | copied |
-| OptDirect | `T?` of a Direct type | `{p}_opt_{prim}` (`{bool has; T value;}`) | copied | copied | copied | copied |
-| Run | `string`, `bytes`, typed arrays (`[i8]` ... `[f64]`), and every record, rich enum, other optional, list, and map | `{p}_run` (`{const uint8_t* ptr; size_t len;}`) | borrowed for the call | owned by the consumer: release with `{p}_run_free` | borrowed for the call | allocated by the consumer with `{p}_alloc`; the producer adopts it |
-| Object | interfaces, `I?` | `const {p}_{I}*` as a parameter, `{p}_{I}*` elsewhere | borrowed for the call | one strong reference moves to the consumer: release with `{p}_{I}_destroy` | one strong reference moves to the consumer | one strong reference (a fresh `_clone`) moves to the producer |
-| Callback | callback interfaces (parameters only) | `{p}_{Cb}` (`{void* ctx; const vtable*}`) | the consumer's; the producer calls `free(ctx)` once | never returned | never | never |
+| Family | IDL types | C value |
+|--------|-----------|---------|
+| Direct | integers, `f32`, `f64`, `bool`, C-style enums | the scalar (an enum is an `int32_t`) |
+| OptDirect | `T?` of a Direct type | `{p}_opt_{prim}` (`{bool has; T value;}`) |
+| Run | `string`, `bytes`, typed arrays (`[i8]` ... `[f64]`), and every record, rich enum, other optional, list, and map | `{p}_run` (`{const uint8_t* ptr; size_t len;}`) |
+| Object | interfaces, `I?` | `const {p}_{I}*` as a parameter, `{p}_{I}*` elsewhere |
+| Callback | callback interfaces (parameters only) | `{p}_{Cb}` (`{void* ctx; const vtable*}`) |
+
+Who owns it depends on the family and the position. Direct and OptDirect values
+are always copied; for the rest:
+
+| Position | Run | Object | Callback |
+|----------|-----|--------|----------|
+| Parameter | borrowed for the call | borrowed for the call | moves to the producer, which calls `free(ctx)` once |
+| Return, async result, or iterator item | moves to the consumer: release with `{p}_run_free` | one strong reference moves to the consumer: release with `{p}_{I}_destroy` | never |
+| Callback method's argument | borrowed for the call | one strong reference moves to the consumer | never |
+| Callback method's return | allocated by the consumer with `{p}_alloc`; moves to the producer | one strong reference (a fresh `_clone`) moves to the producer | never |
 
 *Borrowed* means the callee may read the value only until the call returns
 and copies anything it keeps. Everything a producer hands back belongs to the
@@ -46,17 +60,18 @@ Every run the producer allocates has alignment 8, so a consumer can read a
 returned run in place as any element type (a typed array of `double`, say)
 without copying it first.
 
-A consumer releases a returned run with `{p}_run_free`, passing it back
-exactly as it got it. It allocates a run with `{p}_alloc(len)` only when it
-hands bytes *to* the producer: a callback method's string, bytes, typed
-array, or buffer return, which the producer adopts and frees, or (on
-`wasm32`) an argument staged in the module's linear memory. Null with length
-`0` is the empty run everywhere: `{p}_alloc(0)` returns null, and freeing
-the empty run is a no-op; a null pointer with a non-zero length is
-malformed. Never free a run with the language's own allocator, and never
-hand the producer memory that didn't come from `{p}_alloc` where it adopts
-it. An error's message and payload are released with the error
+A consumer releases a returned run with `{p}_run_free`, passing it back exactly
+as it got it. It allocates a run with `{p}_alloc(len)` only when it hands bytes
+*to* the producer: a callback method's string, bytes, typed array, or buffer
+return, which the producer adopts and frees, or (on `wasm32`) an argument
+staged in the module's linear memory. Never free a run with the language's own
+allocator, and never hand the producer memory that didn't come from `{p}_alloc`
+where it adopts it. An error's message and payload are released with the error
 (`{p}_error_clear` or `{p}_error_free`), never with `{p}_run_free`.
+
+Null with length `0` is the empty run everywhere: `{p}_alloc(0)` returns null,
+and freeing the empty run is a no-op. A null pointer with a non-zero length is
+malformed.
 
 ## Strings, bytes, and typed arrays
 
@@ -111,15 +126,15 @@ if (err.code != 0) {
 
 ## Value buffers
 
-Records, rich enums, the remaining optionals (all but `Interface?`), lists,
-and maps cross as one serialized [value buffer](/reference/value-buffers/)
-in a run, however deep the nesting. A parameter is a run the caller encodes
-and frees itself. A return is one producer allocation the consumer decodes
-and then releases once with `{p}_run_free`; the strings and records it
-decodes are copies, so nothing inside is freed separately. The exception is
-an object token inside a buffer, which carries one strong reference the
-reader adopts. Inside a buffer, optional scalars and numeric lists use the
-buffer encoding like every other type.
+Records, rich enums, the remaining optionals (all but `Interface?`), lists, and
+maps cross as one serialized [value buffer](/reference/value-buffers/) in a
+run, however deep the nesting. A parameter is a run the caller encodes and
+frees itself. A return is one producer allocation the consumer decodes and then
+releases once with `{p}_run_free`; the strings and records it decodes are
+copies, so nothing inside is freed separately. The exception is an object,
+which a buffer holds as a **token**: its pointer, carrying one strong reference
+that the reader adopts. Inside a buffer, optional scalars and numeric lists use
+the buffer encoding like every other type.
 
 ## Objects
 
@@ -160,11 +175,11 @@ free the object under it. An in-flight async call holds its own reference.
 
 A callback-interface parameter is one `{p}_{Cb}` struct passed by value:
 `{void* ctx; const {p}_{Cb}_vtable* vtable;}`. The consumer owns `ctx` (a
-generated binding uses a key into a table that keeps the implementation
-alive) and a static vtable per interface, whose header records its `size`,
-its `flags`, and its `free` hook, followed by one entry per method in
-declaration order. A null `vtable` is none (`Cb?`). From the
-[macro tour](/guides/producer-macro/#callback-interfaces):
+generated binding uses a key into a table that keeps the implementation alive)
+and one static **vtable** per interface: a struct of function pointers whose
+header records its `size`, its `flags`, and its `free` hook, followed by one
+entry per method in declaration order. A null `vtable` is none (`Cb?`). From
+the [macro tour](/guides/producer-macro/#callback-interfaces):
 
 ```c
 typedef struct macro_tour_Listener { void* ctx; const macro_tour_Listener_vtable* vtable; } macro_tour_Listener;
@@ -300,8 +315,8 @@ its codes as constants (`kvstore_KvError_KeyNotFound = 1001`).
 
 ### Domain errors and the trap channel
 
-Every callable has one error strategy, recorded on it in the model, and
-every target applies it the same way:
+Every callable has one error strategy, and every target applies it the same
+way:
 
 - **Domain** (`throws: KvError`). A positive code is a typed domain error:
   an exception subclass, a Swift `Error` case, a Go `error` value, carrying
@@ -323,29 +338,28 @@ Under every strategy, `-5` on an async call surfaces as the language's own
 cancellation error (see [Async and Cancellation](/guides/async/)).
 
 Error types are named after the IDL, never after WeaveFFI (see
-[Naming](/reference/naming/#errors)). Each target's root error has a fixed
-name or the package's, and every target derives a domain's type name from
-its IDL name with one shared rule: `KvError` stays `KvError` (or becomes
-`KvException`), and `Failure` becomes `FailureError`.
+[Naming](/reference/naming/#errors)). Every target derives a domain's type name
+from its IDL name with one shared rule: `KvError` stays `KvError` (or becomes
+`KvException`), and `Failure` becomes `FailureError`. The root error's name
+differs by target.
 
-A Rust producer's domain error message is its `Display` output, generated
-from the variant's `#[weaveffi(message = "...")]` template or doc comment.
-The IDL's `message:` (a Rust variant's template, else its doc comment's
-first line) is the documented default that generated docs and consumer-side
-constructors use.
+The message a consumer sees at run time is the producer's own. In a Rust
+producer that's the error's `Display` output, generated from the variant's
+`#[weaveffi(message = "...")]` template or doc comment. The code's `message:`
+in the IDL is only the documented default, which generated docs and
+consumer-side constructors use.
 
 ### The trap policy
 
-A failure of a call that can't report one is a producer bug (a panic, an
-argument the producer couldn't lift, a callback failure it let through a
-call that can't report one), and every binding treats it the same way: it
-raises the language's unchecked error rather than a declared one, naming the
-runtime code and the producer's message so the bug can be diagnosed from the
-report. In C, the caller reads `err.code` itself; Swift, which has no
-unchecked errors, stops with `fatalError`; Go panics; the other targets
-throw an error type outside the domain hierarchy. Each language page names
-its exact type. Cancellation (`-5`) isn't a bug and always surfaces as the
-language's cancellation error.
+When a function that declares no errors fails anyway, that's a producer bug: it
+panicked, it couldn't convert an argument, or it let a callback's failure
+through. Every binding traps, which means it raises the language's unchecked
+error rather than a declared one, naming the runtime code and the producer's
+message so the bug can be diagnosed from the report. In C, the caller reads
+`err.code` itself; Swift, which has no unchecked errors, stops with
+`fatalError`; Go panics; the other targets throw an error type outside the
+domain hierarchy. Each language page names its exact type. Cancellation (`-5`)
+isn't a bug and always surfaces as the language's cancellation error.
 
 ### Load-time checks
 
@@ -376,8 +390,8 @@ binding that doesn't know a code discards its payload undecoded).
 ### When a callback fails
 
 A consumer's callback implementation can fail in the consumer's language. The
-binding catches the failure in its trampoline and reports it through the
-vtable entry's `out_err` with the runtime surface:
+binding catches the failure in the function it put in the vtable and reports it
+through that function's `out_err`, using two runtime functions:
 
 ```c
 void kvstore_error_set(kvstore_error* err, int32_t code,
@@ -449,24 +463,24 @@ thread-affine state should document it, and must honor the vtable flag.
 
 ## Pitfalls
 
-- **Treating `len` as an element count.** A typed array's `len` counts
-  bytes, like every run's.
+- **Treating `len` as an element count.** A typed array's `len` counts bytes,
+  like every run's.
 - **Reading the message as a C string.** It isn't NUL-terminated and may be
   null; use `message_len`.
-- **Freeing borrowed inputs.** Parameters are the caller's; never pass them
-  to `run_free` or `_destroy`.
-- **Misaligned typed arrays.** A typed-array parameter must be aligned for
-  its element; slicing a byte buffer at an odd offset fails the call with
-  `-3`.
+- **Freeing borrowed inputs.** Parameters are the caller's; never pass them to
+  `{p}_run_free` or `_destroy`.
+- **Misaligned typed arrays.** A typed-array parameter must be aligned for its
+  element; slicing a byte buffer at an odd offset fails the call with `-3`.
 - **Encoding an object without `_clone`.** The token hands away a reference
   your wrapper still needs; the later `_destroy` over-releases.
 - **Decoding an object-carrying buffer twice.** The second decode adopts
   references that no longer exist.
 - **Not clearing an error after a failure.** The message and payload leak.
-- **`error_clear` on an async error.** It leaks the box; use `error_free`.
+- **`{p}_error_clear` on an async error.** It leaks the box; use
+  `{p}_error_free`.
 - **Freeing a callback's returned run.** A run a callback method returns
-  belongs to the producer once returned; allocate it with `{p}_alloc` and
-  don't free it.
-- **Holding a lock across a callback call.** The consumer's implementation
-  may call back into the producer, which then waits on the lock you hold;
-  snapshot state, release the lock, then call.
+  belongs to the producer once returned; allocate it with `{p}_alloc` and don't
+  free it.
+- **Holding a lock across a callback call.** The consumer's implementation may
+  call back into the producer, which then waits on the lock you hold; snapshot
+  state, release the lock, then call.

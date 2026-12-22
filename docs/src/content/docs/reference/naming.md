@@ -16,7 +16,7 @@ Rust producer, `Cargo.toml` (the full rules are in
 | Field | Meaning | Rust producer | IDL |
 |-------|---------|---------------|-----|
 | `name` | package name as published | `[package] name`, else the crate's package name | `[package] name`, else the IDL file's name up to its first `.` |
-| `prefix` | C symbol prefix | the crate's library name | `[package] c_prefix`, else snake(`name`) |
+| `prefix` | C symbol prefix (`{p}`) | the crate's library name | `[package] c_prefix`, else snake(`name`) |
 | `library` | native library base name | same as `prefix` | `[package] library`, else snake(`name`) |
 | `version`, `description`, `license`, `authors`, `homepage`, `repository` | metadata | `[package]`, falling back to `Cargo.toml` | `[package]` |
 
@@ -30,13 +30,12 @@ Two conversions turn an arbitrary name into identifiers:
   letter is uppercased, and existing capitals are kept; a leading digit gets
   an `N` prefix. `my-kv.store` becomes `MyKvStore`.
 
-Elsewhere in these docs, `{p}` stands for the prefix and `{P}` for the
-prefix uppercased. A `c_prefix` you set is itself passed through snake.
-Setting `c_prefix` or `library` for a Rust producer is an
-error, because the attributes derive the prefix from the crate. A library
-read on its own with `--library` (no crate or IDL) takes its prefix from its
-embedded metadata, its `library` from its file name, and its `name` from
-`[package] name`, else the prefix.
+Throughout these docs, `{p}` stands for the prefix and `{P}` for the prefix
+uppercased. A `c_prefix` you set is itself converted with snake. Setting
+`c_prefix` or `library` for a Rust producer is an error, because the attributes
+derive the prefix from the crate. A library read on its own with `--library`
+(no crate or IDL) takes its prefix from its embedded metadata, its `library`
+from its file name, and its `name` from `[package] name`, else the prefix.
 
 ## Package names
 
@@ -91,10 +90,10 @@ their owner.
 ## C identifiers
 
 C identifiers are the prefix and the IDL name, verbatim: `kvstore_open_store`
-for a function, `kvstore_Store_open` for a member, `kvstore_KvError_KeyNotFound`
-for an error code. IDL names are never re-cased in C, except that an iterator
-type's function part is PascalCase (`kvstore_Store_KeysIterator` for
-`Store.keys`). The full table is in the
+for a function, `kvstore_Store_open` for a member, and
+`kvstore_KvError_KeyNotFound` for an error code. The one exception is an
+iterator's type, which spells the function name in PascalCase
+(`kvstore_Store_KeysIterator` for `Store.keys`). The full table is in the
 [C ABI contract](/reference/abi/#signatures); validation rejects any API in
 which two declarations produce the same identifier (`SymbolCollision`).
 
@@ -102,8 +101,8 @@ which two declarations produce the same identifier (`SymbolCollision`).
 
 IDL names are expected in `snake_case` for functions, parameters, and
 fields, and in `PascalCase` for types, variants, and error codes. The
-validator only requires identifiers, so other styles are re-cased on a
-best-effort basis.
+validator accepts any [identifier](/reference/idl/#validation), so names in
+other styles are re-cased on a best-effort basis.
 
 **Functions, methods, parameters, and fields** follow each language's
 convention:
@@ -128,38 +127,48 @@ page describes its layout.
 
 Each target has a root error type and one type (or case) per error domain and
 code, named from the IDL with at most one idiomatic suffix (`Error` or
-`Exception`). The root is `Error` in C++, Python, Go, and Ruby (Python's is
-`{PascalName}Error` when the API declares its own `Error`),
-`{Module}RuntimeError` in Swift, `FfiException` in Kotlin, and
-`NativeException` in .NET and Dart. Node.js and WebAssembly name it after the
-package (`KvstoreError`), or add `Library` when a declaration already has that
-name (`CodecLibraryError` beside the `codec` sample's `CodecError` domain).
-Every target applies one shared rule (`weaveffi_model::errors::type_name`):
-convert the name to PascalCase, strip one trailing `Exceptions`, `Exception`,
-`Errors`, or `Error`, then add the target's suffix. So `KvError` stays
-`KvError` (or becomes `KvException`), `KitchenErrors` becomes `KitchenError`,
-`Failure` becomes `FailureError`, and a code `KEY_NOT_FOUND` becomes
-`KeyNotFoundError`. Write code names without a suffix (`KeyNotFound`, not
-`KeyNotFoundError`) and let the generator add it. Swift's enum cases take no
-suffix (`.keyNotFound`), and neither do the code classes that Kotlin, .NET, and
-Ruby nest in their domain (`KvException.KeyNotFound`).
+`Exception`).
+
+The root's name depends on the target:
+
+- C++, Python, Go, and Ruby: `Error`. Python falls back to the library's name
+  in PascalCase plus `Error` when the API declares its own `Error`.
+- Swift: the module name plus `RuntimeError` (`KvstoreRuntimeError`).
+- Kotlin: `FfiException`.
+- .NET and Dart: `NativeException`.
+- Node.js and WebAssembly: the package name in PascalCase plus `Error`
+  (`KvstoreError`), or plus `LibraryError` when a declaration already has that
+  name (`CodecLibraryError` beside the `codec` sample's `CodecError` domain).
+
+Domains and codes follow one rule in every target: convert the name to
+PascalCase, strip one trailing `Exceptions`, `Exception`, `Errors`, or `Error`,
+then add the target's suffix. So `KvError` stays `KvError` (or becomes
+`KvException`), `KitchenErrors` becomes `KitchenError`, `Failure` becomes
+`FailureError`, and a code `KEY_NOT_FOUND` becomes `KeyNotFoundError`. Write
+code names without a suffix (`KeyNotFound`, not `KeyNotFoundError`) and let the
+generator add it. Swift's enum cases take no suffix (`.keyNotFound`), and
+neither do the code classes that Kotlin, .NET, and Ruby nest in their domain
+(`KvException.KeyNotFound`).
 
 Don't name an error domain just `Error`: it clashes with the root type or the
 language's own, and the C++, Go, and Swift bindings don't compile.
 
 ### Reserved words
 
-A name that's a keyword in the target language gains a trailing `_` (`default`
-becomes `default_`), a rule that's stable under repetition. (Ruby allows
-keywords as method names, so its members keep them: `entry.end`.) An interface
-member whose target spelling matches a member the generated object wrapper
-declares or inherits (its release method, say) gains a trailing `_` as well, so
-the wrapper keeps working; each language page lists its reserved member names.
-A free function whose name clashes with another name its target emits gains a
-trailing `_` too: in Go, a free function spelled like a type, a constructor, or
-a static (the `kvstore` sample's async `open_store` is `OpenStore_`, because
-the constructor `Store.open` is `OpenStore`), and in Node.js and WebAssembly a
-function named `init`, which the WebAssembly package exports itself (`init_`).
+A generated name gains a trailing `_` when it would clash in the target
+language:
+
+- **Keywords.** `default` becomes `default_`. Ruby allows keywords as method
+  names, so its members keep them (`entry.end`).
+- **Interface members** whose target spelling matches a member the generated
+  object wrapper declares or inherits (its release method, say), so the
+  wrapper keeps working. Each [language page](/generators/) lists its reserved
+  member names.
+- **Free functions** that clash with another name the target emits. In Go,
+  that's one spelled like a type, a constructor, or a static: the `kvstore`
+  sample's async `open_store` is `OpenStore_`, because the constructor
+  `Store.open` is `OpenStore`. In Node.js and WebAssembly, it's a function
+  named `init` (`init_`), a name the WebAssembly package exports itself.
 
 In C, members are prefixed symbols, but a member named `clone` or `destroy`
 lowers to the same symbol as the interface's own `_clone` or `_destroy`, so

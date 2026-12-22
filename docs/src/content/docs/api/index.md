@@ -1,6 +1,6 @@
 ---
 title: "Rust Crates"
-description: "Overview of WeaveFFI's four published Rust crates and links to generated rustdoc."
+description: "WeaveFFI's four published Rust crates, which one to depend on for each job, and where to find their generated API docs."
 ---
 
 WeaveFFI is published as four crates that share one version:
@@ -9,7 +9,7 @@ WeaveFFI is published as four crates that share one version:
 |-------|-------------|
 | [`weaveffi`](https://docs.rs/weaveffi) | You're writing a Rust producer. It's the only dependency a producer needs: the attributes, the few types a producer names, and the runtime the attributes expand against. |
 | [`weaveffi-macros`](https://docs.rs/weaveffi-macros) | Never directly; `weaveffi` re-exports its macros. |
-| [`weaveffi-model`](https://docs.rs/weaveffi-model) | You're building a tool on the IR: parsing (with imports), validating, or extracting an API, reading library metadata, or reading the validated `Model`. Its default `idl` feature adds the YAML and JSON formats, the JSON Schema, and rich diagnostics. |
+| [`weaveffi-model`](https://docs.rs/weaveffi-model) | You're building a tool on the IR (intermediate representation) of an API: parsing (with imports), validating, or extracting an API, reading library metadata, or reading the validated `Model`. Its default `idl` feature adds the YAML and JSON formats, the JSON Schema, and rich diagnostics. |
 | [`weaveffi-cli`](https://docs.rs/weaveffi-cli) | You want the `weaveffi` command (`cargo install weaveffi-cli`), or you're driving or extending the generators from Rust (`project::Project` loads a project, from a `build.rs` too). |
 
 - [Rust API Map](/api/rust-map/) lists the items a producer uses from

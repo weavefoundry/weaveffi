@@ -1,6 +1,6 @@
 ---
 title: "CLI Reference"
-description: "Complete reference for every weaveffi subcommand, flag, default value, and exit code."
+description: "Every weaveffi subcommand, flag, default value, and exit code, from init and generate to build, package, and extract."
 ---
 
 Every WeaveFFI workflow runs through the `weaveffi` binary, which the
@@ -19,22 +19,24 @@ at or above the current directory.
 
 ## Shared arguments
 
-Most subcommands share three groups of arguments:
+Three groups of arguments appear on several subcommands:
 
-- **Input and config**: an optional positional `[INPUT]`, either a Rust
-  producer crate (its directory or `Cargo.toml`), whose API is read from its
-  built library, or an IDL document (`.yml`, `.yaml`, or `.json`). It
-  defaults to `[project] input`. `--config <PATH>` names the
-  `weaveffi.toml` to use; by default it's the nearest one at or above the
-  input (or the current directory when there's no input).
-- **Cargo features**: `-F, --features <LIST>` (comma-separated),
-  `--all-features`, and `--no-default-features`. Passing any of these
-  replaces `[build] features`, `all_features`, and `no_default_features` for
-  every build the command runs.
-- **Targets**: `-t, --target <TARGETS>`, a comma-separated list of target
-  names: `c`, `cpp`, `swift`, `kotlin`, `node`, `wasm`, `python`, `dotnet`,
-  `dart`, `go`, and `ruby` (see [Generators](/generators/)). It defaults to
-  `[project] targets`, else every target. An unknown name is a usage error.
+- **Input and config** (every command that reads a project): an optional
+  positional `[INPUT]`, either a Rust producer crate (its directory or
+  `Cargo.toml`), whose API is read from its built library, or an IDL document
+  (`.yml`, `.yaml`, or `.json`). It defaults to `[project] input`.
+  `--config <PATH>` names the `weaveffi.toml` to use; by default it's the
+  nearest one at or above the input (or the current directory when there's no
+  input).
+- **Cargo features** (the same commands): `-F, --features <LIST>`
+  (comma-separated), `--all-features`, and `--no-default-features`. Passing any
+  of these replaces `[build] features`, `all_features`, and
+  `no_default_features` for every build the command runs.
+- **Targets** (`generate` and `package`): `-t, --target <TARGETS>`, a
+  comma-separated list of target names: `c`, `cpp`, `swift`, `kotlin`, `node`,
+  `wasm`, `python`, `dotnet`, `dart`, `go`, and `ruby` (see
+  [Generators](/generators/)). It defaults to `[project] targets`, else every
+  target. An unknown name is a usage error.
 
 ## Commands
 

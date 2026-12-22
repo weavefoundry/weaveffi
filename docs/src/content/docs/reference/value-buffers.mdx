@@ -1,14 +1,19 @@
 ---
 title: "Value Buffers"
-description: "Normative binary wire format for records, rich enums, composites, error payloads, and object tokens crossing the C ABI."
+description: "Normative binary wire format for records, rich enums, optionals, lists, maps, error payloads, and object tokens in the C ABI."
 ---
 
 import ValueBufferDiagram from '../../../components/diagrams/ValueBufferDiagram.astro';
 
 Records, rich enums, optionals, lists, maps, and error payloads cross the C
-ABI *by value*, serialized in one compact binary format. A buffered value is
-one `{p}_run` however deeply it nests. This page is the normative wire
-format every generator and the Rust runtime implement.
+ABI *by value*, serialized in one compact binary format. This page is the
+normative wire format every generator and the Rust runtime implement.
+
+A buffered value is one `{p}_run` (a pointer and a byte length) however deeply
+it nests. `{p}` is the library's
+[C symbol prefix](/reference/naming/#identity), and the
+[C ABI contract](/reference/abi/#vocabulary) defines the other terms used
+here.
 
 ## Which types are buffered
 
@@ -23,23 +28,24 @@ in a run:
   number (`[i8]`, `[i16]`, `[i32]`, `[i64]`, `[u16]`, `[u32]`, `[u64]`,
   `[f32]`, `[f64]`), which is a typed array: a run of the packed elements;
 - `T?`, except an optional scalar or C-style enum (a `{p}_opt_*` struct),
-  `Interface?` (a nullable object pointer), and `Cb?` (an optional callback
-  parameter, whose null vtable means none).
+  `Interface?` (a nullable object pointer), and an optional callback
+  interface (a struct whose null vtable means none).
 
-Everything else keeps its own C value at the top level (see the
-[C ABI contract](/reference/abi/#one-value-one-c-value)): scalars by value, strings,
-bytes, and typed arrays as runs of their own bytes, objects as pointers. Any
-of them may appear *inside* a buffer, and there they all use the encoding
-below: a record's `i64?` field is a flag byte and a value, and its `[f64]`
-field is a count and packed elements. Iterators and callback interfaces
-never appear inside a buffer; validation rejects them there.
+Everything else keeps
+[its own C value](/reference/abi/#one-value-one-c-value) at a call boundary:
+scalars by value, strings, bytes, and typed arrays as runs of their own bytes,
+and objects as pointers. Any of these types may also appear *inside* a buffer,
+where it uses the encoding below: a record's `i64?` field is a flag byte and a
+value, and its `[f64]` field is a count and packed elements. Iterators and
+callback interfaces never appear inside a buffer; validation rejects them
+there.
 
 ## Encoding
 
 All multi-byte values are little-endian, packed back to back with no padding
-or alignment. Lengths and counts are `u32`, so a single string, byte run, or
-collection holds at most 2<sup>32</sup>&nbsp;&minus;&nbsp;1 entries; an
-encoder refuses to write more rather than truncate.
+or alignment. Lengths and counts are `u32`, so a string or `bytes` value holds
+at most 2<sup>32</sup>&nbsp;&minus;&nbsp;1 bytes, and a list or map that many
+entries; an encoder refuses to write more rather than truncate.
 
 | IDL type | Encoding |
 |----------|----------|
@@ -63,7 +69,7 @@ encoder refuses to write more rather than truncate.
 The format is compositional, so `{string:[T?]}`, records inside records, and
 lists of rich enums need no special cases. A map's encoding never repeats a
 key, so no entry can silently disappear between the two sides. `[u8]` is
-canonicalized to `bytes` at parse time; the two encode identically.
+another spelling of `bytes`, and the two encode identically.
 
 Example: a `Point { x: f64, y: f64 }` with `x = 1.5`, `y = -2.0` is 16
 bytes, `00 00 00 00 00 00 F8 3F 00 00 00 00 00 00 00 C0`; a `[string]` of
@@ -135,33 +141,33 @@ result) is a run allocated with alignment 8 and released with
 `{p}_run_free`; an error payload belongs to the error and is released with
 it. A buffer a consumer returns from a callback method is a run it allocates
 with `{p}_alloc(len)`, which the producer adopts. A buffer a consumer passes
-as a parameter is its own memory, borrowed for the call, with no alignment
-requirement: values inside a buffer are packed and read byte-wise.
+as a parameter stays the consumer's, borrowed for the call, and needs no
+alignment, because values inside a buffer are packed and read byte by byte.
 
 | Position | C value | Owner |
 |----------|---------|-------|
 | parameter | `{p}_run` | the caller; borrowed for the call |
 | return | `{p}_run` | the consumer; release with `{p}_run_free` |
-| iterator item | `{p}_run` written to `*out_item` | the consumer, per item |
-| async result | the completion's `{p}_run result` | the consumer |
+| iterator item | `{p}_run` written to `*out_item` | the consumer; release each with `{p}_run_free` |
+| async result | the completion's `{p}_run result` | the consumer; release with `{p}_run_free` |
 | callback method argument | `{p}_run` | the producer; borrowed for the call |
-| callback method return | `{p}_run` | a `{p}_alloc` run the producer adopts |
-| error payload | `payload_ptr`, `payload_len` in `{p}_error` | released by `{p}_error_clear` or `{p}_error_free` |
+| callback method return | `{p}_run` | the producer, which adopts the `{p}_alloc` run |
+| error payload | `payload_ptr`, `payload_len` in `{p}_error` | the error struct; released by `{p}_error_clear` or `{p}_error_free` |
 
 Object tokens inside any of these move their reference to whoever decodes
 them, including the consumer decoding a callback argument.
 
 ## What generators emit
 
-Each binding ships a small private codec (a writer and a reader for the table
-above) and generates each record's and rich enum's layout from the definition,
-so field order is fixed at generation time. C, Kotlin, Node.js, WebAssembly,
-Python, Dart, and Go also get one codec per distinct optional, list, or map
-shape, named by a canonical stem they share (`list_i32`, `opt_Item`,
-`map_string_list_i64`); the C buffer header names them `{p}_buf_{stem}`. C++,
-Swift, and .NET use generic code instead, and Ruby interprets a schema. Lists
-of bytes and of fixed-width numbers (every integer and float type, but not
-`bool`, whose bytes must be validated) encode and decode with a single copy
-where the platform is little-endian. The conformance lane of the [`codec`
-sample](/samples/#codec) checks every binding's codec against the Rust
-runtime's, in both directions.
+Each binding ships a small private codec (a writer and a reader for the
+[encoding table](#encoding)) and generates each record's and rich enum's layout
+from the definition, so field order is fixed at generation time. C, Kotlin,
+Node.js, WebAssembly, Python, Dart, and Go also get one codec per distinct
+optional, list, or map shape, named by a canonical stem they share (`list_i32`,
+`opt_Item`, `map_string_list_i64`); the C buffer header names them
+`{p}_buf_{stem}`. C++, Swift, and .NET use generic code instead, and Ruby
+interprets a schema. Lists of bytes and of fixed-width numbers (every integer
+and float type, but not `bool`, whose bytes must be validated) encode and
+decode with a single copy where the platform is little-endian. The conformance
+lane of the [`codec` sample](/samples/#codec) checks every binding's codec
+against the Rust runtime's, in both directions.

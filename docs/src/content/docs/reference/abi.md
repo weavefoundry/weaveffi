@@ -1,6 +1,6 @@
 ---
 title: "C ABI Contract"
-description: "Normative specification for WeaveFFI C ABI revision 6: value families, signatures, contract hashes, runtime symbols, objects, callbacks, and async."
+description: "Normative specification for WeaveFFI C ABI revision 6: C types, signatures, contract hashes, runtime symbols, ownership, callbacks, and async."
 ---
 
 This page is the normative description of the WeaveFFI C ABI, **revision 6**.
@@ -15,11 +15,20 @@ this one, this one wins.
   the header).
 - **Consumer**: generated bindings, or C code calling the header directly.
 - **`{p}`**: the library's C symbol prefix from its
-  [identity](/reference/naming/#identity), a lower-snake identifier (`kvstore`).
-  **`{P}`** is the same prefix uppercased, used for macros (`KVSTORE`).
+  [identity](/reference/naming/#identity), a lower-snake identifier
+  (`kvstore`). **`{P}`** is the same prefix uppercased, used for macros
+  (`KVSTORE`).
+- **`{I}`**, **`{E}`**, **`{D}`**, **`{Cb}`**, **`{f}`**: the name of an
+  interface, enum, error domain, callback interface, or function (`Store_get`
+  for an interface member). **`{Iter}`** is an iterator's whole C type name,
+  and **`{prim}`** a scalar's IDL name.
 - **Run**: a contiguous allocation of bytes that crosses the boundary (a
   string, bytes, a typed array, a value buffer, an error message or
   payload).
+- **Borrow**: use a value during the call only, without freeing it.
+- **Adopt**: take ownership of a value, and with it the duty to release it.
+- **Lift**: convert an incoming C value to the producer's own type, checking
+  it on the way.
 
 A library is **one namespace**: every record, enum, error domain, interface,
 callback interface, and free function has a name unique across the library,
@@ -56,16 +65,17 @@ A run holds, by type:
 `len` always counts **bytes**. Null with length `0` is the empty run, and a
 null pointer with a non-zero length is malformed.
 
-A `bool` (and an `OptDirect`'s `has`) is a C `bool`, one byte; the producer
+A `bool` (and an OptDirect's `has`) is a C `bool`, one byte; the producer
 rejects any byte but `0` and `1` as a marshalling failure (`-3`). An
-`OptDirect`'s `value` is `0` when `has` is false.
+OptDirect's `value` is `0` when `has` is false.
 
 Two more kinds aren't value types:
 
 - A **callback-interface parameter** (`Cb` or `Cb?`, legal only as a
   parameter of a function or interface member) is a `{p}_{Cb}` struct,
-  `struct { void* ctx; const {p}_{Cb}_vtable* vtable; }`, passed by value;
-  a null `vtable` is none (`Cb?`).
+  `struct { void* ctx; const {p}_{Cb}_vtable* vtable; }`, passed by value.
+  For `Cb?`, a null `vtable` means none; for `Cb`, it's a marshalling failure
+  (`-3`).
 - An **iterator return** (`iter<T>`, legal only as a return) is an opaque
   `{p}_{Iter}*` (see [Iterators](#iterators)).
 
@@ -77,8 +87,8 @@ A synchronous callable is
 R {symbol}([const {p}_{I}* self,] <one slot per parameter>, {p}_error* out_err);
 ```
 
-where `R` is the return's C type (`void` for none), the receiver `self` is
-an instance method's, and each parameter's slot is named after the
+where `R` is the return's C type (`void` for none), only an instance method
+has the receiver `self`, and each parameter's slot is named after the
 parameter. A parameter may not be named `self`, `ctx`, `out_err`,
 `callback`, `context`, or `cancel_token` (validation reports
 `SlotCollision`).
@@ -96,10 +106,10 @@ parameter. A parameter may not be named `self`, `ctx`, `out_err`,
 | callback interface `Cb` | argument struct `{p}_Cb`, vtable type `{p}_Cb_vtable` |
 | a declaration's contract | `{p}_contract_{id:016x}` (see [The contract](#the-contract)) |
 
-`{Owner_}` is empty for a free function and the interface name plus `_` for
-a member, and the function name is converted to PascalCase:
-`stream_items` is `kitchen_sink_StreamItemsIterator`, and `Store.keys` is
-`kvstore_Store_KeysIterator`.
+In an iterator's type, `{Owner_}` is empty for a free function and the
+interface name plus `_` for a member, and `{PascalF}` is the function name in
+PascalCase: `stream_items` returns a `kitchen_sink_StreamItemsIterator`, and
+`Store.keys` a `kvstore_Store_KeysIterator`.
 
 Enum, tag, and error-code types are `typedef int32_t` with their constants
 in an anonymous `enum`, never `typedef enum`: a C enum's size is the
@@ -110,13 +120,13 @@ typedef int32_t kvstore_Kind;
 enum { kvstore_Kind_Hot = 0, kvstore_Kind_Cold = 1 };
 ```
 
-All names are computed once by the model and recorded in one symbol table;
-validation fails with `SymbolCollision` if two declarations would produce
-the same identifier, or one falls in a reserved family (`{p}_contract_*`,
-and the buffer header's `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`, and
-`{p}_bytes_*`). The buffer header names its optional, list, and map codecs
-`{p}_buf_{stem}` (`{p}_buf_list_i32`); those exact names are reserved too.
-IDL spellings are never re-cased in C.
+Apart from an iterator's `{PascalF}`, C identifiers keep the IDL's spelling and
+case. Validation fails with `SymbolCollision` if two declarations would produce
+the same identifier, or one falls in a reserved family: `{p}_contract_*`, and
+the buffer header's `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`, and
+`{p}_bytes_*`. The buffer header names its optional, list, and map codecs
+`{p}_buf_{stem}` (`{p}_buf_list_i32`), and those exact names are reserved too.
+[Validation](/reference/idl/#validation) lists every reserved name.
 
 ## Load-time checks
 
@@ -160,11 +170,12 @@ FNV-1a 64 starts from `0xcbf29ce484222325` and, for each byte, XORs the byte
 in and multiplies by `0x100000001b3`, wrapping.
 
 The canonical signature is computed from resolved types, never from source
-spelling: type aliases are substituted, a custom type is its repr, `[u8]` is
-`bytes`, and each type is written in its IDL spelling (`i32`, `string`,
-`[Contact]`, `{string:i64}`, `Store?`, `Listener?`, `iter<Item>`).
-Parameter names, field names, documentation, deprecation text, and error
-messages are excluded.
+spelling. Each type is written in its IDL spelling (`i32`, `string`,
+`[Contact]`, `{string:i64}`, `Store?`, `Listener?`, `iter<Item>`), with `[u8]`
+as `bytes`; for a Rust producer, a type alias is written as its target and a
+[custom type](/guides/producer-macro/#custom-types) as its `repr`. Parameter
+names, field names, documentation, deprecation text, and error messages are
+excluded.
 
 | Declaration | Canonical signature |
 |---|---|
@@ -177,9 +188,19 @@ messages are excluded.
 | error domain | `errors {name}` (each code has its own entry) |
 | error code | `code {Code} = {value}`, a code with fields followed by ` {{type}, ...}` |
 
-For example, `fn get(&self, key: String) -> Result<Entry, KvError>` on
-interface `Store` has the path `Store.get` and the signature `method
-get(string) -> Entry throws KvError`.
+The outer braces of a record's or enum's signature, and the braces around
+fields, are literal. The method
+`fn get(&self, key: String) -> Result<Entry, KvError>` on interface `Store` has
+the path `Store.get` and the first signature below; the others are
+declarations of the [IDL reference](/reference/idl/#records):
+
+```text
+method get(string) -> Entry throws KvError
+record Contact {u64, string, string?, Kind, [string], {string:string}}
+enum Change {Added = 0 {Contact}, Removed = 1 {u64}, Cleared = 2}
+callback_method #1 on_change(Change) -> void throws any
+code NotFound = 1 {u64}
+```
 
 A consumer checks **every declaration it was generated with**: it calls the
 declaration's contract function and compares the result with the hash it
@@ -198,9 +219,9 @@ renaming one is ABI-neutral. The flip side is that swapping two parameters or
 fields of the same type passes the check too; treat that as a breaking
 change even though the check can't see it.
 
-The header declares every contract function, commented with its path and
-canonical signature, a checker, and a macro a hand-written producer defines
-them all with:
+The header declares every contract function, with its path and canonical
+signature in a comment. It also has a checker for consumers and a macro that
+defines all of the functions for a hand-written producer:
 
 ```c
 KVSTORE_API uint64_t kvstore_contract_dc5ad183936cb6fc(void); /* Store.get: method get(string) -> Entry throws KvError */
@@ -250,25 +271,37 @@ uint64_t {p}_debug_live(int32_t kind);  /* leak counters */
 There's one `{p}_opt_{prim}` per scalar: `bool`, `i8`, `i16`, `i32`, `i64`,
 `u8`, `u16`, `u32`, `u64`, `f32`, and `f64`.
 
-Every function accepts null where a pointer is optional (`error_set`,
-`error_set_payload`, `error_clear`, `error_free`, the token functions,
-`_clone`, `_destroy`) and treats it as a no-op; a null token reads as never
-cancelled. `{p}_run_free` of the empty run is a no-op. `{p}_error_set` with
-a null `message_ptr` (whatever the length) sets an empty message, and a
-producer never fails on message bytes that aren't UTF-8 (the Rust runtime
-replaces them with U+FFFD), so reporting a failure never fails.
+**Null arguments.** The error functions, the token functions, `_clone`, and
+`_destroy` treat a null error, token, or object as a no-op: a null token reads
+as never cancelled, and `_clone` of null returns null. `{p}_run_free` of the
+empty run is a no-op too.
 
-Every run the producer hands out (a string, bytes, typed-array, or value
-buffer return; an error's message and payload) and every `{p}_alloc(len)`
-run is allocated with alignment 8, so a run can be read in place as any
-element type. The consumer releases a returned run with `{p}_run_free`,
-passing it back exactly as it got it; it never frees a run with its own
-allocator. A consumer allocates a run with `{p}_alloc(len)` when it hands
-memory *to* the producer (a callback method's string, bytes, typed-array,
-or buffer return, which the producer adopts) or, on `wasm32`, when it
-stages an argument in the module's linear memory. An error's message and
-payload belong to the error struct and are released by `{p}_error_clear`
-or `{p}_error_free`, never by `{p}_run_free`.
+**Setting an error.** `{p}_error_set` and `{p}_error_set_payload` first release
+what they replace, so the struct must already be initialized. A producer that
+uses them on an API call's `out_err` zeroes the struct first, because the
+caller may have passed uninitialized memory. `{p}_error_set` with a null
+`message_ptr` (whatever the length) sets an empty message, and a producer never
+fails on message bytes that aren't UTF-8 (the Rust runtime replaces them with
+U+FFFD), so reporting a failure never fails.
+
+**Who owns a run** depends on its position:
+
+- **An argument** is the consumer's. The producer borrows it for the call and
+  copies whatever it keeps. On `wasm32`, the consumer allocates it with
+  `{p}_alloc(len)`, because it has to be in the module's linear memory, but
+  it's still only borrowed.
+- **A return, async result, or iterator item** is the consumer's. It releases
+  the run with `{p}_run_free`, passing it back exactly as it got it, and never
+  with its own allocator.
+- **A callback method's argument** is the producer's. The consumer borrows it
+  for the call.
+- **A callback method's return** is a run the consumer allocates with
+  `{p}_alloc(len)` and the producer adopts.
+- **An error's message and payload** belong to the error struct. They're
+  released by `{p}_error_clear` or `{p}_error_free`, never by `{p}_run_free`.
+
+Every run the producer allocates, including those from `{p}_alloc`, has
+alignment 8, so it can be read in place as any element type.
 
 `{p}_debug_live(kind)` reports live resources for leak checks: `0` objects,
 `1` foreign callbacks, `2` iterators, `3` cancel tokens, `4` runs (returned
@@ -280,16 +313,18 @@ kind but `-1` returns `0`.
 
 ## Errors
 
-Every synchronous API symbol (a function or interface member, an iterator
-launcher, and an iterator's `_next`) takes a trailing `{p}_error* out_err`
-after all inputs; `_clone`, `_destroy`, an iterator's `_destroy`, async
-launchers, and the runtime surface don't. The call **overwrites** the slot
-without reading it: on failure it stores the code, message, and payload and
-returns a zero value (`0`, `false`, `NULL`, the empty run, an absent
-optional) the caller must not use; on success it stores a cleared error. So
-the caller may pass uninitialized memory, and after reading a failure
-releases its message and payload with `{p}_error_clear` (a struct reused for
-many calls must be cleared after each failure, or its message leaks).
+Every synchronous API symbol (a function or interface member, including one
+that returns an iterator, and an iterator's `_next`) takes a trailing
+`{p}_error* out_err` after all inputs. `_clone`, `_destroy`, an iterator's
+`_destroy`, async launchers, and the runtime surface don't.
+
+The call **overwrites** the slot without reading it. On success it stores a
+cleared error. On failure it stores the code, message, and payload, and returns
+a zero value (`0`, `false`, `NULL`, the empty run, or an absent optional) that
+the caller must not use. So the caller may pass uninitialized memory, but it
+must release each failure with `{p}_error_clear` after reading it: the next
+call that reuses the struct overwrites the message and payload without freeing
+them.
 
 The message is `message_len` bytes of UTF-8 at `message_ptr`, without a NUL
 terminator (a consumer that needs a C string copies it). An empty message is
@@ -301,7 +336,7 @@ a null `message_ptr` with length `0`, even on failure.
 | `> 0` | a code of the error domain the callable throws; `payload_ptr`/`payload_len` hold the code's fields, if any |
 | `-1` | untyped: the failure of a `throws: any` callable, an async call the executor couldn't start, or, on `wasm32`, an async function that suspended with no executor |
 | `-2` | the producer panicked |
-| `-3` | marshalling failure: an argument couldn't be lifted (a null run with a non-zero length, a null `self` or object where one is required, invalid UTF-8, a `bool` byte other than `0` or `1`, an out-of-range enum value or integer conversion, a misaligned or ragged typed array, a malformed buffer, a map with a repeated key, an incomplete vtable header, a value a custom type's `lift` rejected, an iterator advanced concurrently) |
+| `-3` | marshalling failure: an argument couldn't be lifted (a null run with a non-zero length, a null `self`, object, or vtable where one is required, invalid UTF-8, a `bool` byte other than `0` or `1`, an out-of-range enum value or integer conversion, a misaligned or ragged typed array, a malformed buffer, a map with a repeated key, an incomplete vtable header, a value a custom type's `lift` rejected, an iterator advanced concurrently) |
 | `-4` | a consumer's callback-interface implementation failed, doesn't implement the method called, or was called off its thread (see [Callback interfaces](#callback-interfaces)) |
 | `-5` | cancelled (async completions only) |
 
@@ -321,9 +356,10 @@ What a callable may report depends on its `throws`:
   positive code.
 
 A producer lifts **every** argument of a call before it reports the first
-one that failed, so the inputs it adopts (a callback argument, the object
-tokens in a value buffer) are adopted and released even when another
-argument, or a null `self`, fails.
+one that failed. The inputs it adopts (a callback argument, the
+[object tokens](/reference/value-buffers/#objects) in a value buffer) are
+therefore adopted and released even when another argument, or a null `self`,
+fails.
 
 ## Objects
 
@@ -370,13 +406,13 @@ complete (`size` at least the header's), so a consumer generated before a
 method was appended keeps working: when the producer calls a method that
 lies past the consumer's `size`, or whose entry is null, the call fails with
 `-4` and a message naming the method, without calling anything. A vtable
-shorter than its header fails the call that passed it with `-3`. Methods are
-only ever appended; reordering or inserting one moves slots and fails the
-contract check.
+shorter than its header fails the call that passed it with `-3`; the producer
+doesn't adopt it, so `free` isn't called. Methods are only ever appended;
+reordering or inserting one moves slots and fails the contract check.
 
-The producer may call any entry, any number of times, from any thread, until
-it calls `free(ctx)` exactly once, after which it never touches `ctx` again.
-`free` may also run on any producer thread, and a null `free` is skipped.
+The producer may call any entry, any number of times, from any thread. When
+it's done with the callback, it calls `free(ctx)` exactly once, also from any
+thread, and never touches `ctx` again. A null `free` is skipped.
 
 **Thread affinity.** Bit 0 of `flags` is `{P}_VTABLE_THREAD_AFFINE`
 (`1u`); every other bit is reserved and `0`. With the flag set, a method
@@ -395,18 +431,20 @@ it allocated with `{p}_alloc(len)`, which the producer adopts and frees; an
 object it returns is a fresh strong reference (`_clone`) the producer
 adopts. The producer adopts whatever the method returned whether or not it
 failed, so a consumer that fails after allocating doesn't leak. A return it
-can't accept (a string that isn't UTF-8, a null `I`, an out-of-range enum
-value, a malformed buffer) fails the method with `-3`.
+can't accept (a string that isn't UTF-8, a null object where one is required,
+an out-of-range enum value, a malformed buffer) fails the method with `-3`.
 
-**Errors.** A consumer implementation that fails reports it with
-`{p}_error_set(out_err, code, message_ptr, message_len)`, which copies a
-borrowed message with the producer's allocator; it never writes the
-message itself. What it reports follows the method's `throws`:
+**Errors.** The producer passes a cleared error in `out_err` and releases
+whatever the method leaves there. A consumer implementation that succeeds
+doesn't touch it. One that fails calls
+`{p}_error_set(out_err, code, message_ptr, message_len)`, which copies the
+message with the producer's allocator; the consumer never writes the struct's
+pointers itself. What it reports follows the method's `throws`:
 
-- `throws: {Domain}`: a positive code of that domain, attaching the code's
-  fields encoded as a value buffer with `{p}_error_set_payload`, which
-  reaches the producer as that typed error; or `-1` with a message for any
-  other failure.
+- `throws: {Domain}`: a positive code of that domain, which reaches the
+  producer as that typed error, or `-1` with a message for any other failure.
+  If the code has fields, the consumer encodes them as a value buffer and
+  attaches it with `{p}_error_set_payload` after `{p}_error_set`.
 - `throws: any`: `-1` with a message.
 - No `throws`: `-4` with a message (any non-zero code is accepted).
 
@@ -424,13 +462,14 @@ void {p}_{f}([self,] <one slot per parameter>, [{p}_cancel_token* cancel_token,]
              {p}_{f}_callback callback, void* context);
 ```
 
-`result` is the return's one C value, as for a synchronous return, and is
-absent for a function that returns nothing (the completion is then
-`void (*)(void* context, {p}_error* err)`). `err` is `NULL` on success;
-otherwise it's heap-boxed, owned by the consumer, and released with
-`{p}_error_free`, and `result` is the zero value. The launcher has no
-`out_err`; every failure, including an input marshalling failure, is
-delivered through the completion.
+`result` is the return's one C value, owned as a synchronous return is. A
+function that returns nothing has no `result`, so its completion is
+`void (*)(void* context, {p}_error* err)`. On success, `err` is `NULL`. On
+failure, `err` is a heap-allocated error the consumer owns and releases with
+`{p}_error_free`, and `result` is the zero value. `context` is the consumer's
+own pointer, handed back unchanged. The launcher has no `out_err`; every
+failure, including an input marshalling failure, is delivered through the
+completion.
 
 The runtime guarantees:
 
@@ -457,30 +496,35 @@ runtime's executors.
 
 ```c
 {Iter}* launcher([self,] <one slot per parameter>, {p}_error* out_err);
-int32_t {Iter}_next({Iter}* iter, T* out_item, {p}_error* out_err);  /* 1 item, 0 done */
+int32_t {Iter}_next({Iter}* iter, T* out_item, {p}_error* out_err);  /* 1 item, 0 done or failed */
 void {Iter}_destroy({Iter}* iter);
 ```
 
-`T` is the element's one C value, and each element follows the return rules
-of its family. `_next` checks that `out_item` is non-null before it pulls an
-element (failing with `-3` otherwise), so a bad call never loses one.
-`_next` never blocks on another `_next`: a call that arrives while the same
-iterator is being advanced (from another thread, or re-entrantly from inside
-the producer's own `next`) fails with `-3`. The consumer calls `_destroy`
-exactly once, after exhaustion or to abandon the iteration.
+`T` is the element's one C value, and each element follows the return rules of
+its family. `_next` returns `1` after writing an element to `out_item`. It
+returns `0` both when the iterator is exhausted and when the call failed, so
+the consumer checks `out_err` to tell them apart. `_next` checks that
+`out_item` is non-null before it pulls an element (failing with `-3`
+otherwise), so a bad call never loses one. `_next` never blocks on another
+`_next`: a call that arrives while the same iterator is being advanced (from
+another thread, or re-entrantly from inside the producer's own `next`) fails
+with `-3`. The consumer calls `_destroy` exactly once, after exhaustion or to
+abandon the iteration.
 
 ## Value buffers
 
 Buffers have one encoding, specified in
-[Value Buffers](/reference/value-buffers/): little-endian, packed, `u32` lengths
-and counts, object tokens as `u64`. Error payloads use the same encoding, and so
-do optional scalars and numeric lists nested inside a buffer (a record's `i64?`
-field is a presence byte and a value; its `[f64]` field is a count and packed
-elements).
+[Value Buffers](/reference/value-buffers/): little-endian, packed, `u32`
+lengths and counts, and object tokens as `u64`. Error payloads use the same
+encoding, and so do optional scalars and numeric lists nested inside a buffer
+(a record's `i64?` field is a flag byte and a value; its `[f64]` field is a
+count and packed elements).
 
 ## Producers in other languages
 
-A producer implementing a generated header exports:
+A producer in C, C++, Zig, or any language that can export C symbols
+implements the header that `weaveffi generate --target c` writes from its
+[IDL](/reference/idl/). It exports:
 
 1. every function the header declares for the API;
 2. every contract function, which the header's `{P}_DEFINE_CONTRACT`
@@ -495,11 +539,12 @@ A producer implementing a generated header exports:
 CALCULATOR_DEFINE_CONTRACT
 ```
 
-The producer owns every allocation it hands out and adopts every run a
-consumer allocates, so `error_clear`, `error_free`, `run_free`, and the
-adoption of a callback's returned run must all use the allocator `alloc`
-uses, with alignment 8. It honors `{P}_VTABLE_THREAD_AFFINE` and accepts
-short vtables. When building the library, define `{P}_BUILD` so the
-header's `{P}_API` macro exports symbols on Windows.
+The producer allocates and frees every run that changes hands, so all of these
+must use one allocator, with alignment 8: the runs the producer returns, the
+messages and payloads of its errors, `{p}_alloc`, `{p}_run_free`,
+`{p}_error_clear`, `{p}_error_free`, and the release of a run a callback method
+returned. The producer also honors `{P}_VTABLE_THREAD_AFFINE` and accepts
+[short vtables](#callback-interfaces). When building the library, define
+`{P}_BUILD` so the header's `{P}_API` macro exports symbols on Windows.
 [`conformance/c/producer.c`](https://github.com/weavefoundry/weaveffi/blob/main/conformance/c/producer.c)
 is a complete example.

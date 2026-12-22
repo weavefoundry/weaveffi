@@ -1,17 +1,20 @@
 ---
 title: "IDL Schema"
-description: "Schema 0.13.0 specification for YAML and JSON IDL files, types, multi-file imports, and the full validation error catalog."
+description: "The YAML and JSON format of a WeaveFFI IDL, schema 0.13.0: every key, type, and naming rule, multi-file imports, and each validation error."
 ---
 
-An IDL document describes one library's API: its records, enums, error
-domains, interfaces, callback interfaces, and functions. YAML and JSON are
-accepted (TOML is only for [`weaveffi.toml`](/guides/config/), never for
-an IDL); this page uses YAML, read as YAML 1.2, so a name YAML reads as null
-(`null`, `~`) has to be quoted (`name: "null"`). It documents schema version
-`0.13.0`, the only version the current tools accept. A Rust producer never
-writes one by hand (the attributes embed the API in the built library, and
-[`weaveffi extract`](/guides/extract/) prints it as an IDL), but the
-schema is the same either way.
+An IDL (interface definition language) document describes one library's API:
+its records, enums, error domains, interfaces, callback interfaces, and
+functions. The library that implements the API is the **producer**, and code
+that calls it through generated bindings is the **consumer**. This page
+documents schema version `0.13.0`, the only version the current tools accept.
+
+An IDL is written in YAML or JSON; the examples here are YAML. (TOML is only
+for [`weaveffi.toml`](/guides/config/), never for an IDL.) You write one by
+hand for a producer in C, C++, Zig, or another language. A Rust producer
+doesn't need one: its attributes embed the API in the built library, and
+[`weaveffi extract`](/guides/extract/) prints it as an IDL with this same
+schema.
 
 The YAML on this page is included from the documents in
 [`examples/idl`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl),
@@ -54,7 +57,9 @@ sits at the top level, in a list by kind.
 
 The document describes only the API. Package identity and generator options
 live in [`weaveffi.toml`](/guides/config/). Every object rejects unknown
-keys, so a misspelled field fails to parse instead of being ignored.
+keys, so a misspelled field fails to parse instead of being ignored. YAML is
+read as YAML 1.2, so quote a name it would read as null (`null`, `~`):
+`name: "null"`.
 
 ### Function
 
@@ -75,7 +80,8 @@ their sections.
 
 A Param has a required `name` and `type` and an optional `doc`. A parameter
 may not be named `self`, `ctx`, `out_err`, `callback`, `context`, or
-`cancel_token`, the slots the C ABI adds (`SlotCollision`).
+`cancel_token`, because the C ABI adds parameters (*slots*) with those names;
+validation reports `SlotCollision`.
 
 ## Types
 
@@ -103,14 +109,22 @@ The parser reads outside in: `[Contact?]` is a list of optional contacts and
 `[Contact]?` an optional list. Composites nest to any depth. Quote anything
 YAML would otherwise interpret (`"[i32]"`, `"{string:i32}"`).
 
-How a type is spelled never depends on how it crosses the ABI. At a call
-boundary every value is [one C value](/reference/abi/#one-value-one-c-value): a
-scalar or C-style enum by value, an optional one (`i32?`, `Kind?`) as a
-`{p}_opt_*` struct, an interface as a pointer, and everything else as a
-`{p}_run` holding a string's UTF-8, raw bytes, a typed array (a list of any
-integer or float but `u8`), or a [value buffer](/reference/value-buffers/).
-Every binding surfaces them as its ordinary optional and list types; inside a
-record, variant, or error payload every type uses the value-buffer encoding.
+How a type is spelled never depends on how it crosses the ABI. As a parameter
+or return, every value is
+[one C value](/reference/abi/#one-value-one-c-value), where `{p}` is the
+library's [C symbol prefix](/reference/naming/#identity):
+
+- an integer, float, `bool`, or C-style enum by value;
+- an optional one of those (`i32?`, `Kind?`) as a `{p}_opt_*` struct;
+- an interface as a pointer;
+- everything else as a `{p}_run`, a pointer and a byte length, that holds a
+  string's UTF-8, raw bytes, a typed array (a list of any integer or float
+  but `u8`), or a [value buffer](/reference/value-buffers/).
+
+A [callback interface](#callback-interfaces) crosses as a small struct and an
+iterator as an opaque pointer. Inside a record, variant, or error payload,
+every type uses the value-buffer encoding. Consumers see none of this: each
+binding surfaces its language's ordinary optional, list, and map types.
 
 **Map keys** must be an integer, `bool`, `string`, or a C-style enum, so
 every target can use its native dictionary with exact equality. Floats,
@@ -122,8 +136,9 @@ every target can use its native dictionary with exact equality. Floats,
 
 **Iterators** are lazy: every binding pulls one element per step of its
 native iteration idiom and destroys the iterator exactly once. `iter<T>` is
-valid only as the outermost return of a synchronous callable. It's rejected
-in a parameter, a field, or nested in another type
+valid only as the outermost return of a synchronous function, method, or
+static, and `T` is any type but a callback interface or another iterator. It's
+rejected in a parameter, a field, or nested in another type
 (`IteratorInInvalidPosition`), and as the return of an async function
 (`AsyncIteratorReturn`):
 
@@ -133,11 +148,12 @@ in a parameter, a field, or nested in another type
 
 ### Type positions
 
-"Buffered field" means a record field, rich-enum variant field, or error
-payload field.
+"Field" means a record field, rich-enum variant field, or error payload field;
+"nested" means inside a `T?`, `[T]`, or `{K:V}`; and `Cb` stands for a callback
+interface's name.
 
-| Type | Param | Return | Buffered field | Inside `T?` `[T]` `{K:V}` | Map key | Callback param | Callback return |
-|------|-------|--------|----------------|---------------------------|---------|----------------|-----------------|
+| Type | Param | Return | Field | Nested | Map key | Callback param | Callback return |
+|------|-------|--------|-------|--------|---------|----------------|-----------------|
 | integers, floats, `bool` | yes | yes | yes | yes | integers, `bool` | yes | yes |
 | `string` | yes | yes | yes | yes | yes | yes | yes |
 | `bytes` | yes | yes | yes | yes | no | yes | yes |
@@ -148,10 +164,10 @@ payload field.
 | `T?`, `[T]`, `{K:V}` | yes | yes | yes | yes | no | yes | yes |
 | `iter<T>` | no | yes (sync) | no | no | no | no | no |
 
-A record or rich enum may not contain itself by value, directly or through
-optionals and other records and variants (`RecursiveType`). A list or map of
-it is fine, because those hold their elements indirectly; an optional isn't
-(`next: "Node?"` in `Node` is rejected, `children: "[Node]"` isn't).
+A record or rich enum may not contain itself by value, whether directly or
+through optionals, other records, or variants (`RecursiveType`). A list or map
+of it is fine, because those hold their elements indirectly. In a record
+`Node`, `next: "Node?"` is rejected and `children: "[Node]"` is accepted.
 
 ## Records
 
@@ -180,15 +196,16 @@ An enum is a fixed set of variants.
 | `doc`, `deprecated` | string | Documentation, deprecation message |
 | `variants` | array of Variant (required, non-empty) | Each with `name`, optional `value`, `doc`, and `fields` |
 
-A variant's `value` is its `i32` discriminant; without one it's one more
-than the previous variant's (`0` for the first), as in Rust and C, so
-`Kind` below is `Personal = 0`, `Work = 10`, `Other = 11`. When no variant
-has `fields`, the enum is **C-style**: it crosses as an `int32_t` and may be
-a map key. When any variant has `fields`, the enum is **rich** (a sum type):
-it crosses as a value buffer holding the variant's `value` as a tag
-followed by its fields, and bindings map it to a Swift enum with associated
-values, a sealed class hierarchy, a tagged union, and so on. Unit and data
-variants may mix.
+A variant's `value` is its `i32` discriminant. A variant without one gets the
+previous variant's value plus one (`0` for the first), as in Rust and C, so
+`Kind` below is `Personal = 0`, `Work = 10`, `Other = 11`.
+
+When no variant has `fields`, the enum is **C-style**: it crosses as an
+`int32_t` and may be a map key. When any variant has `fields`, the enum is
+**rich** (a sum type): it crosses as a value buffer holding the variant's
+`value` as a tag followed by its fields, and bindings map it to a Swift enum
+with associated values, a sealed class hierarchy, a tagged union, and so on. A
+rich enum may also have variants without fields.
 
 ```yaml
 {{#include ../../../examples/idl/contacts.yml:enums}}
@@ -225,11 +242,11 @@ fail with `throws`:
 - **`throws: {Domain}`** names the one domain it reports (`Book.add` below).
 - **`throws: any`** reports an untyped error: a message, with no code a
   consumer can match on (`parse_number` below). Bindings surface it as the
-  library's base error type. A Rust producer's `Result<T, E>` is `throws:
-  any` when `E` is an untyped error (`weaveffi::Error`, `String`,
+  library's base error type. A Rust producer's `Result<T, E>` is
+  `throws: any` when `E` is an untyped error (`weaveffi::Error`, `String`,
   `std::io::Error`, ...).
-- **No `throws`** (`count`) means a plain signature that can't report an
-  error; a failure there is a producer bug and traps (see
+- **No `throws`** (`Book.count` below) means a plain signature that can't
+  report an error; a failure there is a producer bug and traps (see
   [Errors and Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel)).
 
 A `throws` that names something other than an error domain is rejected:
@@ -238,11 +255,12 @@ A `throws` that names something other than an error domain is rejected:
 {{#include ../../../examples/idl/rejected/UnknownErrorDomain.yml}}
 ```
 
-**Domains are open.** Each code has its own contract function, so a producer
-may add codes to a domain without breaking a deployed binding. A binding
-that receives a positive code it wasn't generated with reports it as the
-domain's base error type with the code and message preserved, and discards
-its payload undecoded. That's why payload fields are plain data: a field
+**Domains are open.** Each code has its own
+[contract function](/reference/abi/#the-contract), so a producer may add codes
+to a domain without breaking a deployed binding. A binding that receives a
+positive code it wasn't generated with reports it as the domain's base error
+type with the code and message preserved, and discards its payload undecoded.
+An object in a discarded payload would never be released, so a payload field
 may not reach an interface, directly or through a record or rich enum:
 
 ```yaml
@@ -292,7 +310,7 @@ pointer. Every position moves or borrows references by the rules in
 
 An interface lowers to an opaque type, one function per member (methods take
 a leading `self`), and implicit `_clone` and `_destroy` functions you never
-declare. From the document above (prefix `contacts`):
+declare. Part of what `Book` above becomes, with the prefix `contacts`:
 
 ```c
 typedef struct contacts_Book contacts_Book;
@@ -308,7 +326,9 @@ void contacts_Book_destroy(contacts_Book* self);
 
 A callback interface is the inverse of an interface: methods the consumer
 implements and the producer calls, any number of times and from any thread,
-for as long as it holds the implementation.
+for as long as it holds the implementation. The consumer passes its
+implementation as a **vtable**, a C struct with one function pointer per
+method.
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -325,28 +345,30 @@ Methods are restricted:
 - synchronous: no `async`, no `cancellable` (`InvalidCallbackMethod`);
 - they return nothing or any type except an iterator
   (`InvalidCallbackMethod`) or a callback interface
-  (`CallbackInterfaceInInvalidPosition`); a string, bytes, typed-array, or
-  buffered return is a run the consumer allocates with `{p}_alloc` and the
-  producer adopts, and an object return moves one reference to the
-  producer;
+  (`CallbackInterfaceInInvalidPosition`); an object return moves one
+  reference to the producer, and any return that crosses as a run is one the
+  consumer allocates with `{p}_alloc` and the producer then owns;
 - parameters may be any type except an iterator
   (`IteratorInInvalidPosition`) or a callback interface
   (`CallbackInterfaceInInvalidPosition`); an object parameter moves one
   reference to the consumer.
 
-A method may declare `throws` like any callable. With `throws: BookError`
-its consumer may fail with one of the domain's codes, with the code's
-fields, and the producer receives the typed error; with `throws: any` a
-consumer failure reaches the producer as an untyped error with its message.
-Every failure of a method without `throws`, and a code its domain doesn't
-declare, reaches the producer as the runtime code `-4`. Each callback method
-has its own contract function, and vtables are open, so appending a method
-to a callback interface doesn't break a deployed binding; reordering methods
-or inserting one before others moves vtable slots and does.
+A method may declare `throws` like any callable. With `throws: BookError`,
+the consumer's implementation may fail with one of the domain's codes and
+that code's fields, and the producer receives the typed error. With
+`throws: any`, its failure reaches the producer as an untyped error with its
+message. A failure of a method without `throws`, or a code the domain doesn't
+declare, reaches the producer as the
+[runtime code](/reference/abi/#errors) `-4`.
+
+Appending a method to a callback interface doesn't break a deployed binding,
+because each method has its own contract function and
+[vtables are open](/reference/abi/#callback-interfaces). Reordering methods,
+or inserting one anywhere but the end, moves vtable slots and does break it.
 
 A callback interface is valid only as a parameter of a function,
 constructor, method, or static, passed bare (`Listener`) or optional
-(`Listener?`, where none is a null vtable). Anything else is
+(`Listener?`, which passes a null vtable for none). Anything else is
 `CallbackInterfaceInInvalidPosition`:
 
 ```yaml
@@ -410,7 +432,8 @@ declaration in any file may refer to one in any other, in either direction:
 {{#include ../../../examples/idl/drawing/shapes.yml:shapes}}
 ```
 
-which in turn imports `Unit`, which `drawing.yml` uses too:
+That file in turn imports the one that declares `Unit`, which `drawing.yml`
+uses too:
 
 ```yaml
 {{#include ../../../examples/idl/drawing/units.yml:units}}
@@ -418,11 +441,11 @@ which in turn imports `Unit`, which `drawing.yml` uses too:
 
 The rules:
 
-- Every file declares the same `version`. The library's `doc` and
-  `imports` are the root document's; an imported file's `doc` is ignored.
-- Imports are recursive, and a file reached twice (here `units.yml`, if
+- Every file declares the same `version`. The library's `doc` is the root
+  document's; an imported file's is ignored.
+- Imports are recursive, and a file reached twice (as `units.yml` would be if
   `drawing.yml` imported it too) is read once. An import chain that leads
-  back to a file importing it is an error (`import cycle`).
+  back to a file already in the chain is an error (`import cycle`).
 - Names are unique across all the files, exactly as in one document, and a
   diagnostic points into the file that declares the offending item.
 - `weaveffi generate`, `validate`, and `generate --check` read the root
@@ -445,10 +468,10 @@ their record or variant, variants to their enum, constructors, methods, and
 statics to their interface, and methods to their callback interface.
 
 Because a name identifies one declaration, a type reference is always the bare
-name. C symbols are the library's prefix and the name: a function `get_contact`
-is `{p}_get_contact`, a record `Contact` is `{p}_Contact`, and a method `get` on
-`Book` is `{p}_Book_get` (see [Naming](/reference/naming/) and the
-[C ABI contract](/reference/abi/#signatures)).
+name. C symbols are the library's prefix and the name: a function
+`get_contact` is `{p}_get_contact`, a record `Contact` is `{p}_Contact`, and a
+method `get` on `Book` is `{p}_Book_get` (see [Naming](/reference/naming/) and
+the [C ABI contract](/reference/abi/#signatures)).
 
 ## Documentation comments
 
@@ -477,7 +500,8 @@ The rules in brief:
   `return`, `async`, `await`, `break`, `continue`, `fn`, `struct`, `enum`,
   `mod`, or `use` (and no error domain is named `any`). Generators escape other
   languages' keywords themselves. The validator doesn't check the names of an
-  error code's `fields` yet, so keep those valid and unique yourself.
+  error code's `fields` yet ([issue 68](https://github.com/weavefoundry/weaveffi/issues/68)), so keep those valid and
+  unique yourself.
 - Declaration names and error code names are unique across the library;
   every other name is unique in its scope (see [Names](#names)).
 - Records, enums, interfaces, and callback interfaces aren't empty, and no
@@ -486,17 +510,21 @@ The rules in brief:
 - `throws` names an error domain (or is `any`); `cancellable` needs
   `async`.
 - Codes are positive and their values unique within a domain.
-- **No two declarations lower to the same C identifier.** Every symbol is the
-  prefix plus the declaration's name (`Owner_member` for a member), so a free
-  function `Book_get` collides with a `get` method on `Book`, a function named
-  `Book_clone` with `Book`'s implicit `_clone`, and a function named
-  `foo_callback` with the completion type of an async `foo`. Names in a family
-  the runtime and the C value-buffer helpers reserve (`{p}_contract_*`,
-  `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`, `{p}_bytes_*`, the `{p}_buf_*`
-  codec names, a record's or rich enum's `_read`, `_write`, `_decode`, and
-  `_free`, a rich enum's `_Tag`, and the runtime's own symbols) collide too.
+- **No two declarations lower to the same C identifier** (`SymbolCollision`).
+  Every symbol is the prefix plus the declaration's name (`Owner_member` for a
+  member), so a free function `Book_get` collides with a `get` method on
+  `Book`, a function named `Book_clone` with `Book`'s implicit `_clone`, and a
+  function named `foo_callback` with the completion type of an async `foo`.
+- **No declaration lowers to a reserved C identifier** (`SymbolCollision`
+  too). The runtime reserves its own symbols and `{p}_contract_*`. The C
+  value-buffer helpers reserve `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`,
+  `{p}_bytes_*`, and the `{p}_buf_*` codec names, plus `_read`, `_write`,
+  `_decode`, and `_free` after a record's or rich enum's symbol and `_Tag`
+  after a rich enum's.
 - **No parameter is named after a slot the C ABI adds** (`self`, `ctx`,
   `out_err`, `callback`, `context`, `cancel_token`).
+
+For example, a free function that collides with a method:
 
 ```yaml
 {{#include ../../../examples/idl/rejected/SymbolCollision.yml}}

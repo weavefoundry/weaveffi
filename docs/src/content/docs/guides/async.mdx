@@ -41,8 +41,10 @@ parameter (`Option<&T>`); take `Option<T>`.
 
 ## The C ABI shape
 
-An async function lowers to a launcher named after the function itself and a
-completion callback type named `{symbol}_callback`:
+In C, an async function becomes two things: a **launcher**, named after the
+function itself, which starts the call and returns at once, and a **completion
+callback** type, named `{symbol}_callback`. (In C names on this page, `{p}` is
+the library's prefix, here `macro_tour`.)
 
 ```c
 typedef void (*macro_tour_greet_later_callback)(void* context, macro_tour_error* err,
@@ -53,14 +55,13 @@ void macro_tour_greet_later(macro_tour_run name, uint64_t delay,
                             macro_tour_greet_later_callback callback, void* context);
 ```
 
-`result` is the return's one C value, exactly as for a synchronous return (a
-scalar, a `{p}_opt_*`, a run, or an object pointer), and is absent for a
-function that returns nothing: the completion is then `void (*)(void*
-context, {p}_error* err)`. kvstore's async `Store.version_of(key: string) ->
-u32?` completes through `void (*)(void* context, kvstore_error* err,
-kvstore_opt_u32 result)`. On failure `result` is the zero value. The
-launcher has no `out_err`: every failure, including a marshalling failure of
-an input, arrives through the callback.
+`result` is the return's one C value, exactly as for a synchronous return: a
+scalar, a `{p}_opt_*` struct, a [run](/guides/errors-and-memory/#runs) (a
+pointer and a byte length), or an object pointer. On failure it's the zero
+value. A function that returns nothing has no `result`, so its completion is
+`void (*)(void* context, {p}_error* err)`. The launcher has no `out_err`: every
+failure, including a marshalling failure of an input, arrives through the
+callback.
 
 <AsyncFlowDiagram />
 
@@ -68,31 +69,33 @@ an input, arrives through the callback.
 
 The runtime guarantees these for every launch:
 
-1. **Exactly once.** The callback fires exactly once, on success, on a domain
-   error, on an untyped error (`-1`), on a marshalling failure (`-3`), on a
-   panic (`-2`, including one while the launcher lifts its inputs), on
-   cancellation (`-5`), and when the executor can't take the call (`-1`). The
+1. **Exactly once.** The callback fires exactly once, whatever the outcome (see
+   the [error codes](/guides/errors-and-memory/#codes)): success, a domain
+   error (a positive code), an untyped error (`-1`), a panic (`-2`, including
+   one while the launcher converts its inputs), a marshalling failure (`-3`),
+   cancellation (`-5`), or an executor that can't take the call (`-1`). The
    exception is a panic on `wasm32`, which [traps](/generators/wasm/#traps)
    instead. The callback may fire before the launcher returns, and a null
    `callback` discards the result.
 2. **From any thread.** It runs on whatever thread completes the future: an
    executor thread, a Tokio worker, or (on `wasm32`) the caller's own stack.
    Each binding hops back to its own scheduler before touching consumer state.
-3. **Inputs taken at launch.** The launcher copies runs and retains objects
-   and `self` before it returns, so the consumer may release its arguments
-   as soon as the launcher returns.
+3. **Inputs taken at launch.** The launcher copies runs and retains objects and
+   `self` before it returns, so the consumer may release its arguments as soon
+   as the launcher returns.
 4. **Owned results.** `err` is `NULL` on success; otherwise it's heap-boxed,
-   owned by the consumer, and released with `{p}_error_free`. A run result
-   is owned by the consumer and released with `{p}_run_free` after decoding,
-   and an object result moves one strong reference.
+   owned by the consumer, and released with `{p}_error_free`. A run result is
+   owned by the consumer and released with `{p}_run_free` after decoding, and
+   an object result is one strong reference that the consumer now owns.
 5. **Dropped futures complete.** If the executor drops a future before it
    finishes (a runtime shutting down, say), the call completes with `-5`.
-6. **Spawn failures complete.** If the executor can't take the future (a
-   custom spawner panics, or the default executor can't start its threads),
-   the call completes with `-1` and a message saying why.
+6. **Spawn failures complete.** If the executor can't take the future (a custom
+   spawner panics, or the default executor can't start its threads), the call
+   completes with `-1` and a message saying why.
 
-A consumer of the raw C surface follows the same rules in its callback: read
-or decode everything, free it, and adopt object pointers.
+A consumer that calls the C API directly follows the same rules in its
+callback: read or decode everything, free it, and take ownership of object
+pointers.
 
 ## Cancellation
 
@@ -199,16 +202,16 @@ runtime routes every future to the process-wide executor:
 
 ## Pitfalls
 
-- **Awaiting Tokio without the `tokio` feature.** The thread-per-call
-  executor has no reactor, so the future never wakes and the callback never
-  fires; keep the default feature or install a Tokio spawner.
-- **Blocking a Tokio worker.** A future that blocks (synchronous I/O, a
-  long computation) holds a runtime thread; wrap the work in
+- **Awaiting Tokio without the `tokio` feature.** The thread-per-call executor
+  has no reactor, so the future never wakes and the callback never fires; keep
+  the default feature or install a Tokio spawner.
+- **Blocking a Tokio worker.** A future that blocks (synchronous I/O, a long
+  computation) holds a runtime thread; wrap the work in
   `tokio::task::spawn_blocking`.
-- **Expecting the token to stop CPU-bound work.** Cancellation drops the
-  future at a suspension point. Long synchronous loops should yield or check
+- **Expecting the token to stop CPU-bound work.** Cancellation drops the future
+  at a suspension point. Long synchronous loops should yield or check
   `is_cancelled()`.
 - **Clearing an async error.** `err` is boxed; release it with
-  `{p}_error_free`, not `error_clear`.
-- **Leaking a result run.** A raw C callback that only copies the result
-  must still free it with `{p}_run_free`.
+  `{p}_error_free`, not `{p}_error_clear`.
+- **Leaking a result run.** A raw C callback that only copies the result must
+  still free it with `{p}_run_free`.

@@ -1,6 +1,6 @@
 ---
 title: "Rust API Map"
-description: "Guided map of public items in weaveffi, weaveffi-model, and weaveffi-cli."
+description: "The public items you'll reach for in the weaveffi, weaveffi-model, and weaveffi-cli crates, and what each one is for."
 ---
 
 A map of the public API: what a Rust producer uses from the `weaveffi`
@@ -44,7 +44,7 @@ specification it implements.
 
 | Module | Purpose |
 |--------|---------|
-| `ir` | The IR an IDL document or a producer's metadata becomes: `Api` and its declarations, `TypeRef`, `Throws`, and `CURRENT_SCHEMA_VERSION`. |
+| `ir` | The IR (intermediate representation) an IDL document or a producer's metadata becomes: `Api` and its declarations, `TypeRef`, `Throws`, and `CURRENT_SCHEMA_VERSION`. |
 | `parse` | `load_api` (a document with every file it imports) and `parse_api_str` (one document), with `miette` diagnostics. Requires the `idl` feature. |
 | `validate` | `validate(&api, &identity, sources)`, which reports every violation and builds the `Model`; `collect_warnings` for the advisory lints. |
 | `model` | The validated `Model` generators render from, with every C symbol and lowered signature, and `ABI_VERSION`. |

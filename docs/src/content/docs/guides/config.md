@@ -109,24 +109,23 @@ every build.
 
 **Features reach every build.** `-F`/`--features`, `--all-features`, and
 `--no-default-features` on `generate`, `validate`, `extract`, `build`, or
-`package` replace the three feature keys, and whichever set applies is
-passed to every build of the producer: the host build library mode reads
-the API from as much as each platform's build. So a declaration behind
-`#[cfg(feature = "...")]` is in the bindings exactly when it's in the
-libraries they load.
+`package` replace the three feature keys, and whichever set applies is passed
+to every build of the producer: both the host build that the API is read from
+and each platform's build. So a declaration behind `#[cfg(feature = "...")]` is
+in the bindings exactly when it's in the libraries they load.
 
 ## `[generators.<target>]`
 
-One table per target (`c`, `cpp`, `swift`, `kotlin`, `node`, `wasm`,
-`python`, `dotnet`, `dart`, `go`, `ruby`) holds that generator's options,
-and each target's page under [Generators](/generators/) lists its
-keys. Every target that names its package after the library spells the
-override `name` (the Swift package and module, the npm package, the .NET
-namespace, the Go module path, and so on). Name overrides never change which
-native library a package loads; that's always `{library}`. No target has a
-C prefix of its own: the prefix belongs to the library.
+One table per target (`c`, `cpp`, `swift`, `kotlin`, `node`, `wasm`, `python`,
+`dotnet`, `dart`, `go`, `ruby`) holds that generator's options, and each
+target's page under [Generators](/generators/) lists its keys. Every target
+that names its package after the library spells the override `name` (the Swift
+package and module, the npm package, the .NET namespace, the Go module path,
+and so on). Name overrides never change which native library a package loads
+(that's always the identity's `library`) or the C prefix, which belongs to the
+library rather than to a target.
 
-The C target has one key:
+The C target, for example, has one key:
 
 | Key | Default | Meaning |
 |-----|---------|---------|
@@ -134,17 +133,17 @@ The C target has one key:
 
 ## Generation records
 
-Rendering is pure: each target renders its files in memory, and the
-orchestrator does every write. Every run renders every selected target, then:
+Every run renders every selected target in memory, then compares the result
+with the output directory:
 
 - Only files whose contents changed are rewritten, so file timestamps (and
   incremental builds) stay stable. When nothing changed, nothing is written.
-- The orchestrator records the files each target produced in
+- The CLI records the files each target produced in
   `{out}/.weaveffi/{target}.json`. Files the previous run recorded that the
   current run no longer produces (a renamed type, a removed function) are
   deleted. Files you added under the output directory (a `node_modules/`, a
-  build directory) are never touched, and a record entry outside its
-  target's own directory is ignored.
+  build directory) are never touched, and a record entry outside its target's
+  own directory is ignored.
 
 Commit the records with the generated bindings, so `generate --check` on a
 fresh checkout sees stale files too. `--dry-run` validates and lists every
@@ -165,11 +164,12 @@ where a stale file from the previous run counts as removed) and exits `0` when
 the directory is up to date and `1` otherwise. `weaveffi generate --diff`
 prints the same changes as a unified diff, also without writing (it exits `0`;
 add `--check` to exit `1` on changes). `--dry-run` and `--dev` can't be
-combined with either. `weaveffi validate --format json` prints one JSON object
-with the result, counts, and any errors (each with a `code` matching the [error
+combined with either.
+
+`weaveffi validate --format json` prints one JSON object with the result,
+counts, and any errors. Each error has a `code` from the [error
 catalog](/reference/idl/#error-catalog), or `LoadError` when the project can't
-be loaded); `--warn` adds advisory warnings, which never change the exit
-status.
+be loaded. `--warn` adds advisory warnings, which never change the exit status.
 
 ## Pitfalls
 
@@ -178,9 +178,9 @@ status.
   Commit the file next to the definition and let discovery find it.
 - **Features on one command only.** Building the libraries you ship with a
   feature that `generate` didn't have (or the reverse) gives bindings that
-  don't match them. Put shipped features in `[build] features` so every
-  command sees the same set.
+  don't match them. Put shipped features in `[build] features` so every command
+  sees the same set.
 - **Name overrides don't rename the library.** The targets that load the
-  library at run time also accept a full path in the `{P}_LIBRARY`
-  environment variable; the targets that link it (C, C++, Swift, and Go)
-  find it when they're built (see each target's page).
+  library at run time also accept a full path in an environment variable named
+  after the prefix (`KVSTORE_LIBRARY`); the targets that link it (C, C++,
+  Swift, and Go) find it when they're built (see each target's page).

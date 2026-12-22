@@ -3,9 +3,11 @@ title: "Troubleshooting"
 description: "Diagnose common WeaveFFI problems: libraries that won't load or fail their contract check, build and validation errors, error codes, async hangs, and leaks."
 ---
 
-Each entry names a symptom (often the message you see), its cause, and the
-fix. The [error codes](/guides/errors-and-memory/#codes) and the
-[C ABI contract](/reference/abi/) explain the rules behind them.
+Each entry names a symptom (often the message you see), its cause, and the fix.
+In names such as `{P}_LIBRARY` and `{p}_run_free`, `{p}` stands for the
+library's prefix and `{P}` for the prefix uppercased. The [error
+codes](/guides/errors-and-memory/#codes) and the [C ABI
+contract](/reference/abi/) explain the rules behind them.
 
 ## Loading the library
 
@@ -20,7 +22,8 @@ wins.) During development, either:
 
 - run `weaveffi generate --dev`, which copies the library it just built into
   each package that looks for a bundled copy and prints the variable to set for
-  the others (see [Library Mode](/guides/extract/#iterating-generate---dev)); or
+  the others (see [Library Mode](/guides/extract/#iterating-generate---dev));
+  or
 - set the variable to the library's full path, such as
   `KVSTORE_LIBRARY=$PWD/target/debug/libkvstore.dylib`.
 
@@ -56,13 +59,12 @@ A library with declarations the bindings don't know about loads fine.
 
 ### The library implements a different C ABI revision
 
-The load error reports two revision numbers: the bindings' and the
-library's. The library the bindings loaded was built with a `weaveffi`
-crate from another WeaveFFI version than the CLI that generated them,
-often because a stale copy of the library was found first. Use the same
-WeaveFFI version for both (compare the `weaveffi` dependency in
-`Cargo.toml` with `weaveffi --version`), rebuild the library, regenerate
-the bindings, and check which copy of the library they load.
+The load error reports two revision numbers: the bindings' and the library's.
+The bindings came from one WeaveFFI version's CLI and the library from another
+version's `weaveffi` crate, often because a stale copy of the library was found
+first. Use the same WeaveFFI version for both (compare the `weaveffi`
+dependency in `Cargo.toml` with `weaveffi --version`), rebuild the library,
+regenerate the bindings, and check which copy of the library they load.
 
 ## Building a Rust producer
 
@@ -177,13 +179,13 @@ the lock, then call out.
 
 ### A binding traps on a call that declares no errors
 
-A call without `throws` that fails anyway (a panic is `-2`, an argument
-the producer couldn't lift is `-3`) is a producer bug, so the binding raises
-an unchecked error, or stops with `fatalError` in Swift and panics in Go,
-naming the code and the producer's message (see
-[the trap policy](/guides/errors-and-memory/#the-trap-policy)). Fix the bug
-the message describes. A function that can legitimately fail should return
-a `Result` so its failures are catchable.
+A call without `throws` that fails anyway (a panic is `-2`, an argument the
+producer couldn't convert is `-3`) is a producer bug, so the binding raises an
+unchecked error, or stops with `fatalError` in Swift and panics in Go, naming
+the code and the producer's message (see [the trap
+policy](/guides/errors-and-memory/#the-trap-policy)). Fix the bug the message
+describes. A function that can legitimately fail should return a `Result` so
+its failures are catchable.
 
 ## Async calls
 

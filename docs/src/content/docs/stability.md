@@ -11,22 +11,22 @@ between minor releases. This page says what the version numbers mean, what
 ## Three version numbers
 
 - **The crate version** is shared by every published crate (`weaveffi`,
-  `weaveffi-macros`, `weaveffi-model`, `weaveffi-cli`) and by the CLI.
-  Releases are cut from Conventional Commits by release-plz, which bumps it
-  and tags `v{version}`.
+  `weaveffi-macros`, `weaveffi-model`, `weaveffi-cli`) and by the CLI. Releases
+  are cut from Conventional Commits by release-plz, which bumps it and tags
+  `v{version}`.
 - **The IDL schema version** (`0.13.0`) is the `version:` an IDL document
   declares, and every file it imports declares the same one. Pre-1.0, only the
   current version is accepted; a document declaring any other is rejected with
   `UnsupportedSchemaVersion`. A Rust producer's embedded metadata records the
   schema version and the ABI revision, and the CLI refuses to read a library
   built with another of either.
-- **The C ABI revision** (`6`) is what `{p}_abi_version()` returns. It
+- **The C ABI revision** (`6`) is what a library's `{p}_abi_version()` function
+  returns (`{p}` is the library's [prefix](/reference/naming/#identity)). It
   changes only when the runtime surface, the value-buffer encoding, or a
   calling convention changes incompatibly, independently of the other two.
-  Revision 6 is designed to grow additively: new declarations, new callback
-  methods appended to their interface, and new error codes each get their
-  own contract function, and vtables are open, so adding one never needs a
-  new revision and never breaks a deployed binding.
+  Revision 6 is designed to grow additively: adding a declaration or an error
+  code, or appending a method to a callback interface, never needs a new
+  revision and never breaks a deployed binding.
 
 ## What 1.0 will cover
 
@@ -57,7 +57,9 @@ come in two tiers:
   conformance-tested, but may lag Tier 1 on new ABI work and may change
   shape more freely before 1.0.
 
-Deprecation will precede removal after 1.0: a deprecated feature warns for
+## Deprecation
+
+After 1.0, deprecation will precede removal: a deprecated feature warns for
 at least one minor release (the CLI prints a diagnostic, and generators emit
 each language's deprecation marker from the IDL's `deprecated:` field) and
 is removed in the next major release. Post-1.0 schema bumps will ship with a

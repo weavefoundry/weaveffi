@@ -55,14 +55,14 @@ symbol it requires is exported.
 
 ### codec
 
-The oracle for the [value-buffer format](/reference/value-buffers/), built
+The test oracle for the [value-buffer format](/reference/value-buffers/), built
 on shared test vectors. The producer holds a fixed table of values covering
 every wire shape: each primitive at its extremes (with NaN, the infinities,
-`-0.0`, and subnormals for floats), empty and non-empty strings and bytes
-with non-ASCII text and interior NUL bytes, optionals, lists, maps keyed by
-strings, integers, and a C-style enum, nested records, C-style and rich
-enums, and objects inside buffers. Each vector is a variant of the `Vector`
-rich enum, so every language's codec check is one loop:
+`-0.0`, and subnormals for floats), empty and non-empty strings and bytes with
+non-ASCII text and interior NUL bytes, optionals, lists, maps keyed by strings,
+integers, and a C-style enum, nested records, C-style and rich enums, and
+objects inside buffers. Each vector is a variant of the `Vector` rich enum, so
+every language's codec check is one loop:
 
 1. `vector_count()` returns how many vectors there are.
 2. `vector(i)` returns vector `i` for the consumer to decode. An index past
@@ -74,20 +74,30 @@ rich enum, so every language's codec check is one loop:
    failing consumer can say what went wrong.
 
 A round trip can't catch a decoder and an encoder that make the same mistake,
-so each consumer also builds a few vectors from literals and checks those,
-and spot-checks decoded fields. The `echo_*` functions return their argument
-through the other families, and each consumer pushes every primitive vector
-through the matching echo: scalars by value (`echo_i8` ... `echo_bool`),
-strings and bytes as runs (`echo_text`, `echo_blob`), the C-style enum as an
-`int32_t` (`echo_color`), optional scalars as `{p}_opt_*` structs
-(`echo_opt_i32`, `echo_opt_f64`, `echo_opt_bool`, and `echo_opt_color`,
-including `-0.0`, NaN, and absent), typed arrays (`echo_f64s`, `echo_i32s`,
-and `echo_u64s`, bit-exact at the extremes), a Rust `usize` as `u64`
-(`echo_usize`), a one-scalar string (`echo_char`; `"ab"` fails with `-3`),
-and a custom type crossing as a lowercase hex string (`echo_hex`; `"xyz"`
-fails with `-3`). `chunks` is an iterator of typed arrays, and a `Token`
-interface with `sum_holder`, `primary_of`, and `same_primary` checks object
-identity and reference counting through buffers.
+so each consumer also builds a few vectors from literals and checks those, and
+spot-checks decoded fields.
+
+Values that don't cross in a buffer have checks of their own. Each `echo_*`
+function returns its argument, and each consumer pushes every primitive vector
+through the matching one:
+
+- `echo_i8` ... `echo_bool`: scalars by value;
+- `echo_color`: the C-style enum as an `int32_t`;
+- `echo_text` and `echo_blob`: strings and bytes as
+  [runs](/guides/errors-and-memory/#runs);
+- `echo_opt_i32`, `echo_opt_f64`, `echo_opt_bool`, and `echo_opt_color`:
+  optional scalars as `codec_opt_*` structs, including `-0.0`, NaN, and absent;
+- `echo_f64s`, `echo_i32s`, and `echo_u64s`: typed arrays, bit-exact at the
+  extremes;
+- `echo_usize`: a Rust `usize` as `u64`;
+- `echo_char`: a string of exactly one Unicode scalar value (`"ab"` fails with
+  the marshalling code `-3`);
+- `echo_hex`: a custom type crossing as a lowercase hex string (`"xyz"` fails
+  with `-3`).
+
+`chunks` returns an iterator of typed arrays, and `sum_holder`, `primary_of`,
+and `same_primary` use the `Token` interface to check object identity and
+reference counting through buffers.
 
 ### kvstore
 
@@ -114,12 +124,13 @@ deterministic.
 | Declarations in other Rust modules | `stats` (`Stats`, `summarize`, `summarize_all`) and `report` (`render_report`, with its own `ReportError` domain) join the library's one namespace |
 | Deprecation | `Store::size` (use `count`) |
 
-A callback's failure surfaces according to its role: a `Listener` that fails is
-unsubscribed while the store operation succeeds; a `Policy`, `Loader`, or
+A callback's failure surfaces according to its role. A `Listener` that fails is
+unsubscribed while the store operation succeeds. A `Policy`, `Loader`, or
 `Scorer` failure fails the call, except that a `Loader` that raises
-`KeyNotFound` for the requested key makes `get_or_load` return no entry. A
-typed `KvError` a consumer raised (with its fields) reaches the original caller
-typed, its message rendered from the fields, and any other consumer failure
-becomes `KvError::CallbackFailed` carrying the consumer's message, through the
-domain's `From<ForeignError>` implementation. The store never holds a lock
-while a callback runs, so callbacks may call back into it.
+`KeyNotFound` for the requested key makes `get_or_load` return no entry.
+
+When a consumer raises a `KvError`, the original caller gets the same typed
+error, fields included, with its message rendered from them. Any other consumer
+failure becomes `KvError::CallbackFailed` carrying the consumer's message,
+through the domain's `From<ForeignError>` implementation. The store never holds
+a lock while a callback runs, so callbacks may call back into it.

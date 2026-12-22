@@ -1,6 +1,6 @@
 ---
 title: "Shell Completions"
-description: "Install shell tab completions for weaveffi in Bash, Zsh, fish, PowerShell, and Elvish."
+description: "Install tab completion for the weaveffi command in Bash, Zsh, fish, PowerShell, and Elvish, and keep it current."
 ---
 
 `weaveffi completions <shell>` prints a completion script to standard
@@ -61,6 +61,8 @@ autoload -Uz compinit && compinit
 ```
 
 ## fish
+
+Write the script to your completions directory, which fish loads on its own:
 
 ```fish
 mkdir -p ~/.config/fish/completions

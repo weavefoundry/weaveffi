@@ -1,11 +1,12 @@
 ---
-title: "Doc comment style"
+title: "Doc Comment Style"
 description: "Rust doc comment and prose style conventions enforced across the WeaveFFI repository."
 ---
 
-This page describes how WeaveFFI's Rust doc comments are written. Follow it when
-you add or revise public API so the generated [Rust API docs](/api/rust-map/)
-read consistently and the doc lints stay green in CI.
+This page describes how WeaveFFI's Rust doc comments are written. Follow it
+when you add or revise public API so the generated
+[API docs](https://weaveffi.com/api/rust/weaveffi/) read consistently and the
+doc lints pass in CI.
 
 ## TL;DR
 
@@ -13,9 +14,9 @@ read consistently and the doc lints stay green in CI.
   `#![deny(missing_docs)]` on each library crate.
 - Use `///` for items, `//!` for modules and crates.
 - The first line is a short imperative summary ending in a period.
-- Document fallible and panicking behavior with `# Errors`, `# Panics`, and
-  `# Safety` sections. These are the Rust analog of "what can go wrong," and
-  the matching Clippy lints require them.
+- Document failures, panics, and the obligations of `unsafe` code in
+  `# Errors`, `# Panics`, and `# Safety` sections, which the matching Clippy
+  lints require.
 - Link other items with intra-doc links: `` [`Model`] `` or
   `` [`Api`](weaveffi_model::ir::Api) ``.
 - Wrap code-like identifiers in backticks. Product and tool names
@@ -34,7 +35,7 @@ Prose in doc comments and Markdown follows the *Chicago Manual of Style*
 - Use the **serial (Oxford) comma** in lists of three or more.
 - Use **contractions** where they read naturally ("doesn't," "isn't").
 - Use **sentence case** for headings: capitalize only the first word and
-  proper nouns.
+  proper nouns. (Page titles on this site are in title case.)
 
 ## Doc comments
 
@@ -42,9 +43,8 @@ WeaveFFI follows the conventions in
 [RFC 1574](https://github.com/rust-lang/rfcs/blob/master/text/1574-more-api-documentation-conventions.md)
 and the
 [rustdoc book](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html).
-The standard section headings (`# Examples`, `# Errors`, `# Panics`, `# Safety`)
-play the role that `Args`, `Returns`, and `Raises` play in a Google-style
-docstring.
+The standard section headings are `# Examples`, `# Errors`, `# Panics`, and
+`# Safety`.
 
 ### Functions and methods
 
