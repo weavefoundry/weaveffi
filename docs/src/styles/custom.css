@@ -60,6 +60,12 @@
   }
 }
 
+/* A monospace face looks larger than the text face at the same size, which
+ * makes a heading that names code outrank its siblings. */
+.sl-markdown-content :is(h1, h2, h3, h4) code {
+  font-size: 0.875em;
+}
+
 /* Keep short inline code whole (scripts/inline-code.mjs picks it out). In a
  * heading it's large enough to overflow a phone, so it may still wrap there. */
 .sl-markdown-content :not(h1, h2, h3, h4) > code.wf-nowrap {
