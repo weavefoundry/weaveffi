@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
+import { satteri } from '@astrojs/markdown-satteri';
+import { tableScroll } from './scripts/table-scroll.mjs';
 import { pluginAnchorInclude } from './scripts/ec-anchor-include.mjs';
 
 const site = 'https://weaveffi.com';
@@ -70,6 +72,9 @@ export default defineConfig({
   site,
   base,
   trailingSlash: 'always',
+  markdown: {
+    processor: satteri({ hastPlugins: [tableScroll()] }),
+  },
   vite: {
     define: { __WF_PLAYGROUND_DIR__: JSON.stringify(playgroundDir) },
   },
@@ -83,7 +88,6 @@ export default defineConfig({
       favicon: '/favicon.svg',
       logo: {
         src: './src/assets/logo.svg',
-        alt: 'WeaveFFI',
       },
       social: [
         {
@@ -107,6 +111,7 @@ export default defineConfig({
       components: {
         SocialIcons: './src/components/SocialIcons.astro',
         Banner: './src/components/Banner.astro',
+        MarkdownContent: './src/components/MarkdownContent.astro',
       },
       plugins: enableLinksValidator
         ? [

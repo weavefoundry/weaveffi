@@ -51,11 +51,15 @@
   --wf-diagram-text: #0f172a;
 }
 
-/* Make dense tables (comparison matrix, ABI tables, error catalog) cleanly scrollable. */
-.sl-markdown-content table {
-  display: block;
+/* Tables scroll inside the wrapper that scripts/table-scroll.mjs adds, so they
+ * keep their own `display: table`. */
+.sl-markdown-content .wf-table {
   overflow-x: auto;
-  max-width: 100%;
+}
+
+.sl-markdown-content .wf-table > table {
+  display: table;
+  overflow: visible;
   border-collapse: collapse;
   font-size: 0.9rem;
   line-height: 1.45;

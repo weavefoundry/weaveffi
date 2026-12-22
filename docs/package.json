@@ -12,14 +12,15 @@
     "check": "ASTRO_TELEMETRY_DISABLED=1 astro check"
   },
   "dependencies": {
-    "@astrojs/starlight": "^0.42.0",
+    "@astrojs/markdown-satteri": "^0.4.10",
+    "@astrojs/starlight": "^0.43.3",
     "astro": "^7.2.10",
-    "highlight.js": "^11.11.1",
-    "sharp": "^0.34.2"
+    "highlight.js": "^11.13.0",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.6",
-    "starlight-links-validator": "^0.26.0",
+    "starlight-links-validator": "^0.27.2",
     "typescript": "^5.8.3"
   }
 }

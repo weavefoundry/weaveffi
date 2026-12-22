@@ -1,0 +1,47 @@
+---
+// Starlight's Markdown wrapper, plus keyboard access to tables that scroll.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+---
+
+<Default><slot /></Default>
+
+<script>
+  // A table that overflows its container (see scripts/table-scroll.mjs) becomes
+  // a focusable region named after its section, so the arrow keys can scroll
+  // it. One that fits stays out of the tab order.
+  const tables = document.querySelectorAll<HTMLElement>('.wf-table');
+
+  function sectionTitle(node: Element): string {
+    for (let el: Element | null = node; el; el = el.previousElementSibling ?? el.parentElement) {
+      const heading = el.matches('.sl-heading-wrapper')
+        ? el.querySelector('h1, h2, h3, h4, h5, h6')
+        : el.matches('h1, h2, h3, h4, h5, h6')
+          ? el
+          : null;
+      if (heading) return heading.textContent?.trim() ?? '';
+    }
+    return document.querySelector('h1')?.textContent?.trim() ?? '';
+  }
+
+  function update(table: HTMLElement) {
+    if (table.scrollWidth > table.clientWidth) {
+      if (table.tabIndex === 0) return;
+      const title = sectionTitle(table);
+      const nth = [...tables].filter((t) => sectionTitle(t) === title).indexOf(table);
+      table.tabIndex = 0;
+      table.setAttribute('role', 'region');
+      table.setAttribute('aria-label', `${title} table${nth > 0 ? ` ${nth + 1}` : ''}`);
+    } else {
+      table.removeAttribute('tabindex');
+      table.removeAttribute('role');
+      table.removeAttribute('aria-label');
+    }
+  }
+
+  if (tables.length > 0) {
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) update(entry.target as HTMLElement);
+    });
+    for (const table of tables) observer.observe(table);
+  }
+</script>

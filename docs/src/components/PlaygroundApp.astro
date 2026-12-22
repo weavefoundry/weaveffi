@@ -125,10 +125,10 @@ const defaultTarget = TARGETS[0][0];
 
   <p class="wf-pg-footnote">
     <span id="wf-pg-editor-hint">
-      In the editor, <kbd>Tab</kbd> indents and <kbd>Shift</kbd>+<kbd>Tab</kbd> outdents; press
+      In the editor, <kbd>Tab</kbd> indents and <kbd>Shift</kbd>+<kbd>Tab</kbd> outdents; press{' '}
       <kbd>Esc</kbd> and then <kbd>Tab</kbd> to move focus out of it.
-    </span>
-    Everything runs locally: the page loads <code>weaveffi_playground.wasm</code>, WeaveFFI itself built with
+    </span>{' '}
+    Everything runs locally: the page loads <code>weaveffi_playground.wasm</code>, WeaveFFI itself built with{' '}
     <code>weaveffi build --platforms wasm32</code> and bound with <code>weaveffi generate --target wasm</code>.
   </p>
   <p class="sr-only" id="wf-pg-announce" role="status" aria-live="polite"></p>
@@ -688,11 +688,12 @@ functions:
       }
 
       if (activeFileIdx >= currentFiles.length) activeFileIdx = 0;
-      renderFileTabs();
-
       const file = currentFiles[activeFileIdx];
       const lang = detectHighlightLang(file.path);
+      // Set the line count first: it narrows the tab strip, which then scrolls
+      // the selected tab into view.
       fileMetaEl.textContent = plural(file.contents.split('\n').length, 'line');
+      renderFileTabs();
       copyBtn.disabled = false;
       codePanelEl.setAttribute('aria-labelledby', `wf-pg-file-${activeFileIdx}`);
       codeEl.className = '';
@@ -1053,12 +1054,12 @@ functions:
     border-radius: 0.45rem;
     padding: 0.32rem 0.55rem;
     font-size: 0.82rem;
-    font-family: var(--sl-font);
+    font-family: var(--__sl-font);
   }
 
   .wf-pg-field input {
     width: 8.5rem;
-    font-family: var(--sl-font-mono);
+    font-family: var(--__sl-font-mono);
   }
 
   .wf-pg-status {
@@ -1066,7 +1067,7 @@ functions:
     align-items: center;
     gap: 0.5rem;
     font-size: 0.8rem;
-    font-family: var(--sl-font-mono);
+    font-family: var(--__sl-font-mono);
     color: var(--sl-color-gray-2);
   }
 
@@ -1151,7 +1152,7 @@ functions:
     border-bottom: 1px solid var(--sl-color-gray-5);
     background: var(--sl-color-gray-6);
     font-size: 0.8rem;
-    font-family: var(--sl-font-mono);
+    font-family: var(--__sl-font-mono);
     color: var(--sl-color-gray-2);
   }
 
@@ -1172,7 +1173,7 @@ functions:
     border: 1px solid transparent;
     background: transparent;
     color: var(--sl-color-gray-3);
-    font-family: var(--sl-font-mono);
+    font-family: var(--__sl-font-mono);
     font-size: 0.76rem;
     font-weight: 500;
     white-space: nowrap;
@@ -1243,7 +1244,7 @@ functions:
   .wf-pg-gutter,
   .wf-pg-textarea {
     margin: 0;
-    font-family: var(--sl-font-mono);
+    font-family: var(--__sl-font-mono);
     font-size: 0.84rem;
     line-height: 1.5;
   }
@@ -1323,7 +1324,7 @@ functions:
     justify-content: space-between;
     gap: 0.5rem;
     margin-bottom: 0.2rem;
-    font-family: var(--sl-font-mono);
+    font-family: var(--__sl-font-mono);
     font-weight: 700;
   }
 
@@ -1372,7 +1373,7 @@ functions:
     flex: 1;
     overflow: auto;
     background: var(--sl-color-black);
-    font-family: var(--sl-font-mono);
+    font-family: var(--__sl-font-mono);
     font-size: 0.82rem;
     line-height: 1.5;
   }
@@ -1392,7 +1393,7 @@ functions:
   }
 
   .wf-pg-footnote kbd {
-    font-family: var(--sl-font-mono);
+    font-family: var(--__sl-font-mono);
     font-size: 0.75rem;
     padding: 0 0.3rem;
     border: 1px solid var(--sl-color-gray-5);
