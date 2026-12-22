@@ -18,6 +18,12 @@ jna_sha1() {
     fi
 }
 
+# Fetch a URL, retrying transient failures. Maven Central rate-limits shared
+# CI runners with a 429, which `--retry` waits out.
+jna_fetch() {
+    curl -fsSL --retry 6 --retry-max-time 120 "$@"
+}
+
 jna_jar() {
     local target=${TARGET_DIR:-}
     if [ -z "$target" ]; then
@@ -35,9 +41,9 @@ jna_jar() {
     local url="https://repo1.maven.org/maven2/net/java/dev/jna/jna/$JNA_VERSION/jna-$JNA_VERSION.jar"
     mkdir -p "$dir" || return 1
     local expected actual
-    expected=$(curl -fsSL "$url.sha1" | tr -d '[:space:]') \
+    expected=$(jna_fetch "$url.sha1" | tr -d '[:space:]') \
         || { echo "couldn't fetch $url.sha1" >&2; return 1; }
-    curl -fsSL "$url" -o "$jar.part" || { echo "couldn't fetch $url" >&2; rm -f "$jar.part"; return 1; }
+    jna_fetch "$url" -o "$jar.part" || { echo "couldn't fetch $url" >&2; rm -f "$jar.part"; return 1; }
     actual=$(jna_sha1 "$jar.part")
     if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
         echo "jna-$JNA_VERSION.jar has SHA-1 $actual, but Maven Central publishes $expected" >&2
