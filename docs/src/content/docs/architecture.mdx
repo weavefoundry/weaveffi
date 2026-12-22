@@ -376,14 +376,19 @@ usually has to pass all of them.
 | Version skew | `cargo xtask skew` | Bindings load a library that only added declarations, and report one that changed |
 | Fuzzing | `crates/weaveffi-fuzz` | Parsers, the validator, and frame decoding never panic; value-buffer decoders reject malformed bytes cleanly |
 
-The fixtures are `kitchen_sink` (every feature, including optional scalars
-and typed arrays in every position, several error domains, and `throws:
-any`), `edge_cases` (reserved words, deep nesting, objects and callbacks in
-every legal position), `imports` (an API split across three files, with
-references in every direction), `docs_everywhere` (doc-comment emission),
-`shapes` (rich enums and the full numeric primitive set), and `recursive`
-(value types that contain themselves or each other). Only
-`kitchen_sink` is snapshotted; the other five are covered by the fixture
+There are six fixtures:
+
+- `kitchen_sink`: every feature, including optional scalars and typed arrays in
+  every position, several error domains, and `throws: any`;
+- `edge_cases`: reserved words, deep nesting, and objects and callbacks in
+  every legal position;
+- `imports`: an API split across three files, with references in every
+  direction;
+- `docs_everywhere`: doc-comment emission;
+- `shapes`: rich enums and the full numeric primitive set;
+- `recursive`: value types that contain themselves or each other.
+
+Only `kitchen_sink` is snapshotted; the other five are covered by the fixture
 compile checks, the determinism test, and targeted assertions. Snapshots
 redact the CLI version, so a version bump doesn't touch them.
 

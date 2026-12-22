@@ -100,12 +100,12 @@ is ahead of WeaveFFI today.
   You write the object lifecycle, error channel, and any callback plumbing
   yourself.
 - **swift-bridge, napi-rs, and wasm-bindgen are deeper in their one
-  language.** Each exposes idioms WeaveFFI's common denominator can't:
-  swift-bridge bridges async functions in *both* directions and transparent
-  Swift structs; napi-rs gives you the full N-API surface (`ThreadsafeFunction`,
-  typed arrays, `AsyncTask`, sync and async iterators) and Tokio integration;
-  wasm-bindgen talks to the whole Web platform through `web-sys` and
-  `js-sys` and runs futures on the JS event loop. If you ship to exactly one
+  language.** Each exposes idioms WeaveFFI's common denominator can't.
+  swift-bridge bridges transparent Swift structs, and async functions in *both*
+  directions. napi-rs gives you the full N-API surface (`ThreadsafeFunction`,
+  typed arrays, `AsyncTask`, sync and async iterators) and Tokio integration.
+  wasm-bindgen talks to the whole Web platform through `web-sys` and `js-sys`,
+  and runs futures on the JS event loop. If you ship to exactly one
   of those ecosystems, the dedicated bridge is the better fit.
 - **SWIG covers languages WeaveFFI doesn't.** Lua, Tcl, R, Octave, Perl, PHP,
   Java: if your target is exotic, SWIG probably has a generator, and it reads
@@ -119,10 +119,10 @@ is ahead of WeaveFFI today.
   generated header.
 - **WeaveFFI's Wasm target is single-threaded.** The default
   `wasm32-unknown-unknown` build has no threads, so async functions are
-  polled inline until they finish (a future that waits on something outside
-  the call fails with `-1`, and there's little for an `AbortSignal` to
-  cancel), and callback-interface methods fire only while a call into the
-  module is on the stack. wasm-bindgen's `wasm-bindgen-futures` integrates
+  polled inline until they finish. A future that waits on something outside the
+  call fails with `-1`, there's little for an `AbortSignal` to cancel, and
+  callback-interface methods fire only while a call into the module is on the
+  stack. wasm-bindgen's `wasm-bindgen-futures` integrates
   with the JS event loop natively.
 - **The single-language tools package better for their one ecosystem.**
   `maturin` (with PyO3) and napi-rs's CLI build wheels and npm packages for

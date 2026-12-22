@@ -75,9 +75,9 @@ the generated bindings must load the Rust library.
 For every declaration (a function, an interface and each of its members, a
 record, an enum, an error domain, a callback interface) the attribute emits an
 exported static holding one **frame**: a little-endian `u32` length, then
-compact JSON recording the declaration (in the IDL's own shape), the source
-location of its attribute, the crate's prefix, the schema version, and the ABI
-revision. The static's name is the crate's uppercase prefix, then `_META_`,
+compact JSON. The JSON records the declaration (in the IDL's own shape), the
+source location of its attribute, the crate's prefix, the schema version, and
+the ABI revision. The static's name is the crate's uppercase prefix, then `_META_`,
 then the 64-bit FNV-1a hash of the declaration's path (`Book.add`) as 16
 uppercase hex digits, so it never collides with another declaration or another
 crate:

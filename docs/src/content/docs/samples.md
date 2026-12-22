@@ -57,11 +57,16 @@ symbol it requires is exported.
 
 The test oracle for the [value-buffer format](/reference/value-buffers/), built
 on shared test vectors. The producer holds a fixed table of values covering
-every wire shape: each primitive at its extremes (with NaN, the infinities,
-`-0.0`, and subnormals for floats), empty and non-empty strings and bytes with
-non-ASCII text and interior NUL bytes, optionals, lists, maps keyed by strings,
-integers, and a C-style enum, nested records, C-style and rich enums, and
-objects inside buffers. Each vector is a variant of the `Vector` rich enum, so
+every wire shape:
+
+- each primitive at its extremes, with NaN, the infinities, `-0.0`, and
+  subnormals for floats;
+- empty and non-empty strings and bytes, with non-ASCII text and interior NUL
+  bytes;
+- optionals, lists, and maps keyed by strings, integers, and a C-style enum;
+- nested records, C-style and rich enums, and objects inside buffers.
+
+Each vector is a variant of the `Vector` rich enum, so
 every language's codec check is one loop:
 
 1. `vector_count()` returns how many vectors there are.

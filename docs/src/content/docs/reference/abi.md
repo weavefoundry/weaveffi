@@ -403,9 +403,9 @@ static vtable per interface), with `size` set to `sizeof` the vtable.
 
 **Vtables are open.** The producer accepts any vtable whose header is
 complete (`size` at least the header's), so a consumer generated before a
-method was appended keeps working: when the producer calls a method that
-lies past the consumer's `size`, or whose entry is null, the call fails with
-`-4` and a message naming the method, without calling anything. A vtable
+method was appended keeps working. When the producer calls a method that lies
+past the consumer's `size`, or whose entry is null, the call fails with `-4`
+and a message naming the method, without calling anything. A vtable
 shorter than its header fails the call that passed it with `-3`; the producer
 doesn't adopt it, so `free` isn't called. Methods are only ever appended;
 reordering or inserting one moves slots and fails the contract check.
