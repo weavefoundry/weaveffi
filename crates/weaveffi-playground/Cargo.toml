@@ -11,7 +11,6 @@ description = "WebAssembly playground producer for the WeaveFFI documentation si
 miette = { workspace = true }
 serde-saphyr = { workspace = true }
 serde_json = { workspace = true }
-toml = { workspace = true }
 weaveffi = { path = "../weaveffi", default-features = false }
 weaveffi-cli = { path = "../weaveffi-cli" }
 weaveffi-model = { workspace = true, features = ["idl"] }

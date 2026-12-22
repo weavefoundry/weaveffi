@@ -2046,7 +2046,6 @@ dependencies = [
  "miette",
  "serde-saphyr",
  "serde_json",
- "toml 0.8.23",
  "weaveffi",
  "weaveffi-cli",
  "weaveffi-model",
