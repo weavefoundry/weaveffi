@@ -70,7 +70,7 @@ callback.
 The runtime guarantees these for every launch:
 
 1. **Exactly once.** The callback fires exactly once, whatever the outcome (see
-   the [error codes](/guides/errors-and-memory/#codes)): success, a domain
+   the [error codes](/guides/errors-and-memory/#error-codes)): success, a domain
    error (a positive code), an untyped error (`-1`), a panic (`-2`, including
    one while the launcher converts its inputs), a marshalling failure (`-3`),
    cancellation (`-5`), or an executor that can't take the call (`-1`). The

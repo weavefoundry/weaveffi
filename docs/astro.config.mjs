@@ -101,6 +101,9 @@ export default defineConfig({
         baseUrl: 'https://github.com/weavefoundry/weaveffi/edit/main/docs/',
       },
       customCss: ['./src/styles/custom.css'],
+      // Count repeated words for less, so a page that says "install" often
+      // doesn't outrank the page that covers installing.
+      pagefind: { ranking: { termFrequency: 0.5 } },
       head,
       expressiveCode: {
         themes: ['github-dark-default', 'github-light-default'],

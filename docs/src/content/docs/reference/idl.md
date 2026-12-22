@@ -126,7 +126,9 @@ iterator as an opaque pointer. Inside a record, variant, or error payload,
 every type uses the value-buffer encoding. Consumers see none of this: each
 binding surfaces its language's ordinary optional, list, and map types.
 
-**Map keys** must be an integer, `bool`, `string`, or a C-style enum, so
+### Map keys
+
+A map key must be an integer, `bool`, `string`, or a C-style enum, so
 every target can use its native dictionary with exact equality. Floats,
 `bytes`, composites, and objects are rejected:
 
@@ -134,7 +136,9 @@ every target can use its native dictionary with exact equality. Floats,
 {{#include ../../../examples/idl/rejected/InvalidMapKey.yml}}
 ```
 
-**Iterators** are lazy: every binding pulls one element per step of its
+### Iterators
+
+Iterators are lazy: every binding pulls one element per step of its
 native iteration idiom and destroys the iterator exactly once. `iter<T>` is
 valid only as the outermost return of a synchronous function, method, or
 static, and `T` is any type but a callback interface or another iterator. It's

@@ -6,7 +6,7 @@ description: "Diagnose common WeaveFFI problems: libraries that won't load or fa
 Each entry names a symptom (often the message you see), its cause, and the fix.
 In names such as `{P}_LIBRARY` and `{p}_run_free`, `{p}` stands for the
 library's prefix and `{P}` for the prefix uppercased. The [error
-codes](/guides/errors-and-memory/#codes) and the [C ABI
+codes](/guides/errors-and-memory/#error-codes) and the [C ABI
 contract](/reference/abi/) explain the rules behind them.
 
 ## Loading the library

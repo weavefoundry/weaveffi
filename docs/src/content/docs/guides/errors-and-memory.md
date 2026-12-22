@@ -28,7 +28,9 @@ callback method's argument and return.
 | Object | interfaces, `I?` | `const {p}_{I}*` as a parameter, `{p}_{I}*` elsewhere |
 | Callback | callback interfaces (parameters only) | `{p}_{Cb}` (`{void* ctx; const vtable*}`) |
 
-Who owns it depends on the family and the position. Direct and OptDirect values
+### Ownership by position
+
+Who owns a value depends on its family and its position. Direct and OptDirect values
 are always copied; for the rest:
 
 | Position | Run | Object | Callback |
@@ -294,7 +296,7 @@ success), released with `{p}_error_free`, which also frees the box.
 `_clone`, `_destroy`, an iterator's `_destroy`, and async launchers take no
 `out_err`.
 
-### Codes
+### Error codes
 
 | Code | Meaning |
 |------|---------|

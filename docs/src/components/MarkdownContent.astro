@@ -1,9 +1,18 @@
 ---
-// Starlight's Markdown wrapper, plus keyboard access to tables that scroll.
+// Starlight's Markdown wrapper, plus search weights and keyboard access to
+// tables that scroll.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+
+// Some pages crowd the page that defines a term out of the search results: the
+// language pages cover the same topics in the same words, the shell completions
+// page repeats "install" for every shell, and two pages are for contributors.
+// Weigh their text less. Their titles still match at full weight.
+const { id } = Astro.locals.starlightRoute;
+const contributor = id === 'architecture' || id === 'api/doc-style';
+const weight = contributor ? 0.4 : id.startsWith('generators/') || id === 'reference/completions' ? 0.7 : 1;
 ---
 
-<Default><slot /></Default>
+<div data-pagefind-weight={weight}><Default><slot /></Default></div>
 
 <script>
   // A table that overflows its container (see scripts/table-scroll.mjs) becomes
