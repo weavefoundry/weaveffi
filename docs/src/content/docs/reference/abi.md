@@ -169,6 +169,8 @@ each callback method, an error domain, or each error code. Its
 FNV-1a 64 starts from `0xcbf29ce484222325` and, for each byte, XORs the byte
 in and multiplies by `0x100000001b3`, wrapping.
 
+### Canonical signatures
+
 The canonical signature is computed from resolved types, never from source
 spelling. Each type is written in its IDL spelling (`i32`, `string`,
 `[Contact]`, `{string:i64}`, `Store?`, `Listener?`, `iter<Item>`), with `[u8]`
@@ -202,6 +204,8 @@ callback_method #1 on_change(Change) -> void throws any
 code NotFound = 1 {u64}
 ```
 
+### Checking the contract
+
 A consumer checks **every declaration it was generated with**: it calls the
 declaration's contract function and compares the result with the hash it
 was generated with. A missing function fails with "`Store.get` is missing
@@ -218,6 +222,8 @@ consumer sees; parameter and field names don't affect the encoding, so
 renaming one is ABI-neutral. The flip side is that swapping two parameters or
 fields of the same type passes the check too; treat that as a breaking
 change even though the check can't see it.
+
+### Contract functions in the header
 
 The header declares every contract function, with its path and canonical
 signature in a comment. It also has a checker for consumers and a macro that
@@ -263,7 +269,7 @@ void {p}_cancel_token_cancel({p}_cancel_token* token);      /* idempotent */
 bool {p}_cancel_token_is_cancelled(const {p}_cancel_token* token);
 void {p}_cancel_token_destroy({p}_cancel_token* token);     /* drops one reference */
 
-#define {P}_VTABLE_THREAD_AFFINE 1u  /* a callback vtable flag; see below */
+#define {P}_VTABLE_THREAD_AFFINE 1u  /* a callback vtable flag */
 
 uint64_t {p}_debug_live(int32_t kind);  /* leak counters */
 ```
@@ -271,12 +277,16 @@ uint64_t {p}_debug_live(int32_t kind);  /* leak counters */
 There's one `{p}_opt_{prim}` per scalar: `bool`, `i8`, `i16`, `i32`, `i64`,
 `u8`, `u16`, `u32`, `u64`, `f32`, and `f64`.
 
-**Null arguments.** The error functions, the token functions, `_clone`, and
+### Null arguments
+
+The error functions, the token functions, `_clone`, and
 `_destroy` treat a null error, token, or object as a no-op: a null token reads
 as never cancelled, and `_clone` of null returns null. `{p}_run_free` of the
 empty run is a no-op too.
 
-**Setting an error.** `{p}_error_set` and `{p}_error_set_payload` first release
+### Setting an error
+
+`{p}_error_set` and `{p}_error_set_payload` first release
 what they replace, so the struct must already be initialized. A producer that
 uses them on an API call's `out_err` zeroes the struct first, because the
 caller may have passed uninitialized memory. `{p}_error_set` with a null
@@ -284,7 +294,9 @@ caller may have passed uninitialized memory. `{p}_error_set` with a null
 fails on message bytes that aren't UTF-8 (the Rust runtime replaces them with
 U+FFFD), so reporting a failure never fails.
 
-**Who owns a run** depends on its position:
+### Run ownership
+
+Who owns a run depends on its position:
 
 - **An argument** is the consumer's. The producer borrows it for the call and
   copies whatever it keeps. On `wasm32`, the consumer allocates it with
@@ -302,6 +314,8 @@ U+FFFD), so reporting a failure never fails.
 
 Every run the producer allocates, including those from `{p}_alloc`, has
 alignment 8, so it can be read in place as any element type.
+
+### Leak counters
 
 `{p}_debug_live(kind)` reports live resources for leak checks: `0` objects,
 `1` foreign callbacks, `2` iterators, `3` cancel tokens, `4` runs (returned
@@ -330,6 +344,10 @@ The message is `message_len` bytes of UTF-8 at `message_ptr`, without a NUL
 terminator (a consumer that needs a C string copies it). An empty message is
 a null `message_ptr` with length `0`, even on failure.
 
+### Error codes
+
+Positive codes belong to an error domain, and negative ones to the runtime:
+
 | Code | Meaning |
 |------|---------|
 | `0` | success; every pointer is null and every length `0` |
@@ -339,6 +357,8 @@ a null `message_ptr` with length `0`, even on failure.
 | `-3` | marshalling failure: an argument couldn't be lifted (a null run with a non-zero length, a null `self`, object, or vtable where one is required, invalid UTF-8, a `bool` byte other than `0` or `1`, an out-of-range enum value or integer conversion, a misaligned or ragged typed array, a malformed buffer, a map with a repeated key, an incomplete vtable header, a value a custom type's `lift` rejected, an iterator advanced concurrently) |
 | `-4` | a consumer's callback-interface implementation failed, doesn't implement the method called, or was called off its thread (see [Callback interfaces](#callback-interfaces)) |
 | `-5` | cancelled (async completions only) |
+
+### Errors by `throws`
 
 What a callable may report depends on its `throws`:
 
@@ -354,6 +374,8 @@ What a callable may report depends on its `throws`:
   reports `ObjectInErrorPayload`).
 - **`throws: any`.** Code `-1` with a message, plus runtime codes; never a
   positive code.
+
+### Arguments of a failed call
 
 A producer lifts **every** argument of a call before it reports the first
 one that failed. The inputs it adopts (a callback argument, the
@@ -401,7 +423,9 @@ argument struct and a vtable type. The consumer passes a `ctx` it owns and a
 pointer to a vtable that outlives the producer's use of it (in practice, one
 static vtable per interface), with `size` set to `sizeof` the vtable.
 
-**Vtables are open.** The producer accepts any vtable whose header is
+### Open vtables
+
+Vtables are open: the producer accepts any vtable whose header is
 complete (`size` at least the header's), so a consumer generated before a
 method was appended keeps working. When the producer calls a method that lies
 past the consumer's `size`, or whose entry is null, the call fails with `-4`
@@ -410,11 +434,15 @@ shorter than its header fails the call that passed it with `-3`; the producer
 doesn't adopt it, so `free` isn't called. Methods are only ever appended;
 reordering or inserting one moves slots and fails the contract check.
 
+### Calls and release
+
 The producer may call any entry, any number of times, from any thread. When
 it's done with the callback, it calls `free(ctx)` exactly once, also from any
 thread, and never touches `ctx` again. A null `free` is skipped.
 
-**Thread affinity.** Bit 0 of `flags` is `{P}_VTABLE_THREAD_AFFINE`
+### Thread affinity
+
+Bit 0 of `flags` is `{P}_VTABLE_THREAD_AFFINE`
 (`1u`); every other bit is reserved and `0`. With the flag set, a method
 that returns a value may only be called on the thread that passed the
 vtable to the producer. The producer records that thread when it adopts the
@@ -423,10 +451,12 @@ vtable and fails such a call from any other thread with `-4` and the message
 methods and `free` may still be called from any thread. The Dart target sets
 the flag; every other target passes `0`.
 
-**Arguments** are lent for the duration of the call (runs are borrowed),
-except objects, which move one strong reference to the consumer.
+### Callback arguments and returns
 
-**Returns** are the C return of the method. A run the consumer returns is one
+Arguments are lent for the duration of the call (runs are borrowed), except
+objects, which move one strong reference to the consumer.
+
+A return is the C return value of the method. A run the consumer returns is one
 it allocated with `{p}_alloc(len)`, which the producer adopts and frees; an
 object it returns is a fresh strong reference (`_clone`) the producer
 adopts. The producer adopts whatever the method returned whether or not it
@@ -434,7 +464,9 @@ failed, so a consumer that fails after allocating doesn't leak. A return it
 can't accept (a string that isn't UTF-8, a null object where one is required,
 an out-of-range enum value, a malformed buffer) fails the method with `-3`.
 
-**Errors.** The producer passes a cleared error in `out_err` and releases
+### Callback errors
+
+The producer passes a cleared error in `out_err` and releases
 whatever the method leaves there. A consumer implementation that succeeds
 doesn't touch it. One that fails calls
 `{p}_error_set(out_err, code, message_ptr, message_len)`, which copies the
@@ -544,7 +576,7 @@ must use one allocator, with alignment 8: the runs the producer returns, the
 messages and payloads of its errors, `{p}_alloc`, `{p}_run_free`,
 `{p}_error_clear`, `{p}_error_free`, and the release of a run a callback method
 returned. The producer also honors `{P}_VTABLE_THREAD_AFFINE` and accepts
-[short vtables](#callback-interfaces). When building the library, define
+[short vtables](#open-vtables). When building the library, define
 `{P}_BUILD` so the header's `{P}_API` macro exports symbols on Windows.
 [`conformance/c/producer.c`](https://github.com/weavefoundry/weaveffi/blob/main/conformance/c/producer.c)
 is a complete example.

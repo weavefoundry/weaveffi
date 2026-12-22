@@ -367,7 +367,7 @@ declare, reaches the producer as the
 
 Appending a method to a callback interface doesn't break a deployed binding,
 because each method has its own contract function and
-[vtables are open](/reference/abi/#callback-interfaces). Reordering methods,
+[vtables are open](/reference/abi/#open-vtables). Reordering methods,
 or inserting one anywhere but the end, moves vtable slots and does break it.
 
 A callback interface is valid only as a parameter of a function,
