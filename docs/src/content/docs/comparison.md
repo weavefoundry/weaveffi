@@ -136,7 +136,7 @@ is ahead of WeaveFFI today.
   too, but have far longer production track records.
 - **Not every target is equally mature.** C, C++, Swift, Kotlin, Python,
   Node.js, and .NET are Tier 1; Go, Ruby, Dart, and WebAssembly are Tier 2
-  and may lag new ABI work (see
+  and may lag Tier 1 on new ABI work (see
   [Target tiers](/stability/#target-tiers)).
 
 ## When to choose WeaveFFI

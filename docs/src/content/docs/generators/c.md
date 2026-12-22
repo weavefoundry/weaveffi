@@ -1,22 +1,25 @@
 ---
 title: "C"
-description: "The canonical C ABI header and value-buffer helper header the WeaveFFI C target generates: type mapping, ownership, errors, async, callbacks, and iterators."
+description: "Call a WeaveFFI library from C: the generated header and value-buffer helpers, linking, load-time checks, ownership, errors, async calls, and callbacks."
 ---
 
-The C target emits the canonical header for a library's
-[C ABI](/reference/abi/) (revision 6). Every other target binds to the
-symbols it declares (the C++, Swift, and Go targets include it directly, and
-the runtime-loaded targets bind its exact signatures through their own FFI),
-and a C, C++, or Zig producer implementing an IDL by hand implements those
-symbols. Alongside it, the target emits a helper header with C structs and
-codecs for the API's value buffers, so a C consumer never encodes the wire
-format by hand.
+The C target emits the canonical header for a library's [C
+ABI](/reference/abi/) (revision 6). Every other target binds to the symbols it
+declares: C++, Swift, and Go include the header itself, and the targets that
+load the library at run time bind the same signatures through their own FFI. A
+producer written by hand in C, C++, or Zig implements those symbols.
+
+Alongside the ABI header, the target emits a helper header with C structs and
+codecs for the API's [value buffers](/reference/value-buffers/), the serialized
+form in which records and most collections cross. A C consumer never encodes
+that format by hand.
 
 C is a [Tier 1](/stability/#target-tiers) target: it tracks every ABI
 revision as it lands and runs the full conformance suite in CI.
 
-On this page, `{p}` is the library's C symbol prefix (`kvstore`) and `{P}`
-is the same prefix uppercased, as used in macros (`KVSTORE`).
+On this page, `{p}` is the library's C symbol prefix (`kvstore`) and `{P}` is
+the same prefix uppercased (`KVSTORE`). The [generator
+overview](/generators/#terms) defines the other terms.
 
 ## Quick example
 
@@ -71,21 +74,19 @@ c/
 
 The ABI header is `{library}.h`, with include guard `{P}_H`, export macro
 `{P}_API`, and deprecation macro `{P}_DEPRECATED`. The helper header is
-`{library}_buffer.h`; it's emitted only when some type crosses the ABI as a
-value buffer (an error payload counts), and it can be turned off:
+`{library}_buffer.h`. It's emitted only when some type crosses the ABI as a
+value buffer (an error payload counts).
 
-```toml
-[generators.c]
-buffer_helpers = false
-```
+## Configuration
 
-`weaveffi package` writes `c/{library}-{version}-c.tar.gz`: the headers under
-`include/`, the library of every platform built under `lib/<platform>/` (with
-the import library on Windows), a README, and a `CMakeLists.txt` (CMake 3.15
-or later) that exposes the host's library as the imported target
-`{library}::{library}` (see [Packaging](/guides/packaging/)).
+The library's author sets these options in `weaveffi.toml` (see [Project
+Configuration](/guides/config/#generatorstarget)):
 
-## Build and load
+| `[generators.c]` key | Default | Meaning |
+|---|---|---|
+| `buffer_helpers` | `true` | Whether to emit `{library}_buffer.h` |
+
+## Build and link
 
 Both headers are plain C11 that also compiles as C++. Point the compiler at
 the `c/` directory and link the producer's library:
@@ -94,10 +95,10 @@ the `c/` directory and link the producer's library:
 cc -std=c11 -I bindings/c app.c -L target/release -lkvstore -o app
 ```
 
-C links the library at build time, so the platform loader finds it at run
-time (`LD_LIBRARY_PATH`, `DYLD_LIBRARY_PATH`, `PATH`, or an rpath). The
-`{P}_LIBRARY` override (`KVSTORE_LIBRARY`) applies to targets that load the
-library dynamically; a C program that wants it calls `dlopen` itself.
+The program links the library when it's built, and the platform's dynamic
+loader finds it when the program starts (through an rpath, `LD_LIBRARY_PATH`,
+`DYLD_LIBRARY_PATH`, or `PATH`). The `{P}_LIBRARY` variable that other targets
+honor doesn't apply; a C program that wants it calls `dlopen` itself.
 
 Every C identifier starts with the prefix (`kvstore_`, or `KVSTORE_` for
 macros), so any number of WeaveFFI libraries link into one program without
@@ -121,11 +122,12 @@ if (mismatch != NULL) {
 }
 ```
 
-Every declaration (every function, interface, interface member, record, enum,
-callback interface, callback method, error domain, and error code) has a
-contract function `{p}_contract_{id:016x}(void)` returning the FNV-1a 64 hash
-of its canonical signature. The header declares every contract function,
-commented with its path and signature:
+Every function, interface, interface member, record, enum, callback interface,
+callback method, error domain, and error code has a contract function,
+`{p}_contract_{id}(void)`, where `{id}` is 16 hexadecimal digits derived from
+the declaration's path. It returns the FNV-1a 64 hash of the declaration's
+canonical signature. The header declares every contract function, with its path
+and signature in a comment:
 
 ```c
 KVSTORE_API uint64_t kvstore_contract_dc5ad183936cb6fc(void); /* Store.get: method get(string) -> Entry throws KvError */
@@ -141,10 +143,12 @@ existing consumers. See [load-time checks](/reference/abi/#load-time-checks).
 
 ## Type mapping
 
-In ABI revision 6, every value crosses as exactly one C value in every
-position (parameter, return, async result, iterator item, callback argument,
-and callback return). Because a library is one namespace, every symbol is
-`{p}_{Name}` (or `{p}_{Owner}_{member}` for interface members).
+Every value crosses the C ABI as one C value, in every position: a parameter, a
+return, an async result, an iterator item, and a callback method's argument and
+return. A *run* (`{p}_run`) is a pointer and a length in bytes, and a [*value
+buffer*](/reference/value-buffers/) is a run holding a serialized value.
+Because a library is one namespace, every symbol is `{p}_{Name}`, or
+`{p}_{Owner}_{member}` for an interface member.
 
 | IDL type | C ABI type | In `{library}_buffer.h` |
 |---|---|---|
@@ -179,9 +183,8 @@ enum {
 };
 ```
 
-An optional scalar or C-style enum (the OptDirect family) crosses by value as
-a `{p}_opt_{prim}` struct (`{ bool has; T value; }`), with no allocation and
-nothing to free:
+An optional scalar or C-style enum crosses by value as a `{p}_opt_{prim}`
+struct, with no allocation and nothing to free:
 
 ```c
 KITCHEN_SINK_API kitchen_sink_opt_i32 kitchen_sink_opt_i32_id(kitchen_sink_opt_i32 x, kitchen_sink_error* out_err);
@@ -194,11 +197,11 @@ if (err.code == 0 && res.has) {
 }
 ```
 
-A typed array (`[i8]` through `[f64]`, excluding `[u8]`, which is `bytes`,
-and `[bool]`, which is a value buffer) crosses as a `{p}_run` whose `len` is
-the **byte length** (a multiple of `sizeof(T)`) and whose `ptr` is aligned
-for `T`. Every run the producer returns is 8-aligned, so you can read it in
-place without copying and release it with `{p}_run_free`:
+A *typed array* is a list of any numeric type but `u8` (`[u8]` is `bytes`, and
+`[bool]` is a value buffer). It crosses as a `{p}_run` whose `len` is the
+**byte length** (a multiple of `sizeof(T)`) and whose `ptr` is aligned for `T`.
+Every run the producer returns is 8-aligned, so you can read it in place
+without copying and release it with `{p}_run_free`:
 
 ```c
 KITCHEN_SINK_API kitchen_sink_run kitchen_sink_scale_i32(kitchen_sink_run xs, int32_t factor, kitchen_sink_error* out_err);
@@ -218,18 +221,19 @@ if (err.code == 0) {
 
 Strings cross as UTF-8 runs without a NUL terminator, so interior NUL bytes
 survive; print with `%.*s` or copy into a NUL-terminated buffer. `NULL` with
-length `0` is the empty run everywhere. A `NULL` pointer with a nonzero
+length `0` is the empty run everywhere. A `NULL` pointer with a non-zero
 length, invalid UTF-8, or a misaligned typed array fails the call with code
 `-3`.
 
 ## Value buffers and `{library}_buffer.h`
 
-Records, rich enums, and every optional, list, and map that doesn't cross
-directly cross as a serialized [value buffer](/reference/value-buffers/)
-inside a `{p}_run`, and an error code's fields use the same encoding in
-`payload_ptr`/`payload_len`. When `buffer_helpers` is on (the default),
-`{library}_buffer.h` declares a C struct and `static inline` codecs for
-every buffered type in the API. Each record is a struct of its fields:
+Records, rich enums, and most optionals, lists, and maps cross as a serialized
+[value buffer](/reference/value-buffers/) inside a `{p}_run`; the exceptions
+are optional scalars, optional objects, and typed arrays, as the [type
+mapping](#type-mapping) shows. An error code's fields use the same encoding in
+`payload_ptr` and `payload_len`. When `buffer_helpers` is on (the default),
+`{library}_buffer.h` declares a C struct and `static inline` codecs for every
+buffered type in the API. Each record is a struct of its fields:
 
 ```c
 /** Kitchen sink struct exercising every field feature */
@@ -258,12 +262,11 @@ struct kitchen_sink_Item {
 ```
 
 A rich enum is a `tag` (one of its `{p}_{E}_{Variant}` constants, of type
-`{p}_{E}_Tag`) plus a union `as` with one struct per variant that has
-fields. A list is `items` plus `len` (an element count), and a map is
-parallel `keys` and `values` arrays plus `len`. Inside a buffer, an optional
-scalar is a pointer (`int64_t* parent`) and a typed array is a
-`{p}_buf_list_{T}` struct: the direct `{p}_opt_{prim}` and typed-array runs
-apply only at a call boundary.
+`{p}_{E}_Tag`) plus a union `as` with one struct per variant that has fields. A
+list is `items` plus `len` (an element count), and a map is parallel `keys` and
+`values` arrays plus `len`. Inside a buffer, an optional scalar is a pointer
+(`int64_t* parent`) and a typed array is a `{p}_buf_list_{T}` struct. The
+`{p}_opt_{prim}` structs and typed-array runs appear only at a call boundary.
 
 Each buffered type `T` (every record, rich enum, error payload struct, and
 `{p}_buf_*` composite codec) gets five `static inline` functions:
@@ -294,10 +297,10 @@ static inline void kitchen_sink_Item_free(kitchen_sink_Item* v);
   `T_decode`, or `T_take` go to `T_free`; never call it on a value that
   borrows your own memory.
 
-A list, map, or optional codec is named `{p}_buf_{stem}` after the shape's
-canonical stem, the same in every target: `{p}_buf_list_string`,
-`{p}_buf_opt_Item`, `{p}_buf_map_string_list_i64`. An optional's `_write`
-takes the nullable pointer itself.
+A list, map, or optional codec is named `{p}_buf_{stem}`, where the stem spells
+out the type's shape the same way in every target: `{p}_buf_list_string`,
+`{p}_buf_opt_Item`, `{p}_buf_map_string_list_i64`. An optional's `_write` takes
+the nullable pointer itself.
 
 ```c
 kitchen_sink_error err;
@@ -401,15 +404,14 @@ KITCHEN_SINK_API void kitchen_sink_do_cancellable(kitchen_sink_run input, kitche
 
 - `result` is the return's one C value (omitted for `void` functions). On
   failure, `result` is zero and must not be freed.
-- `err` is `NULL` on success, or a heap-boxed `{p}_error*` on failure. Free
+- `err` is `NULL` on success, or a heap-allocated `{p}_error*` on failure. Free
   it with `{p}_error_free(err)`, not `{p}_error_clear`.
 - The completion fires exactly once, from any thread, possibly before the
   launcher returns. Returned runs belong to the consumer (`{p}_run_free`),
   and returned objects move one strong reference (`_destroy`).
 - The launcher copies its inputs before it returns, so you can release your
-  arguments right away. Every failure, including a marshalling failure or
-  an executor that couldn't start the call (`-1`), arrives through the
-  completion.
+  arguments right away. Every failure arrives through the completion, even a
+  marshalling failure or an executor that couldn't start the call (`-1`).
 - For cancellable calls, create a token with `{p}_cancel_token_create()`,
   cancel it from any thread with `{p}_cancel_token_cancel(token)`, and drop
   your reference with `{p}_cancel_token_destroy(token)` whenever you like:
@@ -467,18 +469,20 @@ kitchen_sink_ReadyListener listener = {my_ctx, &LISTENER};
 int32_t attached = kitchen_sink_subscribe(listener, &err);
 ```
 
-For an optional callback (`Cb?`), pass a `NULL` vtable (`{NULL, NULL}`) for
-none.
+For an optional callback (`Cb?`), a `NULL` vtable (`{NULL, NULL}`) means none.
 
-The producer may call any entry, any number of times, from any thread, so
-the context must be thread-safe; it calls `free(ctx)` exactly once, also
-from any thread, when it drops its last reference. A consumer whose methods
-can only run on one thread sets `flags` to `{P}_VTABLE_THREAD_AFFINE`: the
-producer then calls the methods that return a value only on the thread that
-passed the vtable, and fails a call from any other thread with `-4`.
-Vtables are open: the producer accepts a vtable shorter than its own (one
-compiled before a method was appended), and a call to a method past its
-`size`, or a `NULL` entry, fails with `-4` without calling anything.
+The producer may call any entry, any number of times, from any thread, so the
+context must be thread-safe. It calls `free(ctx)` exactly once, also from any
+thread, when it drops its last reference.
+
+A consumer whose methods can only run on one thread sets `flags` to
+`{P}_VTABLE_THREAD_AFFINE`. The producer then calls the methods that return a
+value only on the thread that passed the vtable, and fails a call from any
+other thread with `-4`.
+
+Vtables are open: the producer accepts a vtable shorter than its own, such as
+one compiled before a method was appended. Calling a method past its `size`, or
+a `NULL` entry, fails with `-4` without calling anything.
 
 - **Arguments**: runs are borrowed for the call; objects move one strong
   reference to the callback, which must release them with `_destroy`.
@@ -512,11 +516,14 @@ static kitchen_sink_run listener_label(void* ctx, kitchen_sink_error* out_err) {
 ## Iterators
 
 An `iter<T>` return lowers to an opaque iterator pointer with `_next` and
-`_destroy`. The iterator type is `{p}_{Owner_}{PascalF}Iterator`, where
-`{Owner_}` is empty for a free function and the interface name plus `_` for
-a member, and `{PascalF}` is the function name in PascalCase
-(`kitchen_sink_StreamItemsIterator` for `stream_items`,
-`kvstore_Store_KeysIterator` for `Store.keys`):
+`_destroy`. Its type is `{p}_{Owner_}{PascalF}Iterator`:
+
+- `{Owner_}` is the interface name plus `_` for a member, and empty for a free
+  function.
+- `{PascalF}` is the function name in PascalCase.
+
+So `Store.keys` returns a `kvstore_Store_KeysIterator`, and the free function
+`stream_items` a `kitchen_sink_StreamItemsIterator`:
 
 ```c
 KITCHEN_SINK_API kitchen_sink_StreamItemsIterator* kitchen_sink_stream_items(kitchen_sink_error* out_err);
@@ -529,11 +536,32 @@ to `*out_item` and returns `1`, or returns `0` when exhausted or on failure
 (check `err.code`). Release each item under its return ownership rule, and
 call `_destroy` exactly once, on exhaustion or early exit.
 
+## Packaging
+
+`weaveffi package` writes `c/{library}-{version}-c.tar.gz`, which holds:
+
+- the headers under `include/`;
+- the library of every platform built, under `lib/<platform>/` (with the import
+  library on Windows);
+- a README and a `CMakeLists.txt` (CMake 3.15 or later) that exposes the host's
+  library as the imported target `{library}::{library}`.
+
+See [Packaging](/guides/packaging/).
+
+## Leak counters
+
+`{p}_debug_live(kind)` reads the library's live-resource counters, for tests
+that check a consumer releases everything: live objects (0), callbacks (1),
+iterators (2), cancel tokens (3), and runs (4). Kind -1 returns 1 when the
+library counts at all (a Rust producer needs the `weaveffi` crate's
+`leak-check` feature); otherwise every kind returns 0. See [Leak
+checks](/guides/errors-and-memory/#leak-checks).
+
 ## Implementing an IDL in C
 
-A hand-written C producer defines `{P}_BUILD` before including the header,
-expands `{P}_DEFINE_CONTRACT` (in one source file) to define every contract
-function, and implements the API functions plus the runtime surface:
+A hand-written C producer defines `{P}_BUILD` before including the header and
+expands `{P}_DEFINE_CONTRACT` in one source file, which defines every contract
+function. It then implements the API functions and the runtime surface:
 
 ```c
 #define CALCULATOR_BUILD
@@ -557,22 +585,24 @@ uint64_t calculator_debug_live(int32_t kind);  /* may return 0 for every kind */
 
 Every prototype carries `{P}_API`, so the definitions stay exported under
 `-fvisibility=hidden`; on Windows, defining `{P}_BUILD` makes it
-`__declspec(dllexport)`. `{p}_alloc(len)` returns a zero-filled, 8-aligned
-run (`NULL` for `0`). The producer owns every run it hands out and adopts
-every run a consumer allocates, so `{p}_run_free`, `{p}_error_clear`,
-`{p}_error_free`, and the adoption of a callback's returned run must all
-use the allocator `{p}_alloc` uses. `{p}_debug_live(-1)` returns `1` when the producer counts
-live resources and `0` when it doesn't. Honor `{P}_VTABLE_THREAD_AFFINE`
-and accept short vtables whenever the API includes callbacks. See
-[Getting Started](/getting-started/#implementing-an-idl-in-c) and
+`__declspec(dllexport)`.
+
+`{p}_alloc(len)` returns zero-filled, 8-aligned memory (`NULL` for `0`). The
+producer owns every run it hands out and adopts every run a consumer allocates,
+so `{p}_run_free`, `{p}_error_clear`, `{p}_error_free`, and the adoption of a
+callback's returned run must all use the allocator `{p}_alloc` uses.
+
+When the API includes callbacks, honor `{P}_VTABLE_THREAD_AFFINE` and accept
+short vtables (see [Callback interfaces](#callback-interfaces)).
+
+See [Getting Started](/getting-started/#implementing-an-idl-in-c) and
 [`conformance/c/producer.c`](https://github.com/weavefoundry/weaveffi/blob/main/conformance/c/producer.c)
 for a complete working example.
 
 ## Known limitations
 
-- The C target emits declarations and codecs only; there's no runtime loader,
-  so `{P}_LIBRARY` isn't consulted, and load-time checks are calls the
-  consumer makes itself.
+- There's no runtime loader, so `{P}_LIBRARY` isn't consulted, and the consumer
+  makes the load-time checks itself.
 - Nothing maps an error code to a language type: a C consumer switches on
   `err.code` itself, including unknown positive codes from newer libraries.
 - The buffer header's writers don't validate UTF-8 while encoding; the

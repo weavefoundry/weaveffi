@@ -182,8 +182,8 @@ Started](docs/src/content/docs/getting-started.mdx).
 | WebAssembly | 2 | npm package (ESM) | `close()`, `Symbol.dispose` | `Promise` | `AbortSignal` | object |
 
 No target needs compiled glue: each binds the C ABI through its language's
-own FFI. Tier 1 targets get new ABI work first; Tier 2 targets may lag a
-release behind (see [Stability](docs/src/content/docs/stability.md#target-tiers)). The
+own FFI. Tier 1 targets get new ABI work first; Tier 2 targets may lag
+Tier 1 on it (see [Stability](docs/src/content/docs/stability.md#target-tiers)). The
 [capability matrix](docs/src/content/docs/generators/index.md) and the per-language
 pages have the details: type mapping, naming, loading, and known limits.
 
@@ -281,7 +281,7 @@ The targets come in two tiers that pass the same conformance gate:
   new ABI and IDL features first, and their output is held to the strictest
   review.
 - **Tier 2**: Go, Ruby, Dart, and WebAssembly. These are fully supported and
-  conformance-tested, but may lag Tier 1 when the ABI grows.
+  conformance-tested, but may lag Tier 1 on new ABI work.
 
 Every pull request runs formatting, clippy, and rustdoc checks; the test
 suite and snapshot corpus on Linux, macOS, and Windows; a compile check of

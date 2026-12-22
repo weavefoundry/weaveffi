@@ -90,8 +90,8 @@ The Rust runtime rejects a buffer that:
 - has bytes left over after the complete value.
 
 Every generated decoder rejects a truncated value, an oversized length, a bad
-flag byte, and leftover bytes too. The other checks vary, since a conforming
-producer never writes what they catch:
+flag byte, and leftover bytes too. The other checks vary ([issue 71](https://github.com/weavefoundry/weaveffi/issues/71)), since a
+conforming producer never writes what they catch:
 
 - a repeated map key goes undetected in C, Swift, Kotlin, Node.js, WebAssembly,
   and Ruby;

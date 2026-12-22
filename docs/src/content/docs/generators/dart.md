@@ -1,6 +1,6 @@
 ---
 title: "Dart"
-description: "Standalone dart:ffi package for Dart command-line and Flutter apps, with Future-based async, lazy iterables, and thread-affine callbacks."
+description: "Use the Dart package WeaveFFI generates in command-line and Flutter apps: loading, types, disposal, exceptions, Futures, callbacks, and threading rules."
 ---
 
 The Dart target generates a standalone Dart package that calls the
@@ -10,9 +10,13 @@ and iOS. Records become value classes, rich enums sealed class hierarchies,
 interfaces disposable wrapper classes, async functions `Future`s, iterators
 lazy `Iterable`s, and callback interfaces abstract classes you implement.
 
-Dart is a [Tier 2](/stability/#target-tiers) target: it may lag behind
-new ABI work, but it's held to the same conformance suite as every other
-target.
+Dart is a [Tier 2](/stability/#target-tiers) target: it may lag Tier 1 on
+new ABI work, but it passes the same conformance suite as every other target
+before a release.
+
+On this page, `{p}` is the library's C symbol prefix (`kvstore`) and `{P}` is
+the same prefix uppercased (`KVSTORE`). The [generator
+overview](/generators/#terms) defines the other terms.
 
 ## Quick example
 
@@ -32,47 +36,49 @@ void main() {
 
 ## What gets generated
 
+For the `kvstore` sample:
+
 ```text
 dart/
-├── pubspec.yaml            # package `{package}`, depends on `ffi`
+├── pubspec.yaml            # package `kvstore`, depends on `ffi`
 ├── README.md
-├── lib/{package}.dart      # the library: its imports and parts
+├── lib/kvstore.dart        # the library: its imports and parts
 ├── lib/src/runtime/*.dart  # the runtime (loader, errors, codecs, ...) and contract rows
 └── lib/src/api.dart        # every declaration of the library
 ```
 
-The whole binding is one Dart library split into parts, so you import a
-single file. A library is one namespace, and so is its Dart package: every
-type and function is a top-level name. The package name defaults to the
-library's C prefix (`kvstore` for the kvstore sample), so consumers write
-`import 'package:kvstore/kvstore.dart';`. Runtime sections the API doesn't
+The whole binding is one Dart library split into parts, so you import a single
+file: `import 'package:kvstore/kvstore.dart';`. Runtime parts the API doesn't
 use (async, callbacks, typed arrays, optional scalars, ...) aren't emitted.
 
 ## Configuration
 
-```toml
-[generators.dart]
-name = "kvstore"          # package name and library file (default: the C prefix)
-sdk = ">=3.10.0 <4.0.0"   # the pubspec's SDK constraint (this is the default)
-```
+The library's author sets these options in `weaveffi.toml` (see [Project
+Configuration](/guides/config/#generatorstarget)):
 
-The package needs Dart 3.10 or newer, the first release with
+| `[generators.dart]` key | Default | Meaning |
+|---|---|---|
+| `name` | the C prefix | Package name, and the file name of the library to import |
+| `sdk` | `">=3.10.0 <4.0.0"` | The pubspec's Dart SDK constraint |
+
+The package needs Dart 3.10 or later, the first release with
 `NativeCallable.isolateGroupBound`, which delivers void callback methods from
-any thread (see [Threading](#threading)), and the `ffi` package (2.1 or
-newer), which supplies `Arena` and `calloc`.
+any thread (see [Threading](#threading)). It also needs the `ffi` package, 2.1
+or later, which supplies `Arena` and `calloc`.
 
-:::caution[Callback interfaces on Dart 3.14 and newer]
+:::caution[Callback interfaces on Dart 3.14 and later]
 Dart 3.14 put `NativeCallable.isolateGroupBound` behind the
 `--experimental-shared-data` VM flag. Without the flag, the process aborts the
 first time you pass an implementation of a callback interface. If your library
 declares one, stay on Dart 3.10 through 3.13, for example with `sdk = ">=3.10.0
-<3.14.0"`. Libraries without callback interfaces aren't affected.
+<3.14.0"`. Libraries without callback interfaces aren't affected. See
+[issue 67](https://github.com/weavefoundry/weaveffi/issues/67).
 :::
 
-## Install, build, and load
+## Install and load
 
-Add the generated package as a dependency, for example with a `path:`
-dependency, and run `dart pub get`:
+Add the generated package as a dependency, for example by path, and run
+`dart pub get`:
 
 ```yaml
 dependencies:
@@ -80,56 +86,65 @@ dependencies:
     path: bindings/dart
 ```
 
-The bindings open the native library on first use: `libkvstore.dylib` on
-macOS, `libkvstore.so` on Linux and Android, and `kvstore.dll` on Windows,
-found through the platform's normal search. Set `KVSTORE_LIBRARY` (the
-identity's `{P}_LIBRARY` variable) to a full path to load a specific
-build. On iOS, and on macOS when the file isn't found, the bindings look the
-symbols up in the running executable, which is how a statically linked or
-embedded library is found.
-
-`weaveffi package` writes the pub package `dart/{package}/` with each desktop
-platform's library under `native/<platform>/`. The packaged loader picks the
-running platform's library (by `Abi.current()`) and looks for it in the
-package itself, resolved with `Isolate.resolvePackageUriSync`, then under the
-working directory (for a compiled app that copied `native/` next to itself),
-and only then on the system search path. `{P}_LIBRARY` still wins over
-all of them. See [Packaging](/guides/packaging/).
+The bindings open the native library on first use: `libkvstore.dylib` on macOS,
+`libkvstore.so` on Linux and Android, and `kvstore.dll` on Windows, found
+through the platform's normal search. Set `{P}_LIBRARY` (`KVSTORE_LIBRARY`) to
+a full path to load a specific build. On iOS, and on macOS when the file isn't
+found, the bindings look the symbols up in the running executable, which is how
+a statically linked or embedded library is found.
 
 ## Load-time checks
 
 Before any other call, the bindings check the library and throw a
 `NativeLibraryException` if it can't be opened or doesn't match:
 
-- `kvstore_abi_version()` must report revision 6.
-- The bindings embed one contract row per declaration they were generated
-  with (each function, interface, interface member, record, enum, callback
-  interface, callback method, error domain, and error code): the
-  declaration's contract function, the hash of its canonical signature, and
-  its path, with the signature as a comment. Each row's function must exist
-  and return the row's hash. A missing one fails with "kvstore: Store.put
-  is missing from the library"; a different hash with "kvstore: Store.put
-  changed since these bindings were generated". Declarations the library
-  has and the bindings don't are fine, so adding a function, an error code,
-  or a callback method never breaks a deployed binding.
+- **The ABI revision.** `{p}_abi_version()` must return 6.
+- **[The contract](/reference/abi/#the-contract).** The bindings embed one row
+  per function, interface, interface member, record, enum, callback interface,
+  callback method, error domain, and error code. A row holds the declaration's
+  contract function, the hash of its canonical signature, and its path. The
+  library must export each function, and it must return the row's hash.
+
+The message names the first mismatch:
+`kvstore: Store.put is missing from the library` or
+`kvstore: Store.put changed since these bindings were generated`. Declarations
+the library has and the bindings don't are fine, so a library that adds
+functions, error codes, or callback methods keeps working with older bindings.
 
 `NativeLibraryException` is an `Exception`, thrown from whichever call into
 the library comes first, so an app can catch it and report a broken install.
 The load isn't cached when it fails: the next call tries again.
 
+## Naming
+
+A library is one namespace, and so is its Dart package: every type and function
+is a top-level name. Functions and members use lowerCamelCase, and types use
+UpperCamelCase. These names gain a trailing `_` ([reserved member
+names](/reference/naming/#identifiers-in-generated-code)):
+
+- a name that collides with a Dart keyword or a type the bindings use
+  (`class_`, `String_`, `Int32List_`);
+- an interface member named like one that every wrapper declares or inherits
+  (`dispose`, `hashCode`, `toString`, `runtimeType`, `noSuchMethod`), so a
+  method `dispose` is `dispose_()`;
+- a record field named like one of those `Object` members;
+- an error-code field named `code` or `message` (kvstore's
+  `CallbackFailed { message }` has a `message_` field).
+
 ## Type mapping
 
-Every value crosses the C ABI as one C value, in every position (a
-parameter, a return, an async result, an iterator element, and a callback
-method's arguments and return):
+Every value crosses the C ABI as one C value, in every position: a parameter, a
+return, an async result, an iterator item, and a callback method's argument and
+return. A *run* (`{p}_run`) is a pointer and a length in bytes, and a [*value
+buffer*](/reference/value-buffers/) is a run holding a serialized value.
 
-| IDL type | Dart type | Crosses the C ABI as |
+| IDL type | Dart type | Crosses the ABI as |
 |---|---|---|
 | `i8` to `i64`, `u8` to `u64` | `int` | by value (`u64` as its two's-complement bit pattern) |
 | `f32`, `f64` | `double` | by value |
 | `bool` | `bool` | C `bool` |
-| Plain enum | an enhanced `enum` with `value` and `fromValue` | `int32_t` |
-| `T?` of a scalar or plain enum | `T?` | a `{p}_opt_{prim}` struct (`{has, value}`) by value |
+| C-style enum | an enhanced `enum` with `value` and `fromValue` | `int32_t` |
+| `T?` of a scalar or C-style enum | `T?` | a `{p}_opt_{prim}` struct (`{has, value}`) by value |
 | `string` | `String` | a `{p}_run` of UTF-8, so interior NULs survive |
 | `bytes` | `Uint8List`; a parameter takes any `List<int>` | a `{p}_run` of the bytes |
 | `[T]` of a number (`i8` to `i64`, `u16` to `u64`, `f32`, `f64`) | `List<int>` or `List<double>` | a `{p}_run` of the packed elements |
@@ -144,33 +159,25 @@ The runtime mirrors each C struct with a private `dart:ffi` `Struct`
 (`_Run`, `_OptI32`, `_CallbackArg`), passed and returned by value, so the
 generated `lookupFunction` signatures match the header slot for slot.
 
-A run argument (a string, bytes, a numeric list, or a value buffer) is
-copied into native memory for the call (a typed list such as `Int32List` is
-copied as is; any other list is converted first). A returned run is copied
-into Dart memory and released with `{p}_run_free`. A returned numeric list is
-a fixed-length typed list behind the `List<int>` or `List<double>` type
-(`Int32List`, `Float64List`, and so on). A `bytes` value the bindings return,
-decode, or pass to a callback is always a `Uint8List`; a `bytes` parameter
-(or a callback's `bytes` return) takes any `List<int>`, so a list literal
-works too. Inside records and other value buffers, optionals and lists keep
-the value-buffer encoding.
+An argument that crosses as a run (a string, bytes, a numeric list, or a value
+buffer) is copied into native memory for the call. A typed list such as
+`Int32List` is copied as is; any other list is converted first. A returned run
+is copied into Dart memory and released with `{p}_run_free`.
+
+A returned numeric list is a fixed-length typed list (`Int32List`,
+`Float64List`, and so on) behind the `List<int>` or `List<double>` type. A
+`bytes` value from the bindings is always a `Uint8List`, while a `bytes`
+parameter (or a callback's `bytes` return) takes any `List<int>`, so a list
+literal works too. Inside records and other value buffers, optionals and lists
+keep the value-buffer encoding.
 
 Records and rich-enum variants implement `==`, `hashCode`, and `toString`:
-lists, maps, and byte arrays compare element by element, and interface
-wrappers by identity. Wrapper functions and members use lowerCamelCase;
-types use UpperCamelCase. A name that collides with a Dart keyword or a type
-the bindings use gains a trailing `_` (`class_`, `String_`, `Int32List_`), as
-does an interface member named like a member every wrapper declares or
-inherits (`dispose`, `hashCode`, `toString`, `runtimeType`, `noSuchMethod`):
-a method `dispose` is `dispose_()`. A record field named like one of those
-`Object` members, and an error-code field named `code` or `message`, gains
-the `_` too (kvstore's `CallbackFailed { message }` has a `message_`
-field). See [Naming](/reference/naming/#identifiers-in-generated-code).
+lists, maps, and byte arrays compare element by element, and interface wrappers
+by identity.
 
 Each distinct optional, list, or map type that crosses inside a value buffer
-gets one private codec pair named by its canonical shape (`_pack_list_Entry`,
-`_unpack_map_string_string`), built on the runtime's generic
-`writeList`/`readList` helpers, so no call site inlines a loop.
+gets one private encoder and decoder, named after the type's shape
+(`_pack_list_Entry`, `_unpack_map_string_string`).
 
 ## Objects and lifetime
 
@@ -197,11 +204,11 @@ element) is encoded as a fresh reference, so the wrapper stays usable.
 
 ## Errors
 
-Each error domain becomes an exception class extending `NativeException`,
-named by the shared rule (`KvError` is `KvException`, `KitchenErrors` is
-`KitchenException`), with one final subclass per code (`KeyNotFound` is
-`KeyNotFoundException`). Payload fields are typed properties, and the
-code's documented message is the default for the optional trailing
+Each error domain becomes an exception class extending `NativeException`, named
+by the [shared rule](/reference/naming/#errors) (`KvError` is `KvException`,
+`KitchenErrors` is `KitchenException`), with one final subclass per code
+(`KeyNotFound` is `KeyNotFoundException`). Payload fields are typed properties,
+and the code's documented message is the default for the optional trailing
 `message` argument:
 
 ```dart
@@ -233,11 +240,12 @@ carrying `genericCode` and the producer's message (kvstore's `importLines`
 fails with "line 2: expected key=value").
 
 A failure of a function that isn't declared to throw is a bug in the producer,
-so it follows the [trap policy](/guides/errors-and-memory/#the-trap-policy): the
-binding throws a `NativeError`, an `Error` (not an `Exception`) carrying the
-runtime `code` and the producer's `message`. A marshalling failure of such a
-function (codec's `echoChar('ab')`) is a `NativeError` with `marshalCode`.
-Cancellation always surfaces as `CancelledException`.
+so it follows the [trap policy](/guides/errors-and-memory/#the-trap-policy):
+the binding throws a `NativeError`, an `Error` (not an `Exception`) carrying
+the runtime `code` and the producer's `message`. For example, the codec
+sample's `echoChar('ab')` passes a string that isn't one character, so it
+throws a `NativeError` with `marshalCode`. Cancellation always surfaces as
+`CancelledException`.
 
 ## Async and cancellation
 
@@ -267,10 +275,9 @@ completes.
 
 ## Callback interfaces
 
-Implement the generated abstract class and pass an instance. The bindings
-keep it in a table until the producer releases it through the vtable's
-`free`, so you don't need to hold another reference. An optional callback
-parameter (`Policy?`) takes `null` for none, which passes a null vtable.
+Implement the generated abstract class and pass an instance. The bindings keep
+it in a table until the producer releases it, so you don't need to hold another
+reference. An optional callback parameter (`Policy?`) takes `null` for none.
 
 ```dart
 class AdmitAll implements Policy {
@@ -292,35 +299,34 @@ class AdmitAll implements Policy {
 store.setPolicy(AdmitAll());
 ```
 
-A method that returns a value returns it as one C value: a scalar by value,
-an optional scalar as its `{p}_opt_{prim}` struct, an object as a fresh
-strong reference the producer adopts, and a string, bytes, numeric list, or
-record as a run the bindings allocate with `{p}_alloc` and the producer
-frees. Arguments are copied before the method runs (a numeric list into a
-typed list), and object arguments are owned by the implementation; call
-`dispose()` on them when you're done (or let the finalizer release them). A
-method may call back into the library: every call has its own error and out
-slots, so a call made from inside a callback never disturbs the call that's
-waiting on it.
-
-Exceptions never unwind into the producer. In a method declared to throw a
-domain, throwing that domain's exception (here a `KvException` subclass)
-reports its code and its fields, encoded as a value buffer, so the producer
-sees exactly that error: `put` above fails with the same
-`RejectedException` (with the message the producer renders from its
-fields). Any other exception, and any exception from a `throws: any`
-method, reports `genericCode` (-1) with the exception's text (a
-`NativeException`'s `message`); from a method that isn't declared to throw,
-it reports `foreignCode` (-4).
+- **Arguments.** Arguments are copied before the method runs (a numeric list
+  into a typed list). The implementation owns the objects it receives: call
+  `dispose()` on them when you're done, or let the finalizer release them.
+- **Returns.** A method may return any type but an iterator or a callback
+  interface. A scalar is returned by value, an optional scalar as its
+  `{p}_opt_{prim}` struct, and an object as a fresh strong reference the
+  producer adopts. A string, bytes, a numeric list, or a buffered value is
+  copied into a run allocated with `{p}_alloc`, which the producer adopts.
+- **Errors.** Exceptions never unwind into the producer. A method declared
+  `throws: KvError` may throw that domain's exceptions, which reach the
+  producer with their code and fields. So a `store.put` that `admit` above
+  rejects fails with the same `RejectedException`, with the message the
+  producer renders from its fields. Any other exception, and any exception from
+  a `throws: any` method, reports `genericCode` (-1) with the exception's text
+  (a `NativeException`'s `message`). A method that declares no errors reports
+  `foreignCode` (-4).
+- **Reentrancy.** A method may call back into the library: every call has its
+  own error and out slots, so a call made from inside a callback never disturbs
+  the call that's waiting on it.
 
 ### Threading
 
 How a method runs depends on its return type:
 
 - **A method that returns a value** is a `NativeCallable.isolateLocal`
-  trampoline. It runs synchronously, so it can only run on the isolate's
-  thread while a call from Dart is in progress, as a policy or a filter
-  consulted during the call is.
+  trampoline. It runs synchronously, so it can only run on the isolate's thread
+  while a call from Dart is in progress. A policy or a filter that the library
+  consults during a call works this way.
 - **A void method** is a `NativeCallable.isolateGroupBound` forwarder. The
   producer may call it from any thread; the forwarder copies its arguments
   and returns at once, and the method runs later on the event loop, in the
@@ -329,22 +335,21 @@ How a method runs depends on its return type:
   declared to throw. The vtable's `free` is forwarded the same way, after
   every call made before it.
 
-Every vtable the bindings pass is flagged thread-affine
-(`{P}_VTABLE_THREAD_AFFINE`; see
-[Callback interfaces](/reference/abi/#callback-interfaces)). The producer
-records the thread that passed it and refuses to call a value-returning
-method from any other thread: the method doesn't run, and the producer sees
-it fail with `foreignCode` (-4) and the message "callback called off its
-thread". Without the flag, the Dart VM would abort the process, since only
-an `isolateLocal` callable can run the isolate's code synchronously, and the
-VM aborts before any Dart code runs when one is called from a thread that
-isn't running the isolate. In the kvstore sample, `compact` tells listeners
-from a worker thread: a Dart `Listener`'s `accepts` is refused there, so the
-listener is detached, and compaction carries on.
+The bindings pass each implementation with a vtable, a static table of the
+functions the producer calls, and flag it as
+[thread-affine](/guides/errors-and-memory/#thread-affine-callbacks)
+(`{P}_VTABLE_THREAD_AFFINE`). The producer records the thread that passed it
+and refuses to call a value-returning method from any other thread: the method
+doesn't run, and the producer sees it fail with `foreignCode` (-4) and the
+message "callback called off its thread". Without the flag, such a call would
+make the Dart VM abort the process.
 
-The vtables are static and sized as the bindings were generated, so a
-library that later appends a callback method keeps working with them: the
-producer fails a call to the method the bindings lack with -4.
+For example, the kvstore sample's `compact` notifies listeners from a worker
+thread. A Dart `Listener`'s `accepts` returns a value, so it's refused there;
+the listener is detached, and compaction carries on.
+
+A library that later appends a callback method keeps working with these
+bindings: calling the method they lack fails in the producer with -4.
 
 ## Iterators
 
@@ -359,18 +364,32 @@ for (final key in store.keys('user.')) {
 }
 ```
 
+## Packaging
+
+`weaveffi package` writes the pub package `dart/{package}/` with each desktop
+platform's library under `native/<platform>/`. The packaged loader picks the
+running platform's library (by `Abi.current()`) and looks for it in this order:
+
+1. the path in `{P}_LIBRARY`;
+2. inside the package itself, resolved with `Isolate.resolvePackageUriSync`;
+3. under the working directory, for a compiled app that copied `native/` next
+   to itself;
+4. on the system search path.
+
+See [Packaging](/guides/packaging/).
+
 ## Performance notes
 
-Every call takes a frame from a per-isolate pool: the native error slot, an
-out slot for an iterator's element, and an `Arena` for staged arguments. A
-call made from a callback takes a frame of its own, and a frame goes back to
-the pool when its call returns, so steady-state calls allocate no native
-memory for their slots. Optional scalars cross as small structs and numeric
-lists as packed runs, skipping the value buffer entirely. When the API
-declares no callback interfaces, synchronous calls are bound as leaf calls
-(`isLeaf: true`), which skips the VM's safepoint transition; a leaf call
-blocks this isolate group's garbage collector until it returns, so it suits
-fast functions.
+- **Pooled slots.** Every call takes a frame from a per-isolate pool: the
+  native error slot, an out slot for an iterator's element, and an `Arena` for
+  staged arguments. The frame goes back to the pool when the call returns, so
+  steady-state calls allocate no native memory for their slots.
+- **Direct values.** Optional scalars cross as small structs and numeric lists
+  as packed runs, skipping the value buffer entirely.
+- **Leaf calls.** When the API declares no callback interfaces, synchronous
+  calls are bound as leaf calls (`isLeaf: true`), which skips the VM's
+  safepoint transition. A leaf call blocks its isolate group's garbage
+  collector until it returns, so keep such functions fast.
 
 ## Known limitations
 

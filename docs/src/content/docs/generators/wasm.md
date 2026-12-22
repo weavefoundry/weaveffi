@@ -1,19 +1,29 @@
 ---
 title: "WebAssembly"
-description: "Browser and Node.js ES module with TypeScript types over a wasm32-unknown-unknown linear-memory transport."
+description: "Use the npm package WeaveFFI generates for WebAssembly: build the wasm32 module, load it with init(), and see how it differs from the Node.js target."
 ---
 
 The WebAssembly target generates an npm package for a `wasm32-unknown-unknown`
-build of the library: an ES module with TypeScript declarations over a transport
-that stages values in the module's linear memory and calls its
-[C ABI](/reference/abi/) (revision 6). The JavaScript API is the
-[Node.js target](/generators/node/)'s, so the sections there on names, types,
-objects, errors, callbacks, and iterators apply here unchanged; this page covers
-what differs.
+build of the library, for browsers and Node.js. It's an ES module with
+TypeScript declarations that copies values into the module's linear memory and
+calls its [C ABI](/reference/abi/) (revision 6).
 
-WebAssembly is a [Tier 2](/stability/#target-tiers) target: it may lag
-behind a new ABI revision, but it passes the same conformance suite before a
-release.
+The JavaScript API is the same as the [Node.js target](/generators/node/)'s, so
+these sections there apply here too: [names](/generators/node/#naming),
+[types](/generators/node/#type-mapping),
+[objects](/generators/node/#objects-and-lifetime),
+[errors](/generators/node/#errors),
+[callbacks](/generators/node/#callback-interfaces),
+[iterators](/generators/node/#iterators), and [leak
+counters](/generators/node/#leak-counters). This page covers only what differs.
+
+WebAssembly is a [Tier 2](/stability/#target-tiers) target: it may lag Tier
+1 on new ABI work, but it passes the same conformance suite as every other
+target before a release.
+
+On this page, `{p}` is the library's C symbol prefix (`kvstore`) and `{P}` is
+the same prefix uppercased (`KVSTORE`). The [generator
+overview](/generators/#terms) defines the other terms.
 
 ## Quick example
 
@@ -34,30 +44,36 @@ try {
 
 ## What gets generated
 
-For a library named `kvstore` (the snapshot fixtures use `kitchen_sink`):
+For a package named `kvstore`:
 
 ```text
 wasm/
 ├── package.json  # ES module manifest
-├── index.js      # the C signatures, `init()`, and the API
+├── index.js      # the C signatures, init(), and the API
 ├── index.d.ts    # TypeScript declarations
 ├── runtime.js    # the shared runtime (codec, checks, errors, wrappers)
+├── linear.js     # the transport: loading, linear memory, table functions
 ├── debug.js      # the `./debug` export: leak counters for tests
 ├── debug.d.ts
-├── linear.js     # the transport: loading, staging, table functions
 └── README.md
 ```
 
-The package name defaults to the package identity's `name`; set `name` under
-`[generators.wasm]` to override it. The package has no dependencies.
-`weaveffi package` writes the npm tarball `wasm/{package}-{version}.tgz` with
-the module `weaveffi build` linked for `wasm32` as `{library}.wasm`.
+The package has no dependencies.
+
+## Configuration
+
+The library's author sets these options in `weaveffi.toml` (see [Project
+Configuration](/guides/config/#generatorstarget)):
+
+| `[generators.wasm]` key | Default | Meaning |
+|---|---|---|
+| `name` | the package name | npm package name, such as `@acme/kvstore-wasm` |
 
 ## Build the module
 
-The transport installs async completions and callback-interface methods in
-the module's function table, so link the module with an exported, growable
-table:
+The package adds JavaScript functions to the module's function table (for async
+completions and callback methods), so link the module with an exported,
+growable table:
 
 ```bash
 RUSTFLAGS="-C link-arg=--export-table -C link-arg=--growable-table" \
@@ -67,15 +83,11 @@ RUSTFLAGS="-C link-arg=--export-table -C link-arg=--growable-table" \
 `weaveffi build --platforms wasm32` passes those flags itself and writes the
 module to `target/weaveffi/wasm32/{library}.wasm`.
 
-## Load
+## Install and load
 
-`init()` loads the module and checks it before any other export works: the
-module must implement ABI revision 6 and export every declaration's contract
-function with the hash the bindings were generated with (see the
-[Node.js page](/generators/node/#load-time-checks)). A failed check rejects with
-an `Error` naming the declaration
-(`kvstore: Store.put changed since these bindings were generated`). Until the
-promise resolves, every other call throws.
+Install the generated directory like any other package (`npm install ./wasm`)
+and put the module next to its `index.js`. Then await `init()`, which loads the
+module; until its promise resolves, every other call throws:
 
 ```js
 import { init, Store } from 'kvstore';
@@ -97,23 +109,75 @@ export declare function init(
 ): Promise<void>;
 ```
 
-`init()` may be called more than once; later calls return the same promise,
-and a failed load can be retried.
+You can call `init()` more than once: later calls return the same promise, and
+a failed load can be retried.
 
-## Transport
+## Load-time checks
 
-`linear.js` binds the same C signatures (`$sigs`) the Node.js transport
-does, so the API above it is identical. Each bound function lowers its
-arguments to the module's C calling convention for `wasm32`, which Rust's
-`extern "C"` follows: integers of 32 bits or fewer, `bool`, `size_t`, and
-pointers are `i32`; `int64_t` and `uint64_t` are `i64`; `float` and
-`double` are `f32` and `f64`. A struct (a `{p}_run`, a
-`{p}_opt_*`, or a callback-interface argument) is passed indirectly, as
-the `i32` address of a copy the caller owns, and a struct return comes back
-through a hidden first `i32` parameter, the address the callee writes it to,
-with the function returning nothing. None of the ABI's structs is a single
-scalar, so none is passed directly. These are the export types a build of
-the samples has:
+`init()` makes the same [load-time checks](/generators/node/#load-time-checks)
+as the Node.js target. A failed check rejects the promise with an `Error`
+naming the declaration, such as
+`kvstore: Store.put changed since these bindings were generated`.
+
+## Type mapping
+
+The mapping is the [Node.js target's](/generators/node/#type-mapping), with one
+difference: a Rust producer's `usize` is 32 bits on `wasm32`. It's still a
+`bigint` in JavaScript, but a value that needs more than 32 bits fails with
+code -3.
+
+## Async and cancellation
+
+Async functions return a `Promise`, and cancellable ones take an optional
+`{ signal }` last argument, exactly as on
+[Node.js](/generators/node/#async-and-cancellation). But the module is
+single-threaded, so by default an async call runs to completion before its
+`Promise` is returned:
+
+- Only a signal aborted before the call can cancel it. The call then rejects
+  with `CancelledError` (code -5).
+- A call that waits for something only another thread or an event source could
+  complete can never finish. It rejects with code -1
+  (`async function suspended with no executor on wasm32`).
+
+## Callback interfaces
+
+Callback interfaces work as on
+[Node.js](/generators/node/#callback-interfaces), except for threading. There
+are no threads, so a callback runs only during a call into the module, and the
+Node.js target's threading rules don't arise.
+
+## Traps
+
+A Rust panic aborts on `wasm32-unknown-unknown`, which *traps* the module: it
+stops where it is. The call that trapped fails with the package's root error,
+code -2 (`the native library trapped: unreachable`).
+
+A trap can leave the module's memory inconsistent, so the instance can't be
+used again. Every later call fails with code -2 without running (`kvstore: the
+WebAssembly instance trapped earlier (...) and can't be used anymore`). Closing
+a wrapper or an iterator does nothing. To recover, load the module again in a
+new process or page.
+
+## How values cross
+
+You don't need this section to use the bindings; it explains the generated
+code.
+
+`linear.js`, the transport, binds the same C signatures (`$sigs`) as the
+[Node.js transport](/generators/node/#how-values-cross), so the API above it is
+identical. Each bound function lowers its arguments to the module's C calling
+convention for `wasm32`:
+
+- Integers of 32 bits or fewer, `bool`, `size_t`, and pointers are `i32`;
+  `int64_t` and `uint64_t` are `i64`; `float` and `double` are `f32` and `f64`.
+- A struct argument (a `{p}_run`, a `{p}_opt_*`, or a callback interface) is
+  the `i32` address of a copy the caller owns.
+- A struct return comes back through a hidden first `i32` parameter, the
+  address the callee writes it to.
+
+The exports of the samples have these types, where `*` marks a struct's
+address:
 
 ```text
 kvstore_Store_tick         (i32 self, i64 seconds, i32 out_err) -> i64
@@ -125,87 +189,37 @@ kvstore_run_free           (i32 run*) -> ()
 codec_echo_opt_bool        (i32 ret*, i32 value*, i32 out_err) -> ()
 ```
 
-The copies live on a small stack the transport carves from linear memory,
-popped as each call returns. A run argument is staged in a run from
-`{p}_alloc` (8-aligned, so a typed array's elements are aligned for
-their type) and released with `{p}_run_free` once the call returns; a
-returned run is copied out and released the same way. The transport reads
-and writes multi-byte values through a `DataView`. One error slot and one
-iterator item slot are reused by every call; they, the stack, and the
-callback vtables live in 8-byte-aligned blocks carved from arenas the
-transport allocates once and never frees. The `./debug` export's
-`debugLive(4)` leaves those arenas out of its count of runs. Object handles
-are linear-memory addresses.
+The struct copies live on a small stack the transport allocates in linear
+memory, popped as each call returns. A string, bytes, typed-array, or buffered
+argument is copied into a run from `{p}_alloc` and released with `{p}_run_free`
+once the call returns; a returned run is copied out and released the same way.
+Object handles are linear-memory addresses.
 
-Async completions and callback-interface methods are JavaScript functions
-installed in the module's function table, with the same lowering in
-reverse (a method returning a run or an optional scalar writes it through
-its hidden first parameter). The transport uses `WebAssembly.Function` where
-the engine provides it and otherwise compiles a tiny module that imports the
-function with the needed signature and re-exports it, so no experimental
-flag is needed.
+The transport also reuses a few blocks of linear memory (that stack, the error
+slot, an iterator's item slot, and the callback vtables) for the life of the
+instance. `debugLive(4)` leaves them out of its count of runs.
 
-## Type mapping
+Async completions and callback methods are JavaScript functions installed in
+the module's function table, with the same lowering in reverse. The transport
+uses `WebAssembly.Function` where the engine provides it. Elsewhere, it
+compiles a tiny module that re-exports the function with the needed signature,
+so no experimental flag is needed.
 
-The mapping is the Node.js target's: 64-bit integers are `bigint`, `bytes` is
-`Uint8Array`, records are plain objects, rich enums are tagged unions,
-C-style enums are frozen objects, interfaces are classes with `close()` and
-`[Symbol.dispose]()`, optionals are `T | null`, lists are arrays (a numeric
-list argument may also be the matching typed array), maps are `Record`
-objects (a `Map` is accepted as an argument), and `iter<T>` is a lazy
-`NativeIterator<T>` with `close()`. Integer arguments are range-checked the
-same way, so a value that throws a `RangeError` on one target throws it on
-the other. A `usize` is 32 bits on `wasm32`, so a wider value fails the
-producer's conversion with code -3.
+## Packaging
 
-## Async and cancellation
-
-Async functions return a `Promise`, and cancellable ones take an optional
-`{ signal }` last argument, exactly as on Node.js. The module is
-single-threaded, and on `wasm32` the default executor polls a future inline
-until it completes, inside its launcher, so an async call has completed by
-the time the `Promise` is returned; only a signal aborted before the call
-can cancel it. A future that's still pending once nothing can wake it (it
-awaits something only another thread or a reactor would complete) fails
-with code -1 instead (`async function suspended with no executor on
-wasm32`). A cancelled call rejects with `CancelledError` (code -5).
-
-## Callbacks and errors
-
-Callback interfaces work as on Node.js: returns of every family (a string,
-bytes, buffer, or typed-array return is copied into a run from
-`{p}_alloc` that the producer adopts, an optional scalar is a
-`{p}_opt_*` struct, and an object return is a new reference), errors
-reported by each method's `throws` (a domain's codes with their fields, -1
-for `throws: any`, -4 for a method that doesn't throw), and `null` for an
-optional callback (`Cb?`), which passes a null vtable. The vtable starts
-with its `size`, `flags` (0), and `free` entries, like any consumer's.
-
-There are no threads, so a callback runs only while a call into the module
-is on the stack, on the calling thread, and the Node.js target's threading
-rules don't arise.
-
-## Traps
-
-Because `wasm32-unknown-unknown` aborts on a panic, a producer panic traps
-the module. The call that trapped fails with the package's root error, code
--2 (`the native library trapped: unreachable`). A trap can leave the
-module's memory inconsistent, so it also poisons the instance: every later
-call fails with code -2 (`kvstore: the WebAssembly instance trapped earlier
-(...) and can't be used anymore`) without running, while releases (closing
-a wrapper or an iterator, a garbage-collected wrapper, a cancel token) do
-nothing, so no finalizer throws. Load the module again in a new process or
-page to recover.
+`weaveffi package` writes the npm tarball `wasm/{package}-{version}.tgz`, with
+the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
+[Packaging](/guides/packaging/).
 
 ## Known limitations
 
 - The module must export its function table and allow it to grow.
-- An async call can't be cancelled once launched, since it completes before
-  its launcher returns, and a future that waits on another thread or an
-  external event fails with code -1.
+- An async call can't be cancelled once it starts, and one that waits on
+  another thread or an external event fails with code -1 (see [Async and
+  cancellation](#async-and-cancellation)).
 - A producer panic traps rather than unwinding, and the instance is
   unusable afterward (see [Traps](#traps)).
-- Calls nested more than a few hundred deep (callbacks that call back into
-  the module) exhaust the transport's 16 KiB stack of struct copies and
-  throw a `RangeError`.
+- Calls nested more than a few hundred deep (callbacks that call back into the
+  module) exhaust the transport's 16 KiB stack of struct copies (see [How
+  values cross](#how-values-cross)) and throw a `RangeError`.
 - Only `wasm32-unknown-unknown` builds are supported.

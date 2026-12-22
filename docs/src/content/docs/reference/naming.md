@@ -151,7 +151,8 @@ neither do the code classes that Kotlin, .NET, and Ruby nest in their domain
 (`KvException.KeyNotFound`).
 
 Don't name an error domain just `Error`: it clashes with the root type or the
-language's own, and the C++, Go, and Swift bindings don't compile.
+language's own, and the C++, Go, and Swift bindings don't compile
+([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
 
 ### Reserved words
 

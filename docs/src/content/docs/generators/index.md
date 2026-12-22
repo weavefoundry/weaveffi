@@ -1,37 +1,72 @@
 ---
 title: "Generators"
-description: "Capability matrix, target tiers, fixture compile checks, and conformance lanes across all eleven WeaveFFI generators."
+description: "Compare WeaveFFI's eleven language targets: how each reaches the C ABI, finds the library, reports a mismatch, and is tested."
 ---
 
-WeaveFFI ships eleven generators, one per target, and every one implements
-the whole IDL surface of schema 0.13.0 on C ABI revision 6: records, C-style
-and rich enums, reference-counted objects in every position, callback
-interfaces, optionals, lists, maps, open error domains and `throws: any`, async
-functions with cancellation, and lazy iterators. Each generator names its
-output from the library's [identity](/reference/naming/), binds to the native
-library `{library}`, checks the ABI revision and the contract of every
-declaration it was generated with (the matrix below says how each target
-reports a mismatch), and produces a tree under `{out}/{target}/` that builds
-with the language's normal tooling.
+WeaveFFI ships eleven generators, one per target. Every one implements the
+whole IDL (schema 0.13.0) on C ABI revision 6: records, C-style and rich enums,
+reference-counted objects in every position, callback interfaces, optionals,
+lists, maps, open error domains and `throws: any`, async functions with
+cancellation, and lazy iterators.
+
+Each generator:
+
+- names its output from the library's [identity](/reference/naming/#identity);
+- binds to the native library `{library}`;
+- checks that the library has the ABI revision, and the
+  [contract](/reference/abi/#the-contract) of every declaration, that the
+  bindings were generated with (the [matrix](#capability-matrix) says how each
+  target reports a mismatch);
+- writes a tree under `{out}/{target}/` that builds with the language's normal
+  tooling.
 
 No target needs compiled glue of its own: each binds the C ABI through its
 language's own foreign-function interface, so `weaveffi build` compiles only
-the producer's library. The targets that link the library when the consumer
-builds them (C, C++, Swift, and Go) call its functions directly, so a missing
-declaration fails to link; the others load it at run time, resolve each
-function by name, and accept a full path to it in the `{P}_LIBRARY` environment
-variable (`KVSTORE_LIBRARY`; for WebAssembly, only in Node.js).
+the producer's library.
 
-Throughout the generator pages, `{p}` is the library's C symbol prefix
-(`kvstore`) and `{P}` is the same prefix uppercased (`KVSTORE`); see
-[Naming](/reference/naming/#identity).
+- C, C++, Swift, and Go **link** the library when the consumer builds. They
+  call its functions directly, so a missing declaration fails to link.
+- The other targets **load** it at run time and resolve each function by name.
+  They accept a full path to it in the `{P}_LIBRARY` environment variable
+  (`KVSTORE_LIBRARY`; for WebAssembly, only in Node.js).
+
+## Terms
+
+The generator pages share these terms:
+
+- **Producer** and **consumer**: the producer is the native library, usually a
+  Rust crate. The consumer is the code that calls it, through generated
+  bindings or the C header.
+- **`{p}`**, **`{P}`**, and **`{library}`**: the library's C symbol prefix
+  (`kvstore`), the same prefix uppercased (`KVSTORE`), and the native library's
+  base name (`kvstore` for `libkvstore.so`). See
+  [Naming](/reference/naming/#identity). `{I}` and `{Cb}` stand for the names
+  of an interface and a callback interface, and `{prim}` for a scalar type
+  (`{p}_opt_i64`).
+- **Run**: a pointer and a length in bytes, `{p}_run` in C. Strings, bytes,
+  typed arrays, and value buffers all cross the ABI as runs.
+- **Typed array**: a list of `i8`, `i16`, `i32`, `i64`, `u16`, `u32`, `u64`,
+  `f32`, or `f64`, which crosses as a run of its packed elements.
+- **Value buffer**: the [serialized form](/reference/value-buffers/) of a
+  record, a rich enum, or any other list, map, or optional that has no direct C
+  value.
+- **Stem**: the name every target derives from a composite type's shape for its
+  encoder and decoder, such as `list_Entry` for `[Entry]` and `map_string_i64`
+  for `{string: i64}`.
+- **Vtable**: the table of function pointers through which the library calls an
+  implementation of a [callback
+  interface](/reference/abi/#callback-interfaces). It travels with a context
+  pointer that identifies the implementation.
+- **`kitchen_sink`**: a [test fixture](#fixture-compile-checks) that uses every
+  IDL feature. Code on these pages comes from it or from the `calculator`,
+  `codec`, and `kvstore` [samples](/samples/).
 
 ## Tiers
 
 Every target passes the same conformance lanes. **Tier 1** targets (C, C++,
 Swift, Kotlin, Python, Node.js, and .NET) carry the stability promise and
 get ABI work first. **Tier 2** targets (Go, Ruby, Dart, and WebAssembly) may
-lag a release behind on new ABI features. See
+lag Tier 1 on new ABI work. See
 [Stability](/stability/#target-tiers).
 
 ## Capability matrix
@@ -63,17 +98,17 @@ Notes that apply across targets:
   a code the bindings don't know (one a newer library added) raises the
   domain's base error with its code and message. A `throws: any` callable
   raises the target's root error type (in Swift, `{Module}RuntimeError`) with
-  code `-1`. A failed callback is `-4` to the producer, but a Rust producer
-  reports it to the caller as one of its own domain's codes, or as `-1` from a
-  `throws: any` function. A non-zero code from a callable that declares no
-  errors is a [trap](/guides/errors-and-memory/#the-trap-policy).
-- **Callbacks.** Callback methods may be invoked from any producer thread
-  (Dart's value-returning methods excepted). An implementation that raises a
-  code of the method's own domain reports it with its fields; any other
-  failure is reported as `-1` with its message, or as `-4` from a method
-  that declares no errors. An object passed to a callback is adopted by the
-  implementation. Each binding sets its vtable's `size`, so a library that
-  gained callback methods still accepts it.
+  code `-1`. A failed callback reaches the producer as `-4`, but a Rust
+  producer reports it to the caller as one of its own domain's codes, or as
+  `-1` from a `throws: any` function. A non-zero code from a callable that
+  declares no errors is a [trap](/guides/errors-and-memory/#the-trap-policy).
+- **Callbacks.** The producer may call a callback method from any thread
+  (except Dart's value-returning methods). An implementation that raises a code
+  of the method's own domain reports it with its fields; any other failure is
+  reported as `-1` with its message, or as `-4` from a method that declares no
+  errors. The implementation owns any object passed to it. Each binding sets
+  its vtable's `size`, so a library that gained callback methods still accepts
+  it.
 - **Async.** A cancelled call raises the language's cancellation error. Go
   and Ruby block the calling goroutine or thread while the native work runs
   elsewhere. See [Async and Cancellation](/guides/async/).
@@ -92,22 +127,21 @@ target. A missing tool is a printed skip locally and a failure when
 ## Conformance lanes
 
 `conformance/run.sh` is the behavioral gate. It builds the three
-[sample](/samples/) producers with leak counting enabled, runs `weaveffi
-generate` on each sample crate, reading the API from that same build
-(`--library`), and then runs `conformance/<lang>/run.sh` for every language.
+[sample](/samples/) producers with leak counting enabled, runs
+`weaveffi generate` on each sample crate, reading the API from that same build
+with `--library`, and then runs `conformance/<lang>/run.sh` for every language.
 Each language declares one lane per sample (`python-calculator`,
 `python-codec`, `python-kvstore`, and so on); a lane compiles and runs that
 sample's consumer under a timeout. The consumer binds only through the
 generated package, asserts concrete results, and checks that every
-`{p}_debug_live` counter is zero at exit after forcing its garbage
-collector:
+`{p}_debug_live` counter is zero at exit after forcing its garbage collector:
 
 - **calculator**: the getting-started surface (a call, typed and untyped
   errors, a string in and out, an optional scalar, and typed arrays).
-- **codec**: the shared-vector loop. Fetch each of the producer's test
-  vectors, decode it, pass it back to `check_vector`, and echo each
-  primitive through the matching family; then check a few vectors built
-  from literals.
+- **codec**: the wire format. The consumer fetches each of the producer's test
+  vectors, decodes it, passes it back to `check_vector`, and echoes each
+  primitive through a matching `echo_*` function, which passes it without a
+  value buffer. It then checks a few vectors built from literals.
 - **kvstore**: every feature, including callbacks implemented in the
   consumer's language, cancellation, and iterators.
 
