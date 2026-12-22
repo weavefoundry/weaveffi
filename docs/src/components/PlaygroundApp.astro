@@ -18,6 +18,23 @@ const TARGETS = [
 const defaultTarget = TARGETS[0][0];
 ---
 
+<style is:global is:inline>
+  /* Give the two panes more room than a page of prose gets. */
+  body {
+    --sl-content-width: 82rem;
+  }
+</style>
+<noscript>
+  <p class="wf-pg-noscript">
+    The playground runs WeaveFFI in your browser, so it needs JavaScript and WebAssembly. To generate the same bindings
+    locally, see <a href="/getting-started/">Getting Started</a>.
+  </p>
+  <style>
+    .wf-playground {
+      display: none !important;
+    }
+  </style>
+</noscript>
 <div class="wf-playground not-content" data-assets={__WF_PLAYGROUND_DIR__ ? `${base}${__WF_PLAYGROUND_DIR__}` : ''}>
   <div class="wf-pg-toolbar">
     <div class="wf-pg-controls">
@@ -119,7 +136,7 @@ const defaultTarget = TARGETS[0][0];
         id="wf-pg-code-panel"
         role="tabpanel"
         tabindex="0"
-        aria-label="Generated file"><code id="wf-pg-code">Loading generated output...</code></pre>
+        aria-label="Generated file"><span id="wf-pg-code">Loading generated output...</span></pre>
     </section>
   </div>
 
@@ -132,7 +149,6 @@ const defaultTarget = TARGETS[0][0];
     <code>weaveffi build --platforms wasm32</code> and bound with <code>weaveffi generate --target wasm</code>.
   </p>
   <p class="sr-only" id="wf-pg-announce" role="status" aria-live="polite"></p>
-  <noscript><p class="wf-pg-noscript">The playground needs JavaScript and WebAssembly.</p></noscript>
 </div>
 
 <script>
@@ -179,6 +195,77 @@ const defaultTarget = TARGETS[0][0];
       languageLoads.set(lang, load);
     }
     return load;
+  }
+
+  const CODE_STYLES = `
+    code {
+      font: inherit;
+      color: var(--sl-color-white);
+    }
+    .hljs-keyword,
+    .hljs-doctag,
+    .hljs-meta .hljs-keyword,
+    .hljs-template-tag,
+    .hljs-type,
+    .hljs-variable.language_ {
+      color: var(--wf-hl-keyword);
+    }
+    .hljs-title,
+    .hljs-title.class_,
+    .hljs-title.function_ {
+      color: var(--wf-hl-title);
+    }
+    .hljs-attr,
+    .hljs-attribute,
+    .hljs-literal,
+    .hljs-meta,
+    .hljs-number,
+    .hljs-operator,
+    .hljs-variable,
+    .hljs-section {
+      color: var(--wf-hl-constant);
+    }
+    .hljs-string,
+    .hljs-regexp,
+    .hljs-meta .hljs-string {
+      color: var(--wf-hl-string);
+    }
+    .hljs-built_in,
+    .hljs-symbol {
+      color: var(--wf-hl-builtin);
+    }
+    .hljs-comment,
+    .hljs-code {
+      color: var(--wf-hl-comment);
+    }
+    .hljs-name,
+    .hljs-quote,
+    .hljs-selector-tag {
+      color: var(--wf-hl-tag);
+    }
+    .hljs-emphasis {
+      font-style: italic;
+    }
+    .hljs-strong,
+    .hljs-section {
+      font-weight: 700;
+    }
+  `;
+
+  /**
+   * Move the output into a shadow root, out of reach of the page's selectors.
+   * Starlight spaces lists with a `:has()` rule that Safari re-evaluates for
+   * every inserted element, and a file's few thousand highlighted tokens froze
+   * the page.
+   */
+  function isolateCode(host: HTMLElement): HTMLElement {
+    const root = host.attachShadow({ mode: 'open' });
+    const style = document.createElement('style');
+    style.textContent = CODE_STYLES;
+    const code = document.createElement('code');
+    code.textContent = host.textContent;
+    root.append(style, code);
+    return code;
   }
 
   interface GeneratedFile {
@@ -547,7 +634,7 @@ functions:
     const filesEl = $('#wf-pg-files');
     const fileMetaEl = $('#wf-pg-file-meta');
     const codePanelEl = $('#wf-pg-code-panel');
-    const codeEl = $('#wf-pg-code');
+    const codeEl = isolateCode($('#wf-pg-code'));
     const copyBtn = $<HTMLButtonElement>('#wf-pg-copy');
     const resetBtn = $<HTMLButtonElement>('#wf-pg-reset');
 
@@ -1000,7 +1087,7 @@ functions:
     display: flex;
     flex-direction: column;
     gap: 0.9rem;
-    margin-top: 0.5rem;
+    margin-top: 1.5rem;
   }
 
   :global(:root[data-theme='light']) .wf-playground {
@@ -1067,7 +1154,7 @@ functions:
     align-items: center;
     gap: 0.5rem;
     font-size: 0.8rem;
-    font-family: var(--__sl-font-mono);
+    font-variant-numeric: tabular-nums;
     color: var(--sl-color-gray-2);
   }
 
@@ -1205,6 +1292,7 @@ functions:
 
   .wf-pg-meta {
     font-size: 0.75rem;
+    font-family: var(--__sl-font);
     color: var(--sl-color-gray-3);
   }
 
@@ -1214,6 +1302,7 @@ functions:
     border: 1px solid var(--sl-color-gray-5);
     background: var(--sl-color-black);
     color: var(--sl-color-gray-1);
+    font-family: var(--__sl-font);
     font-size: 0.76rem;
     font-weight: 600;
     cursor: pointer;
@@ -1378,18 +1467,14 @@ functions:
     line-height: 1.5;
   }
 
-  .wf-pg-code-wrap code {
-    background: transparent;
-    padding: 0;
-    font-family: inherit;
-    color: var(--sl-color-white);
-  }
-
-  .wf-pg-footnote,
-  .wf-pg-noscript {
+  .wf-pg-footnote {
     margin: 0;
     font-size: 0.82rem;
     color: var(--sl-color-gray-2);
+  }
+
+  .wf-pg-noscript {
+    margin-top: 1rem;
   }
 
   .wf-pg-footnote kbd {
@@ -1398,55 +1483,6 @@ functions:
     padding: 0 0.3rem;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.25rem;
-  }
-
-  .wf-pg-code-wrap :global(.hljs-keyword),
-  .wf-pg-code-wrap :global(.hljs-doctag),
-  .wf-pg-code-wrap :global(.hljs-meta .hljs-keyword),
-  .wf-pg-code-wrap :global(.hljs-template-tag),
-  .wf-pg-code-wrap :global(.hljs-type),
-  .wf-pg-code-wrap :global(.hljs-variable.language_) {
-    color: var(--wf-hl-keyword);
-  }
-  .wf-pg-code-wrap :global(.hljs-title),
-  .wf-pg-code-wrap :global(.hljs-title.class_),
-  .wf-pg-code-wrap :global(.hljs-title.function_) {
-    color: var(--wf-hl-title);
-  }
-  .wf-pg-code-wrap :global(.hljs-attr),
-  .wf-pg-code-wrap :global(.hljs-attribute),
-  .wf-pg-code-wrap :global(.hljs-literal),
-  .wf-pg-code-wrap :global(.hljs-meta),
-  .wf-pg-code-wrap :global(.hljs-number),
-  .wf-pg-code-wrap :global(.hljs-operator),
-  .wf-pg-code-wrap :global(.hljs-variable),
-  .wf-pg-code-wrap :global(.hljs-section) {
-    color: var(--wf-hl-constant);
-  }
-  .wf-pg-code-wrap :global(.hljs-string),
-  .wf-pg-code-wrap :global(.hljs-regexp),
-  .wf-pg-code-wrap :global(.hljs-meta .hljs-string) {
-    color: var(--wf-hl-string);
-  }
-  .wf-pg-code-wrap :global(.hljs-built_in),
-  .wf-pg-code-wrap :global(.hljs-symbol) {
-    color: var(--wf-hl-builtin);
-  }
-  .wf-pg-code-wrap :global(.hljs-comment),
-  .wf-pg-code-wrap :global(.hljs-code) {
-    color: var(--wf-hl-comment);
-  }
-  .wf-pg-code-wrap :global(.hljs-name),
-  .wf-pg-code-wrap :global(.hljs-quote),
-  .wf-pg-code-wrap :global(.hljs-selector-tag) {
-    color: var(--wf-hl-tag);
-  }
-  .wf-pg-code-wrap :global(.hljs-emphasis) {
-    font-style: italic;
-  }
-  .wf-pg-code-wrap :global(.hljs-strong),
-  .wf-pg-code-wrap :global(.hljs-section) {
-    font-weight: 700;
   }
 
   @media (max-width: 60rem) {

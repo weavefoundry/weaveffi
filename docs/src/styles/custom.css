@@ -4,44 +4,7 @@
   /* Comfortable reading width that gives dense ABI and comparison tables room. */
   --sl-content-width: 52rem;
 
-  /* Warm amber/copper accent for dark mode (default Starlight dark variables). */
-  --sl-color-accent-low: #3b2307;
-  --sl-color-accent: #d97706;
-  --sl-color-accent-high: #fcd34d;
-
-  --sl-color-white: #f8fafc;
-  --sl-color-gray-1: #e2e8f0;
-  --sl-color-gray-2: #cbd5e1;
-  --sl-color-gray-3: #94a3b8;
-  --sl-color-gray-4: #64748b;
-  --sl-color-gray-5: #283347;
-  --sl-color-gray-6: #182030;
-  --sl-color-black: #0f141e;
-
-  --wf-diagram-bg: #141a27;
-  --wf-diagram-card: #1c2538;
-  --wf-diagram-border: #303e59;
-  --wf-diagram-accent: #f59e0b;
-  --wf-diagram-secondary: #38bdf8;
-  --wf-diagram-muted: #94a3b8;
-  --wf-diagram-text: #f1f5f9;
-}
-
-:root[data-theme='light'] {
-  --sl-color-accent-low: #fef3c7;
-  --sl-color-accent: #b45309;
-  --sl-color-accent-high: #78350f;
-
-  --sl-color-white: #0f172a;
-  --sl-color-gray-1: #1e293b;
-  --sl-color-gray-2: #334155;
-  --sl-color-gray-3: #475569;
-  --sl-color-gray-4: #64748b;
-  --sl-color-gray-5: #cbd5e1;
-  --sl-color-gray-6: #f1f5f9;
-  --sl-color-gray-7: #f8fafc;
-  --sl-color-black: #ffffff;
-
+  /* The diagrams' light colors, which print uses too. */
   --wf-diagram-bg: #f8fafc;
   --wf-diagram-card: #ffffff;
   --wf-diagram-border: #cbd5e1;
@@ -49,6 +12,52 @@
   --wf-diagram-secondary: #0369a1;
   --wf-diagram-muted: #475569;
   --wf-diagram-text: #0f172a;
+}
+
+/* The palettes apply to screens only: on paper, Starlight switches to its own
+ * light colors whichever theme is on, and these would override them. */
+@media screen {
+  /* Warm amber/copper accent for dark mode (Starlight's default theme). */
+  :root {
+    --sl-color-accent-low: #3b2307;
+    --sl-color-accent: #d97706;
+    --sl-color-accent-high: #fcd34d;
+
+    --sl-color-white: #f8fafc;
+    --sl-color-gray-1: #e2e8f0;
+    --sl-color-gray-2: #cbd5e1;
+    --sl-color-gray-3: #94a3b8;
+    --sl-color-gray-4: #64748b;
+    --sl-color-gray-5: #283347;
+    --sl-color-gray-6: #182030;
+    --sl-color-black: #0f141e;
+  }
+
+  :root[data-theme='light'] {
+    --sl-color-accent-low: #fef3c7;
+    --sl-color-accent: #b45309;
+    --sl-color-accent-high: #78350f;
+
+    --sl-color-white: #0f172a;
+    --sl-color-gray-1: #1e293b;
+    --sl-color-gray-2: #334155;
+    --sl-color-gray-3: #475569;
+    --sl-color-gray-4: #64748b;
+    --sl-color-gray-5: #cbd5e1;
+    --sl-color-gray-6: #f1f5f9;
+    --sl-color-gray-7: #f8fafc;
+    --sl-color-black: #ffffff;
+  }
+
+  :root:not([data-theme='light']) {
+    --wf-diagram-bg: #141a27;
+    --wf-diagram-card: #1c2538;
+    --wf-diagram-border: #303e59;
+    --wf-diagram-accent: #f59e0b;
+    --wf-diagram-secondary: #38bdf8;
+    --wf-diagram-muted: #94a3b8;
+    --wf-diagram-text: #f1f5f9;
+  }
 }
 
 /* Tables scroll inside the wrapper that scripts/table-scroll.mjs adds, so they
@@ -76,7 +85,7 @@
 }
 
 /* Wide tables scroll sideways; keep each row's label in view while they do. */
-.sl-markdown-content table:has(tr > :nth-child(5)) :is(th, td):first-child {
+.sl-markdown-content .wf-table--wide :is(th, td):first-child {
   position: sticky;
   inset-inline-start: 0;
   z-index: 1;
@@ -85,13 +94,13 @@
 }
 
 /* The comparison matrix has ten columns: give each one room to read. */
-.sl-markdown-content table:has(tr > :nth-child(9)) :is(th, td) {
+.sl-markdown-content .wf-table--matrix :is(th, td) {
   min-width: 9.5rem;
 }
 
 /* On a phone, keep the pinned labels narrow enough to leave room for data. */
 @media (max-width: 50rem) {
-  .sl-markdown-content table:has(tr > :nth-child(5)) :is(th, td):first-child {
+  .sl-markdown-content .wf-table--wide :is(th, td):first-child {
     min-width: 6rem;
     max-width: 7rem;
   }
@@ -503,20 +512,92 @@
   transform: translateY(-1px);
 }
 
-
 .wf-target-card__name {
   font-weight: 700;
   color: var(--sl-color-white);
 }
-
-
 
 .wf-target-card__meta {
   font-size: 0.8rem;
   color: var(--sl-color-gray-3);
 }
 
-/* Playground page uses wider container. */
-body:has(.wf-playground) {
-  --sl-content-width: 82rem;
+/* Paper doesn't scroll: fit wide tables to the page and keep diagrams whole. */
+@page wf-landscape {
+  size: landscape;
+}
+
+@media print {
+  :root {
+    --sl-color-accent-low: #fef3c7;
+    --sl-color-accent: #b45309;
+    --sl-color-accent-high: #78350f;
+  }
+
+  .sl-markdown-content .wf-table {
+    overflow: visible;
+  }
+
+  /* Starlight breaks words anywhere in a printed table; keep short names whole. */
+  .sl-markdown-content .wf-table :is(th, td):first-child,
+  .sl-markdown-content .wf-table :is(th, td):first-child * {
+    overflow-wrap: break-word;
+  }
+
+  .sl-markdown-content .wf-table--wide > table {
+    font-size: 0.7rem;
+  }
+
+  .sl-markdown-content .wf-table--wide :is(th, td) {
+    padding: 0.35rem 0.4rem;
+    white-space: normal;
+  }
+
+  .sl-markdown-content .wf-table--wide :is(th, td):first-child {
+    position: static;
+    min-width: 0;
+  }
+
+  /* The heading above goes along, so it doesn't sit alone on a page. */
+  .sl-markdown-content .wf-table--matrix,
+  .sl-markdown-content .sl-heading-wrapper:has(+ .wf-table--matrix) {
+    page: wf-landscape;
+  }
+
+  .sl-markdown-content .wf-table--matrix > table {
+    font-size: 0.6rem;
+  }
+
+  .sl-markdown-content .wf-table--matrix :is(th, td),
+  .sl-markdown-content .wf-table--matrix :is(th, td) * {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .sl-markdown-content tr,
+  .wf-diagram,
+  .wf-target-card {
+    break-inside: avoid;
+  }
+
+  .wf-pipeline__arrow {
+    print-color-adjust: exact;
+  }
+
+  /* Print code in the light theme's colors (`--1`) even from the dark theme. */
+  .expressive-code .frame pre {
+    border-color: var(--sl-color-gray-5);
+  }
+
+  .expressive-code .frame {
+    box-shadow: none;
+  }
+
+  .expressive-code .ec-line .code {
+    color: #1f2328;
+  }
+
+  .expressive-code .ec-line :is(span, a)[style^='--'] {
+    color: var(--1);
+  }
 }
