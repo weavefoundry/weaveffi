@@ -14,6 +14,15 @@
   --wf-diagram-text: #0f172a;
 }
 
+/* From 72rem, Starlight shows the outline beside the page. Two full sidebars
+ * would leave a small laptop a column too narrow for most tables, so they grow
+ * with the window, up to Starlight's own 18.75rem at 90rem. */
+@media screen and (min-width: 72rem) {
+  :root {
+    --sl-sidebar-width: clamp(14rem, 14rem + (100vw - 72rem) * 0.264, 18.75rem);
+  }
+}
+
 /* The palettes apply to screens only: on paper, Starlight switches to its own
  * light colors whichever theme is on, and these would override them. */
 @media screen {
