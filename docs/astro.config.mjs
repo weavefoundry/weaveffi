@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import starlightLinksValidator from 'starlight-links-validator';
 import { satteri } from '@astrojs/markdown-satteri';
+import { inlineCode } from './scripts/inline-code.mjs';
 import { tableScroll } from './scripts/table-scroll.mjs';
 import { pluginAnchorInclude } from './scripts/ec-anchor-include.mjs';
 
@@ -73,7 +74,7 @@ export default defineConfig({
   base,
   trailingSlash: 'always',
   markdown: {
-    processor: satteri({ hastPlugins: [tableScroll()] }),
+    processor: satteri({ hastPlugins: [inlineCode(), tableScroll()] }),
   },
   vite: {
     define: { __WF_PLAYGROUND_DIR__: JSON.stringify(playgroundDir) },

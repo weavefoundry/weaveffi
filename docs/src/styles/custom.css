@@ -60,6 +60,17 @@
   }
 }
 
+/* Keep short inline code whole (scripts/inline-code.mjs picks it out). In a
+ * heading it's large enough to overflow a phone, so it may still wrap there. */
+.sl-markdown-content :not(h1, h2, h3, h4) > code.wf-nowrap {
+  white-space: nowrap;
+}
+
+/* Starlight leaves no room between a heading and a subheading right below it. */
+.sl-markdown-content .level-h2 + .level-h3 {
+  margin-top: 1.25rem;
+}
+
 /* Tables scroll inside the wrapper that scripts/table-scroll.mjs adds, so they
  * keep their own `display: table`. */
 .sl-markdown-content .wf-table {
@@ -170,6 +181,11 @@
 .wf-diagram .wf-node__title {
   font-size: var(--sl-text-base);
   font-weight: 700;
+}
+
+.wf-diagram code.wf-node__title {
+  font-size: var(--sl-text-sm);
+  white-space: nowrap;
 }
 
 .wf-node__subtitle {
@@ -486,11 +502,27 @@
   color: var(--sl-color-gray-3);
 }
 
+@media (max-width: 30rem) {
+  .wf-tier__note {
+    display: block;
+    margin-inline-start: 0;
+    line-height: 1.5;
+  }
+}
+
 .wf-target-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
   gap: 0.75rem;
   margin: 0 0 1rem;
+}
+
+/* Two short cards per row on a phone, rather than one long column. */
+@media (max-width: 30rem) {
+  .wf-target-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
 }
 
 .wf-target-card {
