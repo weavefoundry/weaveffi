@@ -163,7 +163,7 @@ An exported function can't be generic, and a parameter named `self`, `ctx`,
 `out_err`, `callback`, `context`, or `cancel_token` collides with a slot the C
 ABI adds (`SlotCollision`). Some of these fail in rustc first, which reports
 that an identifier such as `__wv_out_err` "is bound more than once in this
-parameter list".
+parameter list."
 
 ## Errors
 

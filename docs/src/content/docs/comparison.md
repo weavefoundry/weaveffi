@@ -5,12 +5,21 @@ description: "Side-by-side comparison of WeaveFFI against UniFFI, Diplomat, cbin
 
 WeaveFFI sits in a crowded ecosystem of FFI tooling. This page is an honest,
 side-by-side look at how it compares to the projects you're most likely to
-evaluate against it: **UniFFI** (Mozilla's multi-language generator),
-**Diplomat** (the Rust-to-many-languages tool behind ICU4X), **cbindgen** plus
-hand-written glue, the single-language bridges **swift-bridge**, **napi-rs**,
-and **wasm-bindgen**, and the C/C++-first generators **SWIG** and **autocxx**.
-A [shorter section](#other-tools) covers **interoptopus**, **flapigen**,
-**PyO3** with **maturin**, and **cxx**.
+evaluate against it:
+
+- [**UniFFI**](https://github.com/mozilla/uniffi-rs), Mozilla's multi-language generator;
+- [**Diplomat**](https://github.com/rust-diplomat/diplomat), the Rust-to-many-languages tool
+  behind ICU4X;
+- [**cbindgen**](https://github.com/mozilla/cbindgen) plus hand-written glue;
+- the single-language bridges
+  [**swift-bridge**](https://github.com/chinedufn/swift-bridge),
+  [**napi-rs**](https://github.com/napi-rs/napi-rs), and
+  [**wasm-bindgen**](https://github.com/wasm-bindgen/wasm-bindgen);
+- the C- and C++-first generators [**SWIG**](https://www.swig.org/) and
+  [**autocxx**](https://github.com/Choochmeque/autocxx).
+
+[Other tools](#other-tools) covers interoptopus, flapigen, PyO3 with maturin,
+and cxx.
 
 > All comparisons reflect the public state of each project in December 2026
 > (WeaveFFI C ABI revision 6, schema `0.13.0`). If something here is out of
@@ -84,8 +93,8 @@ is ahead of WeaveFFI today.
   one Rust producer crate). Its ecosystem of companion tools is larger
   too: `cargo-swift` builds the XCFramework and SwiftPM package, `maturin`
   builds Python wheels, and `uniffi-bindgen-react-native` targets React
-  Native, the web, and Node.js, where WeaveFFI's `weaveffi package` covers the first two itself
-  and has no React Native target. If your matrix is Kotlin, Swift, and
+  Native, the web, and Node.js. `weaveffi package` does the first two jobs
+  itself, but WeaveFFI has no React Native target. If your matrix is Kotlin, Swift, and
   Python and you want maximum maturity, UniFFI is the safer pick.
 - **Diplomat has the more proven C++ and JS story for a Rust library.**
   It powers ICU4X, its bridge-crate model keeps everything in Rust, and its
@@ -186,23 +195,24 @@ WeaveFFI is the right pick when you want:
 
 ## Other tools
 
-- **interoptopus** generates C# bindings from annotated Rust (`#[ffi]`), with
+- [**interoptopus**](https://github.com/ralfbiedert/interoptopus) generates C# bindings from annotated Rust (`#[ffi]`), with
   patterns for services, async, data enums, and callbacks. Its C and Python
   backends are currently suspended. It's Rust-only on the producer side and covers
   fewer languages; its C# backend is especially polished.
-- **flapigen** (formerly rust_swig) generates Java (JNI) and C++ bindings
+- [**flapigen**](https://github.com/Dushistov/flapigen-rs) (formerly rust_swig) generates Java (JNI) and C++ bindings
   from a declarative `foreign_class!` description in the producer's build
   script. It's a good fit when exactly those two consumers matter.
-- **PyO3 with maturin** builds a native CPython extension module from Rust:
-  Python classes, exceptions, iterators, and async integration (through
-  `pyo3-async-runtimes`) with direct access to the Python object model, and wheels for every platform. For a
-  Python-only library it's deeper and better integrated than any
+- [**PyO3**](https://github.com/PyO3/pyo3) with [**maturin**](https://github.com/PyO3/maturin) builds a native
+  CPython extension module from Rust: Python classes, exceptions, iterators,
+  and async integration (through `pyo3-async-runtimes`), with direct access to
+  the Python object model and wheels for every platform. For a Python-only
+  library it's deeper and better integrated than any
   multi-language tool, WeaveFFI's Python target included.
-- **cxx** is a safe, statically checked bridge between Rust and C++ in both
+- [**cxx**](https://github.com/dtolnay/cxx) is a safe, statically checked bridge between Rust and C++ in both
   directions (`#[cxx::bridge]`), sharing types like `String`, `Vec`, and
-  `unique_ptr` without a hand-written C layer in between. If both sides are your own Rust
-  and C++, it gives stronger guarantees than WeaveFFI's C++ target, which
-  wraps a C ABI.
+  `unique_ptr` without a hand-written C layer in between. If both sides are
+  your own Rust and C++, it gives stronger guarantees than WeaveFFI's C++
+  target, which wraps a C ABI.
 
 ## When to choose something else
 

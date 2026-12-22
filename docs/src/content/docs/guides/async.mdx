@@ -113,7 +113,7 @@ and destroy its reference at any point after the launch, even before the
 call completes. Cancelling wakes the producer's future; the runtime then
 drops the future and completes the call with code `-5` and the message
 `cancelled`, unless it had already completed. A null token means "never
-cancelled".
+cancelled."
 
 Producer code doesn't need to check the token: dropping the future cancels
 it at its next suspension point, and RAII guards run as usual. Poll

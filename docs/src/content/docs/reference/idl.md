@@ -506,7 +506,7 @@ The rules in brief:
   every other name is unique in its scope (see [Names](#names)).
 - Records, enums, interfaces, and callback interfaces aren't empty, and no
   record or rich enum contains itself by value.
-- Types resolve and appear only in the positions in the table above.
+- Types resolve and appear only in the [positions that allow them](#type-positions).
 - `throws` names an error domain (or is `any`); `cancellable` needs
   `async`.
 - Codes are positive and their values unique within a domain.

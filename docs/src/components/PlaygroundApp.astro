@@ -646,6 +646,8 @@ functions:
     let format: Format = 'yaml';
     let currentFiles: GeneratedFile[] = [];
     let activeFileIdx = 0;
+    // Whether the files shown come from an earlier, valid version of the source.
+    let outOfDate = false;
     let errorLines = new Set<number>();
     let compileTimer: number | undefined;
     let copyTimer: number | undefined;
@@ -762,27 +764,40 @@ functions:
       else if (tab.right > strip.right) filesEl.scrollLeft += tab.right - strip.right + 8;
     }
 
+    // Replace the output with a message, which wraps where code would scroll.
+    function showMessage(text: string) {
+      renderToken++;
+      currentFiles = [];
+      activeFileIdx = 0;
+      outOfDate = false;
+      filesEl.replaceChildren();
+      renderFileMeta();
+      copyBtn.disabled = true;
+      codePanelEl.removeAttribute('aria-labelledby');
+      outputEl.classList.add('is-message');
+      codeEl.className = '';
+      codeEl.textContent = text;
+    }
+
+    function renderFileMeta() {
+      const file = currentFiles[activeFileIdx];
+      fileMetaEl.classList.toggle('is-outdated', outOfDate);
+      if (outOfDate) fileMetaEl.textContent = 'Out of date';
+      else fileMetaEl.textContent = file ? plural(file.contents.split('\n').length, 'line') : '';
+    }
+
     function renderFileView() {
       const token = ++renderToken;
-      if (currentFiles.length === 0) {
-        filesEl.replaceChildren();
-        fileMetaEl.textContent = '';
-        copyBtn.disabled = true;
-        codePanelEl.removeAttribute('aria-labelledby');
-        codeEl.className = '';
-        codeEl.textContent = 'Fix the errors under the editor to generate bindings.';
-        return;
-      }
-
       if (activeFileIdx >= currentFiles.length) activeFileIdx = 0;
       const file = currentFiles[activeFileIdx];
       const lang = detectHighlightLang(file.path);
       // Set the line count first: it narrows the tab strip, which then scrolls
       // the selected tab into view.
-      fileMetaEl.textContent = plural(file.contents.split('\n').length, 'line');
+      renderFileMeta();
       renderFileTabs();
       copyBtn.disabled = false;
       codePanelEl.setAttribute('aria-labelledby', `wf-pg-file-${activeFileIdx}`);
+      outputEl.classList.remove('is-message');
       codeEl.className = '';
       codeEl.textContent = file.contents;
 
@@ -840,10 +855,8 @@ functions:
         res = pg.renderIdl(editorEl.value, format, pkgEl.value, activeTarget);
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
-        currentFiles = [];
         renderDiagnostics([], []);
-        renderFileView();
-        codeEl.textContent = `The generator failed unexpectedly: ${msg}`;
+        showMessage(`The generator failed unexpectedly: ${msg}`);
         setStatus('error', 'Generator failure');
         announce(`The generator failed unexpectedly: ${msg}`);
         return;
@@ -854,15 +867,21 @@ functions:
       const warned = res.warnings.length > 0 ? `, ${plural(res.warnings.length, 'warning')}` : '';
 
       if (!res.ok) {
-        currentFiles = [];
-        activeFileIdx = 0;
-        renderFileView();
+        // A document is invalid for a moment in most edits, so keep the last
+        // good output (and its open file) until the source is valid again.
+        if (preserveFile && currentFiles.length > 0) {
+          outOfDate = true;
+          renderFileMeta();
+        } else {
+          showMessage('Fix the errors under the editor to generate bindings.');
+        }
         const summary = `${plural(res.errors.length, 'error')}${warned}`;
         setStatus('error', `${summary} · ${elapsed} ms`);
         announce(summary);
         return;
       }
 
+      outOfDate = false;
       currentFiles = res.files;
       const sameIdx = prevPath ? currentFiles.findIndex((f) => f.path === prevPath) : -1;
       activeFileIdx =
@@ -1060,11 +1079,11 @@ functions:
         const msg = err instanceof Error ? err.message : String(err);
         setStatus('error', "Couldn't load the playground");
         announce(`Couldn't load the playground: ${msg}`);
-        codeEl.className = '';
-        codeEl.textContent =
+        showMessage(
           `The playground's WebAssembly module failed to load (${msg}).\n\n` +
-          'Reload the page to try again. If you are building the docs locally, run\n' +
-          '`bash scripts/build-playground.sh` first.';
+            'Reload the page to try again. If you are building the docs locally, run ' +
+            '`bash scripts/build-playground.sh` first.',
+        );
       }
     })();
   }
@@ -1296,6 +1315,11 @@ functions:
     color: var(--sl-color-gray-3);
   }
 
+  .wf-pg-meta.is-outdated {
+    color: var(--sl-color-orange-high);
+    font-weight: 600;
+  }
+
   .wf-pg-btn {
     padding: 0.22rem 0.6rem;
     border-radius: 0.35rem;
@@ -1456,6 +1480,11 @@ functions:
     overflow-wrap: anywhere;
   }
 
+  .is-message .wf-pg-code-wrap {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
   .wf-pg-code-wrap {
     margin: 0;
     padding: 0.9rem 1rem;
@@ -1497,6 +1526,11 @@ functions:
     .wf-pg-pane--output {
       height: 36rem;
     }
+
+    .wf-pg-pane--output.is-message {
+      height: auto;
+      min-height: 0;
+    }
   }
 
   @media (max-width: 40rem) {
@@ -1529,12 +1563,12 @@ functions:
     }
 
     .wf-pg-pane--editor,
-    .wf-pg-pane--output {
+    .wf-pg-pane--output:not(.is-message) {
       height: 75vh;
       min-height: 22rem;
     }
 
-    .wf-pg-meta {
+    .wf-pg-meta:not(.is-outdated) {
       display: none;
     }
   }

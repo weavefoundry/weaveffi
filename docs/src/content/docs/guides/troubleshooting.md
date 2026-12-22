@@ -120,7 +120,7 @@ A parameter is named `self`, `ctx`, `out_err`, `callback`, `context`, or
 `cancel_token`, the name of a slot the C ABI adds to the signature. Rename the
 parameter. In a Rust producer, some of these fail in rustc first, which reports
 that an identifier such as `__wv_out_err` "is bound more than once in this
-parameter list".
+parameter list."
 
 ### "error payloads can't carry objects, ..." (`ObjectInErrorPayload`)
 
