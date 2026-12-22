@@ -12,9 +12,9 @@ and **wasm-bindgen**, and the C/C++-first generators **SWIG** and **autocxx**.
 A [shorter section](#other-tools) covers **interoptopus**, **flapigen**,
 **PyO3** with **maturin**, and **cxx**.
 
-> All comparisons reflect the public state of each project at the time of
-> writing (WeaveFFI C ABI revision 6, schema `0.13.0`). If something here is
-> out of date, please open a PR.
+> All comparisons reflect the public state of each project in December 2026
+> (WeaveFFI C ABI revision 6, schema `0.13.0`). If something here is out of
+> date or unfair to a project, please open a PR.
 
 ## The short version
 
@@ -44,24 +44,24 @@ builtin representation), and no async callback methods. The
 |------------------------------------|--------------|------------|--------------|---------------------|------------------|-------------|------------------|----------|-------------|
 | Producer language                  | Rust, C, C++, Zig (anything with a C ABI) | Rust | Rust | Rust | Rust | Rust | Rust | C / C++ | C++ (consumed from Rust) |
 | Input                              | YAML / JSON IDL (one or several files) or annotated Rust (read from the built library) | UDL or proc-macros (library mode reads the built library) | annotated Rust bridge crate | Rust source | annotated Rust bridge module | annotated Rust | annotated Rust | C/C++ headers + `.i` file | C++ headers |
-| Consumer languages                 | C, C++, Swift, Kotlin, Node.js, Wasm/JS, Python, .NET, Dart, Go, Ruby | Kotlin, Swift, Python, Ruby first-party; Go, C#, Dart, Kotlin Multiplatform, React Native (`uniffi-bindgen-react-native`) as external bindgens | C, C++, JS/TS (Wasm), Dart, Kotlin (JNA), Python (nanobind) | C (you write the rest) | Swift | Node.js | JS/TS (Wasm) | many (Python, Java, C#, Ruby, Lua, Perl, PHP, R, ...) | Rust |
-| Standalone C header                | ✓ (the contract every target shares) | ✗ (private scaffolding ABI) | ✓ (C backend) | ✓ (its purpose) | ✓ (generated) | ✗ | ✗ | ✗ | n/a |
+| Consumer languages                 | C, C++, Swift, Kotlin, Node.js, Wasm/JS, Python, .NET, Dart, Go, Ruby | Kotlin, Swift, Python, Ruby first-party; C, C++, C#, Go, Dart, Java, Kotlin Multiplatform, Node.js, and React Native and web (`uniffi-bindgen-react-native`), among others, as external bindgens | C, C++, JS/TS (Wasm), Dart, Kotlin (JNA), Python (nanobind), .NET (C#) | C, C++, and Cython declarations (you write the rest) | Swift | Node.js (plus a Wasm fallback for browsers) | JS/TS (Wasm) | many (Python, Java, C#, Ruby, Lua, Perl, PHP, R, ...) | Rust |
+| Standalone C header                | ✓ (the contract every target shares) | ✗ (private scaffolding ABI) | ✓ (C backend) | ✓ (its purpose) | ✗ (private bridge header) | ✗ | ✗ | partial (experimental C target) | n/a |
 | **Type system**                    |              |            |              |                     |                  |             |                  |          |             |
-| Records / enums / optionals / lists / maps | ✓ (value buffers) | ✓ | ✓ (structs, enums, `Option`, slices; no maps) | manual | ✓ (transparent structs and enums, `Option`, `Vec`) | ✓ (serde objects) | ✓ (`serde-wasm-bindgen` or classes) | ✓ | ✓ |
+| Records / enums / optionals / lists / maps | ✓ (value buffers) | ✓ | ✓ (structs, C-like enums, `Option`, slices; no maps) | partial (structs and tagged enums; the rest is manual) | ✓ (transparent structs and enums, `Option`, `Vec`; no maps) | ✓ (`#[napi(object)]` structs, tagged unions, plain-object maps) | ✓ (`serde-wasm-bindgen` or classes) | ✓ | partial (POD structs by value; containers as opaque types) |
 | Objects with methods               | ✓ reference counted, shareable, nestable | ✓ (`Arc<T>`) | ✓ (opaques, borrowed or owned) | manual | ✓ (opaque types) | ✓ (`#[napi]` classes) | ✓ (classes) | ✓ (classes) | ✓ (C++ classes) |
-| Callback interfaces                | ✓ (vtable; synchronous, any return, `throws`, optional, failures as `Result`) | ✓ (foreign traits; any return, `throws`, async) | partial (Kotlin, C, C++; input-only) | manual fn pointers | partial (closures Rust to Swift) | ✓ (`ThreadsafeFunction`) | ✓ (closures) | partial (directors) | partial |
-| Typed error domains                | ✓ (any number per library, open to new codes, payload fields; `throws` a domain or an untyped `any`) | ✓ (error enums) | ✓ (`Result`) | manual | ✓ (`Result`) | ✓ (JS `Error`) | ✓ (`Result<JsValue>`) | ✗ | ✗ |
-| Async functions                    | ✓ (callback ABI, pluggable spawner, native cancellation on every target but Wasm) | ✓ (poll-based, foreign executors) | ✗ | manual | ✓ (both directions) | ✓ (Tokio) | ✓ (`Promise`) | ✗ | ✗ |
-| Iterators                          | ✓ (`iter<T>`, lazy on every target) | ✗ (materialize or use a trait) | partial (`DiplomatWrite`) | manual | ✗ | ✗ | ✓ (JS iterators) | partial | ✗ |
-| Generics / trait objects           | ✗ (fixed set of built-in shapes) | partial (traits, no generics) | partial (traits on some backends) | ✗ | partial | ✗ | ✗ | ✓ (templates via `%template`) | ✓ |
-| Multi-file / multi-crate definitions | partial (an IDL split across files with `imports:`, or one crate's modules; no types shared between libraries) | ✓ (external types across crates) | ✓ (one bridge crate, many modules) | n/a | ✗ | n/a | n/a | ✓ (`%include`) | ✓ |
+| Callback interfaces                | ✓ (vtable; synchronous, any return, `throws`, optional, failures as `Result`) | ✓ (foreign traits; any return, `throws`, async) | partial (experimental; not Dart or JS; input-only) | manual fn pointers | partial (closures Rust to Swift) | ✓ (`ThreadsafeFunction`) | ✓ (closures) | partial (directors) | partial (closures as `std::function`, experimental subclassing) |
+| Typed error domains                | ✓ (any number per library, open to new codes, payload fields; `throws` a domain or an untyped `any`) | ✓ (error enums) | ✓ (`Result`) | manual | ✓ (`Result`) | partial (JS `Error` with custom codes) | ✓ (`Result<T, E>`, any `E` that converts to `JsValue`) | partial (C++ exceptions via specifications or `%catches`) | ✓ (`throws!` returns `Result`) |
+| Async functions                    | ✓ (callback ABI, pluggable spawner, native cancellation on every target but Wasm) | ✓ (poll-based, foreign executors) | ✗ | manual | ✓ (both directions) | ✓ (Tokio or a custom runtime) | ✓ (`Promise`) | ✗ | ✗ |
+| Iterators                          | ✓ (`iter<T>`, lazy on every target) | ✗ (materialize or use a trait) | partial (native iterators on every backend but C and .NET) | manual | ✗ | ✓ (sync and async, experimental) | partial (Rust consumes JS iterators; exporting one is by hand) | partial | ✓ (C++ ranges via `iterable!`) |
+| Generics / trait objects           | ✗ (fixed set of built-in shapes) | partial (traits, no generics) | partial (traits on some backends) | partial (generic types; no generic functions or trait objects) | partial | ✗ | partial (imported JS types only) | ✓ (templates via `%template`) | partial (template instantiations via `concrete!`) |
+| Multi-file / multi-crate definitions | partial (an IDL split across files with `imports:`, or one crate's modules; no types shared between libraries) | ✓ (external types across crates) | ✓ (one bridge crate, many modules) | n/a | partial (many bridge modules, types shared with `already_declared`) | n/a | n/a | ✓ (`%include`) | ✓ |
 | **Workflow**                       |              |            |              |                     |                  |             |                  |          |             |
 | Standalone CLI                     | ✓ (`cargo install weaveffi-cli`) | `uniffi-bindgen` (build.rs or CLI) | `diplomat-tool` | ✓ | `swift-bridge-cli` | `napi` CLI (npm) | `wasm-bindgen-cli` | system package | cargo build |
 | Publishable per-ecosystem packages | ✓ (`weaveffi package`: wheels, npm tarballs, gems, an XCFramework SwiftPM package, a `.nupkg`; Gradle, pub, and Go as ready-to-publish directories) | via companion tools (`cargo-swift`, `maturin`, `uniffi-bindgen-react-native`) | partial | n/a | ✓ (SwiftPM) | ✓ (npm) | ✓ (npm via wasm-pack) | ✗ | n/a |
 | Schema-checked IDL with JSON Schema | ✓ | ✗ | n/a | n/a | n/a | n/a | n/a | ✗ | n/a |
-| Load-time ABI check                | ✓ (ABI revision plus a contract function per declaration) | ✓ (checksums) | ✗ | ✗ | ✗ | ✓ (N-API version) | ✗ | ✗ | n/a |
-| Generated-output drift check in CI | ✓ (`weaveffi generate --check`) | build-time | build-time | ✓ | build-time | build-time | build-time | ✗ | build-time |
-| Maturity                           | pre-1.0      | shipping in Firefox and Mozilla products since 2020 | shipping in ICU4X | 1.0+, widely deployed | 0.1.x, active | 2.x+, widely deployed | 0.2.x, ubiquitous | 30+ years | pre-1.0 |
+| Load-time ABI check                | ✓ (ABI revision plus a contract function per declaration) | ✓ (checksums) | ✗ | ✗ | ✗ | partial (Node-API level only) | ✗ | ✗ | n/a |
+| Generated-output drift check in CI | ✓ (`weaveffi generate --check`) | regenerate and diff | regenerate and diff | ✓ (`cbindgen --verify`) | build-time | build-time | build-time | regenerate and diff | build-time |
+| Maturity                           | pre-1.0      | pre-1.0; shipping in Firefox and other Mozilla products for years | shipping in ICU4X | 0.29.x, widely deployed | 0.1.x | 3.x, widely deployed | 0.2.x, ubiquitous | 30+ years | pre-1.0, community-maintained since 2026 |
 | License                            | MIT OR Apache-2.0 | MPL-2.0 | MIT OR Apache-2.0 | MPL-2.0 | MIT OR Apache-2.0 | MIT | MIT OR Apache-2.0 | GPL-3.0 (generated code exempt) | MIT OR Apache-2.0 |
 
 Legend: ✓ = first-class support; *partial* = supported with caveats, on a
@@ -84,16 +84,17 @@ is ahead of WeaveFFI today.
   one Rust producer crate). Its ecosystem of companion tools is larger
   too: `cargo-swift` builds the XCFramework and SwiftPM package, `maturin`
   builds Python wheels, and `uniffi-bindgen-react-native` targets React
-  Native, where WeaveFFI's `weaveffi package` covers the first two itself
+  Native, the web, and Node.js, where WeaveFFI's `weaveffi package` covers the first two itself
   and has no React Native target. If your matrix is Kotlin, Swift, and
   Python and you want maximum maturity, UniFFI is the safer pick.
-- **Diplomat has the more mature Kotlin and JS story for a Rust library.**
+- **Diplomat has the more proven C++ and JS story for a Rust library.**
   It powers ICU4X, its bridge-crate model keeps everything in Rust, and its
   C++ backend is polished for slotting into existing C++ builds. Its opaques
   support borrowed as well as owned references, which WeaveFFI doesn't
   model (every WeaveFFI object crossing is a strong reference). Diplomat has
-  no async support and no maps, and callbacks exist only on some backends.
-- **cbindgen is simpler if all you want is a C header.** WeaveFFI generates
+  no async support and no maps, its enums can't carry data, and callbacks
+  exist only on some backends.
+- **cbindgen is simpler if all you want is a C or C++ header.** WeaveFFI generates
   a C header *and* ten other targets. If you only consume the C surface from
   C or C++ code, cbindgen has less ceremony, no IDL, and a smaller footprint.
   You write the object lifecycle, error channel, and any callback plumbing
@@ -102,7 +103,7 @@ is ahead of WeaveFFI today.
   language.** Each exposes idioms WeaveFFI's common denominator can't:
   swift-bridge bridges async functions in *both* directions and transparent
   Swift structs; napi-rs gives you the full N-API surface (`ThreadsafeFunction`,
-  typed arrays, `AsyncTask`, class inheritance) and Tokio integration;
+  typed arrays, `AsyncTask`, sync and async iterators) and Tokio integration;
   wasm-bindgen talks to the whole Web platform through `web-sys` and
   `js-sys` and runs futures on the JS event loop. If you ship to exactly one
   of those ecosystems, the dedicated bridge is the better fit.
@@ -110,8 +111,10 @@ is ahead of WeaveFFI today.
   Java: if your target is exotic, SWIG probably has a generator, and it reads
   C and C++ headers directly so you author no IDL. It also handles C++
   templates.
-- **autocxx is unmatched for "wrap an existing C++ library."** It reads your
-  C++ headers and uses bindgen plus cxx under the hood. WeaveFFI doesn't
+- **autocxx is built for wrapping an existing C++ library.** It reads your
+  C++ headers and uses bindgen plus cxx under the hood. Google no longer
+  maintains the original repository, and development continues in a
+  [community fork](https://github.com/Choochmeque/autocxx). WeaveFFI doesn't
   parse C++; you describe the surface you want to expose and implement the
   generated header.
 - **WeaveFFI's Wasm target is single-threaded.** The default
@@ -127,9 +130,10 @@ is ahead of WeaveFFI today.
   `weaveffi package` is newer.
 - **No formal stability guarantee yet.** WeaveFFI is pre-1.0, and its
   schema and C ABI may change between minor releases (see
-  [Stability](/stability/)). Revision 6 is designed to grow additively, but
-  UniFFI, cbindgen, napi-rs, wasm-bindgen, and SWIG offer stronger
-  compatibility commitments today.
+  [Stability](/stability/)). Revision 6 is designed to grow additively. napi-rs
+  and cxx are past 1.0, and SWIG promises strong backward compatibility for
+  its supported languages. UniFFI, cbindgen, and wasm-bindgen are pre-1.0
+  too, but have far longer production track records.
 - **Not every target is equally mature.** C, C++, Swift, Kotlin, Python,
   Node.js, and .NET are Tier 1; Go, Ruby, Dart, and WebAssembly are Tier 2
   and may lag new ABI work (see
@@ -182,27 +186,27 @@ WeaveFFI is the right pick when you want:
 
 ## Other tools
 
-- **interoptopus** generates C#, C, and Python bindings from annotated Rust
-  (`#[ffi_function]`, `#[ffi_type]`), with patterns for services, slices,
-  options, and callbacks. It's Rust-only on the producer side and covers
+- **interoptopus** generates C# bindings from annotated Rust (`#[ffi]`), with
+  patterns for services, async, data enums, and callbacks. Its C and Python
+  backends are currently suspended. It's Rust-only on the producer side and covers
   fewer languages; its C# backend is especially polished.
 - **flapigen** (formerly rust_swig) generates Java (JNI) and C++ bindings
   from a declarative `foreign_class!` description in the producer's build
   script. It's a good fit when exactly those two consumers matter.
 - **PyO3 with maturin** builds a native CPython extension module from Rust:
-  Python classes, exceptions, iterators, and async integration with direct
-  access to the Python object model, and wheels for every platform. For a
+  Python classes, exceptions, iterators, and async integration (through
+  `pyo3-async-runtimes`) with direct access to the Python object model, and wheels for every platform. For a
   Python-only library it's deeper and better integrated than any
   multi-language tool, WeaveFFI's Python target included.
 - **cxx** is a safe, statically checked bridge between Rust and C++ in both
   directions (`#[cxx::bridge]`), sharing types like `String`, `Vec`, and
-  `unique_ptr` without a C layer in between. If both sides are your own Rust
+  `unique_ptr` without a hand-written C layer in between. If both sides are your own Rust
   and C++, it gives stronger guarantees than WeaveFFI's C++ target, which
   wraps a C ABI.
 
 ## When to choose something else
 
-- **You only need Kotlin, Swift, and Python and want maximum stability, or
+- **You only need Kotlin, Swift, and Python and want maximum maturity, or
   you need async callbacks**: use UniFFI.
 - **You only need a C header for a Rust crate**: use cbindgen.
 - **You ship to exactly one of Swift, Node.js, Python, or the browser**: use
