@@ -6,11 +6,11 @@ description: "Declare async and cancellable functions, choose an executor (Tokio
 import AsyncFlowDiagram from '../../../components/diagrams/AsyncFlowDiagram.astro';
 
 An async function returns immediately and delivers its result later, through
-the language's own async idiom: `async`/`await` in Swift, Python,
-JavaScript, C#, and Dart, a `suspend fun` in Kotlin, a `std::future` in C++,
-and a blocking call that honors a `context.Context` in Go. A cancellable
-async function is also cancelled through that idiom: cancelling the awaiting
-task, coroutine, or promise cancels the native call.
+the language's own async idiom: `async`/`await` in Swift, Python, JavaScript,
+C#, and Dart, a `suspend fun` in Kotlin, a `std::future` in C++, and a blocking
+call that honors a `context.Context` in Go. A cancellable async function is
+also cancelled the language's own way: by cancelling the awaiting task or
+coroutine, or through an `AbortSignal`, a context, or a cancel token.
 
 ## Declaring async functions
 
@@ -68,12 +68,13 @@ an input, arrives through the callback.
 
 The runtime guarantees these for every launch:
 
-1. **Exactly once.** The callback fires exactly once, on success, on a
-   domain error, on a marshalling failure (`-3`), on a panic (`-2`, including
-   one while the launcher lifts its inputs), on a consumer callback failure
-   (`-4`), on cancellation (`-5`), and when the executor can't take the call
-   (`-1`). It may fire before the launcher returns, and a null `callback`
-   discards the result.
+1. **Exactly once.** The callback fires exactly once, on success, on a domain
+   error, on an untyped error (`-1`), on a marshalling failure (`-3`), on a
+   panic (`-2`, including one while the launcher lifts its inputs), on
+   cancellation (`-5`), and when the executor can't take the call (`-1`). The
+   exception is a panic on `wasm32`, which [traps](/generators/wasm/#traps)
+   instead. The callback may fire before the launcher returns, and a null
+   `callback` discards the result.
 2. **From any thread.** It runs on whatever thread completes the future: an
    executor thread, a Tokio worker, or (on `wasm32`) the caller's own stack.
    Each binding hops back to its own scheduler before touching consumer state.

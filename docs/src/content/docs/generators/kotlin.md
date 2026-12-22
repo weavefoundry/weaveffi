@@ -249,11 +249,12 @@ and the decoder adopts each one into a new wrapper.
 
 ## Errors
 
-Every error is an `FfiException` with a `code` and the producer's message.
-Each error domain becomes a subclass named with the shared `Exception`
-spelling (`KvError` becomes `KvException`; `KitchenErrors` becomes
-`KitchenException`), with one nested class per code whose payload fields are
-properties and whose message defaults to the IDL's:
+Every error is an `FfiException` with a `code` and the producer's message. Each
+error domain becomes a subclass named with the shared `Exception` spelling
+(`KvError` becomes `KvException`; `KitchenErrors` becomes `KitchenException`),
+with one nested class per code whose payload fields are properties and whose
+message defaults to the IDL's (placeholders such as `{key}` are filled in by
+the producer, not when you construct the exception yourself):
 
 ```kotlin
 open class KitchenException internal constructor(code: Int, message: String) : FfiException(code, message) {
@@ -268,13 +269,13 @@ Codes are unique only within a domain, so each call maps its codes through
 its own domain: code 1 is `CalcException.DivisionByZero` from `divide` and
 `ParseException.NotANumber` from `parse`.
 
-A callable declared `throws: any` fails with code `-1` and a message,
-raised as the root `FfiException`. A runtime failure of any throwing call is
-the root `FfiException` too, with its negative `code`: `-1` a generic
-producer error, `-2` a producer panic, `-3` a marshalling failure, and `-4`
-a callback implementation that failed. Every throwing function carries
-`@Throws` for its exception class, so Java callers can catch it as the
-checked exception it is.
+A callable declared `throws: any` fails with code `-1` and a message, raised as
+the root `FfiException`. A runtime failure of any throwing call is the root
+`FfiException` too, with its negative `code`: `-1` a generic producer error,
+`-2` a producer panic, `-3` a marshalling failure, and `-4` a callback
+implementation that failed (which a Rust producer reports as `-1` or one of its
+own codes). Every throwing function carries `@Throws` for its exception class,
+so Java callers can catch it as the checked exception it is.
 
 A callable that isn't `throws` can't report an error, so any failure is a
 bug in the library, and the binding raises the unchecked

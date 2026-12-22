@@ -111,6 +111,14 @@ the final `Deprecated:` paragraph that Go tools recognize.
 
 ## Build and load
 
+Until the module is published, point your own module at the generated
+directory:
+
+```bash
+go mod edit -replace kvstore=../bindings/go
+go get kvstore
+```
+
 The bindings include the bundled header and link with
 `#cgo LDFLAGS: -l{library}`, so a consumer supplies only the library's
 directory:
@@ -308,15 +316,16 @@ library's message, as in `kvstore: <message> (code -3)`.
 
 ## Async and cancellation
 
-Async functions take a `context.Context` first and always return an error;
-they never panic on a failure. A function with no `throws` reports its
+Async functions take a `context.Context` first and always return an error; a
+failure the library reports is never a panic (using a closed object, or calling
+after a failed `Check`, still is). A function with no `throws` reports its
 failure as an `*Error` like a `throws: any` one. They block the calling
-goroutine on a channel that a completion trampoline fills from the
-library's thread; call them from a goroutine of your own for concurrency. A
-`cancellable` function creates a native cancel token, cancels it when the
-context is done, and returns `ctx.Err()` (`context.Canceled` or
-`context.DeadlineExceeded`) for the cancelled completion (code `-5`), or
-`context.Canceled` if the library cancelled the call on its own:
+goroutine on a channel that a completion trampoline fills from the library's
+thread; call them from a goroutine of your own for concurrency. A `cancellable`
+function creates a native cancel token, cancels it when the context is done,
+and returns `ctx.Err()` (`context.Canceled` or `context.DeadlineExceeded`) for
+the cancelled completion (code `-5`), or `context.Canceled` if the library
+cancelled the call on its own:
 
 ```go
 ctx, cancel := context.WithTimeout(context.Background(), time.Second)

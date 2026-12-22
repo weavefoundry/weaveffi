@@ -307,8 +307,8 @@ library, and every C symbol is the library's prefix plus that name
 **Identity drives every name.** A library has one resolved
 [identity](/reference/naming/): a package `name`, a C symbol `prefix`, and a
 native `library` base name. For a Rust producer all three come from the crate
-(`kvstore` gives `kvstore_Store_open`, `libkvstore.so`, and an npm, PyPI, or
-NuGet package named `kvstore`).
+(`kvstore` gives `kvstore_Store_open`, `libkvstore.so`, an npm or PyPI package
+named `kvstore`, and a NuGet package named `Kvstore`).
 
 **A small, explicit C ABI.** In [revision 6](/reference/abi/) every value
 crosses as exactly one C value, in every position: a scalar by value, an

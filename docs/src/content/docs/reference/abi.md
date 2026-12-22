@@ -299,9 +299,9 @@ a null `message_ptr` with length `0`, even on failure.
 |------|---------|
 | `0` | success; every pointer is null and every length `0` |
 | `> 0` | a code of the error domain the callable throws; `payload_ptr`/`payload_len` hold the code's fields, if any |
-| `-1` | untyped: the failure of a `throws: any` callable, or an async call the executor couldn't start |
+| `-1` | untyped: the failure of a `throws: any` callable, an async call the executor couldn't start, or, on `wasm32`, an async function that suspended with no executor |
 | `-2` | the producer panicked |
-| `-3` | marshalling failure: an argument couldn't be lifted (a null run with a non-zero length, a null `self` or object where one is required, invalid UTF-8, a `bool` byte other than `0` or `1`, an out-of-range enum value or integer conversion, a misaligned or ragged typed array, a malformed buffer, a map with a repeated key, an incomplete vtable header, an iterator advanced concurrently) |
+| `-3` | marshalling failure: an argument couldn't be lifted (a null run with a non-zero length, a null `self` or object where one is required, invalid UTF-8, a `bool` byte other than `0` or `1`, an out-of-range enum value or integer conversion, a misaligned or ragged typed array, a malformed buffer, a map with a repeated key, an incomplete vtable header, a value a custom type's `lift` rejected, an iterator advanced concurrently) |
 | `-4` | a consumer's callback-interface implementation failed, doesn't implement the method called, or was called off its thread (see [Callback interfaces](#callback-interfaces)) |
 | `-5` | cancelled (async completions only) |
 
@@ -360,10 +360,10 @@ struct {p}_{Cb}_vtable {
 };
 ```
 
-A callback interface has no exported symbols; it lowers to an argument
-struct and a vtable type. The consumer passes a `ctx` it owns and a pointer
-to a vtable that outlives the producer's use of it (in practice, one static
-vtable per interface), with `size` set to `sizeof` the vtable.
+A callback interface exports only its contract functions; it lowers to an
+argument struct and a vtable type. The consumer passes a `ctx` it owns and a
+pointer to a vtable that outlives the producer's use of it (in practice, one
+static vtable per interface), with `size` set to `sizeof` the vtable.
 
 **Vtables are open.** The producer accepts any vtable whose header is
 complete (`size` at least the header's), so a consumer generated before a

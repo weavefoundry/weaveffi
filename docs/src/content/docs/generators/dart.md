@@ -61,6 +61,14 @@ The package needs Dart 3.10 or newer, the first release with
 any thread (see [Threading](#threading)), and the `ffi` package (2.1 or
 newer), which supplies `Arena` and `calloc`.
 
+:::caution[Callback interfaces on Dart 3.14 and newer]
+Dart 3.14 put `NativeCallable.isolateGroupBound` behind the
+`--experimental-shared-data` VM flag. Without the flag, the process aborts the
+first time you pass an implementation of a callback interface. If your library
+declares one, stay on Dart 3.10 through 3.13, for example with `sdk = ">=3.10.0
+<3.14.0"`. Libraries without callback interfaces aren't affected.
+:::
+
 ## Install, build, and load
 
 Add the generated package as a dependency, for example with a `path:`
@@ -381,8 +389,8 @@ fast functions.
 - Void callback methods are always delivered asynchronously, even when the
   producer calls them on the isolate's thread, so their exceptions can't fail
   the producer's call.
-- `NativeCallable.isolateGroupBound`, which callback interfaces rely on, is
-  marked experimental in the Dart SDK ("may change in the future"), so a
-  future SDK release could change how it's enabled.
+- Callback interfaces rely on `NativeCallable.isolateGroupBound`, which is
+  experimental in the Dart SDK and needs a VM flag from Dart 3.14 (see
+  [Configuration](#configuration)).
 - Library loading uses `DynamicLibrary`; Flutter's native-assets build hooks
   aren't generated.

@@ -31,6 +31,14 @@ That's safe, but it means a Dart callback that returns a value only works
 when the producer calls it on the thread that passed it in. Lifting the
 restriction needs a way to hop to the isolate and wait for the result.
 
+### Callbacks on Dart 3.14 and newer (exploring)
+
+Dart 3.14 put `NativeCallable.isolateGroupBound`, which delivers void callback
+methods from any thread, behind an experimental VM flag, so callback interfaces
+need Dart 3.10 through 3.13 for now (see
+[Dart](/generators/dart/#configuration)). The bindings need another way to
+reach the isolate from a producer thread.
+
 ## Definitions
 
 ### Types shared between libraries (exploring)

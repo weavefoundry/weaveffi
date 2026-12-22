@@ -323,9 +323,9 @@ catch-all case then becomes `unknown_`).
 A function declared `throws: KvError` raises that enum for the domain's codes
 and `{SwiftModule}RuntimeError` (`KvstoreRuntimeError`, with `errorCode` and
 `message`) for runtime failures: `-2` panic, `-3` marshalling, and `-4` when a
-callback implementation failed. A function declared `throws: any` raises the
-runtime error with code `-1` (`KvstoreRuntimeError.untypedCode`) and the
-producer's message:
+callback implementation failed (which a Rust producer reports as `-1` or one of
+its own codes). A function declared `throws: any` raises the runtime error with
+code `-1` (`KvstoreRuntimeError.untypedCode`) and the producer's message:
 
 ```swift
 do {
@@ -511,8 +511,10 @@ let expirations: [Int64?] = try store.expirations().collect()
   malformed value buffers, and failures of non-throwing calls stop the
   process instead of throwing.
 - The runtime declares the public types `{Module}Library`,
-  `{Module}RuntimeError`, and `NativeSequence`; an IDL type with one of
-  those names doesn't compile. Qualifying a free function with the module
+  `{Module}RuntimeError`, and `NativeSequence`; an IDL type with one of those
+  names doesn't compile. Neither does one named like a standard type the
+  generated code uses: `Error`, `Data`, `String`, `Optional`, `Hashable`,
+  `Sequence`, or `OpaquePointer`. Qualifying a free function with the module
   name (`Kvstore.openStore`) works only while no type in scope shares the
   module's name.
 - The manifest stays at `swift-tools-version:5.9` for Xcode 15 users, so

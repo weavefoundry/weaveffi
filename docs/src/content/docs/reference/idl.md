@@ -101,7 +101,7 @@ and `string` for characters). A reference to a name nothing declares is
 
 The parser reads outside in: `[Contact?]` is a list of optional contacts and
 `[Contact]?` an optional list. Composites nest to any depth. Quote anything
-YAML would otherwise interpret (`"string?"`, `"[i32]"`, `"{string:i32}"`).
+YAML would otherwise interpret (`"[i32]"`, `"{string:i32}"`).
 
 How a type is spelled never depends on how it crosses the ABI. At a call
 boundary every value is [one C value](/reference/abi/#one-value-one-c-value): a
@@ -388,9 +388,10 @@ adds a cancel token; both are covered in
 {{#include ../../../examples/idl/rejected/CancellableNotAsync.yml}}
 ```
 
-`deprecated:` on a function, method, static, record, enum, interface, or
-callback interface propagates its message to every binding's native
-deprecation marker.
+`deprecated:` on a function, constructor, method, static, record, enum,
+interface, callback interface, or callback method propagates its message to
+every binding: as the language's deprecation marker where it has one, and in a
+doc comment otherwise.
 
 ## Multi-file IDLs
 
@@ -453,26 +454,30 @@ is `{p}_get_contact`, a record `Contact` is `{p}_Contact`, and a method `get` on
 
 `doc:` is accepted on the library, functions, parameters, records, fields,
 enums, variants, error domains and codes, interfaces and their members, and
-callback interfaces and their methods. Every generator emits it in the
-target's native doc-comment syntax (`///`, `/** */`, docstrings, XML docs);
-multi-line YAML block strings (`|`) are preserved. An absent `doc:` emits
-nothing.
+callback interfaces and their methods. Generators emit it in the target's
+native doc-comment syntax (`///`, `/** */`, docstrings, XML docs), and
+multi-line YAML block strings (`|`) are preserved. The library's own `doc:`
+appears only in the Kotlin, Node.js, WebAssembly, and Dart output, and some
+targets leave out the docs of parameters, fields, or error domains. An absent
+`doc:` emits nothing.
 
 ## Validation
 
-`weaveffi validate` (and every generating command) runs every rule and
-reports every violation in one pass, each with a message, a suggestion, and a
-source span in the file that declares the offending item when one can be
-found. `--format json` emits the same diagnostics, each with a `code` field
-naming the error alongside its own fields; `--warn` adds advisory warnings.
+`weaveffi validate` (and every generating command) runs every rule and reports
+every violation in one pass, each with a message, a suggestion, and a source
+span in the file that declares the offending item when one can be found. (C
+symbol collisions are checked once every other rule passes.) `--format json`
+emits the same diagnostics, each with a `code` field naming the error alongside
+its own fields; `--warn` adds advisory warnings.
 
 The rules in brief:
 
-- Names are identifiers (a letter or `_`, then ASCII letters, digits, and
-  `_`) and not one of `if`, `else`, `for`, `while`, `loop`, `match`, `type`,
+- Names are identifiers (a letter or `_`, then ASCII letters, digits, and `_`)
+  and not one of `if`, `else`, `for`, `while`, `loop`, `match`, `type`,
   `return`, `async`, `await`, `break`, `continue`, `fn`, `struct`, `enum`,
-  `mod`, or `use` (and no error domain is named `any`). Generators escape
-  other languages' keywords themselves.
+  `mod`, or `use` (and no error domain is named `any`). Generators escape other
+  languages' keywords themselves. The validator doesn't check the names of an
+  error code's `fields` yet, so keep those valid and unique yourself.
 - Declaration names and error code names are unique across the library;
   every other name is unique in its scope (see [Names](#names)).
 - Records, enums, interfaces, and callback interfaces aren't empty, and no
@@ -481,15 +486,15 @@ The rules in brief:
 - `throws` names an error domain (or is `any`); `cancellable` needs
   `async`.
 - Codes are positive and their values unique within a domain.
-- **No two declarations lower to the same C identifier.** Every symbol is
-  the prefix plus the declaration's name (`Owner_member` for a member), so a
-  free function `Book_get` collides with a `get` method on `Book`, a
-  function named `Book_clone` with `Book`'s implicit `_clone`, and a
-  function named `foo_callback` with the completion type of an async `foo`.
-  Names in a family the runtime and the C value-buffer helpers reserve
-  (`{p}_contract_*`, `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`,
-  `{p}_bytes_*`, the `{p}_buf_*` codec names, and the runtime's own
-  symbols) collide too.
+- **No two declarations lower to the same C identifier.** Every symbol is the
+  prefix plus the declaration's name (`Owner_member` for a member), so a free
+  function `Book_get` collides with a `get` method on `Book`, a function named
+  `Book_clone` with `Book`'s implicit `_clone`, and a function named
+  `foo_callback` with the completion type of an async `foo`. Names in a family
+  the runtime and the C value-buffer helpers reserve (`{p}_contract_*`,
+  `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`, `{p}_bytes_*`, the `{p}_buf_*`
+  codec names, a record's or rich enum's `_read`, `_write`, `_decode`, and
+  `_free`, a rich enum's `_Tag`, and the runtime's own symbols) collide too.
 - **No parameter is named after a slot the C ABI adds** (`self`, `ctx`,
   `out_err`, `callback`, `context`, `cancel_token`).
 
@@ -540,9 +545,10 @@ A document with an unsupported `version` reports only
 | `ObjectInErrorPayload` | an error code's field reaches an interface, directly or through a record or rich enum |
 | `IteratorInInvalidPosition` | `iter<T>` appears other than as an outermost return |
 
-A file that can't be read, has no IDL extension, fails to parse, declares
-another schema version than the root, or closes an import cycle is reported
-before validation, with the file's name.
+A file that can't be read, has no IDL extension, fails to parse, closes an
+import cycle, or is an import with an unsupported schema version is reported
+before validation, with the file's name. `--format json` gives these the code
+`LoadError`.
 
 ### Warnings
 
@@ -551,5 +557,5 @@ Warnings never fail validation; `--warn` reports them.
 | Code | Fires when |
 |------|------------|
 | `Undocumented` | a top-level declaration has no `doc:`, so its bindings have no doc comment |
-| `DeepNesting` | a type nests composites more than three levels deep |
+| `DeepNesting` | a record field, or a parameter or return of a function or interface member, nests composites more than three levels deep |
 | `LargeEnumVariantCount` | an enum has more than 100 variants |

@@ -6,21 +6,21 @@ description: "Capability matrix, target tiers, fixture compile checks, and confo
 WeaveFFI ships eleven generators, one per target, and every one implements
 the whole IDL surface of schema 0.13.0 on C ABI revision 6: records, C-style
 and rich enums, reference-counted objects in every position, callback
-interfaces, optionals, lists, maps, open error domains and `throws: any`,
-async functions with cancellation, and lazy iterators. Each generator names
-its output from the library's [identity](/reference/naming/), binds to
-the native library `{library}`, checks the ABI revision and the contract of
-every declaration it was generated with when it loads the library
-(reporting a mismatch as a catchable error), and produces a tree under
-`{out}/{target}/` that builds with the language's normal tooling.
+interfaces, optionals, lists, maps, open error domains and `throws: any`, async
+functions with cancellation, and lazy iterators. Each generator names its
+output from the library's [identity](/reference/naming/), binds to the native
+library `{library}`, checks the ABI revision and the contract of every
+declaration it was generated with (the matrix below says how each target
+reports a mismatch), and produces a tree under `{out}/{target}/` that builds
+with the language's normal tooling.
 
 No target needs compiled glue of its own: each binds the C ABI through its
-language's own foreign-function interface, so `weaveffi build` compiles
-only the producer's library. The targets that link the library when the
-consumer builds them (C, C++, Swift, and Go) call its functions directly, so
-a missing declaration fails to link; the others load it at run time, resolve
-each function by name, and accept a full path to it in the `{P}_LIBRARY`
-environment variable (`KVSTORE_LIBRARY`).
+language's own foreign-function interface, so `weaveffi build` compiles only
+the producer's library. The targets that link the library when the consumer
+builds them (C, C++, Swift, and Go) call its functions directly, so a missing
+declaration fails to link; the others load it at run time, resolve each
+function by name, and accept a full path to it in the `{P}_LIBRARY` environment
+variable (`KVSTORE_LIBRARY`; for WebAssembly, only in Node.js).
 
 Throughout the generator pages, `{p}` is the library's C symbol prefix
 (`kvstore`) and `{P}` is the same prefix uppercased (`KVSTORE`); see
@@ -54,16 +54,19 @@ The language pages are authoritative for each target's package layout, type
 mapping, names, async and cancellation surface, and toolchain versions.
 Notes that apply across targets:
 
-- **Objects.** Every wrapper owns one strong reference and keeps itself
-  alive for the duration of each native call, so it can't be released
-  mid-call. Disposing twice is a no-op; using a disposed wrapper raises the
-  target's usage error.
-- **Errors.** A callable that throws a domain raises that domain's typed
-  error; a code the bindings don't know (one a newer library added) raises
-  the domain's base error with its code and message. A `throws: any`
-  callable raises the target's root error type with code `-1`. A non-zero
-  code from a callable that declares no errors is a
-  [trap](/guides/errors-and-memory/#the-trap-policy).
+- **Objects.** Every wrapper owns one strong reference and keeps itself alive
+  for the duration of each native call, so it can't be released mid-call. (C++
+  is the exception: the caller keeps the wrapper alive.) Where a target has
+  explicit disposal, disposing twice is a no-op, and using a disposed wrapper
+  raises the target's usage error.
+- **Errors.** A callable that throws a domain raises that domain's typed error;
+  a code the bindings don't know (one a newer library added) raises the
+  domain's base error with its code and message. A `throws: any` callable
+  raises the target's root error type (in Swift, `{Module}RuntimeError`) with
+  code `-1`. A failed callback is `-4` to the producer, but a Rust producer
+  reports it to the caller as one of its own domain's codes, or as `-1` from a
+  `throws: any` function. A non-zero code from a callable that declares no
+  errors is a [trap](/guides/errors-and-memory/#the-trap-policy).
 - **Callbacks.** Callback methods may be invoked from any producer thread
   (Dart's value-returning methods excepted). An implementation that raises a
   code of the method's own domain reports it with its fields; any other

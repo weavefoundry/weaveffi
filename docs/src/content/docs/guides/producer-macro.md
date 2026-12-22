@@ -45,21 +45,21 @@ producer is an error. The `macro-tour` crate exports `macro_tour_add`,
 {{#include ../../../examples/macro-tour/src/lib.rs:runtime}}
 ```
 
-It takes no arguments and exports the
-[runtime surface](/reference/abi/#runtime-surface) under the crate's
-prefix (`abi_version`, the error helpers, `alloc`, `run_free`, the cancel
-token functions, and `debug_live`). It also defines the crate's hidden tag
-type, `crate::__weaveffi::Tag`, which every attribute's expansion names, so
-a crate that forgets the call fails to compile at its first exported item
-with an unresolved `crate::__weaveffi`.
+It takes no arguments and exports the [runtime
+surface](/reference/abi/#runtime-surface) under the crate's prefix
+(`abi_version`, the error helpers, `alloc`, `run_free`, the cancel token
+functions, and `debug_live`). It also defines the crate's hidden tag type,
+`crate::__weaveffi::Tag`, which every attribute's expansion names, so a crate
+that forgets the call fails to compile at its first exported item with "cannot
+find `__weaveffi` in `crate`".
 
-**A library is one namespace.** Rust modules organize the source; they
-don't scope exported names. A declaration in any module or file joins the
-library's one namespace, so every exported record, enum, error domain,
-interface, callback interface, and free function needs a name unique across
-the crate. Two items with the same name export the same contract and
-metadata symbols, so the build fails with a `symbol ... is already defined`
-error on the second one.
+**A library is one namespace.** Rust modules organize the source; they don't
+scope exported names. A declaration in any module or file joins the library's
+one namespace, so every exported record, enum, error domain, interface,
+callback interface, and free function needs a name unique across the crate. Two
+items with the same name export the same contract and metadata symbols, so the
+build fails with a `symbol ... is already defined` error on the second one.
+(`cargo check` doesn't generate symbols, so it doesn't catch this.)
 
 **Each declaration carries its contract and its description.** An attribute
 exports one contract function per declaration (`{p}_contract_{id}`, returning
@@ -106,7 +106,7 @@ another crate.
 | `String`, `&str` | `string` | a `{p}_run` of UTF-8 |
 | `char` | `string` | a run holding exactly one Unicode scalar value (anything else is `-3`) |
 | `Vec<u8>`, `&[u8]` | `bytes` | a run of raw bytes |
-| `Vec<T>` or `&[T]` of `i8`, `i16`, `i32`, `i64`, `u16`, `u32`, `u64`, `f32`, `f64` | `[T]` | a typed array: a run of packed elements |
+| `Vec<T>` or `&[T]` of `i8`, `i16`, `i32`, `i64`, `u16`, `u32`, `u64`, `f32`, `f64`, `usize`, `isize` | `[T]` (`[u64]` for `usize`, `[i64]` for `isize`) | a typed array: a run of packed elements |
 | `#[weaveffi::record]` struct, rich enum | the type | a run holding a value buffer |
 | every other `Option<T>`, `Vec<T>`, `&[T]`, and `HashMap<K, V>` or `BTreeMap<K, V>` | `T?`, `[T]`, `{K:V}` | a run holding a value buffer |
 | `&T`, `Arc<T>`, `Option<&T>`, `Option<Arc<T>>` of an interface `T`; `Self` or `T` as a return | `T`, `T?` | an object pointer |
@@ -118,12 +118,13 @@ another crate.
 How a type crosses never changes its IDL spelling or its surface type in a
 binding (`i64?` is an optional integer and `[f64]` a list of doubles in every
 language); only the transport differs, and inside a value buffer every type
-uses the buffer encoding. A reference (`&str`, `&[u8]`, `&[f64]`,
-`&Contact`, `&Book`) is a calling convention, not an IDL distinction: the
-generated function lends the lifted argument for the call, and a `&[T]` of a
-typed-array element reads the caller's array in place. Objects compose with
-every buffered shape, so `Vec<Arc<T>>`, `Option<Arc<T>>`, an `Arc<T>` record
-field, and `weaveffi::Iter<Arc<T>>` all work.
+uses the buffer encoding. A reference (`&str`, `&[u8]`, `&[f64]`, `&Contact`,
+`&Book`) is a calling convention, not an IDL distinction: the generated
+function lends the lifted argument for the call, and a `&[T]` of a typed-array
+element reads the caller's array in place (except `&[usize]` and `&[isize]`,
+which are converted into a copy). Objects compose with every buffered shape, so
+`Vec<Arc<T>>`, `Option<Arc<T>>`, an `Arc<T>` record field, and
+`weaveffi::Iter<Arc<T>>` all work.
 
 A parameter that fails these checks fails the call with `-3` and a message
 of the form `{param}: {message}`, where a rejected value is quoted (`value:
@@ -154,8 +155,10 @@ macro_tour_opt_f64 macro_tour_mean(macro_tour_run values, macro_tour_error* out_
 ```
 
 An exported function can't be generic, and a parameter named `self`, `ctx`,
-`out_err`, `callback`, `context`, or `cancel_token` collides with a slot the
-C ABI adds (`SlotCollision`).
+`out_err`, `callback`, `context`, or `cancel_token` collides with a slot the C
+ABI adds (`SlotCollision`). Some of these fail in rustc first, which reports
+that an identifier such as `__wv_out_err` "is bound more than once in this
+parameter list".
 
 ## Errors
 
@@ -245,20 +248,29 @@ on a struct:
 {{#include ../../../examples/macro-tour/src/lib.rs:custom}}
 ```
 
-- `repr` is a type that crosses on its own (`String`, an integer,
-  `Vec<u8>`, a record, ...). The IDL, the contract, and every binding see
-  the repr, so `email_domain` is `email_domain(email: string) -> string` and
-  a `Timeout` parameter is a `u64`.
+- `repr` is a type that crosses on its own (`String`, an integer, a record,
+  `Vec::<u8>`, ...). It's parsed as an expression, so write a generic repr with
+  a turbofish or through a type alias. The IDL, the contract, and every binding
+  see the repr, so `email_domain` is `email_domain(email: string) -> string`
+  and a `Timeout` parameter is a `u64`.
 - `lift: fn(R) -> Result<T, E>` with `E: Display` runs on the way in. A
   failure fails the call with the marshalling code `-3` and `E`'s message,
   prefixed with the parameter's name (`email: "ada" is not an email
   address`).
 - `lower: fn(&T) -> R` runs on the way out.
 
-A custom type works in every position: parameters, returns, async results,
-iterator items, callback parameters and returns, record, rich-enum, and
-error-payload fields, and nested in `Option`, `Vec`, and maps. Bindings
-expose the repr; mapping it to a language's own type is up to the consumer.
+A custom type works as a parameter, return, async result, iterator item,
+callback parameter or return, map value, and record, rich-enum, or
+error-payload field. Bindings expose the repr; mapping it to a language's own
+type is up to the consumer.
+
+:::caution
+Don't use `Option<T>` or `Vec<T>` of a custom type directly as a parameter or
+return when its repr is a number, a `bool`, or a C-style enum. The generated
+bindings and the runtime disagree on how those cross, which can corrupt values
+or crash the process. They're fine inside a record or a map, or when the repr
+is a `String`.
+:::
 
 ## Interfaces
 
@@ -459,8 +471,8 @@ Each rejection is a compile error on the offending item:
 | `&mut T`, `*const T`, `*mut T` parameters | take `&T` or a value and return the result; declare a pointee as an interface |
 | `Box<dyn Trait>` | callbacks are shared: take `Arc<dyn Trait>` |
 | an interface method on `self` or `&mut self` | use `&self` or `self: Arc<Self>` with interior mutability |
-| an interface that isn't `Send + Sync` | objects are shared across threads; the compiler names the field |
-| two exported items with the same name, in any modules | a library is one namespace (the second fails with `symbol ... is already defined`) |
+| an interface that isn't `Send + Sync` | objects are shared across threads; the compiler names the field's type |
+| two exported items with the same name, in any modules | a library is one namespace (the second fails with `symbol ... is already defined`, in a build rather than `cargo check`) |
 | a `CancelToken` that isn't the last parameter of an `async fn` | cancellation belongs to async calls |
 | an `Iter` parameter, an async function returning an `Iter` | iterators are returns of synchronous callables |
 | a callback method that's `async`, takes `&mut` parameters, or returns a plain `T` | return `Result<T, E>` with `E: From<weaveffi::ForeignError>` |
@@ -470,6 +482,8 @@ Each rejection is a compile error on the offending item:
 | a discriminant that isn't an integer literal fitting an `i32` | it crosses as an `int32_t` |
 | `#[weaveffi::error(no_display)]` on an enum without `Display` | you opted out of the generated impl |
 | `#[weaveffi::custom]` without `repr`, `lift`, or `lower` | all three are required |
+| `#[weaveffi::custom]` on an alias of a type that already crosses (`type UserId = u64`) | wrap the type in a newtype instead |
+| `#[cfg]` on a record field, enum variant, error code, or callback method | the generated bindings can't follow it; put it on the whole item |
 | arguments to any other attribute | only `error` and `custom` take arguments |
 
 The rest of the [IDL's rules](/reference/idl/#validation) (error code
@@ -480,8 +494,7 @@ generate --check` in CI.
 
 ## See also
 
-- [Samples and Examples](/samples/): `kvstore` uses every feature on
-  this page.
+- [Samples and Examples](/samples/): `kvstore` uses every IDL feature.
 - [C ABI Contract](/reference/abi/): what the generated functions
   implement.
 - [Rust API Map](/api/rust-map/): the items the `weaveffi` crate exports.

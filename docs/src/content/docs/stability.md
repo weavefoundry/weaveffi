@@ -15,11 +15,11 @@ between minor releases. This page says what the version numbers mean, what
   Releases are cut from Conventional Commits by release-plz, which bumps it
   and tags `v{version}`.
 - **The IDL schema version** (`0.13.0`) is the `version:` an IDL document
-  declares, and every file it imports declares the same one. Pre-1.0, only
-  the current version is accepted; a document declaring any other is
-  rejected with `UnsupportedSchemaVersion`. A Rust producer's embedded
-  metadata records the schema version too, and a library built by another
-  WeaveFFI version is refused when the CLI reads it.
+  declares, and every file it imports declares the same one. Pre-1.0, only the
+  current version is accepted; a document declaring any other is rejected with
+  `UnsupportedSchemaVersion`. A Rust producer's embedded metadata records the
+  schema version and the ABI revision, and the CLI refuses to read a library
+  built with another of either.
 - **The C ABI revision** (`6`) is what `{p}_abi_version()` returns. It
   changes only when the runtime surface, the value-buffer encoding, or a
   calling convention changes incompatibly, independently of the other two.

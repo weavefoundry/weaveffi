@@ -14,7 +14,7 @@ functions, and IDL documents a test validates. The **samples** in
 | Example | What it is | Tested by |
 |---------|------------|-----------|
 | [`examples/getting-started`](https://github.com/weavefoundry/weaveffi/tree/main/examples/getting-started) | The [Getting Started](/getting-started/) producer (`add`, `div` with a typed error, `greet`) and its C consumer, `main.c` | `cargo test -p mathlib`: the C functions through an `extern "C"` block, and a check that the README's quickstart repeats the crate's source |
-| [`examples/macro-tour`](https://github.com/weavefoundry/weaveffi/tree/main/examples/macro-tour) | One of each producer attribute, for [the producer macro guide](/guides/producer-macro/): functions, typed and untyped errors, records and enums, custom types, an interface with an iterator, a callback interface, and async calls with cancellation | `cargo test -p macro-tour` (and `--features admin`): every C function the attributes generate, including a callback interface implemented with a hand-built vtable and a cancelled async call |
+| [`examples/macro-tour`](https://github.com/weavefoundry/weaveffi/tree/main/examples/macro-tour) | One of each producer attribute, for [the producer macro guide](/guides/producer-macro/): functions, typed and untyped errors, records and enums, custom types, an interface with an iterator, a callback interface, and async calls with cancellation | `cargo test -p macro-tour` (and `--features admin`): the C functions the attributes generate, including a callback interface implemented with a hand-built vtable and a cancelled async call |
 | [`examples/idl`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl) | The IDL documents the [IDL reference](/reference/idl/) includes (`contacts.yml`, the multi-file `drawing/`, and the rejected documents), and the `greeter` project with its C producer, `greeter.c` | `cargo test -p idl-examples`: every document validates, and every rejected one fails with the code it's named after |
 
 ## Samples
@@ -92,9 +92,10 @@ identity and reference counting through buffers.
 ### kvstore
 
 The feature-complete producer: an in-memory key-value store whose API uses
-every feature WeaveFFI supports, arranged so a consumer can check each with
-concrete assertions. Time is a logical clock per store (`now`, advanced by
-`tick`), so TTLs are deterministic.
+nearly every feature WeaveFFI supports (custom types and `char` are in
+`codec`), arranged so a consumer can check each with concrete assertions. Time
+is a logical clock per store (`now`, advanced by `tick`), so TTLs are
+deterministic.
 
 | Feature | Where |
 |---|---|
@@ -103,7 +104,7 @@ concrete assertions. Time is a logical clock per store (`now`, advanced by
 | An untyped (`throws: any`) error | `import_lines` (a `Result<usize, String>`) |
 | Optional scalars and typed arrays | `put`'s TTL (an `i64?` parameter), `expires_at` (an `i64?` return), `value_sizes` (a `[u64]` return), `expirations` (an iterator of `i64?`), `version_of` and `versions` (async `u32?` and `[u32]` results), and `Scorer::scores` (a `[u64]` parameter and `[f64]` return) |
 | `usize` | `count` and `listener_count` (`u64` in the IDL) |
-| Records, optionals, lists, maps | `Entry` (bytes, an optional TTL, tags, metadata), `StoreInfo`, `Stats` (a map keyed by a C-style enum) |
+| Records, optionals, lists, maps | `Entry` (bytes, an optional expiry time, tags, metadata), `StoreInfo`, `Stats` (a map keyed by a C-style enum) |
 | C-style and rich enums | `EntryKind`; `Change` (`Put`, `Removed`, `Cleared`) |
 | Objects in every position | parameters, returns, `Store?` both ways (`larger`), lists (`open_many`, `total_count`), map values (`by_label`), record fields (`StoreInfo`), iterator elements (`partition`), an async result (`open_store`), and a callback's parameter and return (`Policy::route`) |
 | Callback interfaces | `Listener` (retained by `subscribe`), `Policy` (`ttl_for`, an optional scalar in and out; `admit`, a record return whose typed `KvError` reaches the `put` caller; `route`, an object parameter and return), `Loader` (string, bytes, and optional-object returns; passed as an optional callback), `Scorer` (typed arrays in and out, used by `rank`) |
@@ -113,11 +114,12 @@ concrete assertions. Time is a logical clock per store (`now`, advanced by
 | Declarations in other Rust modules | `stats` (`Stats`, `summarize`, `summarize_all`) and `report` (`render_report`, with its own `ReportError` domain) join the library's one namespace |
 | Deprecation | `Store::size` (use `count`) |
 
-A callback's failure surfaces according to its role: a `Listener` that fails
-is unsubscribed while the store operation succeeds; a `Policy`, `Loader`, or
-`Scorer` failure fails the call. A typed `KvError` a consumer raised (with
-its fields) reaches the original caller typed, its message rendered from the
-fields, and any other consumer failure becomes `KvError::CallbackFailed`
-carrying the consumer's message, through the domain's `From<ForeignError>`
-implementation. The store never holds a lock while a callback runs, so
-callbacks may call back into it.
+A callback's failure surfaces according to its role: a `Listener` that fails is
+unsubscribed while the store operation succeeds; a `Policy`, `Loader`, or
+`Scorer` failure fails the call, except that a `Loader` that raises
+`KeyNotFound` for the requested key makes `get_or_load` return no entry. A
+typed `KvError` a consumer raised (with its fields) reaches the original caller
+typed, its message rendered from the fields, and any other consumer failure
+becomes `KvError::CallbackFailed` carrying the consumer's message, through the
+domain's `From<ForeignError>` implementation. The store never holds a lock
+while a callback runs, so callbacks may call back into it.

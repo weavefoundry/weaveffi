@@ -71,7 +71,7 @@ weaveffi generate [INPUT] [OPTIONS]
 | Flag | Default | Meaning |
 |------|---------|---------|
 | `-t, --target <TARGETS>` | `[project] targets`, else every target | Comma-separated targets to generate |
-| `-o, --out <DIR>` | `[project] out`, else `./bindings` | Output directory |
+| `-o, --out <DIR>` | `[project] out`, else `bindings` next to `weaveffi.toml` (or in the current directory without one) | Output directory |
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |
 | `--library <PATH>` | build the crate | Read a Rust producer's API from an existing `cdylib`, `staticlib`, or `.wasm` |
 | `--profile <NAME>` | `dev` | Cargo profile for building a Rust producer |
@@ -116,7 +116,7 @@ weaveffi build [INPUT] [OPTIONS]
 |------|---------|---------|
 | `--platforms <LIST>` | `[build] platforms`, else the host | Comma-separated platform IDs (`darwin-arm64`, `darwin-x64`, `linux-x64`, `linux-arm64`, `windows-x64`, `ios-arm64`, `ios-sim-arm64`, `ios-sim-x64`, `android-arm64`, `android-x64`, `wasm32`) |
 | `--profile <NAME>` | `[build] profile`, else `release` | Cargo profile |
-| `--manifest-path <PATH>` | `[build] manifest`, else the input's crate | Producer crate's `Cargo.toml` |
+| `--manifest-path <PATH>` | `[build] manifest`, else the input's crate (for an IDL, the `Cargo.toml` next to `weaveffi.toml`, or next to the IDL without one) | Producer crate's `Cargo.toml` |
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |
 | `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features |
 | `--warn` | off | Also report advisory lints |
@@ -136,11 +136,11 @@ weaveffi package [INPUT] [OPTIONS]
 | Flag | Default | Meaning |
 |------|---------|---------|
 | `-t, --target <TARGETS>` | `[project] targets`, else every target | Comma-separated targets to package |
-| `-o, --out <DIR>` | `[package] dist`, else `./dist` | Dist directory for the artifacts |
+| `-o, --out <DIR>` | `[package] dist`, else `dist` next to `weaveffi.toml` (or in the current directory without one) | Dist directory for the artifacts |
 | `--binaries <DIR>` | run `build` | Package existing builds laid out as `<dir>/<platform>/` instead of compiling |
 | `--platforms <LIST>` | `[build] platforms`, else the host; with `--binaries`, every platform directory present | Comma-separated platform IDs, as for `build` |
 | `--profile <NAME>` | `[build] profile`, else `release` | Cargo profile |
-| `--manifest-path <PATH>` | `[build] manifest`, else the input's crate | Producer crate's `Cargo.toml` |
+| `--manifest-path <PATH>` | `[build] manifest`, else the input's crate (for an IDL, the `Cargo.toml` next to `weaveffi.toml`, or next to the IDL without one) | Producer crate's `Cargo.toml` |
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |
 | `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features |
 | `--warn` | off | Also report advisory lints |

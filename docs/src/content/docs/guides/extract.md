@@ -189,6 +189,7 @@ instead: `weaveffi generate` in CI or a `cargo xtask`.
 | `HashMap<K, V>`, `BTreeMap<K, V>` | `{K:V}` |
 | `weaveffi::Iter<T>` | `iter<T>` |
 | `&T`, `Arc<T>` (interface), `Self`, `Arc<Self>` | `T` |
+| `&T` (record) | `T` |
 | `Arc<dyn Trait>` (callback interface) | `Trait` |
 | `weaveffi::CancelToken` (an `async fn`'s last parameter) | removed; sets `cancellable: true` |
 | `Result<T, E>`, `E` a `#[weaveffi::error]` domain | return `T`, `throws: E` |

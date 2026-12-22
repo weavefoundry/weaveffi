@@ -27,11 +27,12 @@ headers, look at [autocxx](https://github.com/google/autocxx) or
 
 ## Does it support generics?
 
-Through built-in shapes rather than user-defined generics: `T?`, `[T]`,
-`{K:V}`, and `iter<T>`, which compose with each other and with every other
-type, including objects (`[Store]`, `{string:Store}`, `iter<Store>`).
-Arbitrary generics would push type erasure into every generator;
-trait-object interfaces are on the [roadmap](/roadmap/).
+Through built-in shapes rather than user-defined generics. `T?`, `[T]`, and
+`{K:V}` nest in each other and hold records, enums, and objects (`[Store]`,
+`{string:Store}`), and a function can return `iter<T>`, a lazy sequence
+(`iter<Store>`). Map keys are integers, bools, strings, or C-style enums.
+Arbitrary generics would push type erasure into every generator; trait-object
+interfaces are on the [roadmap](/roadmap/).
 
 ## What's the runtime overhead?
 
@@ -79,17 +80,20 @@ own copy of the small runtime.
 
 ## What happens if the bindings and the library drift apart?
 
-They refuse to load. Every generated consumer compares the library's ABI
-revision with the one it was generated against, and calls the contract function
-of every declaration it was generated with, checking that it exists and returns
-the same signature hash. On a mismatch it raises the language's load error (a
-catchable one, in every language) naming the declaration that's missing or
-changed. The hashes cover declaration names, types, and flags, but not parameter
-or field names, documentation, or declaration order, so editing doc comments or
-renaming a parameter never breaks a deployed binding, and neither does adding a
-function, method, type, or error code, or appending a callback method to its
-interface. In CI, `weaveffi generate --check` catches stale committed bindings
-before they ship.
+They refuse to work together. Every generated consumer compares the library's
+ABI revision with the one it was generated against, and calls the contract
+function of every declaration it was generated with, checking that it exists
+and returns the same signature hash. Bindings that load the library at run
+time, and C++, raise a catchable load error naming the declaration that's
+missing or changed. Swift and Go have a check function to call at startup
+(otherwise the first call stops the process or panics), and in C you call
+`{p}_contract_check()` yourself. A declaration that's missing altogether fails
+to link in C, C++, Swift, and Go. The hashes cover declaration names, types,
+and flags, but not parameter or field names, documentation, or declaration
+order, so editing doc comments or renaming a parameter never breaks a deployed
+binding, and neither does adding a function, method, type, or error code, or
+appending a callback method to its interface. In CI, `weaveffi generate
+--check` catches stale committed bindings before they ship.
 
 ## Does the CLI parse my Rust source?
 
@@ -112,12 +116,13 @@ generator contribution; see the [architecture guide](/architecture/).
 ## Does it work with Flutter?
 
 The Dart target emits `dart:ffi` bindings with a `pubspec.yaml` usable from
-Flutter and plain Dart on every platform that supports `dart:ffi`.
-`weaveffi package --target dart` bundles the desktop libraries under
+Flutter and plain Dart on every platform that supports `dart:ffi`. `weaveffi
+package --target dart` bundles the desktop libraries under
 `native/<platform>/`; for iOS and Android you add the library to the Flutter
 app's native build yourself, since Flutter's native-assets build isn't
 generated yet. For the web, use the WebAssembly target. See
-[Dart](/generators/dart/).
+[Dart](/generators/dart/), including a caution about callback interfaces on
+Dart 3.14 and newer.
 
 ## Is it Windows-friendly?
 
@@ -134,9 +139,10 @@ other languages are on the
 
 Build it per platform and let `weaveffi package` bundle it into each
 ecosystem's package layout (npm platform packages, platform wheels, NuGet
-`runtimes/`, an XCFramework, and so on), then publish with each
-ecosystem's own tools. Every generated manifest takes its name and version
-from `[package]`. See [Packaging](/guides/packaging/).
+`runtimes/`, an XCFramework, and so on), then publish with each ecosystem's own
+tools. Generated manifests take their name and version from `[package]`, and a
+target's `name` option overrides the name (Go and SwiftPM take the version from
+the git tag). See [Packaging](/guides/packaging/).
 
 ## Who owns an object, and when is it freed?
 
@@ -152,13 +158,14 @@ objects passed to the producer are borrowed. See
 
 By default, Tokio (the `weaveffi` crate's default `tokio` feature): the current
 runtime when the call is made from inside one, otherwise one the library
-creates. With `default-features = false`, each call runs on a thread of its own.
-`weaveffi::set_spawner` installs any other executor and overrides both.
-Consumers see their native async idiom, and cancelling it (a Swift `Task`, a
-Kotlin coroutine, an `AbortSignal`, a `CancellationToken`, a Go `context`)
-cancels the native call: the runtime drops the future and completes with the
-cancelled code, which surfaces as the language's cancellation error. See
-[Async and Cancellation](/guides/async/).
+creates. With `default-features = false`, each call runs on a thread of its
+own. `weaveffi::set_spawner` installs any other executor and overrides both.
+Consumers see their native async idiom. For a function declared cancellable (a
+`weaveffi::CancelToken` parameter, or `cancellable: true` in an IDL),
+cancelling it (a Swift `Task`, a Kotlin coroutine, an `AbortSignal`, a
+`CancellationToken`, a Go `context`) cancels the native call: the runtime drops
+the future and completes with the cancelled code, which surfaces as the
+language's cancellation error. See [Async and Cancellation](/guides/async/).
 
 ## What's the license?
 

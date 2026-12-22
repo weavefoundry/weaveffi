@@ -61,15 +61,15 @@ supports):
 npm install ./node
 ```
 
-Importing the package loads the library. The first of these that exists
+Importing the package loads the library. When the `{P}_LIBRARY` environment
+variable (`KVSTORE_LIBRARY`) is set, to the library file or the directory
+holding it, only that path is tried. Otherwise, the first of these that loads
 wins:
 
-1. the path in the `{P}_LIBRARY` environment variable
-   (`KVSTORE_LIBRARY`), the library file or the directory holding it;
-2. the copy in the `{package}-{os}-{cpu}` package npm installed for this
+1. the copy in the `{package}-{os}-{cpu}` package npm installed for this
    platform (see [Packaging](#packaging));
-3. a copy next to `index.js`, where `weaveffi generate --dev` puts it;
-4. the bare file name (`libkvstore.so`, `libkvstore.dylib`, `kvstore.dll`),
+2. a copy next to `index.js`, where `weaveffi generate --dev` puts it;
+3. the bare file name (`libkvstore.so`, `libkvstore.dylib`, `kvstore.dll`),
    which the system's library search resolves (`LD_LIBRARY_PATH`,
    `DYLD_LIBRARY_PATH`, `PATH`).
 
@@ -145,7 +145,7 @@ shadow a global the generated code uses, such as `Map` or `TypeError`.
 | IDL type | TypeScript type | Notes |
 |----------|-----------------|-------|
 | `i8`, `i16`, `i32`, `u8`, `u16`, `u32` | `number` | A fractional, non-finite, or out-of-range argument throws a `RangeError`; nothing wraps |
-| `i64`, `u64` | `bigint` | Integral numbers in range are accepted as arguments; anything else throws a `RangeError` |
+| `i64`, `u64` | `bigint` | Integral numbers in range are accepted as arguments; a fractional or out-of-range number throws a `RangeError` |
 | `f32`, `f64` | `number` | NaN, the infinities, and `-0` round-trip; an `f32` argument rounds as `Float32Array` does |
 | `bool` | `boolean` | |
 | `string` | `string` | UTF-8 in a run, so interior NULs survive |
@@ -243,14 +243,16 @@ own name is also a declaration's (the `codec` sample's error domain is
 `CodecError`), the root class adds `Library` (`CodecLibraryError`).
 
 - Each error domain is a class, named by the shared rule (a domain
-  `KitchenErrors` is `KitchenError`, `KvError` stays `KvError`, and
-  `Failure` becomes `FailureError`), and each of its codes a subclass
-  (`NotFoundError`) with a static `CODE` and the IDL message as its default
-  message. Codes of different domains may share a value. Payload fields
-  become properties. A code without fields is constructed as
-  `new InvalidPathError(message?)`; a code with fields takes them first:
-  `new RejectedError({ key, reason }, message?)`. A code whose class would
-  take a name another export has gains its domain's name first.
+  `KitchenErrors` is `KitchenError`, `KvError` stays `KvError`, and `Failure`
+  becomes `FailureError`), and each of its codes a subclass (`NotFoundError`)
+  with a static `CODE` and the IDL message as its default message. Placeholders
+  in it (`{key}`) are filled in by the producer, not when you construct the
+  error yourself. Codes of different domains may share a value. Payload fields
+  become properties, and a field named `message` or `code` replaces the error's
+  own property of that name. A code without fields is constructed as `new
+  InvalidPathError(message?)`; a code with fields takes them first: `new
+  RejectedError({ key, reason }, message?)`. A code whose class would take a
+  name another export has gains its domain's name first.
 - A function declared `throws: SomeDomain` fails with that domain's classes.
   Domains are open: a positive code the bindings don't know (the library
   added it later) is an instance of the domain class itself, with its
@@ -259,7 +261,8 @@ own name is also a declaration's (the `codec` sample's error domain is
   the library's message.
 - A cancelled call rejects with `CancelledError` (code -5).
 - Other runtime failures throw the root class itself: -2 producer panic, -3
-  marshalling failure, -4 a callback implementation failed.
+  marshalling failure, -4 a callback implementation failed (which a Rust
+  producer reports as `-1` or one of its own codes).
 
 A failure of a function that doesn't declare `throws` is a producer bug, and
 the binding throws the root class with the code and the producer's message

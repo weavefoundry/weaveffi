@@ -12,9 +12,11 @@ fix. The [error codes](/guides/errors-and-memory/#codes) and the
 ### The bindings can't find the native library
 
 A generated package that loads the library at run time (Python, Node.js,
-Kotlin, .NET, Dart, and Ruby) looks for it in three places, in order: the
-path in the `{P}_LIBRARY` environment variable, a copy bundled inside
-the package, and the system loader's search path. During development, either:
+Kotlin, .NET, Dart, and Ruby) looks for it in three places, in order: the path
+in the `{P}_LIBRARY` environment variable, a copy bundled inside the package,
+and the system loader's search path. (Kotlin loads through JNA, which searches
+`jna.library.path` before the copy bundled in the JAR, so a stale library there
+wins.) During development, either:
 
 - run `weaveffi generate --dev`, which copies the library it just built into
   each package that looks for a bundled copy and prints the variable to set for
@@ -34,11 +36,12 @@ through a protected binary (`/bin/sh`, `/usr/bin/env`, the system
 
 ### "... changed since these bindings were generated" or "... is missing from the library"
 
-Before the first call, every binding checks the contract of each
-declaration it was generated with, and this load error names the
-declaration that differs. The library was built from a different API, or
-with different Cargo features, than the one the bindings were generated
-from:
+Before the first call, every binding checks the contract of each declaration it
+was generated with, and this load error names the declaration that differs. (In
+C, C++, Swift, and Go, which link the library, a missing declaration is an
+undefined-symbol error from the linker instead.) The library was built from a
+different API, or with different Cargo features, than the one the bindings were
+generated from:
 
 1. Regenerate the bindings and rebuild the library with the same features.
    Put the features you ship in `[build] features` so `generate`, `build`,
@@ -63,7 +66,7 @@ the bindings, and check which copy of the library they load.
 
 ## Building a Rust producer
 
-### Unresolved `crate::__weaveffi`
+### "cannot find `__weaveffi` in `crate`"
 
 The crate doesn't call `weaveffi::export_runtime!()`. Every attribute's
 expansion names a type that call defines, so add it once at the crate root
@@ -80,13 +83,14 @@ crate root, and build again.
 
 ### `symbol ... is already defined` or "duplicate name ..."
 
-A library is one namespace: neither Rust modules nor
-[imported IDL files](/reference/idl/#multi-file-idls) scope exported names.
-Two exported records, enums, error domains, interfaces, callback
-interfaces, or free functions with the same name fail the build of a Rust
-producer with `symbol ... is already defined`, and the validator reports
-the same clash in an IDL, even across imported files, as a duplicate name
-(`DuplicateName`). Rename one of them.
+A library is one namespace: neither Rust modules nor [imported IDL
+files](/reference/idl/#multi-file-idls) scope exported names. Two exported
+records, enums, error domains, interfaces, callback interfaces, or free
+functions with the same name fail the build of a Rust producer with `symbol ...
+is already defined`, and the validator reports the same clash in an IDL, even
+across imported files, as a duplicate name (`DuplicateName`). Rename one of
+them. `cargo check` doesn't generate symbols, so only a full build reports the
+clash.
 
 ### "`[package] c_prefix` and `[package] library` apply only to IDL inputs"
 
@@ -111,8 +115,10 @@ authors:
 ### "... has the name of a slot the C ABI adds" (`SlotCollision`)
 
 A parameter is named `self`, `ctx`, `out_err`, `callback`, `context`, or
-`cancel_token`, the name of a slot the C ABI adds to the signature. Rename
-the parameter.
+`cancel_token`, the name of a slot the C ABI adds to the signature. Rename the
+parameter. In a Rust producer, some of these fail in rustc first, which reports
+that an identifier such as `__wv_out_err` "is bound more than once in this
+parameter list".
 
 ### "error payloads can't carry objects, ..." (`ObjectInErrorPayload`)
 
@@ -146,8 +152,10 @@ fault, the message names it (`{param}: {message}`). The usual causes are:
 
 ### Callback failures (code `-4`)
 
-Usually a consumer's callback implementation failed, and the message is the
-consumer's. Two messages mean something else:
+This is the code of the `ForeignError` a producer gets when a callback fails. A
+Rust function that returns that error to its own caller reports it as `-1`,
+with the same message. Usually the consumer's implementation failed, and the
+message is the consumer's. Two messages mean something else:
 
 - **`callback called off its thread`.** Dart can run a callback that returns
   a value only on its isolate's thread, so the Dart binding marks its

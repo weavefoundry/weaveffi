@@ -286,8 +286,9 @@ static inline void kitchen_sink_Item_free(kitchen_sink_Item* v);
   adopted object references) and return `false`.
 - `T_write(&w, &val)` appends `val` to a zero-initialized `{p}_writer`; pass
   `{p}_writer_run(&w)` to the call and release the writer with
-  `{p}_writer_free(&w)` afterward. An allocation failure sets `w.failed`,
-  so check it before the call.
+  `{p}_writer_free(&w)` afterward. An allocation failure, or a string, list, or
+  map too long for a 32-bit length, sets `w.failed`, so check it before the
+  call.
 - `T_free(&val)` releases a decoded value (including nested strings, lists,
   maps, and object references). Only values produced by `T_read`,
   `T_decode`, or `T_take` go to `T_free`; never call it on a value that

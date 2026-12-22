@@ -126,38 +126,40 @@ page describes its layout.
 
 ### Errors
 
-Each target has a root error type and one type (or case) per error domain
-and code, named from the IDL with at most one idiomatic suffix (`Error` or
+Each target has a root error type and one type (or case) per error domain and
+code, named from the IDL with at most one idiomatic suffix (`Error` or
 `Exception`). The root is `Error` in C++, Python, Go, and Ruby (Python's is
 `{PascalName}Error` when the API declares its own `Error`),
 `{Module}RuntimeError` in Swift, `FfiException` in Kotlin, and
-`NativeException` in .NET and Dart. Node.js and WebAssembly name it after
-the package (`KvstoreError`), or add `Library` when a declaration already
-has that name (`CodecLibraryError` beside the `codec` sample's `CodecError`
-domain). Every target applies one shared
-rule (`weaveffi_model::errors::type_name`): convert the name to PascalCase,
-strip one trailing `Exceptions`, `Exception`, `Errors`, or `Error`, then add
-the target's suffix. So `KvError` stays `KvError` (or becomes
-`KvException`), `KitchenErrors` becomes `KitchenError`, `Failure` becomes
-`FailureError`, and a code `KEY_NOT_FOUND` becomes `KeyNotFoundError`. Write
-code names without a suffix (`KeyNotFound`, not `KeyNotFoundError`) and let
-the generator add it.
+`NativeException` in .NET and Dart. Node.js and WebAssembly name it after the
+package (`KvstoreError`), or add `Library` when a declaration already has that
+name (`CodecLibraryError` beside the `codec` sample's `CodecError` domain).
+Every target applies one shared rule (`weaveffi_model::errors::type_name`):
+convert the name to PascalCase, strip one trailing `Exceptions`, `Exception`,
+`Errors`, or `Error`, then add the target's suffix. So `KvError` stays
+`KvError` (or becomes `KvException`), `KitchenErrors` becomes `KitchenError`,
+`Failure` becomes `FailureError`, and a code `KEY_NOT_FOUND` becomes
+`KeyNotFoundError`. Write code names without a suffix (`KeyNotFound`, not
+`KeyNotFoundError`) and let the generator add it. Swift's enum cases take no
+suffix (`.keyNotFound`), and neither do the code classes that Kotlin, .NET, and
+Ruby nest in their domain (`KvException.KeyNotFound`).
+
+Don't name an error domain just `Error`: it clashes with the root type or the
+language's own, and the C++, Go, and Swift bindings don't compile.
 
 ### Reserved words
 
-A name that's a keyword in the target language gains a trailing `_` (`type`
-becomes `type_`), a rule that's stable under repetition. (Ruby allows
-keywords as method names, so its members keep them: `entry.end`.) An
-interface member whose target spelling matches a member the generated object
-wrapper declares or inherits (its release method, say) gains a trailing `_`
-as well, so the wrapper keeps working; each language page lists its reserved
-member names.
-A free function whose name clashes with another name its target emits
-gains a trailing `_` too: in Go, a free function spelled like a type, a
-constructor, or a static (the `kvstore` sample's async `open_store` is
-`OpenStore_`, because the constructor `Store.open` is `OpenStore`), and in
-Node.js and WebAssembly a function named `init`, which the WebAssembly
-package exports itself (`init_`).
+A name that's a keyword in the target language gains a trailing `_` (`default`
+becomes `default_`), a rule that's stable under repetition. (Ruby allows
+keywords as method names, so its members keep them: `entry.end`.) An interface
+member whose target spelling matches a member the generated object wrapper
+declares or inherits (its release method, say) gains a trailing `_` as well, so
+the wrapper keeps working; each language page lists its reserved member names.
+A free function whose name clashes with another name its target emits gains a
+trailing `_` too: in Go, a free function spelled like a type, a constructor, or
+a static (the `kvstore` sample's async `open_store` is `OpenStore_`, because
+the constructor `Store.open` is `OpenStore`), and in Node.js and WebAssembly a
+function named `init`, which the WebAssembly package exports itself (`init_`).
 
 In C, members are prefixed symbols, but a member named `clone` or `destroy`
 lowers to the same symbol as the interface's own `_clone` or `_destroy`, so

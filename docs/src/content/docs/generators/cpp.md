@@ -241,11 +241,12 @@ call throws depends on what it declares:
 
 On a call that declares errors, a runtime code throws the root `Error` with
 that code (-2 producer panic, -3 marshalling failure, -4 a callback
-implementation that failed); under every policy, -5 throws `Cancelled`. A
-value buffer the wrapper can't decode is an `InternalError` with code -3, and
-a required callback interface passed as an empty `std::shared_ptr` is an
-`Error` with code -3, refused before the call. `LoadError` reports a library
-that doesn't match the headers. Wrappers are never `noexcept`.
+implementation that failed, which a Rust producer reports as -1 or one of its
+own codes); under every policy, -5 throws `Cancelled`. A value buffer the
+wrapper can't decode is an `InternalError` with code -3, and a required
+callback interface passed as an empty `std::shared_ptr` is an `Error` with code
+-3, refused before the call. `LoadError` reports a library that doesn't match
+the headers. Wrappers are never `noexcept`.
 
 Error messages cross the ABI as a pointer and a length, so they keep any byte
 the producer sent; an empty message is `""`. The wrapper releases a failed
@@ -393,3 +394,6 @@ a `std::ranges::input_range`.
 - Exceptions not derived from `std::exception` are reported to the
   producer with a generic message.
 - The library check runs on first use, not at load time (see above).
+- The header declares `Error`, `LoadError`, `InternalError`, `Range`, and
+  `CancelToken` in the library's namespace, so an IDL type with one of those
+  names, or one named `std`, doesn't compile.

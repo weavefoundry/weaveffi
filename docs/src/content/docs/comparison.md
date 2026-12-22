@@ -51,7 +51,7 @@ builtin representation), and no async callback methods. The
 | Objects with methods               | ✓ reference counted, shareable, nestable | ✓ (`Arc<T>`) | ✓ (opaques, borrowed or owned) | manual | ✓ (opaque types) | ✓ (`#[napi]` classes) | ✓ (classes) | ✓ (classes) | ✓ (C++ classes) |
 | Callback interfaces                | ✓ (vtable; synchronous, any return, `throws`, optional, failures as `Result`) | ✓ (foreign traits; any return, `throws`, async) | partial (Kotlin, C, C++; input-only) | manual fn pointers | partial (closures Rust to Swift) | ✓ (`ThreadsafeFunction`) | ✓ (closures) | partial (directors) | partial |
 | Typed error domains                | ✓ (any number per library, open to new codes, payload fields; `throws` a domain or an untyped `any`) | ✓ (error enums) | ✓ (`Result`) | manual | ✓ (`Result`) | ✓ (JS `Error`) | ✓ (`Result<JsValue>`) | ✗ | ✗ |
-| Async functions                    | ✓ (callback ABI, pluggable spawner, native cancellation on every target) | ✓ (poll-based, foreign executors) | ✗ | manual | ✓ (both directions) | ✓ (Tokio) | ✓ (`Promise`) | ✗ | ✗ |
+| Async functions                    | ✓ (callback ABI, pluggable spawner, native cancellation on every target but Wasm) | ✓ (poll-based, foreign executors) | ✗ | manual | ✓ (both directions) | ✓ (Tokio) | ✓ (`Promise`) | ✗ | ✗ |
 | Iterators                          | ✓ (`iter<T>`, lazy on every target) | ✗ (materialize or use a trait) | partial (`DiplomatWrite`) | manual | ✗ | ✗ | ✓ (JS iterators) | partial | ✗ |
 | Generics / trait objects           | ✗ (fixed set of built-in shapes) | partial (traits, no generics) | partial (traits on some backends) | ✗ | partial | ✗ | ✗ | ✓ (templates via `%template`) | ✓ |
 | Multi-file / multi-crate definitions | partial (an IDL split across files with `imports:`, or one crate's modules; no types shared between libraries) | ✓ (external types across crates) | ✓ (one bridge crate, many modules) | n/a | ✗ | n/a | n/a | ✓ (`%include`) | ✓ |
@@ -166,12 +166,13 @@ WeaveFFI is the right pick when you want:
    XCFramework SwiftPM package, a NuGet package, and Gradle, pub, Go, and
    C/C++ distributions. There's no "install WeaveFFI" step on the consumer
    side.
-6. **Idiomatic per-target output, not a lowest-common-denominator API.**
-   Async functions become `async/await` in Swift, `Promise`s in Node and
-   Wasm, `suspend fun` in Kotlin, `async def` in Python, `Task<T>` in C#, and
+6. **Idiomatic per-target output, not a lowest-common-denominator API.** Async
+   functions become `async/await` in Swift, `Promise`s in Node and Wasm,
+   `suspend fun` in Kotlin, `async def` in Python, `Task<T>` in C#, and
    `Future<T>` in Dart, all from the same `async: true` flag; Rust producers
-   can plug their own executor with `weaveffi::set_spawner`. Cancelling the
-   awaiting task, coroutine, or promise cancels the native call.
+   can plug their own executor with `weaveffi::set_spawner`. When the function
+   is declared cancellable, cancelling the awaiting task or coroutine, or
+   aborting its `AbortSignal`, cancels the native call.
 7. **A CI-first CLI.** `validate`, `generate --check`, `extract`, `schema`,
    `build`, and `package` are designed to drop into pipelines, every
    generator's output is byte-for-byte deterministic, and generated

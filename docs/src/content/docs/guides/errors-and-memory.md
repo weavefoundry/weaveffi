@@ -349,14 +349,16 @@ language's cancellation error.
 
 ### Load-time checks
 
-Before the first call, every binding checks the library's ABI revision and
-the [contract](/reference/abi/#load-time-checks) of every declaration it
-was generated with. A failed check is a **catchable** error, never a crash,
-so an application can report a stale or mismatched library and carry on: the
-language's load or import error where loading can fail, and a check function
-where it can't (Swift and Go). A C consumer compares `{p}_abi_version()`
-with `{P}_ABI_VERSION` and calls `{p}_contract_check()` itself, as
-[Getting Started](/getting-started/#call-it-from-c) shows.
+Before the first call, every binding checks the library's ABI revision and the
+[contract](/reference/abi/#load-time-checks) of every declaration it was
+generated with. A failed check is a **catchable** error, so an application can
+report a stale or mismatched library and carry on: the language's load or
+import error where loading can fail, and a check function where it can't (Swift
+and Go). Call that function at startup: without it, the first call into a
+mismatched library stops a Swift process and panics in Go. A C consumer
+compares `{p}_abi_version()` with `{P}_ABI_VERSION` and calls
+`{p}_contract_check()` itself, as [Getting
+Started](/getting-started/#call-it-from-c) shows.
 
 The message names the declaration that's missing or changed ("`Store.get`
 changed since these bindings were generated"). Declarations the library has
@@ -419,7 +421,9 @@ original caller sees `-1` with the consumer's message.
 A Rust producer's generated functions catch panics and report them as `-2`.
 Destructors (`_destroy`) have no error slot, so a panic in a `Drop`
 implementation is swallowed rather than unwinding into C. Async functions
-report panics through the completion callback.
+report panics through the completion callback. On `wasm32` a panic aborts
+instead: the call fails with `-2`, and the instance can't be used again (see
+[Traps](/generators/wasm/#traps)).
 
 ## Leak checks
 

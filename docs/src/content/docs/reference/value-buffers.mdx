@@ -73,7 +73,7 @@ bytes, `00 00 00 00 00 00 F8 3F 00 00 00 00 00 00 00 C0`; a `[string]` of
 
 ## Decoding
 
-A decoder rejects a buffer that:
+The Rust runtime rejects a buffer that:
 
 - ends in the middle of a value;
 - holds a `bool` or optional flag byte other than `0` or `1`;
@@ -83,9 +83,21 @@ A decoder rejects a buffer that:
 - repeats a key in a map;
 - has bytes left over after the complete value.
 
-A collection count isn't checked against the bytes remaining, because an
-element's encoding can be empty; a decoder caps how much it preallocates
-from a count instead, so a hostile count fails when the elements run out.
+Every generated decoder rejects a truncated value, an oversized length, a bad
+flag byte, and leftover bytes too. The other checks vary, since a conforming
+producer never writes what they catch:
+
+- a repeated map key goes undetected in C, Swift, Kotlin, Node.js, WebAssembly,
+  and Ruby;
+- an undeclared C-style enum value passes through in C, C++, .NET, Go, Node.js,
+  WebAssembly, and Ruby;
+- C++ doesn't validate UTF-8.
+
+Most decoders don't check a collection count against the bytes remaining. They
+cap how much they preallocate from it instead, so a hostile count fails when
+the elements run out; the C decoder rejects a count the remaining bytes can't
+hold.
+
 A malformed buffer is a contract violation between two sides generated from
 one definition, so it's reported as the marshalling code `-3`, never as a
 domain error.
@@ -141,14 +153,15 @@ them, including the consumer decoding a callback argument.
 
 ## What generators emit
 
-Each binding ships a small private codec (a writer and a reader for the
-table above) plus one encode and one decode routine per record and rich enum,
-generated from the definition so field order is fixed at generation time.
-Optionals, lists, and maps nested in buffers each get one codec per distinct
-shape, named by one canonical stem shared by every target (`list_i32`,
-`opt_Item`, `map_string_list_i64`); the C buffer header names them
-`{p}_buf_{stem}`. Lists of bytes and of fixed-width numbers (every integer
-and float type, but not `bool`, whose bytes must be validated) encode and
-decode with a single copy where the platform is little-endian. The
-conformance lane of the [`codec` sample](/samples/#codec) checks every
-binding's codec against the Rust runtime's, in both directions.
+Each binding ships a small private codec (a writer and a reader for the table
+above) and generates each record's and rich enum's layout from the definition,
+so field order is fixed at generation time. C, Kotlin, Node.js, WebAssembly,
+Python, Dart, and Go also get one codec per distinct optional, list, or map
+shape, named by a canonical stem they share (`list_i32`, `opt_Item`,
+`map_string_list_i64`); the C buffer header names them `{p}_buf_{stem}`. C++,
+Swift, and .NET use generic code instead, and Ruby interprets a schema. Lists
+of bytes and of fixed-width numbers (every integer and float type, but not
+`bool`, whose bytes must be validated) encode and decode with a single copy
+where the platform is little-endian. The conformance lane of the [`codec`
+sample](/samples/#codec) checks every binding's codec against the Rust
+runtime's, in both directions.

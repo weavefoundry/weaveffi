@@ -105,7 +105,7 @@ every build.
 | `macos_deployment_target` | `"11.0"` | `MACOSX_DEPLOYMENT_TARGET`, and the macOS version wheel tags carry |
 | `ios_deployment_target` | `"13.0"` | `IPHONEOS_DEPLOYMENT_TARGET` |
 | `android_api` | `21` | The minimum Android API level, which picks the NDK compiler |
-| `manifest` | the project's crate | The producer's `Cargo.toml`, for an IDL project built from a Rust crate |
+| `manifest` | the project's crate; for an IDL, the `Cargo.toml` next to `weaveffi.toml` | The producer's `Cargo.toml`, for an IDL project built from a Rust crate |
 
 **Features reach every build.** `-F`/`--features`, `--all-features`, and
 `--no-default-features` on `generate`, `validate`, `extract`, `build`, or
@@ -160,15 +160,16 @@ weaveffi generate --check                       # uses [project]
 weaveffi generate path/to/crate -o bindings --target c,swift --check
 ```
 
-It lists every file that would change (`+` added, `~` modified, `-`
-removed, where a stale file from the previous run counts as removed) and
-exits `0` when the directory is up to date and `1` otherwise. `weaveffi
-generate --diff` prints the same changes as a unified diff, also without
-writing (it exits `0`; add `--check` to exit `1` on changes). `--dry-run`
-and `--dev` can't be combined with either. `weaveffi validate --format json`
-prints one JSON object with the result, counts, and any errors (each with a
-`code` matching the [error catalog](/reference/idl/#error-catalog));
-`--warn` adds advisory warnings, which never change the exit status.
+It lists every file that would change (`+` added, `~` modified, `-` removed,
+where a stale file from the previous run counts as removed) and exits `0` when
+the directory is up to date and `1` otherwise. `weaveffi generate --diff`
+prints the same changes as a unified diff, also without writing (it exits `0`;
+add `--check` to exit `1` on changes). `--dry-run` and `--dev` can't be
+combined with either. `weaveffi validate --format json` prints one JSON object
+with the result, counts, and any errors (each with a `code` matching the [error
+catalog](/reference/idl/#error-catalog), or `LoadError` when the project can't
+be loaded); `--warn` adds advisory warnings, which never change the exit
+status.
 
 ## Pitfalls
 

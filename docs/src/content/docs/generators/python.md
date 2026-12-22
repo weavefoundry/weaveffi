@@ -175,10 +175,11 @@ matching type code is lent as is, without a copy. A `str` or `bytes`
 argument is refused rather than reinterpreted. Returned typed arrays are
 copied into a `list` and released.
 
-Strings and bytes pass without per-byte loops: a `str` is encoded once and
-its bytes are lent to the call as a run, so interior NUL characters
-survive. Returned strings, bytes, typed arrays, and buffers are copied with
-`ctypes.string_at` and released with `{p}_run_free`.
+Strings and bytes pass without per-byte loops: a `str` is encoded once and its
+bytes are lent to the call as a run, so interior NUL characters survive.
+Returned strings, bytes, and buffers are copied with `ctypes.string_at`, and
+typed arrays by slicing a `ctypes` array over the run; each run is then
+released with `{p}_run_free`.
 
 Every record and rich enum has one writer and one reader function
 (`_write_Entry`, `_read_Entry`), and so does every distinct composite type
@@ -267,6 +268,9 @@ except kvstore.KvError.KeyNotFound as e:
     print(e.code, e.key, e.message)  # 1001 nope key not found: nope
 ```
 
+Placeholders in a default message (`{key}`) are filled in by the producer, not
+when you construct the error yourself.
+
 What a failed call raises follows its `throws`:
 
 - `throws: SomeDomain`: the code's class. Codes are matched within the
@@ -275,9 +279,10 @@ What a failed call raises follows its `throws`:
   domain's base class with its code and message.
 - `throws: any`: the root `Error` with code -1 and the producer's message.
 - A negative code on a throwing call (a panic, a marshalling failure, or a
-  failed callback) raises the root `Error` with that code; its class
-  constants are `Error.GENERIC_ERROR_CODE` (-1), `PANIC_ERROR_CODE` (-2),
-  `MARSHAL_ERROR_CODE` (-3), and `FOREIGN_ERROR_CODE` (-4).
+  failed callback) raises the root `Error` with that code; its class constants
+  are `Error.GENERIC_ERROR_CODE` (-1), `PANIC_ERROR_CODE` (-2),
+  `MARSHAL_ERROR_CODE` (-3), and `FOREIGN_ERROR_CODE` (-4). A Rust producer
+  reports a failed callback as `-1` or one of its own codes instead.
 
 A call that declares no errors can only fail through a bug, so it follows
 the [trap policy](/guides/errors-and-memory/#the-trap-policy): it
@@ -432,10 +437,11 @@ no wheel platform and are skipped. See [Packaging](/guides/packaging/).
 - A typed-array parameter is copied into an `array.array` unless it already
   is one of the matching type code; a NumPy array is copied element by
   element.
-- The package's namespace also holds the typing names the module imports
-  (`Any`, `Callable`, `ClassVar`, `Iterable`, `Iterator`, `Mapping`,
-  `Sequence`): a declared type with one of those names still works at run
-  time, but type checkers reject the module.
+- The implementation module imports some typing names (`Any`, `Callable`,
+  `ClassVar`, `Generic`, `Iterable`, `Iterator`, `Mapping`, `Sequence`, and
+  `TypeVar`), so type checkers reject a declared type with one of those names.
+  Don't name an enum `IntEnum`, either: the next C-style enum would extend it,
+  and the import fails.
 - A long-running callback stalls the producer thread that called it, and a
   callback that waits for the thread blocked in the calling Python code
   deadlocks.
