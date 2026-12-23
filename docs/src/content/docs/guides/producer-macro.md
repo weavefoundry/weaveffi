@@ -275,7 +275,7 @@ fields as properties. `Book::add` below returns
 
 When `E` is an untyped error, the callable is `throws: any`: a failure
 reports the runtime code `-1` with `E`'s `Display` text as the message, and
-bindings raise the library's base error. The untyped errors are
+bindings raise the package's root error. The untyped errors are
 `weaveffi::Error`, `String`, `&'static str`, `std::io::Error`,
 `Box<dyn std::error::Error>` (with or without `+ Send + Sync`),
 `weaveffi::ForeignError`, and, with the `weaveffi` crate's `anyhow` feature,
@@ -546,8 +546,8 @@ cargo add tokio --features time
 
 When the consumer cancels, the runtime drops your future at its next
 suspension point and completes the call with code `-5`; you don't need to
-poll the token. Call `cancel.is_cancelled()` only for cooperative cleanup,
-such as work running on another thread.
+poll the token. Call `cancel.is_cancelled()` only in work that dropping the future
+doesn't stop, such as a long loop without an `.await` or a thread that you started.
 
 Only an `async fn` takes a `CancelToken`, as its last parameter. An async function
 can't be a constructor, return an iterator, or borrow an optional parameter (take

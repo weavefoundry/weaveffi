@@ -276,7 +276,7 @@ fail with `throws`:
 - **`throws: {Domain}`** names the one domain it reports (`Book.add` below).
 - **`throws: any`** reports an untyped error: a message, with no code a
   consumer can match on (`parse_number` below). Bindings surface it as the
-  library's base error type. A Rust producer's `Result<T, E>` is
+  package's root error type. A Rust producer's `Result<T, E>` is
   `throws: any` when `E` is an untyped error (`weaveffi::Error`, `String`,
   `std::io::Error`, ...).
 - **No `throws`** (`Book.count` below) means a plain signature that can't report

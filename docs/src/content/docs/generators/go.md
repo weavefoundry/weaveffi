@@ -317,8 +317,9 @@ until the library completes the call. For concurrency, call them from
 goroutines of your own.
 
 They always return an error. A function with no `throws` reports a failure as
-an `*Error`, like a `throws: any` one, rather than panicking. Only using a
-closed object, or calling after a failed `Check`, still panics.
+an `*Error`, like a `throws: any` one, rather than panicking. Only an argument
+that the bindings can't pass (such as a closed or nil object, or nil for a required
+callback) or a call after a failed `Check` still panics.
 
 A `cancellable` function cancels the native call when the context is done, and
 returns `ctx.Err()` (`context.Canceled` or `context.DeadlineExceeded`), unless the

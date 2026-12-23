@@ -445,9 +445,10 @@ struct {p}_{Cb}_vtable {
 ```
 
 A callback interface exports only its contract functions; it lowers to an
-argument struct and a vtable type. The consumer passes a `ctx` it owns and a
-pointer to a vtable that outlives the producer's use of it (in practice, one
-static vtable per interface), with `size` set to `sizeof` the vtable.
+argument struct and a vtable type. The consumer passes a `ctx` that stays valid
+until the producer calls `free`, and a pointer to a vtable that outlives the producer's
+use of it (in practice, one static vtable per interface), with `size` set to `sizeof` the
+vtable.
 
 ### Open vtables
 

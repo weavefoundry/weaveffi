@@ -185,9 +185,10 @@ free the object under it. An in-flight async call holds its own reference.
 ## Callback interfaces
 
 A callback-interface parameter is one `{p}_{Cb}` struct passed by value:
-`{void* ctx; const {p}_{Cb}_vtable* vtable;}`. The consumer owns `ctx` (a
-generated binding uses a key into a table that keeps the implementation alive)
-and one static **vtable** per interface: a struct of function pointers whose
+`{void* ctx; const {p}_{Cb}_vtable* vtable;}`. The consumer chooses what `ctx`
+points to (a generated binding uses a key into a table that keeps the implementation
+alive), and keeps it valid until the producer calls `free(ctx)`. It also owns one static
+**vtable** per interface: a struct of function pointers whose
 header records its `size`, its `flags`, and its `free` hook, followed by one
 entry per method in declaration order. A null `vtable` is none (`Cb?`). From
 the [macro tour](/guides/producer-macro/#callback-interfaces):

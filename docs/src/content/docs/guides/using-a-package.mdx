@@ -180,10 +180,10 @@ holds a file open.
 
 **Always release an object that you gave a [callback](#use-callbacks).** The
 library keeps the callback, so if the callback also refers to the object, neither
-is ever released. In Dart, leaving such an object [can crash your
-app](/generators/dart/#callback-crashes), and in Ruby it leaks the callback. In
-Swift and C++, which release objects automatically, remove the callback when
-you're done with it.
+is ever released. In Dart, remove the callback before you call `dispose()`, because an
+object that's left holding one [can crash your app](/generators/dart/#callback-crashes).
+In Ruby, leaving the object leaks the callback. In Swift and C++, which release objects
+automatically, remove the callback when you're done with it.
 
 ## Catch errors
 

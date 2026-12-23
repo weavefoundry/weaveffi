@@ -75,8 +75,8 @@ time (`-Wl,-rpath,/path/to/lib`) over that variable.
 On macOS, an rpath applies only to a library whose install name starts with
 `@rpath`, as the output of `weaveffi build` does. The library in `target/debug`
 records Cargo's own absolute path, so a program linked against it, or against a
-copy of it, always loads that file. Link against the output of `weaveffi build`
-instead. `otool -D` prints a library's install name.
+copy of it, loads that file unless `DYLD_LIBRARY_PATH` names a directory with another
+copy. Link against the output of `weaveffi build` instead. `otool -D` prints a library's install name.
 
 ### "the library doesn't export ..._abi_version"
 

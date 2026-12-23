@@ -2,14 +2,14 @@
 //! vtable contract.
 //!
 //! A callback-interface argument is one [`CallbackArg`] (`{prefix}_{Cb}` in
-//! C): a `void* ctx` the consumer owns and a pointer to its vtable. Every
-//! vtable starts with the same header ([`VtableHeader`]: its `size`, its
-//! `flags`, and the `free(ctx)` release hook), followed by one function
-//! pointer per method, in declaration order. The
-//! `#[weaveffi::callback_interface]` expansion wraps the argument in a
-//! [`ForeignCallback`], implements the producer's trait on it, and hands
-//! the producer an `Arc<dyn Trait>`. When the last `Arc` drops,
-//! [`ForeignCallback`] calls `free(ctx)` exactly once.
+//! C): a `void* ctx` that stays valid until the producer calls the vtable's
+//! `free` on it, and a pointer to that vtable. Every vtable starts with the
+//! same header ([`VtableHeader`]: its `size`, its `flags`, and the
+//! `free(ctx)` release hook), followed by one function pointer per method,
+//! in declaration order. The `#[weaveffi::callback_interface]` expansion
+//! wraps the argument in a [`ForeignCallback`], implements the producer's
+//! trait on it, and hands the producer an `Arc<dyn Trait>`. When the last
+//! `Arc` drops, [`ForeignCallback`] calls `free(ctx)` exactly once.
 //!
 //! **Vtables are open.** A consumer generated from an older contract passes
 //! a shorter vtable (its `size` says how long), and a newer one may pass

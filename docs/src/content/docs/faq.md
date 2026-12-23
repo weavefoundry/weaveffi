@@ -90,7 +90,7 @@ sees depends on the declaration:
   added after the bindings were generated as the domain's base error.
 - A function declared `throws: any` (a `Result` with an untyped error such as
   `String`, `weaveffi::Error`, or `anyhow::Error`) surfaces its failure as the
-  library's base error with a message.
+  package's root error with a message.
 - A function without `throws` traps on failure, since a failure there is a bug. (An
   async Go function returns the error instead.)
 
@@ -146,9 +146,9 @@ Mode](/guides/extract/).
 
 Through `weaveffi.toml`: package metadata, per-target names (the Swift
 module, the Kotlin package, the Go module path, each set with `name`), and
-target-specific options (see [Project Configuration](/guides/config/)). Run
-formatters as a separate step after `weaveffi generate`. Changing the C ABI
-itself is a generator contribution; see the
+target-specific options (see [Project Configuration](/guides/config/)). Don't run a
+formatter on the output directory: `weaveffi generate --check` reports every file it
+changes, and the next `weaveffi generate` undoes its work. Changing the C ABI itself is a generator contribution; see the
 [architecture guide](/architecture/).
 
 ## Does it work with Flutter?

@@ -421,8 +421,8 @@ let expirations: [Int64?] = try store.expirations().collect()
 (macOS, iOS, and the iOS simulator) into `C{Module}.xcframework.zip` and writes
 its SHA-256 checksum. It also writes the package `swift/{Module}/`, whose
 manifest declares `C{Module}` as `.binaryTarget(url:checksum:)` at
-`xcframework_url`. Upload the archive there and publish the package; apps on
-any Apple platform then link with no flags. This step needs macOS with Xcode.
+`xcframework_url`. Upload the archive there and publish the package; macOS
+and iOS apps then link with no flags. This step needs macOS with Xcode.
 See [Packaging](/guides/packaging/#swift-and-the-xcframework).
 
 ## Known limitations
