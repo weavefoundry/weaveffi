@@ -438,14 +438,6 @@ and `x64-mingw-ucrt`. The gems install with `gem install` and publish with
 
 ## Known limitations
 
-- Async calls block the calling thread (or, under a Fiber scheduler, the
-  calling Fiber); there's no promise-based surface.
-- Don't subclass a wrapper class. `new` on the subclass raises `KeyError` and leaks the
-  object ([issue
-  162](https://github.com/weavefoundry/weaveffi/issues/162)). Hold the wrapper in a class
-  of your own instead.
-- Callback interfaces are duck-typed: a missing method is detected only
-  when the library calls it (and reported to it as a failure).
 - If a process makes an async call and then forks, async calls in the child can wait
   forever. That happens in Puma when you set `preload_app!` and the app makes an async
   call as it loads, so make the first one in the worker (see
@@ -453,13 +445,17 @@ and `x64-mingw-ucrt`. The gems install with `gem install` and publish with
   threads left. Deadlock?") instead.
 - A callback that blocks waiting for the thread that made the triggering
   call deadlocks.
-- A deprecated callable warns on every call in the `:deprecated` warning
-  category, which Ruby hides by default; enable it with
-  `Warning[:deprecated] = true` (or `ruby -W:deprecated`).
-- A callback leaks if the object you gave it to is garbage collected instead of
-  closed ([issue 113](https://github.com/weavefoundry/weaveffi/issues/113)), or if you
-  leave it with `throw` or kill its thread ([issue
-  114](https://github.com/weavefoundry/weaveffi/issues/114)).
+- Don't subclass a wrapper class. `new` on the subclass raises `KeyError` and leaks the
+  object ([issue
+  162](https://github.com/weavefoundry/weaveffi/issues/162)). Hold the wrapper in a class
+  of your own instead.
 - The library leaks object references when it rejects an undeclared enum value that comes
   before an object in the same argument ([issue
   154](https://github.com/weavefoundry/weaveffi/issues/154)).
+- Callback interfaces are duck-typed: a missing method is detected only
+  when the library calls it (and reported to it as a failure).
+- Async calls block the calling thread (or, under a Fiber scheduler, the
+  calling Fiber); there's no promise-based surface.
+- A deprecated callable warns on every call in the `:deprecated` warning
+  category, which Ruby hides by default; enable it with
+  `Warning[:deprecated] = true` (or `ruby -W:deprecated`).

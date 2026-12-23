@@ -111,10 +111,6 @@ aren't UTF-8. A producer must also reject the following with `-3`:
 - a typed array whose length isn't a multiple of the element size, or whose
   pointer isn't aligned for the element.
 
-The first two are gaps in the C decoder that
-[issue 71](https://github.com/weavefoundry/weaveffi/issues/71) tracks. The Rust
-runtime makes all of these checks itself.
-
 When one of these checks fails after a successful decode, free the decoded value
 before you return.
 

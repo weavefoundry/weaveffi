@@ -145,7 +145,8 @@ another ABI revision, the error gives both numbers: `kvstore: the linked library
 implements C ABI revision 5, but these bindings were generated for revision 6`.
 
 A library that lacks a declaration never reaches the check: it fails to link,
-or, for a shared library swapped in later, stops the program from starting.
+or, for a shared library swapped in later, stops the program when it starts or, on some
+Linux systems, the first time it needs a missing function.
 Declarations the library has and the bindings don't are fine, so a library that
 adds functions, error codes, or callback methods keeps working with older
 bindings.
@@ -485,16 +486,16 @@ every count is 0. Wrappers you don't close are released by cleanups, so run
 
 ## Known limitations
 
+- A callback that returns an `*Unknown{Domain}` you built yourself is reported as a
+  success, because that error's code is 0 ([issue
+  155](https://github.com/weavefoundry/weaveffi/issues/155)).
+- A call that panics while it encodes its arguments leaks the object references it
+  had already encoded. An example is a list with an open object and then a closed one
+  ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)).
 - The library is bound at link time, so there's no run-time override of
   which library file loads beyond the platform loader's search path, and
   `Check` reports a mismatched library only after the program has linked
   and started.
-- A call that panics while it encodes its arguments leaks the object references it
-  had already encoded. An example is a list with an open object and then a closed one
-  ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)).
-- A callback that returns an `*Unknown{Domain}` you built yourself is reported as a
-  success, because that error's code is 0 ([issue
-  155](https://github.com/weavefoundry/weaveffi/issues/155)).
 - Some names don't compile:
   - a type named `Error`, `Check`, `DebugLive`, `List`, `Map`, or `Optional`, or one
     that matches another generated name, such as `NewStore` beside an interface

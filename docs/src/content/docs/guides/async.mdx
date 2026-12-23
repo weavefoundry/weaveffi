@@ -110,9 +110,9 @@ a Tokio spawner.
 
 Call `weaveffi::set_spawner` once at startup, before the first async launch; it
 overrides both defaults. A library has no `main`, so export a function that builds
-your runtime and calls `set_spawner`, and have consumers call it first. Keep the
-runtime for as long as the library is loaded: if it's dropped, every async call
-completes as cancelled:
+your runtime and calls `set_spawner`, and have consumers call it first. If the
+runtime is dropped, every async call completes as cancelled, so keep it for as long
+as the library is loaded:
 
 ```rust
 {{#include ../../../examples/macro-tour/src/lib.rs:spawner}}

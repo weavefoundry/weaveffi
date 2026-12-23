@@ -277,13 +277,14 @@ instead), then regenerate, build, and package.
   upload command on the artifacts.
 - **License and README.** `package` puts the license's name in the manifests that
   have a field for it, but it doesn't add your `LICENSE` file ([issue
-  129](https://github.com/weavefoundry/weaveffi/issues/129)), and each README is a
-  short generated one. For a target packaged as a directory, copy your own files in
-  before you publish. Do it after every `package`, which replaces the directory. For
-  .NET, also add the file to the `.csproj`, and then run
-  `dotnet pack -p:PackageOutputPath=..` in the project's directory. Without that option,
-  the new package goes to `bin/Release/`, and the one beside the project stays as it was.
-  pub.dev requires a `LICENSE` file in every package.
+  129](https://github.com/weavefoundry/weaveffi/issues/129)), which pub.dev requires
+  in every package. Each README is a short generated one. For a target packaged as a
+  directory, copy your own files in before you publish. Do it after every `package`,
+  which replaces the directory.
+- **License and README for .NET.** After you copy your files in, also add the
+  `LICENSE` to the `.csproj`, and then run `dotnet pack -p:PackageOutputPath=..` in
+  the project's directory. Without that option, the new package goes to
+  `bin/Release/`, and the one beside the project stays as it was.
 - **npm.** npm publishes a scoped package as private unless you pass
   `--access public`. Pass it for each platform package too.
 - **Go.** The module path (`[generators.go] name`) must be the repository's, and

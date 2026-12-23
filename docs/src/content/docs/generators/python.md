@@ -388,9 +388,9 @@ from a callback, use `loop.call_soon_threadsafe`.
   exception's message, or as -4 from a method that declares no errors. The kvstore
   sample turns a failed `Policy`, `Loader`, or `Scorer` into
   `KvError.CallbackFailed`, and unsubscribes a failed `Listener` without a message.
-  Give each field of an error a value of its declared type. A wrong one, such as
-  `reason=err` instead of `reason=str(err)`, can end the process or make the call look
-  successful ([issue
+- **Error fields.** Give each field of an error a value of its declared type. A
+  wrong one, such as `reason=err` instead of `reason=str(err)`, can end the process
+  or make the call look successful ([issue
   157](https://github.com/weavefoundry/weaveffi/issues/157)).
 - **Exiting.** `sys.exit()` and Ctrl-C are reported the same way when they arrive
   while a callback runs, so they may not stop the program.
@@ -435,11 +435,28 @@ The wheels install with `pip` and upload with `twine`. Android, iOS, and
 
 ## Known limitations
 
-- `ctypes` dispatch costs more per call than a compiled extension; hot
-  loops that cross the boundary per element will feel it. The bindings
-  keep the per-call work small (prototypes and vtable addresses are
-  resolved once, and the error check is inline), but each call still
-  allocates its error slot, and each integer argument costs a range check.
+- Closing an object hangs if its callback holds the last reference to another object that
+  has a callback. Close that other object first ([issue
+  158](https://github.com/weavefoundry/weaveffi/issues/158)).
+- If a process makes an async call and then forks, async calls in the child can wait
+  forever. That happens in Gunicorn when you pass `--preload` and the app makes an
+  async call as it loads, so make the first one in the worker. With
+  `multiprocessing`, use the `spawn` start method. (See [Tokio](/guides/async/#tokio).)
+- A callback that waits for the thread blocked in the calling Python code
+  deadlocks. A long-running callback stalls the producer thread that called it.
+- `bytes` and `bool` values aren't type-checked. An integer passed as `bytes` becomes that
+  many zero bytes, and any `bool` goes by its truthiness, so `"no"` is `True`. A `str`
+  passed as a list of strings becomes a list of its characters ([issue
+  93](https://github.com/weavefoundry/weaveffi/issues/93)).
+- A function named after a builtin or module that the bindings use, such as `len` or
+  `platform`, replaces it and breaks other calls ([issue
+  160](https://github.com/weavefoundry/weaveffi/issues/160)).
+- The implementation module imports some typing names (`Any`, `Callable`,
+  `ClassVar`, `Generic`, `Iterable`, `Iterator`, `Mapping`, `Sequence`, and
+  `TypeVar`), so type checkers reject a declared type with one of those names.
+  Don't name an enum `IntEnum`, either: the next C-style enum would extend it,
+  and the import fails ([issue
+  69](https://github.com/weavefoundry/weaveffi/issues/69)).
 - A callback method that returns a struct (see [Callback
   interfaces](#callback-interfaces)) needs libffi, which the runtime finds
   through the `_ctypes` extension or by name
@@ -447,33 +464,13 @@ The wheels install with `pip` and upload with `twine`. Android, iOS, and
   statically and hides its symbols, with no libffi installed, raises `OSError`
   the first time an implementation of such an interface is passed. The closures
   are built for the 64-bit platforms wheels target.
-- If a process makes an async call and then forks, async calls in the child can wait
-  forever. That happens in Gunicorn when you pass `--preload` and the app makes an
-  async call as it loads, so make the first one in the worker. With
-  `multiprocessing`, use the `spawn` start method. (See [Tokio](/guides/async/#tokio).)
-- Closing an object hangs if its callback holds the last reference to another object that
-  has a callback. Close that other object first ([issue
-  158](https://github.com/weavefoundry/weaveffi/issues/158)).
-- `bytes` and `bool` values aren't type-checked. An integer passed as `bytes` becomes that
-  many zero bytes, and any `bool` goes by its truthiness, so `"no"` is `True`. A `str`
-  passed as a list of strings becomes a list of its characters ([issue
-  93](https://github.com/weavefoundry/weaveffi/issues/93)).
-- A typed-array parameter is copied into an `array.array` unless it already
-  is one of the matching type code; a NumPy array is copied element by
-  element.
-- The implementation module imports some typing names (`Any`, `Callable`,
-  `ClassVar`, `Generic`, `Iterable`, `Iterator`, `Mapping`, `Sequence`, and
-  `TypeVar`), so type checkers reject a declared type with one of those names.
-  Don't name an enum `IntEnum`, either: the next C-style enum would extend it,
-  and the import fails ([issue
-  69](https://github.com/weavefoundry/weaveffi/issues/69)).
-- A function named after a builtin or module that the bindings use, such as `len` or
-  `platform`, replaces it and breaks other calls ([issue
-  160](https://github.com/weavefoundry/weaveffi/issues/160)).
-- A long-running callback stalls the producer thread that called it, and a
-  callback that waits for the thread blocked in the calling Python code
-  deadlocks.
 - A library that exports a function's contract but not the function, which only a
   hand-written producer can do, fails the import with `AttributeError` instead
   of `LibraryLoadError` ([issue
   97](https://github.com/weavefoundry/weaveffi/issues/97)).
+- `ctypes` dispatch costs more per call than a compiled extension; hot
+  loops that cross the boundary per element will feel it. The bindings
+  keep the per-call work small (prototypes and vtable addresses are
+  resolved once, and the error check is inline), but each call still
+  allocates its error slot, and each integer argument costs a range check.
+- A NumPy array passed as a numeric list is copied element by element.

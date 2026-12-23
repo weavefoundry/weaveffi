@@ -224,8 +224,8 @@ own `equals` is identity, a `data class` with a `ByteArray` field (or one
 inside a list, map, or optional) overrides `equals`, `hashCode`, and `toString`
 to use the array's content. Object fields are an exception: they compare by
 wrapper, so two records that hold the same `Store` through different wrappers
-aren't equal. Floats beside bytes are another (see [Known
-limitations](#known-limitations)).
+aren't equal. In a record that also has bytes, `NaN` and `0.0` are another (see
+[Known limitations](#known-limitations)).
 
 ## Objects and lifetime
 

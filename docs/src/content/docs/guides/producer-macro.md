@@ -478,14 +478,15 @@ The rules:
   consumer, so it's spelled `Arc<T>` (or `Option<Arc<T>>`). `&mut`
   parameters are rejected.
 - Every method returns `Result<T, E>`, because the consumer's implementation
-  can fail. `E` is a `#[weaveffi::error]` domain that implements
+  can fail. A plain `T` is a compile error, and so is an alias such as
+  `std::io::Result<T>` (which an exported function may return).
+- `T` is `()` or any value type, including an object (`Arc<T>`, or
+  `Option<Arc<T>>` when the consumer may return none). The consumer allocates a
+  returned run with `{p}_alloc`, and the runtime adopts it for you.
+- `E` is a `#[weaveffi::error]` domain that implements
   `From<weaveffi::ForeignError>`, or an untyped error: `weaveffi::ForeignError`,
   `weaveffi::Error`, `Box<dyn std::error::Error>` (with or without `Send + Sync`), or
-  `anyhow::Error`. `T` is `()` or any value type, including an object (`Arc<T>`, or
-  `Option<Arc<T>>` when the consumer may return none). A plain `T` is a
-  compile error, and so is an alias such as `std::io::Result<T>` (which an exported
-  function may return). The consumer allocates a returned run with
-  `{p}_alloc`, and the runtime adopts it for you.
+  `anyhow::Error`.
 - A callback interface is valid only as a parameter of a function or an
   interface member, never in a return, a record, a collection, or another
   callback.

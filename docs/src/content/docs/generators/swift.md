@@ -72,9 +72,8 @@ Package](/guides/using-a-package/#install-it) for how to install it.
 
 The package builds as is with SwiftPM 5.9 or later, in the Swift 5 language
 mode, and an app in the Swift 6 language mode can use it. Don't compile the
-sources themselves in the Swift 6 mode if the API has callback interfaces: the
-process crashes when the library calls one ([issue
-132](https://github.com/weavefoundry/weaveffi/issues/132)).
+sources themselves in the Swift 6 mode (see [Known
+limitations](#known-limitations)).
 
 Depend on the package by path or from a repository, and tell the linker where
 `libkvstore` lives:
@@ -404,11 +403,11 @@ let entry = try store.getOrLoad(key: "settings", loader: FileLoader())
 - **Errors.** Nothing unwinds through C. A requirement declared
   `throws: KvError` may throw that enum, and the library receives its code,
   message, and fields; a Rust producer then renders the message from the
-  fields. A thrown `.unknown` sends its own code, which the producer treats as
-  any other failure. Don't give it code 0, which reports a success ([issue
+  fields. Any other error, from any throwing requirement, reaches the library as an
+  untyped failure (`-1`) with the error's `errorDescription` (or its
+  `String(describing:)`). A thrown `.unknown` sends its own code, which the producer
+  treats as any other failure. Don't give it code 0, which reports a success ([issue
   155](https://github.com/weavefoundry/weaveffi/issues/155)).
-  Any other error, from any throwing requirement, reaches the library as an untyped
-  failure (`-1`) with the error's `errorDescription` (or its `String(describing:)`).
 
 Under the hood, the argument crosses as the `{p}_{Cb}` struct: a context that
 retains the implementation until the library calls the vtable's `free`
@@ -449,6 +448,12 @@ See [Packaging](/guides/packaging/#swift-and-the-xcframework).
 - Calls made while the library doesn't match (whether or not `check()` ran),
   malformed value buffers, and failures of non-throwing calls stop the
   process instead of throwing.
+- Don't raise the manifest's `swift-tools-version` to 6.0 or later, or compile the
+  sources in the Swift 6 language mode another way, if the API has callback
+  interfaces: the process crashes when the library calls one ([issue
+  132](https://github.com/weavefoundry/weaveffi/issues/132)). The manifest stays at
+  5.9 for Xcode 15 users, so SwiftPM uses the Swift 5 mode even under a Swift 6
+  toolchain.
 - The runtime declares the public types `{Module}Library`,
   `{Module}RuntimeError`, and `NativeSequence`; an IDL type with one of those
   names doesn't compile. Neither does one named like a standard type the
@@ -457,7 +462,3 @@ See [Packaging](/guides/packaging/#swift-and-the-xcframework).
   69](https://github.com/weavefoundry/weaveffi/issues/69)).
 - Qualifying a free function with the module name (`Kvstore.openStore`) works
   only while no type in scope shares the module's name.
-- The manifest stays at `swift-tools-version:5.9` for Xcode 15 users, so
-  SwiftPM compiles the package in the Swift 5 language mode even under a
-  Swift 6 toolchain. Raising it to 6.0 or later makes callbacks crash ([issue
-  132](https://github.com/weavefoundry/weaveffi/issues/132)).

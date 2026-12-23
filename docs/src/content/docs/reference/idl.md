@@ -223,9 +223,7 @@ An enum is a fixed set of variants.
 
 A variant's `value` is its `i32` discriminant. A variant without one gets the
 previous variant's value plus one (`0` for the first), as in Rust and C, so
-`Kind` below is `Personal = 0`, `Work = 10`, `Other = 11`. After 2147483647, the
-largest `i32`, it wraps to -2147483648 instead of failing ([issue
-73](https://github.com/weavefoundry/weaveffi/issues/73)).
+`Kind` below is `Personal = 0`, `Work = 10`, `Other = 11`.
 
 When no variant has `fields`, the enum is **C-style**: it crosses as an
 `int32_t` and may be a map key. When any variant has `fields`, the enum is
@@ -239,17 +237,19 @@ variants without fields.
 ```
 
 Variant names and values are unique within an enum, and a variant's field
-names are unique within the variant. Don't name a field `tag`: the Node.js,
-WebAssembly, and Ruby bindings use that name for the variant itself, so the field
-doesn't work there ([issue
-116](https://github.com/weavefoundry/weaveffi/issues/116)).
+names are unique within the variant. Validation accepts these, but avoid them:
 
-Don't give a variant the name of its own enum, or of a type that the enum holds,
-either. An enum `Event`
-whose variant `User` has the field `user: User` validates, but its C++, .NET, and Kotlin
-bindings don't compile ([issue
-140](https://github.com/weavefoundry/weaveffi/issues/140)). Call the variant `Joined`,
-say.
+- **A field named `tag`.** The Node.js, WebAssembly, and Ruby bindings use that name
+  for the variant itself, so the field doesn't work there ([issue
+  116](https://github.com/weavefoundry/weaveffi/issues/116)).
+- **A variant with the name of its own enum, or of a type that the enum holds.** If
+  the variant `User` of an enum `Event` has the field `user: User`, the C++, .NET, and
+  Kotlin bindings don't compile ([issue
+  140](https://github.com/weavefoundry/weaveffi/issues/140)). Call the variant
+  `Joined`, say.
+- **A variant without a `value` after 2147483647,** the largest `i32`. Its value wraps
+  to -2147483648 ([issue
+  73](https://github.com/weavefoundry/weaveffi/issues/73)).
 
 **Records and enums are closed.** Unlike an [error domain](#error-domains), a
 record that gains a field, or an enum that gains a variant, doesn't match
@@ -500,16 +500,17 @@ The rules:
   `drawing.yml` imported it too) is read once. An import chain that leads
   back to a file already in the chain is an error (`import cycle`).
 - Names are unique across all the files, exactly as in one document.
-- A diagnostic points into the file that declares the offending item, with a few
-  exceptions. A symbol collision, or two codes with the same value, has no location. A
-  duplicate, invalid, or reserved name in an imported file has none either, or points to
-  another use of the word in the root document ([issue
-  122](https://github.com/weavefoundry/weaveffi/issues/122)). A syntax error in an
-  imported file shows the right line under the root document's name ([issue
-  147](https://github.com/weavefoundry/weaveffi/issues/147)).
 - `weaveffi generate`, `validate`, and `generate --check` read the root
   document with every file it imports, so the bindings, the contract, and
   the drift check cover the whole API.
+- A diagnostic points into the file that declares the offending item, with a few
+  exceptions:
+  - A symbol collision, or two codes with the same value, has no location.
+  - A duplicate, invalid, or reserved name in an imported file has none either, or
+    points to another use of the word in the root document ([issue
+    122](https://github.com/weavefoundry/weaveffi/issues/122)).
+  - A syntax error in an imported file shows the right line under the root document's
+    name ([issue 147](https://github.com/weavefoundry/weaveffi/issues/147)).
 
 ## Names
 
@@ -559,10 +560,7 @@ The rules in brief:
   and not one of `if`, `else`, `for`, `while`, `loop`, `match`, `type`,
   `return`, `async`, `await`, `break`, `continue`, `fn`, `struct`, `enum`,
   `mod`, or `use` (and no error domain is named `any`). Generators escape other
-  languages' keywords themselves. The validator doesn't check the names of an
-  error code's `fields` yet ([issue
-  68](https://github.com/weavefoundry/weaveffi/issues/68)), so keep those valid
-  and unique yourself.
+  languages' keywords themselves.
 - Declaration names and error code names are unique across the library;
   every other name is unique in its scope (see [Names](#names)).
 - Records, enums, interfaces, and callback interfaces aren't empty, and no
@@ -583,10 +581,7 @@ The rules in brief:
   and the `{p}_buf_*` codec names, plus `_read`, `_write`, `_decode`, and
   `_free` after a record's or rich enum's symbol and `_Tag` after a rich enum's.
   An error code with fields reserves `{p}_{Domain}_{Code}_payload` and the same
-  four suffixes after it. Validation misses `str`, `bytes`, `reader`, and
-  `writer` as whole names, and `_take` after a type's symbol; a function with
-  one of those names breaks the C helpers ([issue
-  84](https://github.com/weavefoundry/weaveffi/issues/84)).
+  four suffixes after it.
 - **No parameter is named after a slot the C ABI adds** (`self`, `ctx`,
   `out_err`, `callback`, `context`, `cancel_token`).
 
@@ -595,6 +590,14 @@ For example, a free function that collides with a method:
 ```yaml
 {{#include ../../../examples/idl/rejected/SymbolCollision.yml}}
 ```
+
+Validation misses problems with these names, so check them yourself:
+
+- **An error code's `fields`.** Keep their names valid and unique ([issue
+  68](https://github.com/weavefoundry/weaveffi/issues/68)).
+- **Functions.** One named `str`, `bytes`, `reader`, or `writer`, or a type's name and
+  `_take`, breaks the C value-buffer helpers ([issue
+  84](https://github.com/weavefoundry/weaveffi/issues/84)).
 
 ### Error catalog
 

@@ -70,13 +70,15 @@ Notes that apply across targets:
   type (in Swift, `{Module}RuntimeError`) with code `-1`.
 - **Traps.** A non-zero code from a callable that declares no errors is a
   [trap](/guides/errors-and-memory/#the-trap-policy).
-- **Callbacks.** The producer may call a callback method from any thread, except
-  Dart's value-returning methods. In Node.js, a call from another thread [waits for
-  the event loop](/generators/node/#threading) and can deadlock. Dart callbacks
-  [need Dart 3.10 through 3.13](/generators/dart/#configuration) and [can crash the
-  process](/generators/dart/#callback-crashes). The implementation owns any object
-  passed to it. Each binding sets its vtable's `size`, so a library that gained
-  callback methods still accepts it.
+- **Callbacks.** The producer may call a callback method from any thread. The
+  implementation owns any object passed to it. Each binding sets its vtable's
+  `size`, so a library that gained callback methods still accepts it. Two targets
+  have limits:
+  - In Node.js, a call from another thread [waits for the event
+    loop](/generators/node/#threading) and can deadlock.
+  - In Dart, a method that returns a value can't be called from another thread.
+    Callbacks [need Dart 3.10 through 3.13](/generators/dart/#configuration) and
+    [can crash the process](/generators/dart/#callback-crashes).
 - **Failed callbacks.** An implementation that raises a code of the method's own
   domain reports it with its fields. Any other failure is untyped: `-1` with its
   message, or `-4` from a method that declares no errors. (In Go, a panic is

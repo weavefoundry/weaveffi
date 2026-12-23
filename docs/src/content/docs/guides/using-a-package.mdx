@@ -191,8 +191,9 @@ Most functions that can fail say so in their documentation, and throw an error
 type of the library's own. Its fields and message come from the library. Catch
 the specific error you can handle, and let a broader one catch the rest: a newer
 version of the library may add errors that your package doesn't have a class for.
-In Swift, a `for` loop over a sequence that fails partway just ends, so check the
-sequence's `error` property afterward.
+
+**In Swift, check for an error after a `for` loop.** A loop over a sequence that
+fails partway just ends, so check the sequence's `error` property afterward.
 
 Every error that the library reports has a code. A positive code is one of the
 library's own errors, and a negative one [comes from the

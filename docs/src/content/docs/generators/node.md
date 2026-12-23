@@ -239,6 +239,11 @@ try {
 }
 ```
 
+A field named `message`, `code`, `name`, or `stack` replaces the error's own property
+of that name ([issue 70](https://github.com/weavefoundry/weaveffi/issues/70)). If a
+code's class would have the same name as another export, the domain's name goes in
+front (`KvKvError` for a code `Kv` of `KvError`).
+
 What a failed call throws follows its `throws`:
 
 - `throws: SomeDomain`: that domain's classes. Domains are open: a positive
@@ -260,11 +265,7 @@ its fields first when it has any: `new RejectedError({ key, reason },
 message?)`, or `new InvalidPathError(message?)` for a code without fields. The
 message defaults to the IDL's, but placeholders in it (`{key}`) aren't filled
 in; only the producer does that ([issue
-77](https://github.com/weavefoundry/weaveffi/issues/77)). A field named
-`message`, `code`, `name`, or `stack` replaces the error's own property of that name ([issue
-70](https://github.com/weavefoundry/weaveffi/issues/70)). If a code's class
-would have the same name as another export, the domain's name goes in front
-(`KvKvError` for a code `Kv` of `KvError`).
+77](https://github.com/weavefoundry/weaveffi/issues/77)).
 
 ## Async and cancellation
 
@@ -489,16 +490,18 @@ uses, such as `Map` or `TypeError`.
 
 - A synchronous call can deadlock with a callback from another thread (see
   [Threading](#threading)).
-- The package runs only on platforms koffi supports.
-- The package doesn't support Electron yet. It reads strings, bytes, records,
-  lists, and errors through external buffers, which Electron forbids, so calls
-  that return them throw ([issue
-  130](https://github.com/weavefoundry/weaveffi/issues/130)).
 - A string from the library loses a leading U+FEFF (a byte order mark), with no error. In a
   map, a key that starts with one can replace another entry ([issue
   153](https://github.com/weavefoundry/weaveffi/issues/153)).
 - A map from the library loses its entry for the key `__proto__` ([issue
   117](https://github.com/weavefoundry/weaveffi/issues/117)).
+- The package doesn't support Electron yet. It reads strings, bytes, records,
+  lists, and errors through external buffers, which Electron forbids, so calls
+  that return them throw ([issue
+  130](https://github.com/weavefoundry/weaveffi/issues/130)).
+- An interface or error domain named `CancelledError`, or a domain named `Cancelled`,
+  keeps the package from loading, because the package already exports `CancelledError`
+  ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
 - A call that throws while it encodes its arguments leaks the object references it
   had already encoded. Examples are a list with an open object and then a closed one,
   and an out-of-range number after an object ([issue
@@ -513,14 +516,9 @@ uses, such as `Map` or `TypeError`.
   - an error code named `Error` or `Exception`, or a parameter named `options` in a
     cancellable function ([issue
     143](https://github.com/weavefoundry/weaveffi/issues/143)).
-- An interface or error domain named `CancelledError`, or a domain named `Cancelled`,
-  keeps the package from loading, because the package already exports `CancelledError`
-  ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
 - A doc comment that contains `*/`, as in the path `**/*.log`, ends the comment early,
   so `index.d.ts` doesn't parse ([issue
   141](https://github.com/weavefoundry/weaveffi/issues/141)). Reword the comment.
-- A numeric list result is copied into a plain array. As an argument, the
-  matching typed array is lent to the library without a copy, while a plain
-  array is checked and copied first.
 - The package is ESM only, and its declarations need TypeScript 5.2 or
   later (for `Symbol.dispose`).
+- The package runs only on platforms koffi supports.

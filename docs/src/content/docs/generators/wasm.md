@@ -228,9 +228,6 @@ the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
 
 ## Known limitations
 
-- An async call can't be cancelled once it starts, and one that waits on
-  another thread or an external event fails with code -1 (see [Async and
-  cancellation](#async-and-cancellation)).
 - A producer panic traps rather than unwinding, and the instance is
   unusable afterward (see [Traps](#traps)).
 - Calls nested more than a few hundred deep (callbacks that call back into the
@@ -238,29 +235,11 @@ the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
   struct copies (see [How values cross](#how-values-cross)), and throw a
   `RangeError`. Load the module again afterward, because later calls may fail or
   trap ([issue 115](https://github.com/weavefoundry/weaveffi/issues/115)).
-- A string from the library loses a leading U+FEFF (a byte order mark), with no error. In a
-  map, a key that starts with one can replace another entry ([issue
-  153](https://github.com/weavefoundry/weaveffi/issues/153)).
-- A call that throws while it encodes its arguments leaks the object references it
-  had already encoded. Examples are a list with an open object and then a closed one,
-  and an out-of-range number after an object ([issue
-  139](https://github.com/weavefoundry/weaveffi/issues/139)). The library leaks them too when it
-  rejects an undeclared enum value that comes before an object in the same argument
-  ([issue
-  154](https://github.com/weavefoundry/weaveffi/issues/154)).
-- Some names give `index.d.ts` errors, though the JavaScript still runs:
-  - a type named `Record`, `Promise`, `Symbol`, `NativeIterator`, or
-    `IterableIterator`, or an error domain named `Error` ([issue
-    69](https://github.com/weavefoundry/weaveffi/issues/69));
-  - an error code named `Error` or `Exception`, or a parameter named `options` in a
-    cancellable function ([issue
-    143](https://github.com/weavefoundry/weaveffi/issues/143)).
-- An interface or error domain named `CancelledError`, or a domain named `Cancelled`,
-  keeps the package from loading, because the package already exports `CancelledError`
-  ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
-- A doc comment that contains `*/`, as in the path `**/*.log`, ends the comment early,
-  so `index.d.ts` doesn't parse ([issue
-  141](https://github.com/weavefoundry/weaveffi/issues/141)). Reword the comment.
-- A map from the library loses its entry for the key `__proto__` ([issue
-  117](https://github.com/weavefoundry/weaveffi/issues/117)).
+- An async call can't be cancelled once it starts, and one that waits on
+  another thread or an external event fails with code -1 (see [Async and
+  cancellation](#async-and-cancellation)).
+- Some [Node.js limitations](/generators/node/#known-limitations) apply here too. A
+  string from the library loses a leading U+FEFF, a map from it loses the key
+  `__proto__`, some failed calls leak object references, and some names and doc
+  comments break `index.d.ts` or keep the package from loading.
 - Only `wasm32-unknown-unknown` builds are supported.

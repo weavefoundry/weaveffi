@@ -77,10 +77,6 @@ holds it (see [Using a Package](/guides/using-a-package/#install-it)):
 dotnet add package Kvstore --source /path/to/folder
 ```
 
-NuGet caches packages by version, so a package rebuilt with the same version
-installs the old copy. Change the version, or first delete the cached one
-(`~/.nuget/packages/kvstore/1.0.0`).
-
 Or reference the generated project from yours:
 
 ```bash
@@ -91,6 +87,10 @@ A project reference doesn't bring the library with it, so copy the library next
 to your app or set `{P}_LIBRARY`. That's also true of the project `weaveffi
 package` writes, although it contains the library ([issue
 98](https://github.com/weavefoundry/weaveffi/issues/98)).
+
+NuGet caches packages by version, so a package rebuilt with the same version
+installs the old copy. Change the version, or first delete the cached one
+(`~/.nuget/packages/kvstore/1.0.0`).
 
 The bindings load the native library by its base name (`kvstore`), so .NET
 probes `libkvstore.dylib`, `libkvstore.so`, or `kvstore.dll` next to the app
@@ -504,14 +504,15 @@ the package is skipped with a warning. See [Packaging](/guides/packaging/).
 - A required callback parameter doesn't reject `null`. The call succeeds, and the
   producer's later calls to the callback fail ([issue
   156](https://github.com/weavefoundry/weaveffi/issues/156)).
-- A type named like a .NET type the bindings use doesn't compile. The likeliest names
-  are `Task`, `Exception`, `Environment`, `Encoding`, `Math`, and `Array`; [issue
-  69](https://github.com/weavefoundry/weaveffi/issues/69) lists more.
-- An error code named `Exception` doesn't compile ([issue
-  143](https://github.com/weavefoundry/weaveffi/issues/143)). Neither does one named
-  `ErrorCode`, and one named `Message` or
-  `Code` hides that property of the domain's exception ([issue
-  95](https://github.com/weavefoundry/weaveffi/issues/95)).
+- Some names don't compile:
+  - a type named like a .NET type the bindings use. The likeliest names are `Task`,
+    `Exception`, `Environment`, `Encoding`, `Math`, and `Array`; [issue
+    69](https://github.com/weavefoundry/weaveffi/issues/69) lists more;
+  - an error code named `Exception` ([issue
+    143](https://github.com/weavefoundry/weaveffi/issues/143)) or `ErrorCode` ([issue
+    95](https://github.com/weavefoundry/weaveffi/issues/95)).
+- An error code named `Message` or `Code` hides that property of the domain's
+  exception ([issue 95](https://github.com/weavefoundry/weaveffi/issues/95)).
 - A record's hash code of a list or map field uses its count, so records
   that differ only in collection contents share a hash (equality still
   tells them apart).

@@ -483,16 +483,16 @@ library into `{library}::cpp`. The packaged build ignores `{P}_LIBRARY`. See
 
 ## Known limitations
 
+- A callback that throws its domain's class with code 0 is reported as a success ([issue
+  155](https://github.com/weavefoundry/weaveffi/issues/155)).
+- Exceptions not derived from `std::exception` are reported to the
+  producer with a generic message.
+- A callback interface must be a `std::shared_ptr` to a subclass; there's
+  no lambda overload.
 - Ranges are single-pass input ranges; copy them into a `std::vector` for
   random access.
 - A typed array argument is a `const std::vector<T>&`; C++17 has no
   `std::span`, so other contiguous storage must be copied into a vector first.
-- A callback interface must be a `std::shared_ptr` to a subclass; there's
-  no lambda overload.
-- Exceptions not derived from `std::exception` are reported to the
-  producer with a generic message.
-- A callback that throws its domain's class with code 0 is reported as a success ([issue
-  155](https://github.com/weavefoundry/weaveffi/issues/155)).
 - Some names don't compile:
   - a type named like one the header declares or uses: `Error`, `LoadError`,
     `InternalError`, `Cancelled`, `Range`, `CancelToken`, `Handle`, `Callbacks`,

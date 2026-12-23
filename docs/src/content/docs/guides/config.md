@@ -44,21 +44,22 @@ the nearest `weaveffi.toml` at or above the input. `--config <path>` names a fil
 explicitly. Without any file, every setting takes its default.
 
 :::caution[Start a relative input with `./`]
-When the input is a relative path that is or contains a directory (`mycrate` or
-`idl/api.yml`), a bug ends the search at the path's first directory, so the CLI never
-looks in the current one. From the project root,
-`weaveffi generate idl/api.yml` ignores the `weaveffi.toml` there, without a
-warning, and uses the defaults. `weaveffi generate ./idl/api.yml` finds it, and so
-does an absolute path. A path that starts with `./` is searched no higher than the
-current directory, so from a directory below the root, leave the input out or pass
-`--config`. See [issue 110](https://github.com/weavefoundry/weaveffi/issues/110).
+From the project root, write `weaveffi generate ./idl/api.yml`, not
+`weaveffi generate idl/api.yml`. If a relative path is or contains a directory
+(`mycrate` or `idl/api.yml`) and doesn't start with `./`, the CLI doesn't look in the
+current directory: it ignores the `weaveffi.toml` there, without a warning, and uses
+the defaults ([issue 110](https://github.com/weavefoundry/weaveffi/issues/110)). An
+absolute path works too.
+
+A path that starts with `./` is searched no higher than the current directory, so from
+a directory below the root, leave the input out or pass `--config`.
 :::
 
 ## `[project]`
 
 | Key | Default | Meaning |
 |-----|---------|---------|
-| `input` | none | The API definition: a Rust producer crate (its directory, usually `"."`, or its `Cargo.toml`), whose API is read from its built library (see [Library Mode](/guides/extract/)), or a `.yml`, `.yaml`, or `.json` IDL (TOML is only for this file) |
+| `input` | none | The API definition: a Rust producer crate (its directory, usually `"."`, or its `Cargo.toml`), or a `.yml`, `.yaml`, or `.json` IDL (never TOML). A crate's API is read from its built library (see [Library Mode](/guides/extract/)) |
 | `out` | `bindings` | Output directory for `generate` |
 | `targets` | every target | Targets to generate when `--target` isn't given (`weaveffi init` writes `["c", "python"]`) |
 

@@ -131,12 +131,8 @@ the same identifier, or one falls in a reserved family: `{p}_contract_*`, and
 the buffer header's `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`, and
 `{p}_bytes_*`. The buffer header names its optional, list, and map codecs
 `{p}_buf_{stem}` (`{p}_buf_list_i32`), and those exact names are reserved too.
-[Validation](/reference/idl/#validation) lists every reserved name.
-
-Validation misses a few of the header's names ([issue
-84](https://github.com/weavefoundry/weaveffi/issues/84)): don't name a function
-`str`, `bytes`, `reader`, or `writer`, or end its name with a type's name and
-`_take`.
+[Validation](/reference/idl/#validation) lists every reserved name, and a few more to
+avoid that it doesn't catch yet.
 
 ## Load-time checks
 
@@ -382,9 +378,22 @@ Positive codes belong to an error domain, and negative ones to the runtime:
 | `> 0` | a code of the error domain the callable throws; `payload_ptr`/`payload_len` hold the code's fields, if any |
 | `-1` | untyped: the failure of a `throws: any` callable, an async call the executor couldn't start, or, on `wasm32`, an async function that suspended with no executor |
 | `-2` | the producer panicked |
-| `-3` | marshalling failure: an argument couldn't be lifted (a null run with a non-zero length, a null `self`, object, or vtable where one is required, invalid UTF-8, a `bool` byte other than `0` or `1`, an out-of-range enum value or integer conversion, a misaligned or ragged typed array, a malformed buffer, a map with a repeated key, an incomplete vtable header, a value a custom type's `lift` rejected, an iterator advanced concurrently) |
+| `-3` | marshalling failure: an argument couldn't be lifted (see the list below) |
 | `-4` | a consumer's callback-interface implementation failed, doesn't implement the method called, or was called off its thread (see [Callback interfaces](#callback-interfaces)) |
 | `-5` | cancelled (async completions only) |
+
+Each of these is a marshalling failure:
+
+- a null run with a non-zero length;
+- a null `self`, object, or vtable where one is required;
+- invalid UTF-8;
+- a `bool` byte other than `0` or `1`;
+- an out-of-range enum value or integer conversion;
+- a misaligned or ragged typed array;
+- a malformed buffer, or a map with a repeated key;
+- an incomplete vtable header;
+- a value a custom type's `lift` rejected;
+- an iterator advanced concurrently.
 
 ### Errors by `throws`
 

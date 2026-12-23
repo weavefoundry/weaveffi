@@ -347,12 +347,12 @@ code can't catch either one:
 
 - **A void method, then one that returns a value, in the same call.** The
   process aborts with `Cannot invoke native callback from a leaf call` ([issue
-  108](https://github.com/weavefoundry/weaveffi/issues/108)). In the kvstore
-  sample, each listener gets `accepts` (which returns a value) and then
-  `onChange` (which doesn't). With two listeners on one store, the second's
-  `accepts` follows the first's `onChange`, so the first `put` aborts. One
-  listener is enough to abort the process when `importLines` imports two lines.
-  Use one listener, and make one change per call.
+  108](https://github.com/weavefoundry/weaveffi/issues/108)). Use one listener,
+  and make one change per call. In the kvstore sample, for example, each listener
+  gets `accepts` (which returns a value) and then `onChange` (which doesn't).
+  With two listeners on one store, the second's `accepts` follows the first's
+  `onChange`, so the first `put` aborts. With one listener, `importLines` aborts
+  when it imports two lines.
 - **An object that holds a callback, left to the garbage collector.** The process
   crashes with a segmentation fault ([issue
   109](https://github.com/weavefoundry/weaveffi/issues/109)). Remove the callback
@@ -447,12 +447,22 @@ For iOS and Android, add the library to the Flutter app's native build yourself
 
 ## Known limitations
 
+- Two bugs can crash a program that uses callbacks (see [Callback
+  crashes](#callback-crashes)). Callback interfaces also rely on
+  `NativeCallable.isolateGroupBound`, which is experimental in the Dart SDK and
+  needs a VM flag from Dart 3.14 (see [Configuration](#configuration)).
+- An integer that's out of range wraps around instead of throwing (see [Type
+  mapping](#type-mapping)).
+- A string from the library loses a leading U+FEFF (a byte order mark), with no error. In a
+  map, a key that starts with one can match another key, and the call then throws a
+  `StateError` ([issue
+  153](https://github.com/weavefoundry/weaveffi/issues/153)).
+- A callback that throws its domain's class with code 0 is reported as a success ([issue
+  155](https://github.com/weavefoundry/weaveffi/issues/155)).
 - A value-returning callback method can only run on the isolate's thread,
   during a call from Dart. A producer that calls one from its own threads
   (a worker thread, an async executor) gets a -4 failure instead of a
   result (see [Threading](#threading)).
-- A wrapper can't be sent to another isolate. Create the object in the isolate
-  that uses it.
 - The producer pins a vtable to the OS thread that passed it. The main
   isolate of a Dart program, and Flutter's root isolate, stay on one
   thread, but the VM may move another isolate (one started with
@@ -460,21 +470,11 @@ For iOS and Android, add the library to the Flutter app's native build yourself
   turns. In such an isolate, pass an implementation and use it within one
   synchronous stretch of code, or expect its value-returning methods to fail
   with -4 after an `await`.
-- Callback interfaces rely on `NativeCallable.isolateGroupBound`, which is
-  experimental in the Dart SDK and needs a VM flag from Dart 3.14 (see
-  [Configuration](#configuration)). Two bugs can also crash a program that uses
-  callbacks (see [Callback crashes](#callback-crashes)).
+- A wrapper can't be sent to another isolate. Create the object in the isolate
+  that uses it.
 - A call that throws while it encodes its arguments leaks the object references it
   had already encoded. An example is a list with a live object and then a disposed one
   ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)).
-- An integer that's out of range wraps around instead of throwing ([issue
-  96](https://github.com/weavefoundry/weaveffi/issues/96)).
-- A string from the library loses a leading U+FEFF (a byte order mark), with no error. In a
-  map, a key that starts with one can match another key, and the call then throws a
-  `StateError` ([issue
-  153](https://github.com/weavefoundry/weaveffi/issues/153)).
-- A callback that throws its domain's class with code 0 is reported as a success ([issue
-  155](https://github.com/weavefoundry/weaveffi/issues/155)).
 - Some names don't compile: a type that matches an enum's variant class, such as
   `ShapeCircle` beside an enum `Shape` with a variant `Circle` ([issue
   69](https://github.com/weavefoundry/weaveffi/issues/69)); an error code that matches its
