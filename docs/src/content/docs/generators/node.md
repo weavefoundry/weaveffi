@@ -90,6 +90,9 @@ it, only that path is tried. Otherwise, the first of these that loads wins:
    which the system's library search resolves (`LD_LIBRARY_PATH`,
    `DYLD_LIBRARY_PATH`, `PATH`).
 
+If no candidate loads, the import throws an `Error` that lists the paths it
+tried and names the environment variable.
+
 ```js
 import { Store, EntryKind } from 'kvstore';
 
@@ -98,20 +101,12 @@ store.put('greeting', new TextEncoder().encode('hi'), EntryKind.Volatile, null);
 store.close();
 ```
 
-If no candidate loads, the import throws an `Error` that lists the paths it
-tried and names the environment variable.
-
 **Bundlers.** The package looks for its native library on disk, so mark the package
 and koffi as external, and ship `node_modules` with your program.
 
 **Docker and serverless.** npm installs the library only for the platform it runs
 on. Run `npm ci` in the image, or on the system and processor you deploy to, instead
 of copying `node_modules` from your computer.
-
-**Electron.** The package doesn't support Electron yet. It reads strings, bytes,
-records, lists, and errors through external buffers, which Electron forbids, so
-calls that return them throw ([issue
-130](https://github.com/weavefoundry/weaveffi/issues/130)).
 
 ## Load-time checks
 
@@ -325,10 +320,10 @@ What a failed call throws follows its `throws`:
   producer panic, -3 for a marshalling failure, or -4 for a callback
   implementation that failed (which a Rust producer reports as -1 or one of its
   own codes).
-- A failure of a function that doesn't declare `throws` is a producer bug. The
-  binding throws the root class with the code and the producer's message (see
-  [the trap policy](/guides/errors-and-memory/#the-trap-policy)).
-- A cancelled call rejects with `CancelledError` (code -5).
+- Nothing declared: a failure is a producer bug, and the binding throws the root
+  class with the code and the producer's message (see [the trap
+  policy](/guides/errors-and-memory/#the-trap-policy)).
+- A cancelled call: a rejection with `CancelledError` (code -5).
 
 To construct an error yourself, for example to throw it from a callback, pass
 its fields first when it has any: `new RejectedError({ key, reason },
@@ -504,7 +499,9 @@ the `weaveffi` crate's `leak-check` feature); otherwise every count is `0n`.
 - A synchronous call can deadlock with a callback from another thread (see
   [Threading](#threading)).
 - The package runs only on platforms koffi supports.
-- The package doesn't support Electron ([issue
+- The package doesn't support Electron yet. It reads strings, bytes, records,
+  lists, and errors through external buffers, which Electron forbids, so calls
+  that return them throw ([issue
   130](https://github.com/weavefoundry/weaveffi/issues/130)).
 - A map from the library loses its entry for the key `__proto__` ([issue
   117](https://github.com/weavefoundry/weaveffi/issues/117)).

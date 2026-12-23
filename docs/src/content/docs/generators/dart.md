@@ -386,7 +386,8 @@ How a method runs depends on its return type:
   call came from the isolate's own thread), in the zone that passed the
   instance. An exception there is an uncaught error of that zone, and a void
   method can't fail the producer's call even when it's declared to throw. The
-  vtable's `free` is forwarded the same way, after every call made before it.
+  producer's release of an implementation is forwarded the same way, after every
+  call made before it.
 
 The bindings pass each implementation with a vtable, a static table of the
 functions the producer calls, and flag it as
@@ -457,8 +458,7 @@ For iOS and Android, add the library to the Flutter app's native build yourself
 - A value-returning callback method can only run on the isolate's thread,
   during a call from Dart. A producer that calls one from its own threads
   (a worker thread, an async executor) gets a -4 failure instead of a
-  result. A void method can be called from any thread (see
-  [Threading](#threading)).
+  result (see [Threading](#threading)).
 - A wrapper can't be sent to another isolate. Create the object in the isolate
   that uses it.
 - The producer pins a vtable to the OS thread that passed it. The main

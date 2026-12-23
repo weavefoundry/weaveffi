@@ -8,10 +8,7 @@ description: "Cross-compile a Rust producer per platform with weaveffi build and
 the artifacts each ecosystem installs: wheels, npm tarballs, gems, a SwiftPM
 package with its `XCFramework`, a NuGet package, and so on. You can also
 cross-compile first with `weaveffi build` and package the results, which lets
-different machines build different platforms. Consumers install them with
-`pip`, `npm`, `gem`, SwiftPM, or `dotnet` and need no compiler (Go is the
-exception, because cgo needs one). Send them to [Using a
-Package](/guides/using-a-package/).
+different machines build different platforms:
 
 ```bash
 weaveffi build --platforms darwin-arm64,ios-arm64,ios-sim-arm64
@@ -23,6 +20,10 @@ weaveffi package --binaries target/weaveffi --target python,node,swift
 (else this machine's platform). Both commands read `[project]`, `[package]`, and
 `[build]` from `weaveffi.toml` (or take an explicit input), and every
 artifact loads the library named by the identity's `library` field.
+
+Consumers install the artifacts with `pip`, `npm`, `gem`, SwiftPM, or `dotnet`
+and need no compiler (Go is the exception, because cgo needs one). Send them to
+[Using a Package](/guides/using-a-package/).
 
 :::caution[Start a release from empty directories]
 Delete `target/weaveffi/` and `dist/` first. `package --binaries` ships every
@@ -45,6 +46,8 @@ target needs compiled glue of its own.
   end the consumer's process instead of [failing the
   call](/guides/errors-and-memory/#panics). To make the library smaller, set
   `opt-level = "z"`, `lto = true`, `codegen-units = 1`, and `strip = true`.
+  (On Linux and Android, stripping also removes what you need to [read crash
+  reports](/guides/producer-macro/#logs-and-crash-reports).)
 - **Cargo features.** The project's: `-F`/`--features`, `--all-features`,
   `--no-default-features`, or the `[build]` keys.
 - **API.** Read from the first library built (see [Library
@@ -251,16 +254,7 @@ apply. Some changes that the table allows still affect the app's code:
 Set the new version in `[package] version` (a Rust producer can use the crate's
 instead), then regenerate, build, and package.
 
-**Prereleases.** npm, NuGet, and pub.dev accept a version such as `1.0.0-beta.1`,
-but `pip` and `gem` can't install the packages WeaveFFI writes with it ([issue
-127](https://github.com/weavefoundry/weaveffi/issues/127)). Package those two with
-a second configuration file whose `[package] version` is `1.0.0b1`:
-
-```bash
-weaveffi package --config beta.toml --target python,ruby
-```
-
-## What still needs the ecosystem's tools
+## What you still do yourself
 
 - **Publishing.** There's no `weaveffi publish`; run each ecosystem's own
   upload command on the artifacts.
@@ -271,6 +265,16 @@ weaveffi package --config beta.toml --target python,ruby
   before you publish. Do it after every `package`, which replaces the directory. For
   .NET, also add the file to the `.csproj` and run `dotnet pack` again.
   pub.dev requires a `LICENSE` file in every package.
+- **Prereleases.** npm, NuGet, and pub.dev accept a version such as
+  `1.0.0-beta.1`, but `pip` and `gem` can't install the packages WeaveFFI writes
+  with it ([issue 127](https://github.com/weavefoundry/weaveffi/issues/127)).
+  Package those two with a second configuration file whose `[package] version` is
+  `1.0.0b1`:
+
+  ```bash
+  weaveffi package --config beta.toml --target python,ruby
+  ```
+
 - **Go.** The module path (`[generators.go] name`) must be the repository's, and
   from version 2 it must end in `/v2`, `/v3`, and so on. Publish by tagging the
   commit with the version, such as `v1.2.0`.

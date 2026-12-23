@@ -167,13 +167,13 @@ uint64_t {p}_contract_{id:016x}(void);  /* returns the declaration's hash */
 
 A declaration is a function, an interface, each interface member
 (constructor, method, or static), a record, an enum, a callback interface,
-each callback method, an error domain, or each error code. Its
+each callback method, an error domain, or each error code. It has two values:
 
-- **id** is the 64-bit FNV-1a hash of its dotted path, the name then a
+- the **id**, the 64-bit FNV-1a hash of its dotted path, the name then a
   member, method, or code (`open_store`, `Store`, `Store.get`, `Listener`,
   `Listener.on_change`, `KvError`, `KvError.KeyNotFound`), written as 16
-  lower-case hex digits in the symbol;
-- **hash** is the 64-bit FNV-1a hash of its canonical signature string.
+  lowercase hex digits in the symbol;
+- the **hash**, the 64-bit FNV-1a hash of its canonical signature string.
 
 FNV-1a 64 starts from `0xcbf29ce484222325` and, for each byte, XORs the byte
 in and multiplies by `0x100000001b3`, wrapping. To check an implementation:

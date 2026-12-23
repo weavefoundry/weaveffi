@@ -327,6 +327,15 @@ success), released with `{p}_error_free`, which also frees the box.
 `_clone`, `_destroy`, an iterator's `_destroy`, and async launchers take no
 `out_err`.
 
+### Payloads
+
+An error code may declare fields. When the producer raises it, the fields are
+serialized into `payload_ptr`/`payload_len` in the value-buffer format, and
+each binding exposes them as properties of the error it raises. A code with
+no fields leaves the payload null. `{p}_error_clear` and `{p}_error_free`
+release the payload with the message. A payload never carries an object (a
+binding that doesn't know a code discards its payload undecoded).
+
 ### Error codes
 
 | Code | Meaning |
@@ -438,15 +447,6 @@ and the bindings don't are fine.
 C, C++, Swift, and Go link the library, so a *missing* declaration never reaches
 the check. The linker or the system's loader reports an undefined symbol instead,
 and a program that's already built doesn't start.
-
-### Payloads
-
-An error code may declare fields. When the producer raises it, the fields are
-serialized into `payload_ptr`/`payload_len` in the value-buffer format, and
-each binding exposes them as properties of the error it raises. A code with
-no fields leaves the payload null. `{p}_error_clear` and `{p}_error_free`
-release the payload with the message. A payload never carries an object (a
-binding that doesn't know a code discards its payload undecoded).
 
 ### When a callback fails
 
@@ -567,7 +567,7 @@ honor the vtable flag.
   your wrapper still needs; the later `_destroy` over-releases.
 - **Decoding an object-carrying buffer twice.** The second decode adopts
   references that no longer exist.
-- **`{p}_error_clear` on an async error.** It leaks the box; use
+- **Calling `{p}_error_clear` on an async error.** It leaks the box; use
   `{p}_error_free`.
 - **Freeing a callback's returned run.** A run a callback method returns
   belongs to the producer once returned; allocate it with `{p}_alloc` and don't

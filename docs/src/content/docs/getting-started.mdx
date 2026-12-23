@@ -163,10 +163,11 @@ error 1: division by zero
 Hello, C!
 ```
 
-Every other generated binding makes the check at the top of `main` for you,
-before the first call. `mathlib_abi_version()` must equal the header's
-`MATHLIB_ABI_VERSION`. `mathlib_contract_check()` returns the name of the first
-declaration the library has changed since the header was generated, or `NULL`.
+The check at the top of `main` comes before the first call.
+`mathlib_abi_version()` must equal the header's `MATHLIB_ABI_VERSION`, and
+`mathlib_contract_check()` returns the name of the first declaration the library
+has changed since the header was generated, or `NULL`. Every other generated
+binding makes this check for you.
 [Errors and Memory](/guides/errors-and-memory/) states every ownership rule the
 generated bindings follow for you.
 
@@ -331,5 +332,5 @@ records, typed errors, objects, callbacks, iterators, and async functions.
 - [Generators](/generators/): what each language gets.
 - [Troubleshooting](/guides/troubleshooting/): what to do when a library won't
   load or a build fails.
-- Gate CI on `weaveffi generate --check` so committed bindings can't drift; see
-  [Stability and Versioning](/stability/#ci-workflow).
+- [Stability and Versioning](/stability/#ci-workflow): gating CI on `weaveffi
+  generate --check` so committed bindings can't drift.

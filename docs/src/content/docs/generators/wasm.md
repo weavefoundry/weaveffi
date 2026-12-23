@@ -73,9 +73,13 @@ Configuration](/guides/config/#generatorstarget)):
 
 ## Build the module
 
+`weaveffi build --platforms wasm32` builds the module and writes it to
+`target/weaveffi/wasm32/{library}.wasm`.
+
 The package adds JavaScript functions to the module's function table (for async
-completions and callback methods), so link the module with an exported,
-growable table:
+completions and callback methods), so the module needs an exported, growable
+table. `weaveffi build` passes the linker flags for that itself. If you run Cargo
+yourself, pass them too:
 
 ```bash
 RUSTFLAGS="-C link-arg=--export-table -C link-arg=--growable-table" \
@@ -85,9 +89,6 @@ RUSTFLAGS="-C link-arg=--export-table -C link-arg=--growable-table" \
 Without those flags, `init()` and simple calls work, but the first callback or
 async call fails with `failed to grow table` or a message that the module doesn't
 export `__indirect_function_table`.
-
-`weaveffi build --platforms wasm32` passes those flags itself and writes the
-module to `target/weaveffi/wasm32/{library}.wasm`.
 
 ## Install and load
 

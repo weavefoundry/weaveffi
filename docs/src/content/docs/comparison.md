@@ -121,6 +121,10 @@ is ahead of WeaveFFI today.
   wasm-bindgen talks to the whole Web platform through `web-sys` and `js-sys`,
   and runs futures on the JS event loop. If you ship to exactly one
   of those ecosystems, the dedicated bridge is the better fit.
+- **The single-language tools package better for their one ecosystem.**
+  `maturin` (with PyO3) and napi-rs's CLI build wheels and npm packages for
+  every platform from one CI matrix with years of edge cases handled;
+  `weaveffi package` is newer.
 - **SWIG covers languages WeaveFFI doesn't.** Lua, Tcl, R, Octave, Perl, PHP,
   Java: if your target is exotic, SWIG probably has a generator, and it reads
   C and C++ headers directly so you author no IDL. It also handles C++
@@ -143,10 +147,6 @@ is ahead of WeaveFFI today.
   its Dart consumers have to stay on 3.13 or earlier. Even there, some ordinary
   uses [crash the process](/generators/dart/#callback-crashes), and a callback that
   returns a value fails if the producer calls it from another thread.
-- **The single-language tools package better for their one ecosystem.**
-  `maturin` (with PyO3) and napi-rs's CLI build wheels and npm packages for
-  every platform from one CI matrix with years of edge cases handled;
-  `weaveffi package` is newer.
 - **No formal stability guarantee yet.** WeaveFFI is pre-1.0, and its
   schema and C ABI may change between minor releases (see
   [Stability](/stability/)). Revision 6 is designed to grow additively. napi-rs
@@ -179,13 +179,14 @@ WeaveFFI is the right pick when you want:
 4. **Callback interfaces without hand-written trampolines.** Declare the
    methods once and each target gets a protocol, interface, or abstract class
    to implement; the producer receives an `Arc<dyn Trait>` it can retain and
-   call from any thread. (Dart is the exception for methods that return a value,
-   a Node.js call from another thread waits for the event loop, and WebAssembly has
-   only one thread.) Methods can return strings, records, and objects. A
-   consumer-side exception reaches the producer as a typed domain error (when the
-   method throws one) or through `From<ForeignError>`, which it can propagate to the
-   original caller with `?`. (One from a Dart method that returns nothing doesn't
-   reach it.)
+   call from any thread. Methods can return strings, records, and objects. A
+   consumer-side exception reaches the producer as a typed domain error (when
+   the method throws one) or through `From<ForeignError>`, which it can
+   propagate to the original caller with `?`. Three targets have limits. In
+   Dart, a method that returns a value runs only on its isolate's thread, and
+   an exception from one that returns nothing doesn't reach the producer. In
+   Node.js, a call from another thread waits for the event loop. WebAssembly
+   has only one thread.
 5. **Standalone, publishable consumer packages.** Generated packages are
    self-contained; `weaveffi build` cross-compiles the producer per platform
    and `weaveffi package` bundles it into wheels, npm tarballs, gems, an
@@ -269,9 +270,7 @@ WeaveFFI converter today. A Rust crate that uses UniFFI's macros maps like this:
 The generated names and package layouts differ, so the app code that calls the
 library changes too.
 
-Going the other way, `weaveffi extract` prints the IDL
-a Rust producer's built library embeds, which is the starting point for
-reimplementing a Rust producer in another language. See
-[Library Mode](/guides/extract/) for details, and
-[Writing a Producer in C or C++](/guides/c-producer/) if you're bringing a
-non-Rust producer to the generated header.
+To reimplement a Rust producer in another language, start from the IDL that
+`weaveffi extract` prints from its built library (see [Library
+Mode](/guides/extract/)). [Writing a Producer in C or
+C++](/guides/c-producer/) shows how to implement the generated header.

@@ -345,8 +345,8 @@ filled in; only the library does that.
 An async function blocks its caller until the library's completion fires,
 then returns the result or raises. The wait is a `Thread::Queue#pop`, so:
 
-- It releases the GVL; other threads keep running. Run calls in threads
-  for concurrency.
+- It releases the GVL (Ruby's global VM lock), so other threads keep running.
+  Run calls in threads for concurrency.
 - Under a Fiber scheduler (`Fiber.set_scheduler`, such as the `async` gem's),
   `Queue#pop` in a non-blocking Fiber yields to the scheduler, so only the
   calling Fiber waits and the thread's other Fibers keep running.
@@ -437,9 +437,9 @@ on another thread, to remove the table entry.
 
 ### Threads and the GVL
 
-Every API call releases the GVL, Ruby's global VM lock, so a long call doesn't
-stall other Ruby threads. (The trivial runtime helpers, such as `_clone` and
-`{p}_run_free`, don't.) That's also what lets a callback run while the call
+Every API call releases the GVL, so a long call doesn't stall other Ruby
+threads. (The trivial runtime helpers, such as `_clone` and `{p}_run_free`,
+don't.) That's also what lets a callback run while the call
 that triggered it is in flight:
 
 - A callback on the calling thread reacquires the GVL there.

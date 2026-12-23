@@ -325,12 +325,6 @@ What a failed call throws follows its `throws`:
   for a callback implementation that failed (which a Rust producer reports as
   `-1` or one of its own codes).
 
-Every throwing function carries `@Throws` for its exception class, so Java
-callers can catch it as the checked exception it is. An exception you construct
-yourself takes its message from the IDL by default, but placeholders in it
-(`{key}`) aren't filled in; only the producer does that ([issue
-77](https://github.com/weavefoundry/weaveffi/issues/77)).
-
 A callable that isn't `throws` can't report an error, so any failure is a
 bug in the library, and the binding raises the unchecked
 `NativeBugException` (an `IllegalStateException`) instead, following the
@@ -340,6 +334,12 @@ and message name the runtime code and the producer's message, as in
 
 A malformed value buffer or an undeclared enum value read from the producer
 raises `NativeBugException` with code `-3` as well.
+
+Every throwing function carries `@Throws` for its exception class, so Java
+callers can catch it as the checked exception it is. An exception you construct
+yourself takes its message from the IDL by default, but placeholders in it
+(`{key}`) aren't filled in; only the producer does that ([issue
+77](https://github.com/weavefoundry/weaveffi/issues/77)).
 
 ## Async and cancellation
 

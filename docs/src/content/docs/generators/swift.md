@@ -208,14 +208,15 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 | `Cb?` | `(any P)?` | The same struct, with a null vtable for `nil` |
 | `iter<T>` | `NativeSequence<T>` | Iterator handle |
 
+A `usize` or `isize` in a Rust producer is a `UInt64` or `Int64`, and a `char`
+or a custom type arrives as its IDL type, usually `String`.
+
 A string, `Data`, or typed-array argument lends its own storage for the call,
 with no copy. A returned run (`WvRun` in the generated code) is copied once, or
 decoded in place, and then released with `{p}_run_free`. Strings cross as their
 UTF-8 bytes with a length, so interior NULs survive. Floats round-trip bit for
-bit, including NaN and `-0.0`.
-
-A `usize` or `isize` in a Rust producer is a `UInt64` or `Int64`, and a `char`
-or a custom type arrives as its IDL type, usually `String`.
+bit, including NaN and `-0.0`. For example, `get` lends its `key`
+argument and decodes the run it gets back:
 
 ```swift
 public func get(key: String) throws -> Entry {

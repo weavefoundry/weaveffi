@@ -105,8 +105,8 @@ own copy of the small runtime.
 ## What happens if the bindings and the library drift apart?
 
 They refuse to work together. The bindings check two things before the first
-call: that the library has the ABI revision it was generated against, and that
-every declaration it was generated with still exists and has the same signature
+call: that the library has the ABI revision they were generated against, and that
+every declaration they were generated with still exists and has the same signature
 hash. What a mismatch looks like depends on the target:
 
 - Bindings that load the library at run time, and C++, raise a catchable load
@@ -115,8 +115,9 @@ hash. What a mismatch looks like depends on the target:
   call stops the process or panics.
 - In C, you call the header's contract check yourself, as [Getting
   Started](/getting-started/#call-it-from-c) shows.
-- A declaration that's missing altogether fails to link in C, C++, Swift, and
-  Go.
+
+C, C++, Swift, and Go link the library when the consumer builds, so in those
+languages a declaration that's missing altogether fails to link instead.
 
 The hashes cover declaration names, types, and flags, but not parameter or
 field names, documentation, or declaration order. So editing doc comments or

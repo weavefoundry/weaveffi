@@ -38,47 +38,8 @@ if you also want a plain `cargo build` to produce the dynamic library.
 Run `weaveffi init` once in the crate to write its `weaveffi.toml`, and `weaveffi
 generate` after each change to build the library and update the bindings.
 
-### Export an existing crate
-
-You can add the attributes to a crate you already have, or leave it alone and
-write a small binding crate that depends on it. A binding crate keeps the
-exported types out of your Rust API, and it's the only choice when the types
-belong to someone else. Either way, all the exports go in one crate.
-
-- **Functions.** Write a short exported function that calls the original.
-- **Structs that hold data.** Declare a record with the same fields, and make the
-  original a [custom type](#custom-types) that crosses as that record. Your
-  exported functions can then take and return the original, and consumers see
-  the record:
-
-  ```rust
-  #[weaveffi::record]
-  pub struct PointRecord {
-      pub x: f64,
-      pub y: f64,
-  }
-
-  #[weaveffi::custom(
-      repr = PointRecord,
-      lift = |p: PointRecord| Ok::<_, String>(geometry::Point { x: p.x, y: p.y }),
-      lower = |p: &geometry::Point| PointRecord { x: p.x, y: p.y }
-  )]
-  pub type Point = geometry::Point;
-
-  /// The point halfway between two others.
-  #[weaveffi::export]
-  pub fn midpoint(a: Point, b: Point) -> Point {
-      geometry::midpoint(&a, &b)
-  }
-  ```
-
-- **Structs with methods.** Wrap the original in an [interface](#interfaces), such
-  as `pub struct Canvas(Mutex<geometry::Canvas>)`, and export the methods you
-  want. The `Mutex` lets an exported `&self` method call one that takes
-  `&mut self`.
-
-Any `#[no_mangle] extern "C"` functions you wrote by hand keep working beside the
-exports, but they aren't in the generated header or bindings.
+To use WeaveFFI with a crate you already have, see [Export an existing
+crate](#export-an-existing-crate).
 
 ### The prefix
 
@@ -577,6 +538,48 @@ An async function has a few limits:
 - It can't be a constructor.
 
 [Async and Cancellation](/guides/async/) covers the executors and the C shape.
+
+## Export an existing crate
+
+You can add the attributes to a crate you already have, or leave it alone and
+write a small binding crate that depends on it. A binding crate keeps the
+exported types out of your Rust API, and it's the only choice when the types
+belong to someone else. Either way, all the exports go in one crate.
+
+- **Functions.** Write a short exported function that calls the original.
+- **Structs that hold data.** Declare a record with the same fields, and make the
+  original a [custom type](#custom-types) that crosses as that record. Your
+  exported functions can then take and return the original, and consumers see
+  the record:
+
+  ```rust
+  #[weaveffi::record]
+  pub struct PointRecord {
+      pub x: f64,
+      pub y: f64,
+  }
+
+  #[weaveffi::custom(
+      repr = PointRecord,
+      lift = |p: PointRecord| Ok::<_, String>(geometry::Point { x: p.x, y: p.y }),
+      lower = |p: &geometry::Point| PointRecord { x: p.x, y: p.y }
+  )]
+  pub type Point = geometry::Point;
+
+  /// The point halfway between two others.
+  #[weaveffi::export]
+  pub fn midpoint(a: Point, b: Point) -> Point {
+      geometry::midpoint(&a, &b)
+  }
+  ```
+
+- **Structs with methods.** Wrap the original in an [interface](#interfaces), such
+  as `pub struct Canvas(Mutex<geometry::Canvas>)`, and export the methods you
+  want. The `Mutex` lets an exported `&self` method call one that takes
+  `&mut self`.
+
+Any `#[no_mangle] extern "C"` functions you wrote by hand keep working beside the
+exports, but they aren't in the generated header or bindings.
 
 ## Conditional compilation and features
 

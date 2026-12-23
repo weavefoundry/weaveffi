@@ -466,7 +466,7 @@ Any other exception is reported with code -1 and its message (-4 from a method
 that declares no errors). What the failure means for the call in progress is
 the producer's decision. The `kvstore` sample turns a failed `IPolicy`,
 `ILoader`, or `IScorer` into `KvException.CallbackFailed` carrying the message,
-and unsubscribes a failed `IListener` without one.
+and unsubscribes a failed `IListener` without a message.
 
 Under the hood, the implementation is held by a `GCHandle` (the `ctx`), and the
 producer gets an `FfiCallback` of that `ctx` and a vtable, the table of

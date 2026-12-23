@@ -304,7 +304,7 @@ What a failed call raises follows its `throws`:
   domain's base class with its code and message.
 - `throws: any`: the root `Error` with code -1 and the producer's message.
 - A negative code on a throwing call (a panic, a marshalling failure, or a
-  failed callback) raises the root `Error` with that code; its class constants
+  failed callback): the root `Error` with that code. Its class constants
   are `Error.GENERIC_ERROR_CODE` (-1), `PANIC_ERROR_CODE` (-2),
   `MARSHAL_ERROR_CODE` (-3), and `FOREIGN_ERROR_CODE` (-4). A Rust producer
   reports a failed callback as `-1` or one of its own codes instead.

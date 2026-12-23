@@ -30,14 +30,14 @@ Two conversions turn an arbitrary name into identifiers:
   letter is uppercased, and existing capitals are kept; a leading digit gets
   an `N` prefix. `my-kv.store` becomes `MyKvStore`.
 
-Throughout these docs, `{p}` stands for the prefix and `{P}` for the prefix
-uppercased.
-
 A `c_prefix` you set is itself converted with snake. Setting `c_prefix` or
 `library` for a Rust producer is an error, because the attributes derive the
 prefix from the crate. A library read on its own with `--library` (no crate or
 IDL) takes its prefix from its embedded metadata, its `library` from its file
 name, and its `name` from `[package] name`, else the prefix.
+
+Throughout these docs, `{p}` stands for the prefix and `{P}` for the prefix
+uppercased.
 
 ## Package names
 

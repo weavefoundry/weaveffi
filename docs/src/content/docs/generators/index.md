@@ -32,8 +32,7 @@ the producer's library. (Go's bindings include a short cgo preamble, which
 
 ## Terms
 
-Generated code on these pages is wrapped to fit, so the line breaks in your files
-differ. The generator pages share these terms:
+The generator pages share these terms:
 
 - **Producer** and **consumer**: the producer is the native library, usually a
   Rust crate. The consumer is the code that calls it, through generated
@@ -60,7 +59,8 @@ differ. The generator pages share these terms:
   pointer that identifies the implementation.
 - **`kitchen_sink`**: a [test fixture](#fixture-compile-checks) that uses every
   IDL feature. Code on these pages comes from it or from the `calculator`,
-  `codec`, and `kvstore` [samples](/samples/).
+  `codec`, and `kvstore` [samples](/samples/). Generated code is wrapped to fit,
+  so the line breaks in your files differ.
 
 ## Tiers
 
