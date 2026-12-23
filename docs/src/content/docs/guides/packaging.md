@@ -8,7 +8,9 @@ description: "Cross-compile a Rust producer per platform with weaveffi build and
 `weaveffi package` turns those builds into the artifacts each ecosystem
 installs: wheels, npm tarballs, gems, a SwiftPM package with its
 `XCFramework`, a NuGet package, and so on. Consumers install them with
-`pip`, `npm`, `gem`, SwiftPM, or `dotnet` and need no compiler.
+`pip`, `npm`, `gem`, SwiftPM, or `dotnet` and need no compiler (Go is the
+exception, because cgo needs one). Send them to [Using a
+Package](/guides/using-a-package/).
 
 ```bash
 weaveffi build --platforms darwin-arm64,ios-arm64,ios-sim-arm64

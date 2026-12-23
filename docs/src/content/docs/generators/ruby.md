@@ -65,7 +65,14 @@ The `require` path is always the C prefix (`key_store`).
 
 ## Install and load
 
-Build the gem from the generated directory and install it:
+Install the gem you were given, which contains the library:
+
+```bash
+gem install ./kvstore-1.0.0-arm64-darwin.gem
+```
+
+Or build a gem from the generated directory. It has no library inside, so the
+loader has to find one another way:
 
 ```bash
 cd bindings/ruby
@@ -304,12 +311,13 @@ The runtime codes are constants on `Error`:
 | `-4` | `Error::CALLBACK` | a callback implementation that failed (which a Rust producer reports as `-1` or one of its own codes) |
 | `-5` | `Error::CANCELLED` | a cancelled call |
 
-`NativeBugError`, a subclass of `Error`, marks a bug in the library rather than
-an outcome to handle: a panic, an argument it couldn't accept, or a callback
-failure that a call with no `throws` let through. Its message names the code
-and the library's message, as in
-`native call failed with code -2: {the panic message}`. A malformed value from
-the library raises it with code `-3`.
+`Cancelled` and `NativeBugError` are subclasses of `Error`, so `rescue
+Kvstore::Error` catches them too. `NativeBugError` marks a bug in the library
+rather than an outcome to handle: a panic, an argument it couldn't accept, or a
+callback failure that a call with no `throws` let through. Its message names
+the code and the library's message, as in `native call failed with code -2:
+{the panic message}`. A malformed value from the library raises it with code
+`-3`.
 
 An error code's class can be raised from a callback implementation; its
 payload fields are required keywords:
@@ -346,8 +354,10 @@ end
 `CancelToken#cancel` may be called from any thread; the call then raises
 `Cancelled` (code `-5`) unless it already completed. A token stays
 cancelled, can be shared by several calls, and is released by `close` or
-the GC. Without a token, interrupting the waiting thread (`Thread#raise`,
-`Timeout`) still cancels the library's work through a private token.
+the GC. Without a token, an exception raised in the waiting thread
+(`Thread#raise`) still cancels the library's work through a private token.
+`Thread#kill` doesn't, and the work runs to completion ([issue
+99](https://github.com/weavefoundry/weaveffi/issues/99)).
 
 ## Callback interfaces
 

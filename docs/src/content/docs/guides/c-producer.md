@@ -42,8 +42,9 @@ Define `{P}_BUILD` before the first include, and expand
 ## Reporting success and failure
 
 A synchronous function writes `out_err` on every call. The consumer may pass
-uninitialized memory, so never read it first. Two helpers cover both cases, with
-`notebook_error_set` from [the runtime surface](#the-runtime-surface):
+uninitialized memory, so never read it first. In the example, `succeed` and
+`fail` cover the two cases, with `notebook_error_set` from [the runtime
+surface](#the-runtime-surface):
 
 ```c
 {{#include ../../../examples/idl/notebook/notebook.c:helpers}}

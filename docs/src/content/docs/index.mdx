@@ -27,6 +27,8 @@ hero:
 import { Card, CardGrid, Tabs, TabItem, LinkCard } from '@astrojs/starlight/components';
 import PipelineDiagram from '../../components/diagrams/PipelineDiagram.astro';
 
+**Were you given a package built with WeaveFFI?** You don't need Rust or the CLI. See [Using a Package](/guides/using-a-package/).
+
 ## Define once, call idiomatically everywhere
 
 Start with safe Rust (no `unsafe` glue) or a language-neutral YAML or JSON IDL. Every package is named after your library, never after WeaveFFI, so multiple WeaveFFI libraries coexist cleanly in one process.
@@ -410,6 +412,11 @@ Every target passes the same end-to-end conformance suite against three [sample 
     href="/getting-started/"
   />
   <LinkCard
+    title="Using a Package"
+    description="Install a package someone built with WeaveFFI, handle its errors, and fix a library that won't load."
+    href="/guides/using-a-package/"
+  />
+  <LinkCard
     title="Live Wasm Playground"
     description="Edit a YAML or JSON IDL in your browser and inspect real generated code for all eleven languages."
     href="/playground/"
@@ -428,6 +435,11 @@ Every target passes the same end-to-end conformance suite against three [sample 
     title="Packaging"
     description="Build every platform and ship wheels, npm packages, NuGet packages, XCFrameworks, and more."
     href="/guides/packaging/"
+  />
+  <LinkCard
+    title="Errors and Memory"
+    description="Who owns each value, how failures travel, and how to check for leaks."
+    href="/guides/errors-and-memory/"
   />
   <LinkCard
     title="C ABI Contract (Revision 6)"

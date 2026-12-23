@@ -332,7 +332,8 @@ once the call completes.
 A callback interface is a plain Kotlin `interface`, or a `fun interface` when
 it has one method, so a lambda implements it. An optional callback parameter
 (`Cb?`) takes `null` for none. The library may call methods from any thread, so
-an implementation must be thread-safe.
+an implementation must be thread-safe, and must switch to the main thread before
+it touches a UI.
 
 ```kotlin
 interface Policy {
@@ -388,6 +389,8 @@ work on it:
 for (key in store.keys("user.")) {
     println(key)
 }
+
+store.keys("user.").use { keys -> println(keys.first()) }  // stops early
 ```
 
 It can be iterated once, and each `hasNext()` pulls at most one element. The

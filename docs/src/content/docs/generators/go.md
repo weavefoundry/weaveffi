@@ -79,6 +79,10 @@ A package name that's a Go keyword gains a trailing underscore.
 
 ## Build and link
 
+The package uses cgo, so you need a C compiler. Go turns cgo off when you
+cross-compile or have no C compiler, and the build then fails with `build
+constraints exclude all Go files`; install a compiler and set `CGO_ENABLED=1`.
+
 Until the module is published, point your own module at the generated
 directory:
 
@@ -411,7 +415,9 @@ for concurrent use.
   recovered and reported as `-4` with the panic's text; nothing unwinds into
   the library. What the caller finally sees is the producer's choice: a Rust
   producer renders a typed error's message from its fields, and the kvstore
-  sample turns every other callback failure into `KvError.CallbackFailed`.
+  sample turns any other failure of a `Policy`, `Loader`, or `Scorer` into
+  `KvError.CallbackFailed`, and unsubscribes a failed `Listener` without a
+  message.
 - **Nil implementations.** A `Cb?` parameter accepts nil, which means no
   callback. A typed nil (an interface holding a nil pointer, map, slice, func,
   or channel) means the same. A required parameter panics on either.

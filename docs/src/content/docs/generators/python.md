@@ -67,8 +67,17 @@ By default, a crate named `key-store` installs as `key-store` and imports as
 
 ## Install and load
 
+Install the wheel you were given, which contains the library:
+
 ```bash
-weaveffi generate -o bindings --target python   # in the producer crate
+pip install kvstore-1.0.0-py3-none-macosx_11_0_arm64.whl
+```
+
+Or generate the package in the producer's crate and install the directory. It
+has no library inside unless you generate it with `--dev`:
+
+```bash
+weaveffi generate -o bindings --target python
 pip install bindings/python
 ```
 
@@ -357,7 +366,8 @@ entry = store.get_or_load("settings", EmptyLoader())   # None: no loader has it
 ```
 
 The producer may call any method from any thread, so an implementation must be
-thread-safe; `ctypes` acquires the GIL first.
+thread-safe; `ctypes` acquires the GIL first. To reach an `asyncio` event loop
+from a callback, use `loop.call_soon_threadsafe`.
 
 - **Arguments.** Every argument arrives as an ordinary Python value: an
   optional scalar as `T | None`, a typed array as a `list`, and bytes, strings,
@@ -378,7 +388,9 @@ thread-safe; `ctypes` acquires the GIL first.
   the domain's own message, rendered from the fields. Any other exception, or a
   return of the wrong type, reaches the producer as code -1 with the
   exception's message, or as -4 from a method that declares no errors. The
-  kvstore sample turns those failures into `KvError.CallbackFailed`.
+  kvstore sample turns a failed `Policy`, `Loader`, or `Scorer` into
+  `KvError.CallbackFailed`, and unsubscribes a failed `Listener` without a
+  message.
 
 Under the hood, passing an instance registers it in a handle table. The call
 passes the producer a `_{Name}Arg` struct holding the table key as `ctx`, and
@@ -407,7 +419,7 @@ def _Loader_load(ctx: int | None, key: _Run, out_err: int | None) -> _Run:
 An `iter<T>` return is a `NativeIterator[T]`, a lazy iterator: each `next()`
 makes one native call. The native iterator is released on exhaustion,
 `close()`, the end of a `with` block, or garbage collection. A closed iterator
-is exhausted.
+is exhausted. Use an iterator from one thread at a time.
 
 ```python
 for key in store.keys(None):

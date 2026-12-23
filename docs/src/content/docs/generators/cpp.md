@@ -428,8 +428,9 @@ try {
 Whether the original call then fails is the producer's decision. A Rust
 producer that propagates a typed failure with `?` makes the call throw the
 same `RejectedError`, with the message the producer renders for it; the
-kvstore sample turns any other callback failure into `CallbackFailedError`
-carrying your exception's message.
+kvstore sample turns any other failure of a `Policy`, `Loader`, or `Scorer` into
+`CallbackFailedError` carrying your exception's message, and unsubscribes a
+failed `Listener` without one.
 
 ## Iterators
 

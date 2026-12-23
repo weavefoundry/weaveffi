@@ -135,6 +135,7 @@ export default defineConfig({
           label: 'Start Here',
           items: [
             { label: 'Getting Started', slug: 'getting-started' },
+            { label: 'Using a Package', slug: 'guides/using-a-package' },
             {
               label: 'Playground',
               slug: 'playground',

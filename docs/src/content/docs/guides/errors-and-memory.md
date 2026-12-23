@@ -520,10 +520,11 @@ without clearing it shows up as a live run.
 
 Every `#[weaveffi::interface]` type is `Send + Sync` (the macro asserts it),
 so a macro-built producer may be called from any thread, and the bindings add
-no thread restriction of their own. Callback methods and async completions
-may arrive on any producer thread; each binding hops to its own scheduler
-where the language requires it, and the Dart binding marks its vtables
-[thread-affine](#thread-affine-callbacks). A hand-written producer with
+no thread restriction of their own. An async completion may arrive on any
+producer thread, and each binding resumes the caller on the language's own
+scheduler. A callback method runs on whichever thread the producer calls it from,
+except in JavaScript, which has one thread, and in Dart, whose binding marks its
+vtables [thread-affine](#thread-affine-callbacks). A hand-written producer with
 thread-affine state should document it, and must honor the vtable flag.
 
 ## Pitfalls

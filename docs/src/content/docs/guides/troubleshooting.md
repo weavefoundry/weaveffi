@@ -11,6 +11,11 @@ contract](/reference/abi/) explain the rules behind them.
 
 ## Loading the library
 
+:::tip[Did someone else build the library?]
+[Using a Package](/guides/using-a-package/#when-the-library-wont-load) lists the
+messages each language prints, and what to do without the library's source.
+:::
+
 ### The bindings can't find the native library
 
 A generated package that loads the library at run time (Python, Node.js, Kotlin,
@@ -181,7 +186,7 @@ implementation called back into the library and waited on the same lock.
 Never hold a lock across a callback call: snapshot what you need, release
 the lock, then call out.
 
-### A binding traps on a call that declares no errors
+### "producer panicked", or a trap on a call that declares no errors
 
 A call without `throws` that fails anyway (a panic is `-2`, an argument the
 producer couldn't convert is `-3`) is a producer bug. The binding raises an

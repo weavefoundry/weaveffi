@@ -68,12 +68,23 @@ Configuration](/guides/config/#generatorstarget)):
 
 ## Install and load
 
-Reference the generated project from yours, or pack it:
+Add the `.nupkg` you were given, which contains the library, from the folder that
+holds it:
+
+```bash
+dotnet add package Kvstore --source /path/to/folder
+```
+
+Or reference the generated project from yours:
 
 ```bash
 dotnet add reference bindings/dotnet/Kvstore.csproj
-dotnet pack bindings/dotnet/Kvstore.csproj -c Release
 ```
+
+A project reference doesn't bring the library with it, so copy the library next
+to your app or set `{P}_LIBRARY`. That's also true of the project `weaveffi
+package` writes, although it contains the library ([issue
+98](https://github.com/weavefoundry/weaveffi/issues/98)).
 
 The bindings load the native library by its base name (`kvstore`), so .NET
 probes `libkvstore.dylib`, `libkvstore.so`, or `kvstore.dll` next to the app
@@ -376,7 +387,8 @@ public interface IScorer
 
 Pass an instance where the API expects one. An optional callback parameter
 (`ILoader? loader`) takes `null` for none. The producer may call methods from
-any thread, so an implementation must be thread-safe.
+any thread, so an implementation must be thread-safe, and must post to your
+`SynchronizationContext` or dispatcher before it touches a UI.
 
 Under the hood, the implementation is held by a `GCHandle` (the `ctx`), and the
 producer gets an `FfiCallback` of that `ctx` and a vtable, the table of
@@ -441,8 +453,9 @@ catch (KvException.Rejected e)
 
 Any other exception is reported with code -1 and its message (-4 from a method
 that declares no errors). What the failure means for the call in progress is
-the producer's decision; the `kvstore` sample turns it into
-`KvException.CallbackFailed` carrying the message.
+the producer's decision. The `kvstore` sample turns a failed `IPolicy`,
+`ILoader`, or `IScorer` into `KvException.CallbackFailed` carrying the message,
+and unsubscribes a failed `IListener` without one.
 
 ## Iterators
 
