@@ -69,8 +69,8 @@ paths are relative to the current directory. The
 [CLI Reference](/reference/cli/) lists every flag and the setting it overrides.
 
 **Several libraries in one workspace.** Give each crate its own `weaveffi.toml`, next to
-its `Cargo.toml`, and run the commands from there. Give each one its own `out` too. If two
-libraries share a directory, generating one deletes the other's bindings ([issue
+its `Cargo.toml`, and run the commands from there. If you set `out`, don't use one
+directory for two libraries, because generating one deletes the other's bindings ([issue
 185](https://github.com/weavefoundry/weaveffi/issues/185)).
 
 A `targets` entry that isn't a target fails `generate` and `package`, so a typo

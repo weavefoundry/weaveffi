@@ -34,9 +34,8 @@ A library is **one namespace**: every record, enum, error domain, interface,
 callback interface, and free function has a name unique across the library,
 and every identifier the ABI defines starts with `{p}_` (functions, types,
 constants) or `{P}_` (macros). There are no fixed `weaveffi_*` symbols, so
-any number of WeaveFFI libraries can load into one process. (To link them statically,
-[build them with the same Rust
-version](/faq/#can-two-weaveffi-libraries-live-in-one-process).)
+any number of WeaveFFI libraries can load into one process. (Linking them statically [has
+limits](/faq/#can-two-weaveffi-libraries-live-in-one-process).)
 
 ## One value, one C value
 

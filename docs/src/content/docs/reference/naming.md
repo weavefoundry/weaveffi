@@ -77,7 +77,7 @@ Nothing a generator emits is named after WeaveFFI; the only mentions are
 comments (the generated-file header and notes on regenerating or packaging), the
 file name of the Swift runtime source (`WeaveFFIRuntime.swift`), and the
 `.weaveffi/` directory of generation records. Two
-libraries built with WeaveFFI therefore never collide in symbols, packages,
+libraries built with WeaveFFI therefore never collide in symbol names, packages,
 types, or environment variables.
 
 ## One namespace

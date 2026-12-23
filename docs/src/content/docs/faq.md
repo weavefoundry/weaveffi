@@ -113,8 +113,8 @@ after the library's own prefix and name (`kvstore_error`,
 carries its own copy of the small runtime.
 
 If you link both statically, as packaged Swift libraries are, build them with the same
-Rust version. Otherwise the app can fail to link with
-`duplicate symbol '_rust_eh_personality'` ([issue
+Rust version and without `lto = true` (`lto = "thin"` works). Otherwise, the app can fail
+to link with `duplicate symbol '_rust_eh_personality'` ([issue
 184](https://github.com/weavefoundry/weaveffi/issues/184)).
 
 ## What happens if the bindings and the library drift apart?

@@ -258,8 +258,9 @@ detached task in Swift. In Dart, Node.js, and WebAssembly, use an
 isolate or a worker, and create the object there.
 
 **An ordinary call can't be interrupted.** A timeout or Ctrl-C can end your wait at most,
-and the thread stays busy until the call returns. In Python, [some errors break a process
-pool](/generators/python/#known-limitations).
+and the thread stays busy until the call returns. To stop one early, run it in a process
+that you can end. (In Python, [some errors break a process
+pool](/generators/python/#known-limitations).)
 
 **Results of async calls arrive where you'd expect** in most languages: in your
 event loop, coroutine, or task. In Go and Ruby, an async function blocks the
@@ -309,12 +310,13 @@ app](/generators/dart/#callback-crashes).
 
 A record is plain data, but JSON support depends on the language:
 
-- **Python.** Use `dataclasses.asdict`, and convert `bytes` values yourself.
+- **Python.** Use `dataclasses.asdict`, and convert `bytes` values yourself. It leaves
+  out which variant an enum with data was, so save that too.
 - **Node.js and WebAssembly.** `JSON.stringify` throws on a 64-bit integer, which is a
   `bigint`, and writes bytes as an object, so convert both first.
 - **.NET and Go.** The standard JSON packages write a record and read it back, but not an
   enum whose variants hold data. .NET writes one as `{}`, without an error.
-- **Swift, Kotlin, and Dart.** Copy the fields to a type of your own.
+- **Other languages.** Copy the fields to a type of your own (in Ruby, a hash).
 
 ## Test your app
 

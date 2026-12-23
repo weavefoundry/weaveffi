@@ -249,9 +249,8 @@ companion object: `Store.open(path)`, `Store.defaultCapacity()`.
 A wrapper owns one strong reference to its object, which `close()` (or `use { }`)
 releases. Closing twice is safe, and using a closed wrapper throws
 `IllegalStateException`. A wrapper you never close is released by a daemon thread after
-it's garbage collected. But if an object keeps a callback that
-holds the object's own wrapper, the two keep each other alive, so close that wrapper
-yourself.
+it's garbage collected. But if an object keeps a callback that holds the object's own
+wrapper, the two keep each other alive, so close that wrapper yourself.
 
 Every call borrows the receiver and every object argument for its whole
 duration, so the object is never freed under native code: a `close()` during a

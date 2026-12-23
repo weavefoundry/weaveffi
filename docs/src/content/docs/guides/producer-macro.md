@@ -656,7 +656,7 @@ JavaScript thread, a sink written in Node.js [waits for the event
 loop](/generators/node/#threading), and can deadlock.
 
 The hook replaces Rust's own, so `RUST_BACKTRACE=1` no longer prints a stack trace. To
-keep one, add `std::backtrace::Backtrace::capture()` to the message.
+keep one, add `std::backtrace::Backtrace::force_capture()` to the message.
 
 To read crash reports from native code, set `debug = "line-tables-only"` and
 `split-debuginfo = "packed"` in the profile you ship. On macOS, keep

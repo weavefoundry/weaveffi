@@ -46,6 +46,8 @@ target needs compiled glue of its own.
   end the consumer's process instead of [failing the
   call](/guides/errors-and-memory/#panics). To reduce the binary size, set
   `opt-level = "z"`, `lto = true`, `codegen-units = 1`, and `strip = true`.
+  For a Swift package, use `lto = "thin"` instead, or an app with two such packages [may
+  not link](/faq/#can-two-weaveffi-libraries-live-in-one-process).
   (On Linux and Android, stripping also removes what you need to [read crash
   reports](/guides/producer-macro/#logs-and-crash-reports).)
 - **Cargo features.** The project's: `-F`/`--features`, `--all-features`,
@@ -243,13 +245,11 @@ iOS devices, the iOS simulator, and macOS, with `lipo` combining the
 architectures within a slice. This step runs `xcodebuild`, so it needs macOS
 with Xcode; elsewhere the Swift package is skipped.
 
-The packaged `Package.swift` declares the C module as a
-`.binaryTarget(url:checksum:)`, so apps link the library with no flags. (If
-yours uses a system library that Foundation doesn't, such as SQLite, tell your users to
-link that one.) The URL comes from the Swift target's configuration (see
-[Swift](/generators/swift/)).
-To publish, upload the archive to that URL and commit the package to the
-repository consumers depend on.
+The packaged `Package.swift` declares the C module as a `.binaryTarget(url:checksum:)`,
+so apps link the library with no flags. (If yours uses a system library such as SQLite or
+zlib, tell your users to link that one.) The URL comes from the Swift target's
+configuration (see [Swift](/generators/swift/)). To publish, upload the archive to that
+URL and commit the package to the repository consumers depend on.
 
 ## Code signing
 
@@ -318,14 +318,14 @@ the old library name in `[lib] name` in `Cargo.toml`, and the old package name i
 ### Apps that update
 
 An app's code must still compile and run against the regenerated bindings, so ordinary
-[SemVer](https://semver.org/) rules apply. Some changes that the table allows still affect
-the app's code:
+[SemVer](https://semver.org/) rules apply. These changes affect the
+app's code:
 
 - Renaming a field changes a name that the app uses. So does renaming a
   parameter, in Swift and wherever the app passes arguments by name.
 - An app that implements a callback interface has to add the new method.
-- Adding a field to a record breaks code that creates one. Even an optional field has no
-  default in most languages.
+- Adding a field to a record, even an optional one, breaks code that creates one in most
+  languages.
 - A new error code breaks a Swift `switch` over the domain that has no `default`.
 
 ### Check for breaking changes before a release
