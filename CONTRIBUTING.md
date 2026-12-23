@@ -138,9 +138,10 @@ fails it when `CI=true`. The WebAssembly lanes also need the
 `wasm32-unknown-unknown` Rust target (`rustup target add
 wasm32-unknown-unknown`), and fail without it.
 
-`cargo xtask skew` checks bindings against a library of a different version:
+`cargo xtask skew` checks the C bindings against a library of a different version:
 bindings older than the library load it, a changed declaration is reported
-by its path, and a declaration the library lacks fails to link.
+by its path, and a declaration the library lacks fails to link. (Bindings that load
+the library at run time report a missing one by name instead.)
 
 `crates/weaveffi-cli/tests/generator_proptest.rs` renders random valid APIs
 with every registered target and compiles the C header for each.

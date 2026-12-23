@@ -73,8 +73,9 @@ and Go) find it through the platform linker, though the C++ CMake target
 also links the file `{P}_LIBRARY` names when it's set.
 
 Nothing a generator emits is named after WeaveFFI; the only mentions are
-comments (the generated-file header and notes on regenerating or packaging) and
-the file name of the Swift runtime source, `WeaveFFIRuntime.swift`. Two
+comments (the generated-file header and notes on regenerating or packaging), the
+file name of the Swift runtime source (`WeaveFFIRuntime.swift`), and the
+`.weaveffi/` directory of generation records. Two
 libraries built with WeaveFFI therefore never collide in symbols, packages,
 types, or environment variables.
 
@@ -138,7 +139,7 @@ The root's name depends on the target:
   in PascalCase plus `Error` when the API declares its own `Error`.
 - Swift: the module name plus `RuntimeError` (`KvstoreRuntimeError`).
 - Kotlin: `FfiException`.
-- .NET and Dart: `NativeException`. .NET puts the library's name in PascalCase in
+- .NET and Dart: `NativeException`. .NET puts the last segment of its namespace in
   front (`KvstoreNativeException`) when a type already has that name.
 - Node.js and WebAssembly: the package name in PascalCase plus `Error`
   (`KvstoreError`), or plus `LibraryError` when a declaration already has that
@@ -156,16 +157,18 @@ neither do the code classes that Kotlin, .NET, and Ruby nest in their domain
 
 Don't name any type just `Error`: it clashes with the root type or the language's
 own, and the C++, Go, and Swift bindings don't compile ([issue
-69](https://github.com/weavefoundry/weaveffi/issues/69)). [C++](/generators/cpp/#known-limitations) and
-[Swift](/generators/swift/#known-limitations) reserve a few more names.
+69](https://github.com/weavefoundry/weaveffi/issues/69)). [C++](/generators/cpp/#known-limitations),
+[Swift](/generators/swift/#known-limitations), and
+[Python](/generators/python/#known-limitations) reserve a few more names.
 
 ### Reserved words
 
 A generated name gains a trailing `_` when it would clash in the target
 language:
 
-- **Keywords.** `default` becomes `default_`. Ruby allows keywords as method
-  names, so its members keep them (`entry.end`).
+- **Keywords.** `default` becomes `default_`. Ruby, Node.js, and WebAssembly allow
+  keywords as method names, so their members keep them (`entry.end`). .NET escapes
+  a keyword parameter instead (`@default`).
 - **Interface members** whose target spelling matches a member the generated
   object wrapper declares or inherits (its release method, say), so the
   wrapper keeps working. Each [language page](/generators/) lists its reserved
@@ -174,7 +177,9 @@ language:
   that's one spelled like a type, a constructor, or a static: the `kvstore`
   sample's async `open_store` is `OpenStore_`, because the constructor
   `Store.open` is `OpenStore`. In Node.js and WebAssembly, it's a function
-  named `init` (`init_`), a name the WebAssembly package exports itself.
+  named `init` (`init_`), a name the WebAssembly package exports itself. In Go,
+  .NET, and C++, it's also a name the bindings define themselves, such as `Check` or
+  `detail`; each language page lists its own.
 
 In C, members are prefixed symbols, but a member named `clone` or `destroy`
 lowers to the same symbol as the interface's own `_clone` or `_destroy`, so

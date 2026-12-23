@@ -56,7 +56,7 @@ Dart doesn't check, nor do Node.js and WebAssembly for `bytes` ([issue
 | `i16`, `u16` | 2 bytes |
 | `i32`, `u32` | 4 bytes |
 | `i64`, `u64` | 8 bytes |
-| `f32`, `f64` | 4 or 8 bytes of IEEE 754 bits (infinities and `-0` round-trip; a NaN stays a NaN, but Ruby and Node.js may change its payload) |
+| `f32`, `f64` | 4 or 8 bytes of IEEE 754 bits (infinities and `-0` round-trip; a NaN stays a NaN, but Ruby, Node.js, and WebAssembly may change its payload) |
 | C-style enum | `i32` value |
 | interface | `u64` object token |
 | `string` | `u32` byte length, then UTF-8 bytes (no terminator) |

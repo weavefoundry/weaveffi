@@ -373,6 +373,10 @@ do {
 Cancelling a task that awaits any other function has no effect on the call: the
 `await` lasts until the native call finishes, and returns its result.
 
+The library itself can drop a call, for example because its async runtime shut
+down. A function marked `throws` then throws `CancellationError`. Any other
+function can't report it, so the process stops.
+
 A cancellable function that declares no errors, such as `compact`, throws only
 `CancellationError`. Any other failure stops the process, as it does for every
 function that declares no errors, so a `catch` around the call doesn't see it.

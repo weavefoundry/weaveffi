@@ -139,7 +139,7 @@ packages at the library the API was read from (the one it just built, or
 
 - it copies the library into each generated package that looks for a bundled
   copy (when the library is a shared library), so it loads with no environment
-  variables;
+  variables (a gem built from the Ruby directory leaves it out);
 - for every other target that loads the library at run time, it prints the
   environment variable to set, named after the crate's prefix
   (`KVSTORE_LIBRARY=<path>`);

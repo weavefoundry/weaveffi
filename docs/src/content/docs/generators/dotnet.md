@@ -302,7 +302,8 @@ What a failed call throws follows its `throws` clause
 - **A runtime code** of a throwing call (-2 panic, -3 marshalling failure,
   -4 a failed callback) throws `NativeException` with that `Code`; its
   constants name them (`PanicErrorCode`, `MarshalErrorCode`,
-  `ForeignErrorCode`).
+  `ForeignErrorCode`). A Rust producer reports a failed callback as -1 or one of
+  its own codes instead.
 - **A call that can't fail** (no `throws`) failing anyway is a producer
   bug: it throws `NativeBugException`, an `InvalidOperationException` whose
   `Code` is the runtime code and whose message names the code and the

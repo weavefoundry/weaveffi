@@ -393,7 +393,7 @@ usually has to pass all of them.
 | Examples | `examples/` | The documentation's examples: each producer crate's tests call its C functions, and `examples/idl`'s tests validate every IDL the docs include. The C conformance run also builds and runs the C and C++ producers there, and Getting Started's C consumer, with sanitizers |
 | Fixture compile checks | `scripts/check-fixtures.sh <target>` | Every fixture's generated tree compiles or type-checks with the target's toolchain |
 | Conformance | `conformance/run.sh` | Real consumers in every language against every sample, with leak counters at zero |
-| Version skew | `cargo xtask skew` | Bindings load a library that only added declarations, and report one that changed |
+| Version skew | `cargo xtask skew` | The C bindings load a library that only added declarations, and report one that changed |
 | Fuzzing | `crates/weaveffi-fuzz` | Parsers, the validator, and frame decoding never panic; value-buffer decoders reject malformed bytes cleanly |
 
 There are six fixtures:

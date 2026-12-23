@@ -348,8 +348,9 @@ an `*Error`, like a `throws: any` one, rather than panicking. Only using a
 closed object, or calling after a failed `Check`, still panics.
 
 A `cancellable` function cancels the native call when the context is done, and
-returns `ctx.Err()` (`context.Canceled` or `context.DeadlineExceeded`). If the
-library cancelled the call on its own, it returns `context.Canceled`:
+returns `ctx.Err()` (`context.Canceled` or `context.DeadlineExceeded`), unless the
+call finished first. If the library cancelled the call on its own, it returns
+`context.Canceled`:
 
 ```go
 ctx, cancel := context.WithTimeout(context.Background(), time.Second)

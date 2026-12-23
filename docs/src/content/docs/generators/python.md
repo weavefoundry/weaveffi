@@ -84,12 +84,13 @@ weaveffi generate -o bindings --target python
 pip install bindings/python
 ```
 
-At import, the module loads the producer library from the first of:
+At import, the module loads the producer library. If `{P}_LIBRARY` (for example
+`KVSTORE_LIBRARY`) is set, it tries only that path. Otherwise, it loads the first
+of:
 
-1. the path in `{P}_LIBRARY` (for example `KVSTORE_LIBRARY`),
-2. a library bundled inside the package directory (what `weaveffi package`
+1. a library bundled inside the package directory (what `weaveffi package`
    produces, and where `weaveffi generate --dev` copies the debug build), and
-3. the system loader's search path, by platform file name
+2. the system loader's search path, by platform file name
    (`libkvstore.dylib`, `libkvstore.so`, or `kvstore.dll`).
 
 On macOS, the system `python3` strips `DYLD_LIBRARY_PATH`, so prefer

@@ -392,7 +392,9 @@ way:
   domain error.
 
 Under every strategy, `-5` on an async call surfaces as the language's own
-cancellation error (see [Async and Cancellation](/guides/async/)).
+cancellation error (see [Async and Cancellation](/guides/async/)). The exception
+is a Swift function that isn't marked `throws`: if the library drops its call, [the
+process stops](/generators/swift/#async-and-cancellation).
 
 Error types are named after the IDL, never after WeaveFFI (see
 [Naming](/reference/naming/#errors)). Every target derives a domain's type name
@@ -425,8 +427,8 @@ the runtime code and the producer's message to help you diagnose it:
 
 ### Load-time checks
 
-Before the first call, every binding checks the library's ABI revision and the
-[contract](/reference/abi/#load-time-checks) of every declaration it was
+Before the first call, every binding except C's checks the library's ABI revision
+and the [contract](/reference/abi/#load-time-checks) of every declaration it was
 generated with. A failed check is a **catchable** error, so an application can
 report a stale or mismatched library and carry on:
 

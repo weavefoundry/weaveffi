@@ -266,7 +266,8 @@ What a failed call throws follows its `throws`:
 
 The runtime codes are constants on `NativeException`: `genericCode` (-1),
 `panicCode` (-2), `marshalCode` (-3), `foreignCode` (-4, a callback
-implementation failed), and `cancelledCode` (-5). Cancellation always surfaces
+implementation failed), and `cancelledCode` (-5). A Rust producer reports a failed
+callback as -1 or one of its own codes instead of -4. Cancellation always surfaces
 as `CancelledException`.
 
 ## Async and cancellation
@@ -424,12 +425,12 @@ for (final key in store.keys('user.')) {
 
 `weaveffi package` writes the pub package `dart/{package}/` with each desktop
 platform's library under `native/<platform>/`. The packaged loader picks the
-running platform's library (by `Abi.current()`) and looks for it in this order:
+running platform's library (by `Abi.current()`). If `{P}_LIBRARY` is set, it tries
+only that path. Otherwise, it looks in this order:
 
-1. the path in `{P}_LIBRARY`;
-2. inside the package itself, resolved with `Isolate.resolvePackageUriSync`;
-3. under the current working directory;
-4. on the system search path.
+1. inside the package itself, resolved with `Isolate.resolvePackageUriSync`;
+2. under the current working directory;
+3. on the system search path.
 
 A compiled app (`dart compile exe`) has no package to look inside. Ship
 `native/` with it and start it from the directory that holds `native/`, or set

@@ -74,8 +74,8 @@ Package](/guides/using-a-package/#install-it)):
 gem install ./kvstore-1.0.0-arm64-darwin.gem
 ```
 
-Or build a gem from the generated directory. It has no library inside, so the
-loader has to find one another way:
+Or build a gem from the generated directory. It has no library inside, even after
+`weaveffi generate --dev`, so the loader has to find one another way:
 
 ```bash
 cd bindings/ruby
@@ -88,11 +88,13 @@ says `requires Ruby version >= 3.2`. If you load the generated files without
 installing the gem, you may instead see ``undefined method `define' for
 Data:Class``.
 
-The loader opens the library from the first of:
+If `{P}_LIBRARY` (`KVSTORE_LIBRARY`) is set, the loader tries only that path.
+Otherwise, it opens the first of:
 
-1. the path in `{P}_LIBRARY` (`KVSTORE_LIBRARY`);
-2. a copy bundled at `lib/native/`, as in the gems `weaveffi package` writes;
-3. `libkvstore.dylib`, `libkvstore.so`, or `kvstore.dll` on the system search
+1. a copy bundled at `lib/native/`, where the gems `weaveffi package` writes have
+   one, and where `weaveffi generate --dev` copies the debug build for programs
+   that load the generated files directly (`ruby -I bindings/ruby/lib app.rb`);
+2. `libkvstore.dylib`, `libkvstore.so`, or `kvstore.dll` on the system search
    path.
 
 ```ruby

@@ -85,11 +85,13 @@ missing, or the host is the wrong one (Apple platforms need macOS, Windows
 needs Windows, and Linux needs Linux). The run fails only when no requested
 platform can be built.
 
-`build` and `package` follow one policy for a missing external tool (a C
-compiler, the NDK, Xcode, the .NET SDK): they warn, skip the artifact that
-needs it, finish everything else, and list every skipped artifact at the
-end. The run still exits `0`; pass `--strict` to exit `1` when anything was
-skipped (as CI should).
+`build` and `package` follow one policy for a missing external tool (the NDK,
+Xcode, or the .NET SDK): they warn, skip the artifact that needs it, finish
+everything else, and list every skipped artifact at the end. The run still exits
+`0`; pass `--strict` to exit `1` when anything was skipped (as CI should).
+
+They don't check for a C compiler or linker first. Without one, the build fails,
+and the run stops there with exit code `1`.
 
 ## Package
 
@@ -291,8 +293,8 @@ instead), then regenerate, build, and package.
 - **Kotlin.** The output is a Gradle project, not an `.aar` or `.jar`, so
   build one with Gradle.
 - **Cross-architecture Linux.** Building `linux-arm64` on an x64 host needs a
-  cross linker (`CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER`); an arm64
-  runner is simpler.
+  cross linker (`CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER`). Without one,
+  the build fails and stops the run. An arm64 runner is simpler.
 
 ## CI recipe
 

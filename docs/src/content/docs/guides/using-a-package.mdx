@@ -281,6 +281,11 @@ callback goes to the library, which decides what to do with it. It may fail the
 call that led to the callback, or it may ignore the exception without printing
 anything.
 
+**Node.js runs callbacks only from its event loop.** A callback from one of the
+library's threads waits until your current JavaScript finishes. If that JavaScript
+is a synchronous call that's waiting for the same thread, neither ever finishes, so
+[use an async function](/generators/node/#threading) if the library has one.
+
 **Dart differs in two ways.** A method that returns nothing runs later, on your
 event loop, so an exception in it never reaches the library: it's an uncaught
 error, which ends a command-line program. A method that returns a value works only

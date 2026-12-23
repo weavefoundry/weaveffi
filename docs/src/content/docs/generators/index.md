@@ -65,8 +65,8 @@ The generator pages share these terms:
 ## Tiers
 
 Every target passes the same conformance lanes. **Tier 1** targets (C, C++,
-Swift, Kotlin, Python, Node.js, and .NET) carry the stability promise and
-get ABI work first. **Tier 2** targets (Go, Ruby, Dart, and WebAssembly) may
+Swift, Kotlin, Python, Node.js, and .NET) get ABI work first, and 1.0 will freeze
+their APIs first. **Tier 2** targets (Go, Ruby, Dart, and WebAssembly) may
 lag Tier 1 on new ABI work. See
 [Stability](/stability/#target-tiers).
 

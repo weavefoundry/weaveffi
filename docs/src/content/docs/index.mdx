@@ -346,7 +346,7 @@ call a library from any language that speaks C.
     Declare a callback interface once and consumers implement it as a protocol, interface, or abstract class. Your library can retain the implementation and call it from any thread (with [limits in some languages](/guides/errors-and-memory/#thread-safety)), with typed returns and typed errors flowing back to the producer.
   </Card>
   <Card title="Bindings that refuse to drift" icon="approve-check-circle">
-    Every declaration exports a contract hash that the bindings check, along with the ABI revision, when they load the library. Stale bindings fail loudly, naming the declaration that changed, instead of misreading memory. A library that only added declarations, error codes, or callback methods keeps loading.
+    Every declaration exports a contract hash that the bindings check, along with the ABI revision, before the first call (in C, you call the check yourself). Stale bindings fail loudly, naming the declaration that changed, instead of misreading memory. A library that only added declarations, error codes, or callback methods keeps loading.
   </Card>
   <Card title="Standalone publishable packages" icon="open-book">
     Each package carries its own helpers (the value-buffer codec, error types, object wrappers, and loader), and no target needs compiled glue, so consumers never install WeaveFFI. `weaveffi package` bundles your prebuilt libraries into wheels, npm tarballs, gems, an XCFramework, a NuGet package, and more.
@@ -358,7 +358,7 @@ call a library from any language that speaks C.
 Every target passes the same end-to-end conformance suite against three [sample producers](/samples/) (`calculator`, `codec`, and `kvstore`), with every leak counter (objects, callbacks, iterators, cancel tokens, and buffers) at zero on exit. The [capability matrix](/generators/) compares all eleven.
 
 <div class="wf-tier not-content">
-  <h3 class="wf-tier__title">Tier 1 <span class="wf-tier__note">carries the stability promise and gets ABI work first</span></h3>
+  <h3 class="wf-tier__title">Tier 1 <span class="wf-tier__note">gets ABI work first, and is what 1.0 will freeze first</span></h3>
   <div class="wf-target-grid">
     <a class="wf-target-card" href="/generators/c/">
       <span class="wf-target-card__name">C</span>

@@ -51,7 +51,8 @@ depends mostly on what you pass:
 - **Scalars** pass by value, and optional scalars as a small `{has, value}`
   struct.
 - **Strings and bytes** pass as a borrowed pointer and length, so the producer
-  copies only what it keeps.
+  copies only what it keeps. Kotlin, Ruby, Dart, and WebAssembly first copy them
+  into memory the library can read.
 - **Numeric lists** pass the same way, as typed arrays the producer reads in
   place: a `&[f64]` parameter borrows memory the binding passes without copying it.
   Kotlin, Ruby, Dart, and WebAssembly first copy their own array into that memory,
@@ -188,8 +189,9 @@ releases it through the language's disposal idiom (`close()`, `Dispose()`,
 collector. The object is freed when the last reference anywhere goes.
 
 Whoever receives an object from the producer (as a return, an async result, an
-iterator element, or a callback argument) owns one reference to it; an object
-passed to the producer is only borrowed for the call. See [Errors and
+iterator element, or a callback argument) owns one reference to it. An object you
+pass as an argument is only borrowed for the call. One that a callback returns, or
+that's inside a record or collection, gives the producer a reference of its own. See [Errors and
 Memory](/guides/errors-and-memory/#objects).
 
 ## Which executor runs my async functions, and how does cancellation work?

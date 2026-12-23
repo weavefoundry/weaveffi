@@ -39,12 +39,16 @@ a crate named `key-store` installs as `key-store` in Python, but imports as
 On macOS and Linux, the message often mentions `dlopen`, the function that loads a
 library.
 
-A generated package that loads the library at run time (Python, Node.js, Kotlin,
-.NET, Dart, and Ruby) looks for it in three places, in order: the path in the
-`{P}_LIBRARY` environment variable, a copy bundled inside the package, and the
-system loader's search path. Kotlin on a desktop JVM reverses the last two: JNA
-tries `jna.library.path` and the system loader before the copy bundled in the JAR,
-so a stale library in either place wins.
+When the `{P}_LIBRARY` environment variable is set, a package that loads the
+library at run time tries only that path, so a wrong one fails even if there's a
+good copy elsewhere. Otherwise, it looks in these places, in order:
+
+- **Python, Node.js, and Ruby:** inside the package, then the system loader's search
+  path.
+- **.NET:** next to your app, then the search path.
+- **Dart:** inside the package if `weaveffi package` wrote it, then the search path.
+- **Kotlin on a desktop JVM:** `jna.library.path`, the search path, then the copy in
+  the JAR. A stale library in either of the first two wins.
 
 During development, either:
 

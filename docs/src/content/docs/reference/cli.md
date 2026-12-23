@@ -13,7 +13,7 @@ at or above the current directory.
 
 | Flag | Meaning |
 |------|---------|
-| `-q`, `--quiet` | Print only errors and warnings; accepted before or after any subcommand |
+| `-q`, `--quiet` | Print only errors and warnings (but `validate --warn` prints no warnings with it; see [issue 72](https://github.com/weavefoundry/weaveffi/issues/72)); accepted before or after any subcommand |
 | `-h`, `--help` | Print help for the CLI or a subcommand (`weaveffi help <command>` works too) |
 | `-V`, `--version` | Print the `weaveffi` version |
 

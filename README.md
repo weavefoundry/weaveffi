@@ -23,7 +23,7 @@ What you get, in every language:
   error enum, or a Go error type the consumer can match on, and a domain
   can gain codes without breaking deployed bindings.
 - **Async with cancellation.** `async` functions become `Promise`s,
-  coroutines, `Task`s, `async throws`, or awaitables. Cancelling a call to a
+  coroutines, `Task`s, futures, or awaitables. Cancelling a call to a
   function declared cancellable (with an `AbortSignal`, a `CancellationToken`, a
   `context.Context`, or task cancellation) cancels the native work.
 - **Callbacks.** A callback interface becomes a protocol, interface, or
@@ -31,7 +31,8 @@ What you get, in every language:
   thread. (Dart has [limits](docs/src/content/docs/generators/dart.md#callback-interfaces):
   callbacks need Dart 3.10 through 3.13, a method that returns a value runs only
   on the thread that passed it in, and two bugs can crash a program that uses
-  them.)
+  them. In Node.js, a call from another thread waits for the event loop, and
+  WebAssembly has only one thread.)
 - **Load-time safety.** Each generated package except C's checks the library's ABI
   revision and the contract of every declaration before the first call, so
   a stale binding fails with an error naming the declaration that changed
@@ -181,7 +182,7 @@ Started](docs/src/content/docs/getting-started.mdx).
 |---|---|---|---|---|---|---|
 | C | 1 | `{library}.h` (+ `{library}_buffer.h` codecs) | `_clone` / `_destroy` | completion callback | cancel token | `{ctx, vtable}` struct |
 | C++ | 1 | header over the C header, CMake target | RAII class | `std::future` | cancel token | abstract class |
-| Swift | 1 | SwiftPM package | `deinit` | `async throws` | task cancellation | protocol |
+| Swift | 1 | SwiftPM package | `deinit` | `async` | task cancellation | protocol |
 | Kotlin | 1 | Gradle (Android or JVM), through JNA | `close()` + cleaner | `suspend` | coroutine cancellation | interface |
 | Node.js | 1 | npm package, through koffi | `close()`, `Symbol.dispose` | `Promise` | `AbortSignal` | object |
 | Python | 1 | `pyproject.toml` package | `close()`, `with` | awaitable | task cancellation | abstract base class |
@@ -241,8 +242,9 @@ Commands that build a Rust producer take `--profile <name>` (`dev` for
 `build` and `package`) and the Cargo feature flags `-F`/`--features`,
 `--all-features`, and `--no-default-features`, which reach every build,
 including the one the API is read from. `build` and `package` skip, with a
-warning, an artifact whose external tool (a C compiler, Xcode, the .NET SDK)
-is missing. They fail only if nothing could be built, or with `--strict`.
+warning, a platform this machine can't build and an artifact whose tool (the
+NDK, Xcode, or the .NET SDK) is missing. They fail if nothing could be built, if
+a build fails (as it does without a C compiler), or with `--strict`.
 
 With a `[project]` table in `weaveffi.toml`, every command works without
 arguments from anywhere in the project:
