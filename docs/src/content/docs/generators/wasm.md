@@ -123,6 +123,12 @@ export declare function init(
 Vite includes the `.wasm` file without any configuration. If you bundle a Node.js
 program into one file, copy the `.wasm` next to it, or pass its bytes to `init()`.
 
+If the `.wasm` file is missing, a development server such as Vite may send its HTML page
+instead. `init()` then fails with a `CompileError` that says `expected magic word 00 61 73
+6d, found 3c 21 64 6f` (Chrome; the second number is the start of the HTML), `failed to
+match magic number` (Firefox), or `module doesn't start with '\0asm'` (Safari). Put the
+file next to `index.js`.
+
 You can call `init()` more than once: later calls return the same promise, and
 a failed load can be retried.
 

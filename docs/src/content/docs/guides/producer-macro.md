@@ -67,8 +67,8 @@ surface](/reference/abi/#runtime-surface) under the crate's prefix
 (`abi_version`, the error helpers, `alloc`, `run_free`, the cancel token
 functions, and `debug_live`). It also defines the crate's hidden tag type,
 `crate::__weaveffi::Tag`, which every attribute's expansion names, so a crate
-that forgets the call fails to compile at its first exported item with "cannot
-find `__weaveffi` in `crate`".
+that forgets the call fails to compile at its first exported item with "could not
+find `__weaveffi` in the crate root".
 
 ### One namespace
 
@@ -689,7 +689,7 @@ Each rejection is a compile error on the offending item.
 
 | Source | Why |
 |--------|-----|
-| `#![forbid(unsafe_code)]` in the crate | the generated functions need unsafe code; `#![deny(unsafe_code)]` works, and still covers your own |
+| `#![forbid(unsafe_code)]` in the crate (`allow(unsafe_code) incompatible with previous forbid`) | the generated functions need unsafe code; `#![deny(unsafe_code)]` works, and still covers your own |
 | a crate without `weaveffi::export_runtime!()` | every expansion names the crate's tag type, which the call defines |
 | a generic function, `impl` block, or type | each exported item has one C shape |
 | `#[weaveffi::export]` on a trait `impl`, or on anything but a `fn` or an `impl` | export an interface's inherent `impl` block |
@@ -714,8 +714,9 @@ Each rejection is a compile error on the offending item.
 | Source | Why |
 |--------|-----|
 | an interface method on `self` or `&mut self` | use `&self` or `self: Arc<Self>` with interior mutability |
-| an interface that isn't `Send + Sync` | objects are shared across threads; the compiler names the field's type |
+| an interface that isn't `Send + Sync` (a field "cannot be shared between threads safely" or "cannot be sent between threads safely") | objects are shared across threads; use a `Mutex`, an `RwLock`, or an atomic instead of `Cell` or `RefCell`, and `Arc` instead of `Rc` |
 | a callback method that's `async`, takes `&mut` parameters, or returns a plain `T` | return `Result<T, E>`, where `E` is one of the [errors a callback may use](#callback-interfaces) |
+| a callback method whose error domain lacks `From<weaveffi::ForeignError>` ("the trait bound `LookupError: From<ForeignError>` is not satisfied") | [implement it](#callback-interfaces), so that a failed callback has an error to return |
 | a callback trait without methods | its vtable needs at least one entry |
 
 ### Records, enums, errors, and custom types
@@ -726,7 +727,7 @@ Each rejection is a compile error on the offending item.
 | tuple fields in a record, variant, or error code | fields need names to appear in the IDL |
 | an error variant without an explicit positive discriminant | codes are stable values; `0` and negatives belong to the runtime |
 | a discriminant that isn't an integer literal fitting an `i32` | it crosses as an `int32_t` |
-| `#[weaveffi::error(no_display)]` on an enum without `Display` | you opted out of the generated impl |
+| `#[weaveffi::error(no_display)]` on an enum without `Display` ("the trait bound `LookupError: ToString` is not satisfied") | you opted out of the generated impl, so write your own |
 | `#[weaveffi::custom]` without `repr`, `lift`, or `lower` | all three are required |
 | `#[weaveffi::custom]` on an alias of a type that already crosses (`type UserId = u64`) | wrap the type in a newtype instead |
 

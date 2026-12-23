@@ -80,6 +80,12 @@ strips `DYLD_LIBRARY_PATH` from any process started through a protected binary
 (`/bin/sh`, `/usr/bin/env`, the system `python3`), so prefer an rpath set at link
 time (`-Wl,-rpath,/path/to/lib`) over that variable.
 
+A linker that can't find the library says `library 'kvstore' not found` (macOS),
+`cannot find -lkvstore` (Linux), or `cannot open input file 'kvstore.lib'` (Windows).
+Pass the library's directory as `-L/path/to/lib`. In Go, put that in `CGO_LDFLAGS`; in
+Swift, run `swift build -Xlinker -L/path/to/lib`. With MSVC, link the import library,
+`kvstore.dll.lib`.
+
 On macOS, an rpath applies only to a library whose install name starts with
 `@rpath`, as the output of `weaveffi build` does. The library in `target/debug`
 records Cargo's own absolute path, so a program linked against it, or against a
@@ -88,7 +94,8 @@ copy. Link against the output of `weaveffi build` instead. `otool -D` prints a l
 
 ### "the library doesn't export ..._abi_version"
 
-The file that the bindings loaded isn't this API's library. Check that
+The message names the function in full, such as `kvstore_abi_version`, and may say
+"does not export". The file that the bindings loaded isn't this API's library. Check that
 `{P}_LIBRARY` names the right file. If you generated from an IDL, also check that
 `[package] c_prefix` matches the prefix of the library's symbols.
 
@@ -127,17 +134,32 @@ that differs. To fix it:
 A library with declarations the bindings don't know about loads fine.
 
 Before the first call, every binding except C's compares the library with the
-declarations it was generated from. In Swift a mismatch stops the process, and in Go it panics, unless you call the
-[check function](/guides/errors-and-memory/#load-time-checks) first. A C program
-calls [`{p}_contract_check()`](/generators/c/) itself. In C, C++, Swift, and Go,
-which link the library, a missing declaration is an undefined-symbol error from the
-linker or the system's loader instead.
+declarations it was generated from. In Swift a mismatch stops the process, and in Go it
+panics, unless you call the [check
+function](/guides/errors-and-memory/#load-time-checks) first. A C program calls
+[`{p}_contract_check()`](/generators/c/) itself.
+
+In C, C++, Swift, and Go, which link the library, a missing declaration is an error from
+the linker (`Undefined symbols for architecture arm64`, `undefined reference`, or
+`unresolved external symbol`) or from the system's loader (`Symbol not found` or
+`undefined symbol`) instead. The symbol may end in a hash, such as
+`kvstore_contract_dc5ad183936cb6fc`. The comment beside it in the bindings' `kvstore.h`
+names the declaration, here `Store.get`. If the linker reports every symbol, the link
+command doesn't name the library.
 
 ### The library implements a different C ABI revision
 
-The load error reports two revision numbers, the bindings' and the library's. In
-Python, for example, it starts with
-`C ABI mismatch: these bindings expect revision 6`.
+The load error reports two revision numbers, the bindings' and the library's. The words
+depend on the language:
+
+- **Python, Ruby, and .NET:** `ABI mismatch: these bindings expect revision 6`, and then
+  the revision that the library reports.
+- **Node.js and WebAssembly:** `the native library implements ABI revision 5, but these
+  bindings require revision 6`.
+- **Kotlin and Swift:** `implements C ABI revision 5, but these bindings need revision 6`.
+- **Go:** `the linked library implements C ABI revision 5, but these bindings were
+  generated for revision 6`.
+- **C++:** `C ABI revision mismatch (header 6, library 5)`.
 
 The bindings came from one WeaveFFI version's CLI and the library from another
 version's `weaveffi` crate, often because a stale copy of the library was found
@@ -147,7 +169,7 @@ regenerate the bindings, and check which copy of the library they load.
 
 ## Building a Rust producer
 
-### "cannot find `__weaveffi` in `crate`"
+### "could not find `__weaveffi` in the crate root"
 
 The crate doesn't call `weaveffi::export_runtime!()`. Every attribute's
 expansion names a type that call defines, so add it once at the crate root
@@ -308,9 +330,10 @@ so its failures are catchable.
 
 ### "there is no reactor running"
 
-An async call fails with `-2` and this message when its future awaits Tokio's
-timers or I/O outside a Tokio runtime. That happens with the `weaveffi` crate's
-default features off (`default-features = false`), because each async call then
+The whole message is "there is no reactor running, must be called from the context of a
+Tokio 1.x runtime". An async call fails with `-2` and this message when its future
+awaits Tokio's timers or I/O outside a Tokio runtime. That happens with the `weaveffi`
+crate's default features off (`default-features = false`), because each async call then
 runs on a plain thread of its own. Keep the default `tokio` feature, or install
 a Tokio spawner with `weaveffi::set_spawner` (see [Async and
 Cancellation](/guides/async/#choosing-an-executor)).

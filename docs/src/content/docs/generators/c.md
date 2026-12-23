@@ -113,8 +113,8 @@ wants it calls `dlopen` itself. To ship the library with your program, see
 same.
 
 Every C identifier starts with the prefix (`kvstore_`, or `KVSTORE_` for
-macros), so any number of WeaveFFI libraries link into one program without
-symbol collisions.
+macros), so the names of two WeaveFFI libraries never clash. Linking them
+statically [has limits](/faq/#can-two-weaveffi-libraries-live-in-one-process).
 
 ## Load-time checks
 

@@ -96,6 +96,9 @@ go mod edit -replace kvstore=../bindings/go
 go get kvstore
 ```
 
+Without the `replace`, Go says `package kvstore is not in std` or `malformed module path
+"kvstore": missing dot in first path element`.
+
 The bindings include the bundled header and link with `-l{library}`, so you
 supply only the library's directory (on macOS, the second variable is
 `DYLD_LIBRARY_PATH`):

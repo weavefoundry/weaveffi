@@ -162,6 +162,9 @@ is missing, ask the author to add it. You might find out from the installer (pip
 says that the wheel "is not a supported wheel on this platform") or, in Go, C,
 and C++, from a build that can't find the library.
 
+On Linux, pip also says so when the distribution's glibc is older than the one the
+package needs, or when it uses musl instead, as Alpine does.
+
 ## Learn your language's conventions
 
 Your language's page describes the package in full. These are the parts you'll
