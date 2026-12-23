@@ -638,7 +638,7 @@ so `{p}_run_free`, `{p}_error_clear`, `{p}_error_free`, and the adoption of a
 callback's returned run must all use the allocator `{p}_alloc` uses.
 
 [Getting Started](/getting-started/#implementing-an-idl-in-c) builds a small
-producer from start to finish. [Writing a Producer in C](/guides/c-producer/)
+producer from start to finish. [Writing a Producer in C or C++](/guides/c-producer/)
 covers the rest: decoding and returning records, reference-counted objects,
 callbacks, iterators, and async functions, with a tested example of each.
 

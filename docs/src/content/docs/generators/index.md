@@ -150,7 +150,7 @@ generated package, asserts concrete results, and checks that every
 
 The C lanes also implement a producer by hand (`c-producer-exports`) and check
 that it exports every symbol the header requires. The `c-examples` lane builds
-and calls the two [C producers these docs show](/samples/#examples).
+and calls the three [C and C++ producers these docs show](/samples/#examples).
 
 ```bash
 bash conformance/run.sh                        # every lane

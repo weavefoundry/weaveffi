@@ -14,6 +14,7 @@ const ACCEPTED: &[&str] = &[
     "drawing/drawing.yml",
     "greeter/greeter.yml",
     "notebook/notebook.yml",
+    "wordlist/wordlist.yml",
 ];
 
 /// Files only ever read as another document's import.

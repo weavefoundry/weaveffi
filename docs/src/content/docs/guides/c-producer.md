@@ -1,6 +1,6 @@
 ---
-title: "Writing a Producer in C"
-description: "Implement a WeaveFFI API in C: records, typed errors, objects, callbacks, iterators, async functions, and a checklist of what a producer owes its consumers."
+title: "Writing a Producer in C or C++"
+description: "Implement a WeaveFFI API in C or C++: records, typed errors, objects, callbacks, iterators, async functions, and what a producer owes its consumers."
 ---
 
 A producer can be written in any language that exports C symbols. In Rust, the
@@ -13,11 +13,12 @@ take care: who owns each value, and what the consumer is promised.
 smallest C producer, from the IDL to a call from Python. Start there if you
 haven't built one.
 
-Every example on this page is a region of
+The C examples on this page are regions of
 [`examples/idl/notebook`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl/notebook),
 a small notebook written in C with POSIX threads. The conformance harness
 builds it with the address and undefined-behavior sanitizers and calls every
-function.
+function. If your library is in C++, read about the rules here, then see
+[Wrapping a C++ library](#wrapping-a-c-library).
 
 ## The API
 
@@ -237,6 +238,77 @@ Use one allocator, with an alignment of 8, for every run that changes hands. A
 consumer frees your runs with `{p}_run_free`. A run that a callback returns comes
 from your own `{p}_alloc`, so you free it the same way.
 
+## Wrapping a C++ library
+
+The header also compiles as C++, so you can implement it with the classes you
+already have. This section uses a second example,
+[`examples/idl/wordlist`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl/wordlist),
+which exposes this class:
+
+```cpp
+{{#include ../../../examples/idl/wordlist/wordlist.cpp:class}}
+```
+
+The IDL describes only what consumers should see. It turns the class's exception
+into an error domain:
+
+```yaml
+{{#include ../../../examples/idl/wordlist/wordlist.yml}}
+```
+
+**Never let an exception leave an exported function.** The caller is C code, or
+another language, so an uncaught exception ends the process at best. Run the body
+of every function that can throw through one wrapper that turns exceptions into
+errors:
+
+```cpp
+{{#include ../../../examples/idl/wordlist/wordlist.cpp:guarded}}
+```
+
+Order the `catch` blocks from the most specific to the least. An exception you
+expected gets a code from the domain, and one you didn't is `-2`, as a Rust panic
+is. `noexcept` stops the process if one still escapes.
+
+Define the opaque struct to hold the class, its reference count, and a lock if
+the class isn't safe to use from several threads:
+
+```cpp
+{{#include ../../../examples/idl/wordlist/wordlist.cpp:object}}
+```
+
+Two helpers convert strings. Each throws on failure, which the wrapper reports.
+(`wordlist_reader_utf8` comes from `wordlist_buffer.h`, which is generated only
+for an API that passes value buffers, as `words` does.)
+
+```cpp
+{{#include ../../../examples/idl/wordlist/wordlist.cpp:values}}
+```
+
+Each method is then a few lines:
+
+```cpp
+{{#include ../../../examples/idl/wordlist/wordlist.cpp:methods}}
+```
+
+- **Copy in and out.** Don't keep a pointer into an argument, or return one into a
+  `std::string` or `std::vector`.
+- **Match the header's signatures exactly.** C++ treats a function whose
+  parameters differ as an overload with a mangled name, so the header's symbol is
+  never defined.
+- **Free what the generated helpers allocate** with a destructor, as `Writer`
+  does, so an exception can't leak it.
+
+[The runtime surface](#the-runtime-surface) relies on C's implicit `void*`
+conversions and atomics, so keep it in a C file of its own, such as the
+example's
+[`runtime.c`](https://github.com/weavefoundry/weaveffi/blob/main/examples/idl/wordlist/runtime.c).
+Compile that with the C compiler, and link everything with the C++ one:
+
+```bash
+cc -c -fPIC -I bindings/c runtime.c
+c++ -std=c++17 -shared -fPIC -I bindings/c wordlist.cpp runtime.o -o libwordlist.so
+```
+
 ## Build it
 
 Name the library after the `library` field of the identity (`[package] name`,
@@ -277,6 +349,7 @@ What a consumer relies on, whichever language the producer is written in:
 - Vtables are checked for size, a null entry, and thread affinity before
   each method call.
 - No lock is held while calling a callback or a completion.
+- No C++ exception leaves an exported function.
 - Each async call completes exactly once, and takes what it needs before it
   returns.
 

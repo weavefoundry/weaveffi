@@ -26,7 +26,8 @@ To *consume* a library from C++, `--target cpp` emits a header-only RAII API
 with `std::optional`, `std::vector`, `std::future`, exceptions, and a
 `CMakeLists.txt`; see [C++](/generators/cpp/). To *expose* an existing C++
 library, describe the surface in an IDL and implement the generated C header in
-C++. [Writing a Producer in C](/guides/c-producer/) shows how. WeaveFFI doesn't
+C++. [Wrapping a C++ library](/guides/c-producer/#wrapping-a-c-library) shows
+how. WeaveFFI doesn't
 parse C++ headers. For automatic wrapping of C++ headers, look at
 [autocxx](https://github.com/Choochmeque/autocxx) or
 [SWIG](https://www.swig.org/).

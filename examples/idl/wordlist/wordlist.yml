@@ -1,0 +1,28 @@
+version: "0.13.0"
+doc: A word list implemented in C++.
+errors:
+  - name: WordError
+    doc: Why a word was rejected.
+    codes:
+      - name: InvalidWord
+        code: 1
+        message: a word can't be empty or contain a space
+interfaces:
+  - name: WordList
+    doc: A set of words, safe to use from any thread.
+    constructors:
+      - name: new
+        doc: Create an empty list.
+    methods:
+      - name: add
+        doc: Add a word. Returns whether it's new to the list.
+        params:
+          - { name: word, type: string }
+        return: bool
+        throws: WordError
+      - name: longest
+        doc: The longest word, or an empty string if there are none.
+        return: string
+      - name: words
+        doc: Every word, in alphabetical order.
+        return: "[string]"

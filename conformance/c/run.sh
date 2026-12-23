@@ -73,11 +73,11 @@ c_producer_exports() {
             LD_LIBRARY_PATH="$OUT:${LD_LIBRARY_PATH:-}" "$OUT/c_producer_check"
 }
 
-# The C producers the docs show (examples/idl/greeter and
-# examples/idl/notebook): generate each one's headers from its IDL, build it
-# with its check program under the address and undefined-behavior sanitizers,
-# and run it. The greeter also builds as the shared library Getting Started
-# describes.
+# The producers the docs show (examples/idl/greeter and examples/idl/notebook
+# in C, and examples/idl/wordlist in C++): generate each one's headers from its
+# IDL, build it with its check program under the address and undefined-behavior
+# sanitizers, and run it. The greeter also builds as the shared library Getting
+# Started describes.
 c_examples() {
     local name dir
     for name in greeter notebook; do
@@ -89,6 +89,16 @@ c_examples() {
             -lpthread -o "$dir/check" \
             && "$dir/check" || return 1
     done
+
+    dir="$OUT/c_example_wordlist"
+    cargo run -q --bin weaveffi -- generate examples/idl/wordlist/wordlist.yml \
+        --target c --out "$dir" --quiet || return 1
+    local san=(-Wall -Wextra -Werror -g -fsanitize=address,undefined -I "$dir/c")
+    clang -std=c11 "${san[@]}" -c examples/idl/wordlist/runtime.c -o "$dir/runtime.o" \
+        && clang++ -std=c++17 "${san[@]}" examples/idl/wordlist/wordlist.cpp \
+            examples/idl/wordlist/check.cpp "$dir/runtime.o" -lpthread -o "$dir/check" \
+        && "$dir/check" || return 1
+
     clang -shared -fPIC -I "$OUT/c_example_greeter/c" examples/idl/greeter/greeter.c \
         -o "$OUT/c_example_greeter/libgreeter.$EXT"
 }
