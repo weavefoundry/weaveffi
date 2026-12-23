@@ -72,6 +72,10 @@ The format is compositional, so `{string:[T?]}`, records inside records, and
 lists of rich enums need no special cases. A map's encoding never repeats a key,
 so no entry can silently disappear between the two sides.
 
+Every value that crosses in a buffer takes at least one byte: an absent optional is a
+single `0` byte, and an empty list or map is a count of zero. An empty run is never a
+valid value buffer.
+
 Example: a `Point { x: f64, y: f64 }` with `x = 1.5`, `y = -2.0` is 16 bytes,
 `00 00 00 00 00 00 F8 3F 00 00 00 00 00 00 00 C0`. A `[string]` of `["hi"]` is
 `01 00 00 00 02 00 00 00 68 69`.

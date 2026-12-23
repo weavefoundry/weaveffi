@@ -26,7 +26,7 @@ Two conversions turn an arbitrary name into identifiers:
   characters collapsed to one `_` and leading and trailing `_` dropped; a
   leading digit gets a `lib_` prefix. `my-kv.store` becomes `my_kv_store`,
   `3d-engine` becomes `lib_3d_engine`.
-- **PascalCase**: each run of letters and digits starts a word whose first
+- **PascalCase** (of a package name): each run of letters and digits starts a word whose first
   letter is uppercased, and existing capitals are kept; a leading digit gets
   an `N` prefix. `my-kv.store` becomes `MyKvStore`.
 
@@ -100,6 +100,13 @@ iterator's type, which spells the function name in PascalCase
 [C ABI contract](/reference/abi/#signatures); validation rejects any API in
 which two declarations produce the same identifier (`SymbolCollision`).
 
+That conversion isn't the one that [package names](#identity) use. It splits the name
+into words at each `_`, before a capital that follows a lowercase letter, and before the
+last capital of a run when a lowercase letter follows it, ignoring any digits in
+between. Then it uppercases each word's first letter and lowercases the rest, so
+`get_HTTP_items` becomes `GetHttpItems`. The contract check doesn't cover this name, so
+if you write bindings by hand and get it wrong, you find out from a missing symbol.
+
 ## Identifiers in generated code
 
 IDL names are expected in `snake_case` for functions, parameters, and
@@ -146,7 +153,7 @@ The root's name depends on the target:
   name (`CodecLibraryError` beside the `codec` sample's `CodecError` domain).
 
 Domains and codes follow one rule in every target: convert the name to
-PascalCase, strip one trailing `Exceptions`, `Exception`, `Errors`, or `Error`,
+[PascalCase](#c-identifiers), strip one trailing `Exceptions`, `Exception`, `Errors`, or `Error`,
 then add the target's suffix. So `KvError` stays `KvError` (or becomes
 `KvException`), `KitchenErrors` becomes `KitchenError`, `Failure` becomes
 `FailureError`, and a code `KEY_NOT_FOUND` becomes `KeyNotFoundError`. Write

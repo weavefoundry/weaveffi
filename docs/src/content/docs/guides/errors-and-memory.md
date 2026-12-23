@@ -251,8 +251,9 @@ method's error type, like any other callback failure.
 
 ## Iterators
 
-An `iter<T>` return is an opaque `{p}_..._Iterator*` with two functions, which
-the generated wrappers call for you:
+An `iter<T>` return is an opaque pointer, such as
+`kvstore_Store_KeysIterator*`, with two functions, which the generated wrappers call
+for you:
 
 - `_next(iter, &item, &err)` writes one element, which the consumer owns under
   the return rules above, and returns `1`. It returns `0` both at the end and on

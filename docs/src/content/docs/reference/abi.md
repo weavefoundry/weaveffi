@@ -63,7 +63,8 @@ A run holds, by type:
 - anything else: a [value buffer](/reference/value-buffers/).
 
 `len` always counts **bytes**. Null with length `0` is the empty run, and a
-null pointer with a non-zero length is malformed.
+null pointer with a non-zero length is malformed. A non-null pointer with length
+`0` is empty too, though a typed array's must still be aligned.
 
 A `bool` (and an OptDirect's `has`) is a C `bool`, one byte; the producer
 rejects any byte but `0` and `1` as a marshalling failure (`-3`). An
@@ -108,8 +109,8 @@ parameter. A parameter may not be named `self`, `ctx`, `out_err`,
 
 In an iterator's type, `{Owner_}` is empty for a free function and the
 interface name plus `_` for a member, and `{PascalF}` is the function name in
-PascalCase: `stream_items` returns a `kitchen_sink_StreamItemsIterator`, and
-`Store.keys` a `kvstore_Store_KeysIterator`.
+[PascalCase](/reference/naming/#c-identifiers): `stream_items` returns a
+`kitchen_sink_StreamItemsIterator`, and `Store.keys` a `kvstore_Store_KeysIterator`.
 
 Enum, tag, and error-code types are `typedef int32_t` with their constants
 in an anonymous `enum`, never `typedef enum`: a C enum's size is the
@@ -513,6 +514,12 @@ producer as a callback failure, `-4` with the consumer's message, so a
 consumer bug can't masquerade as a domain error. A Rust producer's method
 returns `Result<T, E>`, its `E` built from a typed code or, for a callback
 failure, with `From<weaveffi::ForeignError>`.
+
+A typed error's message may still have its placeholders (`more than {limit} words`),
+because most bindings send the code's default `message` as written ([issue
+145](https://github.com/weavefoundry/weaveffi/issues/145)). A producer that reports
+the error to its own caller should write the message again from the decoded fields, as
+the Rust runtime does.
 
 ## Async functions
 

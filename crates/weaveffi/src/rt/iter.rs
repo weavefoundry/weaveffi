@@ -86,8 +86,8 @@ impl<UT, T: FfiType<UT>, E: ErrorType<UT>> IterReturn<UT> for Result<Iter<T>, E>
     }
 }
 
-/// The opaque iterator handle a launcher returns (`{prefix}_..._Iterator*`
-/// in C).
+/// The opaque iterator handle a launcher returns (such as
+/// `kvstore_Store_KeysIterator*` in C).
 ///
 /// The handle never holds its lock while the producer's `next` runs: `_next`
 /// takes the iterator out, advances it, and puts it back. A `_next` that

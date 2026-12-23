@@ -184,7 +184,9 @@ you're on a thread it allows:
 - **Recognize typed errors.** When the method declares an error domain, compare
   `err.code` with the codes you know, and decode the payload with
   `{p}_{Domain}_{Code}_payload_decode` before you clear the error. Treat an
-  unknown code, or a payload that doesn't decode, as `-4`.
+  unknown code, or a payload that doesn't decode, as `-4`. If you report the error to
+  your own caller, write its message from the decoded fields, because the one you
+  received may [still have its placeholders](/reference/abi/#callback-errors).
 - **Honor the thread-affine flag** for methods that return a value. Methods that
   return nothing, and `free`, may run on any thread (see [Thread-affine
   callbacks](/guides/errors-and-memory/#thread-affine-callbacks)).

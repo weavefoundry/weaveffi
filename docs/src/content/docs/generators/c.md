@@ -556,7 +556,7 @@ An `iter<T>` return lowers to an opaque iterator pointer with `_next` and
 
 - `{Owner_}` is the interface name plus `_` for a member, and empty for a free
   function.
-- `{PascalF}` is the function name in PascalCase.
+- `{PascalF}` is the function name in [PascalCase](/reference/naming/#c-identifiers).
 
 So `Store.keys` returns a `kvstore_Store_KeysIterator`, and the free function
 `stream_items` a `kitchen_sink_StreamItemsIterator`:
