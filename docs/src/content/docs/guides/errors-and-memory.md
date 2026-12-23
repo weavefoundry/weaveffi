@@ -254,10 +254,10 @@ method's error type, like any other callback failure.
 An `iter<T>` return is an opaque `{p}_..._Iterator*` with two functions, which
 the generated wrappers call for you:
 
-- `_next(iter, &item, &err)` writes one element and returns `1`, or returns `0`
-  at the end. The consumer owns each element under the return rules above.
-  `_next` checks that the item pointer is non-null before it pulls an element,
-  so a bad call never loses one.
+- `_next(iter, &item, &err)` writes one element and returns `1`. It returns `0`
+  both at the end and on failure, so check `err` after the loop. The consumer
+  owns each element under the return rules above. `_next` checks that the item
+  pointer is non-null before it pulls an element, so a bad call never loses one.
 - `_destroy(iter)` is called exactly once, on exhaustion or when the consumer
   abandons the iteration early.
 
@@ -267,12 +267,15 @@ a callback the producer's `next` calls) fails with `-3` rather than blocking.
 
 ```c
 /* kvstore's `Store.keys(prefix: string?) -> iter<string>`. */
+const uint8_t absent = 0;                /* a value buffer holding no value */
+kvstore_run no_prefix = {&absent, 1};
 kvstore_Store_KeysIterator* keys = kvstore_Store_keys(store, no_prefix, &err);
 kvstore_run key;
 while (kvstore_Store_KeysIterator_next(keys, &key, &err) == 1) {
     printf("%.*s\n", (int)key.len, (const char*)key.ptr);
     kvstore_run_free(key);
 }
+if (err.code != 0) kvstore_error_clear(&err);           /* stopped early */
 kvstore_Store_KeysIterator_destroy(keys);
 ```
 

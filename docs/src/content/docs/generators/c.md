@@ -423,6 +423,27 @@ KITCHEN_SINK_API void kitchen_sink_do_cancellable(kitchen_sink_run input, kitche
   each call holds its own reference. A cancelled call completes with `-5`.
   Pass `NULL` for no cancellation.
 
+The completion owns `err` and `result`, whichever it gets:
+
+```c
+/* kvstore's `Store.compact(pause_ms: u32) -> u32`, async and cancellable. */
+static void on_compacted(void* context, kvstore_error* err, uint32_t removed) {
+    (void)context;                       /* the pointer the caller passed */
+    if (err == NULL) {
+        printf("removed %u\n", removed);
+    } else {
+        printf("failed (%d): %.*s\n", err->code, (int)err->message_len,
+               (const char*)err->message_ptr);   /* failed (-5): cancelled */
+        kvstore_error_free(err);
+    }
+}
+
+kvstore_cancel_token* token = kvstore_cancel_token_create();
+kvstore_Store_compact(store, 60000, token, on_compacted, NULL);
+kvstore_cancel_token_cancel(token);      /* from any thread */
+kvstore_cancel_token_destroy(token);     /* the call holds its own reference */
+```
+
 ## Callback interfaces
 
 A callback interface lowers to a `{ctx, vtable}` argument struct passed by
@@ -540,6 +561,20 @@ KITCHEN_SINK_API void kitchen_sink_StreamItemsIterator_destroy(kitchen_sink_Stre
 to `*out_item` and returns `1`, or returns `0` when exhausted or on failure
 (check `err.code`). Release each item under its return ownership rule, and
 call `_destroy` exactly once, on exhaustion or early exit.
+
+```c
+/* kvstore's `Store.keys(prefix: string?) -> iter<string>`. */
+const uint8_t absent = 0;                /* a value buffer holding no value */
+kvstore_run no_prefix = {&absent, 1};
+kvstore_Store_KeysIterator* keys = kvstore_Store_keys(store, no_prefix, &err);
+kvstore_run key;
+while (kvstore_Store_KeysIterator_next(keys, &key, &err) == 1) {
+    printf("%.*s\n", (int)key.len, (const char*)key.ptr);
+    kvstore_run_free(key);
+}
+if (err.code != 0) kvstore_error_clear(&err);           /* stopped early */
+kvstore_Store_KeysIterator_destroy(keys);
+```
 
 ## Packaging
 
