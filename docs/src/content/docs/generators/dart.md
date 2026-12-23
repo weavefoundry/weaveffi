@@ -238,6 +238,9 @@ try {
 }
 ```
 
+In an exception you construct yourself, placeholders in the default message
+(`{key}`) aren't filled in; only the producer does that.
+
 A library may declare several domains, and a function names the one it
 throws; codes are only unique within a domain, so the bindings decode a
 failure by the function's domain (calculator's `CalcError.DivisionByZero`
@@ -352,8 +355,8 @@ can't catch either one:
   aborts with `Cannot invoke native callback from a leaf call` ([issue
   108](https://github.com/weavefoundry/weaveffi/issues/108)). In the kvstore
   sample, each listener gets `accepts` (which returns a value) and then `onChange`
-  (which doesn't), so two listeners on one store abort at the first `put`. So does
-  one listener when `importLines` imports two lines. Use one listener, and make
+  (which doesn't). With two listeners on one store, the second's `accepts` follows
+  the first's `onChange`, so the first `put` aborts. So does one listener when `importLines` imports two lines. Use one listener, and make
   one change per call.
 - **An object that holds a callback, left to the garbage collector.** The process
   crashes with a segmentation fault ([issue

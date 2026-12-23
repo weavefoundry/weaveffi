@@ -28,7 +28,8 @@ Three groups of arguments appear on several subcommands:
   `--config <PATH>` names the `weaveffi.toml` to use; by default it's the
   nearest one at or above the input (or the current directory when there's no
   input). Start a relative input with `./`, because [a
-  bug](/guides/config/#discovery) can hide the file otherwise.
+  bug](/guides/config/#discovery) can otherwise keep the CLI from finding
+  `weaveffi.toml`.
 - **Cargo features** (the same commands): `-F, --features <LIST>`
   (comma-separated), `--all-features`, and `--no-default-features`. Passing any
   of these replaces `[build] features`, `all_features`, and

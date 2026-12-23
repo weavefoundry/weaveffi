@@ -13,12 +13,8 @@ Kotlin/JVM library for desktop and server JVMs.
 Records become data classes, interfaces `AutoCloseable` wrappers, async
 functions `suspend` functions, and callback interfaces Kotlin `interface`s. The
 free functions are members of one `object` named after the library. They're
-`@JvmStatic`, so Java calls them as static methods.
-
-Java can't call everything, though. Kotlin mangles the name of any function that
-takes or returns an unsigned integer (`count` compiles to `count-s-VKNKU`), and of
-the getter of an unsigned field. `suspend` functions are awkward from Java too.
-Wrap those in a Kotlin function of your own.
+`@JvmStatic`, so Java calls most of them as static methods (see [Known
+limitations](#known-limitations) for the exceptions).
 
 Kotlin is a [Tier 1](/stability/#target-tiers) target: it tracks every
 ABI revision as it lands and runs the full conformance suite in CI.
@@ -271,8 +267,8 @@ companion object: `Store.open(path)`, `Store.defaultCapacity()`.
 `close()` (or `use { }`) releases the reference. Closing twice is safe, and
 using a closed wrapper throws `IllegalStateException`. A wrapper you never
 close is released by a daemon thread after it's garbage collected, on every
-Android API level. That can't happen while a callback implementation that the
-object retains holds the wrapper, so close it yourself in that case.
+Android API level. But if an object keeps a callback that holds the object's own wrapper, the two
+keep each other alive, so close that wrapper yourself.
 
 Every call borrows the receiver and every object argument for its whole
 duration, so the object is never freed under native code: a `close()` during a
@@ -435,6 +431,10 @@ only Gradle (`gradle assembleRelease` or `gradle jar`). See
 
 ## Known limitations
 
+- Java can't call everything. Kotlin mangles the name of any function that takes or
+  returns an unsigned integer (`count` compiles to `count-s-VKNKU`), and of the
+  getter of an unsigned field, and `suspend` functions are awkward from Java. Wrap
+  those in a Kotlin function of your own.
 - Gradle builds aren't exercised by the conformance suite, which compiles
   the same sources with `kotlinc` against the JNA jar.
 - Every call goes through JNA's reflective dispatch, which costs more per

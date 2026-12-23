@@ -185,8 +185,8 @@ each token is one reference.
 Every generated wrapper owns exactly one reference and releases it through
 the language's disposal idiom (`close()`, `Dispose()`, `deinit`, a C++
 destructor, `Close()`), with a finalizer or cleaner backstop where the
-runtime has one. Each binding also keeps the wrapper alive for the duration
-of every native call, so a wrapper that becomes unreachable mid-call can't
+runtime has one. Each binding except C++'s also keeps the wrapper alive for the
+duration of every native call, so a wrapper that becomes unreachable mid-call can't
 free the object under it. An in-flight async call holds its own reference.
 
 ## Callback interfaces
@@ -534,7 +534,8 @@ thread restriction of their own. An async completion may arrive on any producer
 thread, and each binding [passes the result to its
 caller](/guides/async/#the-completion-contract) in the language's usual way. A
 callback method runs on whichever thread the producer calls it from, except in
-JavaScript, which has one thread, and in Dart, whose binding marks its vtables
+JavaScript, which has one thread, in Ruby, where a call from a library thread runs
+on the ffi gem's own thread, and in Dart, whose binding marks its vtables
 [thread-affine](#thread-affine-callbacks). A hand-written producer with
 thread-affine state should document it, and must honor the vtable flag.
 
@@ -544,6 +545,9 @@ thread-affine state should document it, and must honor the vtable flag.
   like every run's.
 - **Reading the message as a C string.** It isn't NUL-terminated and may be
   null; use `message_len`.
+- **Letting a callback hold its own object.** If an object keeps a callback that
+  holds a reference to the same object, neither is ever released. Release the
+  callback's reference, or remove the callback.
 - **Freeing borrowed inputs.** Parameters are the caller's; never pass them to
   `{p}_run_free` or `_destroy`.
 - **Misaligned typed arrays.** A typed-array parameter must be aligned for its

@@ -47,7 +47,8 @@ through a protected binary (`/bin/sh`, `/usr/bin/env`, the system
 On macOS, an rpath applies only to a library whose install name starts with
 `@rpath`, as the output of `weaveffi build` does. The library in `target/debug`
 records Cargo's own absolute path instead. A program linked against it, or against
-a copy of it, always loads that file. `otool -D` prints a library's install name.
+a copy of it, always loads that file, so link against the output of `weaveffi build` instead.
+`otool -D` prints a library's install name.
 
 ### "the library doesn't export ..._abi_version"
 
@@ -207,7 +208,7 @@ fault, the message names it (`{param}: {message}`). The usual causes are:
 This is the code of the `ForeignError` a producer gets when a callback fails. A
 Rust function that returns that error to its own caller reports it as `-1`,
 with the same message. Usually the consumer's implementation failed, and the
-message is the consumer's. Three messages mean something else:
+message is the consumer's. Two messages mean something else:
 
 - **`callback called off its thread`.** Dart can run a callback that returns a
   value only on its isolate's thread, so the Dart binding marks its vtables
@@ -215,11 +216,15 @@ message is the consumer's. Three messages mean something else:
   runtime then refuses such a call from any thread but the one that passed the
   callback in. Call value-returning methods of a Dart callback on that thread,
   or make them return nothing (`void` methods may run on any thread).
-- **`Cannot invoke native callback from a leaf call`.** A bug in the Dart binding
-  ended the process. See [Callback crashes](/generators/dart/#callback-crashes).
 - **"the binding doesn't implement callback method ..."** The consumer's
   bindings were generated before the method was added to the callback
   interface. Regenerate them.
+
+### "Cannot invoke native callback from a leaf call"
+
+A bug in the Dart binding ended the process. [Callback
+crashes](/generators/dart/#callback-crashes) says what causes it and how to avoid
+it.
 
 ### A deadlock in a callback
 

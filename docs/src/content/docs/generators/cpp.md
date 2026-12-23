@@ -100,13 +100,15 @@ install(TARGETS app DESTINATION .)
 install(FILES $<TARGET_FILE:kvstore> DESTINATION .)
 ```
 
-`cmake --install build --prefix out` then writes both files to `out/`. This works
-for the archives `weaveffi package` writes, for C and C++ alike, because each
-defines a `kvstore` target for its bundled library. With the generated directory,
-install the file you named instead: `install(FILES ${KVSTORE_LIBRARY} DESTINATION
-.)`. Without CMake, link with
-`-Wl,-rpath,@executable_path` on macOS or `-Wl,-rpath,'$ORIGIN'` on Linux. Windows
-has no rpath, but it looks for the DLL next to the program.
+`cmake --install build --prefix out` then writes both files to `out/`. The example
+works as is with the archives `weaveffi package` writes, for C and C++ alike,
+because each defines a `kvstore` target for its bundled library. The generated
+directory has no such target, so install the file that `KVSTORE_LIBRARY` names
+instead: `install(FILES ${KVSTORE_LIBRARY} DESTINATION .)`.
+
+Without CMake, link with `-Wl,-rpath,@executable_path` on macOS or
+`-Wl,-rpath,'$ORIGIN'` on Linux. Windows has no rpath, but it looks for the DLL next
+to the program.
 
 On macOS, the library's install name must start with `@rpath`, as it does in the
 output of `weaveffi build`. A plain `cargo build` records its own build path, and
@@ -298,6 +300,10 @@ must outlive the calls made through it, and destroying a wrapper on one
 thread while another thread calls through it is a data race, as for any C++
 object. A moved-from wrapper holds null, and calling a method on it throws an
 `Error` with code -3.
+
+If an object keeps a callback that holds a copy of the same object, neither is
+ever released. Remove the callback when you're done with it, as in
+`store.set_policy(nullptr)`.
 
 ## Errors
 

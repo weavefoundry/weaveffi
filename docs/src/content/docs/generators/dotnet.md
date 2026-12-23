@@ -69,7 +69,7 @@ Configuration](/guides/config/#generatorstarget)):
 ## Install and load
 
 Add the `.nupkg` you were given, which contains the library, from the folder that
-holds it:
+holds it (see [Using a Package](/guides/using-a-package/#install-it)):
 
 ```bash
 dotnet add package Kvstore --source /path/to/folder
@@ -259,7 +259,8 @@ handle, not a raw pointer, so the interop stub adds a reference for the
 duration of the call: a wrapper that's disposed on another thread or
 collected mid-call can't free the object under it. `Dispose` releases the
 reference (an in-flight call finishes first); the `SafeHandle`'s finalizer
-covers wrappers that are never disposed. Calling a disposed wrapper, or
+covers wrappers that are never disposed. But if an object keeps a callback that holds the object's own wrapper, the two
+keep each other alive, so dispose that wrapper yourself. Calling a disposed wrapper, or
 passing one as an argument, throws `ObjectDisposedException`.
 
 Returned objects, object fields of decoded records, and objects handed to

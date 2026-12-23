@@ -36,20 +36,21 @@ the crate (`"."`); elsewhere it also writes a starter IDL.
 
 ## Discovery
 
-With an explicit input (`weaveffi generate api.yml`, `weaveffi generate
-path/to/crate`), the CLI uses the nearest `weaveffi.toml` at or above the
+With an explicit input (`weaveffi generate ./api.yml`, `weaveffi generate
+./path/to/crate`), the CLI uses the nearest `weaveffi.toml` at or above the
 input. With no input, it looks for `weaveffi.toml` in the current directory
 and its parents and reads `[project] input`, so `weaveffi generate` works
 from anywhere inside the project, like `cargo build`. `--config <path>`
 names a file explicitly. Without any file, every setting takes its default.
 
 :::caution[Start a relative input with `./`]
-A bug stops the search at the start of a relative path. From the project root,
+When the input is a relative path, a bug ends the search at the path's first
+directory, so the CLI never looks in the current one. From the project root,
 `weaveffi generate idl/api.yml` ignores the `weaveffi.toml` there, without a
 warning, and uses the defaults. `weaveffi generate ./idl/api.yml` finds it, and so
-does an absolute path. From a deeper directory, leave the input out or pass
-`--config`. See [issue
-110](https://github.com/weavefoundry/weaveffi/issues/110).
+does an absolute path. A path that starts with `./` is searched no higher than the
+current directory, so from a directory below the root, leave the input out or pass
+`--config`. See [issue 110](https://github.com/weavefoundry/weaveffi/issues/110).
 :::
 
 ## `[project]`
@@ -174,7 +175,7 @@ directory without writing anything. Without an input, it uses `[project]`:
 
 ```bash
 weaveffi generate --check
-weaveffi generate path/to/crate -o bindings --target c,swift --check
+weaveffi generate ./path/to/crate -o bindings --target c,swift --check
 ```
 
 It lists every file that would change (`+` added, `~` modified, `-` removed,

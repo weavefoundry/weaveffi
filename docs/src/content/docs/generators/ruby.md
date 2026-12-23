@@ -65,7 +65,8 @@ The `require` path is always the C prefix (`key_store`).
 
 ## Install and load
 
-Install the gem you were given, which contains the library:
+Install the gem you were given, which contains the library (see [Using a
+Package](/guides/using-a-package/#install-it)):
 
 ```bash
 gem install ./kvstore-1.0.0-arm64-darwin.gem
@@ -254,10 +255,11 @@ Each interface becomes a wrapper class that holds one strong reference in an
 `FFI::AutoPointer`.
 
 - `close` releases the reference now and is idempotent; otherwise the GC
-  finalizer releases it. Always close an object that you gave a callback to: if
-  it's garbage collected instead, the callback leaks, and Ruby can print `Exception
-  in finalizer` ([issue 113](https://github.com/weavefoundry/weaveffi/issues/113)). The object itself lives until its last reference goes,
+  finalizer releases it. The object itself lives until its last reference goes,
   whether that's another wrapper, a record field, or the library.
+- Always close an object that you gave a callback to. If it's garbage collected
+  instead, the callback leaks, and Ruby can print `Exception in finalizer` ([issue
+  113](https://github.com/weavefoundry/weaveffi/issues/113)).
 - `closed?` says whether the wrapper was closed.
 - Two open wrappers of the same native object are `==` (and `eql?`, with
   equal `hash`), so a record holding objects compares as expected.
@@ -332,6 +334,9 @@ payload fields are required keywords:
 ```ruby
 raise Kvstore::KvError::Rejected.new('read-only', key: entry.key, reason: 'read-only')
 ```
+
+Without a message, the error uses `MESSAGE`, whose placeholders (`{key}`) aren't
+filled in; only the library does that.
 
 ## Async and cancellation
 
@@ -414,8 +419,8 @@ one, `nil` means none. The library may call methods from any thread (see
   fields; the original caller then sees the domain's own message for those
   fields. Any other exception, including `NotImplementedError`, is reported as
   code `-1` with its message, or as `-4` from a method that declares no errors.
-  That includes `exit`, `Timeout`, and Ctrl-C if they arrive while a callback runs,
-  so they may not stop the program or the call.
+  The same goes for `exit`, `Timeout`, and Ctrl-C when they arrive while a callback
+  runs, so they may not stop the program or the call.
 - **Leaving early.** Don't leave a callback with `throw`, and don't kill its thread.
   Both skip the library's cleanup and leak ([issue 114](https://github.com/weavefoundry/weaveffi/issues/114)).
 
@@ -447,8 +452,8 @@ store.keys('user.').each { |key| puts key }
 
 Each enumeration launches its own native iterator on its first pull and makes
 one native call per element, so the same `Enumerator` can be enumerated again.
-Because the launch waits for that pull, an error from the call itself is raised
-there too.
+Because nothing runs until that pull, an error from starting the iterator is
+raised then, not when you call `keys`.
 The native iterator is destroyed when iteration finishes, raises, or stops
 early (`first(2)`, `break`). When you pull elements with `next` and abandon the
 enumeration midway, the native iterator is destroyed once the `Enumerator` is

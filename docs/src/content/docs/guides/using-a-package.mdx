@@ -172,9 +172,12 @@ rules.
 
 In languages with a garbage collector, an object you forget to release is
 released eventually. Release it yourself when the timing matters, such as when it
-holds a file open. In Dart, always release an object that you gave a callback to:
-[leaving it can crash your app](/generators/dart/#callback-crashes). In Ruby,
-leaving one leaks the callback.
+holds a file open, and always when you gave it a [callback](#use-callbacks). The
+library keeps the callback, so if the callback also refers to the object, neither
+is ever released. In Dart, leaving such an object [can crash your
+app](/generators/dart/#callback-crashes), and in Ruby it leaks the callback. In
+Swift and C++, which release objects automatically, remove the callback when
+you're done with it.
 
 ## Catch errors
 
@@ -199,8 +202,8 @@ changed at that moment may be left half changed, so create a new one if you can.
 
 Three languages differ:
 
-- **Swift.** If the function declares no errors, the process stops. That includes a
-  function marked `throws` only because you can cancel it.
+- **Swift.** If the function isn't marked `throws`, the process stops. So does one
+  that's marked `throws` only because you can cancel it.
 - **Go.** If the function doesn't return an `error`, it panics with an `*Error`,
   which ends the program unless you `recover`.
 - **WebAssembly.** The message is `the native library trapped` instead, and every

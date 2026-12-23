@@ -139,11 +139,13 @@ The checks run once, on the first call to `Check` or to any function of the
 package, and `Check` returns the same result from then on. Importing the
 package never panics, but a function called after a failed check panics with
 the error `Check` returns. Call `Check` at startup to handle a mismatched
-library as an error instead. A library with another ABI revision fails the same way:
-`kvstore: the linked library implements C ABI revision 5, but these bindings were
-generated for revision 6`.
+library as an error instead.
 
-The error names the first declaration whose hash differs. A library that lacks
+The error names the first declaration whose hash differs. If the library has
+another ABI revision, the error gives both numbers: `kvstore: the linked library
+implements C ABI revision 5, but these bindings were generated for revision 6`.
+
+A library that lacks
 a declaration never reaches the check: it fails to link, or, for a shared
 library swapped in later, stops the program from starting. Declarations the
 library has and the bindings don't are fine, so a library that adds functions,
@@ -251,9 +253,10 @@ fmt.Println(entry.Version) // 1
 Each wrapper embeds the runtime's object core, which owns one strong
 reference. `Close() error` releases it (so a wrapper satisfies
 `io.Closer`), and a `runtime.AddCleanup` cleanup releases it some time after
-an unclosed wrapper becomes unreachable. A wrapper stays reachable while a
-callback implementation that the object retains holds it, so close it yourself in
-that case. Every call borrows the native pointer for its duration:
+an unclosed wrapper becomes unreachable. But if an object keeps a callback that holds the object's own wrapper, the two
+keep each other alive, so close that wrapper yourself.
+
+Every call borrows the native pointer for its duration:
 
 ```go
 func (s *Store) Get(key string) (Entry, error) {
@@ -316,12 +319,13 @@ message (`{key}`) aren't filled in ([issue
 77](https://github.com/weavefoundry/weaveffi/issues/77)).
 
 A runtime code comes back as the package's `*Error`, which never matches a domain
-interface. Its `Code` and `Message` are fields, although `Code()` is a method on a
+interface. The codes are `-1` for a generic error, `-2` for a panic in the library,
+`-3` for a marshalling failure, and `-4` for a callback implementation that failed
+(which a Rust producer reports as `-1` or one of its own codes).
+
+`Code` and `Message` are fields of `*Error`, although `Code()` is a method on a
 domain's types. Its `Error()` text adds the package and the code (`kvstore: line 2:
-expected key=value (code -1)`), so read `Message` for the library's text alone. The codes are `-1` for a generic
-error, `-2` for a panic in the library, `-3` for a marshalling failure, and
-`-4` for a callback implementation that failed (which a Rust producer reports
-as `-1` or one of its own codes).
+expected key=value (code -1)`), so read `Message` for the library's text alone.
 
 A function that declares no errors panics with that `*Error` instead, following
 the [trap policy](/guides/errors-and-memory/#the-trap-policy). You can recover

@@ -123,8 +123,8 @@ If a check fails, the import throws an `Error` naming the declaration:
 the library has and the bindings don't are fine, so a library that adds
 functions, error codes, or callback methods keeps working with older bindings.
 
-The import also throws an `Error` when the library can't be found, so an app
-that can run without it should use `await import(...)` in a `try`.
+An app that can run without the library should use `await import(...)` in a `try`,
+which catches a missing library and a failed check alike.
 
 ## Naming
 
@@ -187,9 +187,11 @@ argument by rejecting. The library itself checks that an enum value is declared,
 and fails the call with code -3 if it isn't.
 
 The TypeScript declarations are stricter than these checks: they take only the
-type shown, so they reject a `Map` or a number for a `bigint`. A typed array works
-only as an argument or a callback's return value. Inside a record, a map, or
-another list, pass a plain array.
+type shown, so they reject a `Map` or a number for a `bigint`.
+
+A typed array works only as an argument or a callback's return value, in both
+JavaScript and TypeScript. Inside a record, a map, or another list, pass a plain
+array.
 
 ### How values cross
 
@@ -316,8 +318,9 @@ message defaults to the IDL's, but placeholders in it (`{key}`) aren't filled
 in; only the producer does that ([issue
 77](https://github.com/weavefoundry/weaveffi/issues/77)). A field named
 `message` or `code` replaces the error's own property of that name ([issue
-70](https://github.com/weavefoundry/weaveffi/issues/70)). A code whose class
-would take a name another export has gains its domain's name first.
+70](https://github.com/weavefoundry/weaveffi/issues/70)). If a code's class
+would have the same name as another export, the domain's name goes in front
+(`KvKvError` for a code `Kv` of `KvError`).
 
 ## Async and cancellation
 
@@ -356,10 +359,10 @@ implementation owns (close them, or let the garbage collector release
 them). A parameter of an optional callback interface (`Cb?`) takes `null`
 for none.
 
-Methods must be synchronous, although TypeScript accepts an `async` one where the
-method returns nothing. The library doesn't wait for a promise, so an error in that
-method is an unhandled rejection, which ends a Node.js program. An `async` method
-that should return a value always fails.
+Methods must be synchronous. An `async` method that should return a value always
+fails. TypeScript accepts an `async` method where the interface's returns nothing,
+but the library doesn't wait for its promise, so an error in it is an unhandled
+rejection, which ends a Node.js program.
 
 An implementation crosses as the `{p}_{Cb}` struct: a context (an integer the
 package maps back to the implementation) and the interface's vtable, the table

@@ -67,7 +67,8 @@ By default, a crate named `key-store` installs as `key-store` and imports as
 
 ## Install and load
 
-Install the wheel you were given, which contains the library:
+Install the wheel you were given, which contains the library (see [Using a
+Package](/guides/using-a-package/#install-it)):
 
 ```bash
 pip install kvstore-1.0.0-py3-none-macosx_11_0_arm64.whl
@@ -244,7 +245,9 @@ An interface wrapper holds one strong reference and releases it exactly once:
 from `close()`, at the end of a `with` block, or in `__del__` when it's garbage
 collected. `close()` is idempotent, and using a closed wrapper raises
 `ValueError`. When another thread calls `close()` during a call, the release
-waits until the call returns.
+waits until the call returns. If an object keeps a callback that holds the
+object's own wrapper, the two keep each other alive, so close that wrapper
+yourself.
 
 Two wrappers compare equal, and hash alike, when they hold the same native
 object, so `store.share() == store`, and records that hold objects compare them

@@ -53,7 +53,7 @@ arguments, it reads the project's crate and prints YAML:
 
 ```bash
 weaveffi extract
-weaveffi extract path/to/crate -o api.yml
+weaveffi extract ./path/to/crate -o api.yml
 weaveffi extract -f json -o api.json
 weaveffi extract --library target/debug/libkvstore.dylib
 ```
@@ -70,12 +70,12 @@ weaveffi extract --library target/debug/libkvstore.dylib
 The document is validated before it's printed, so what `extract` prints always
 generates. Passing an IDL as the input is an error: there's nothing to extract.
 
-The extracted IDL carries no package identity. When you generate from it,
-the identity comes from `[package]` in `weaveffi.toml` (IDL rules), not from
-`Cargo.toml`, so set `name`, `c_prefix`, and `library` to match the crate if
-the generated bindings must load the Rust library. Put them in a separate file and
-pass it with `--config`: the crate's own `weaveffi.toml` can't set `c_prefix` or
-`library`.
+The extracted IDL carries no package identity. When you generate from it, the
+identity comes from `[package]` in a `weaveffi.toml`, as for any IDL, and not from
+`Cargo.toml`. If the generated bindings must load the Rust library, set `name`,
+`c_prefix`, and `library` to match the crate. Put these settings in a separate file
+and pass it with `--config`, because the crate's own `weaveffi.toml` can't set
+`c_prefix` or `library`.
 
 ## How the API is embedded
 
