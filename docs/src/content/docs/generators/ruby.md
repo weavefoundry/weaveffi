@@ -80,6 +80,11 @@ gem build kvstore.gemspec
 gem install kvstore-1.0.0.gem
 ```
 
+On a Ruby older than 3.2, such as the 2.6 that comes with macOS, `gem install`
+says `requires Ruby version >= 3.2`. If you load the generated files without
+installing the gem, you may instead see ``undefined method `define' for
+Data:Class``.
+
 The loader opens the library from the first of:
 
 1. the path in `{P}_LIBRARY` (`KVSTORE_LIBRARY`);
