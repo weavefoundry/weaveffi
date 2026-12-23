@@ -58,7 +58,7 @@ Configuration](/guides/config/#generatorstarget)):
 |---|---|---|
 | `name` | the library name | Namespace holding every declaration (may be nested, as in `acme::kv`) |
 | `header_name` | `{library}.hpp` | Wrapper header file name |
-| `standard` | `17` | C++ standard the CMake target requires |
+| `standard` | `"17"` | C++ standard the CMake target requires, as a string |
 
 ## Build and link
 
@@ -102,9 +102,15 @@ install(FILES $<TARGET_FILE:kvstore> DESTINATION .)
 
 `cmake --install build --prefix out` then writes both files to `out/`. This works
 for the archives `weaveffi package` writes, for C and C++ alike, because each
-defines a `kvstore` target for its bundled library. Without CMake, link with
+defines a `kvstore` target for its bundled library. With the generated directory,
+install the file you named instead: `install(FILES ${KVSTORE_LIBRARY} DESTINATION
+.)`. Without CMake, link with
 `-Wl,-rpath,@executable_path` on macOS or `-Wl,-rpath,'$ORIGIN'` on Linux. Windows
 has no rpath, but it looks for the DLL next to the program.
+
+On macOS, the library's install name must start with `@rpath`, as it does in the
+output of `weaveffi build`. A plain `cargo build` records its own build path, and
+the program looks for the library there. `otool -L app` shows which one it uses.
 
 ## Load-time checks
 
@@ -150,6 +156,7 @@ uses internally lives in `{namespace}::detail`.
 These names gain a trailing `_` ([reserved member
 names](/reference/naming/#identifiers-in-generated-code)):
 
+- a C++ keyword (`delete` becomes `delete_`);
 - an interface member named `handle`, `clone_handle`, `raw_type`, or `traits`;
 - a free function or parameter named `adopt`, `adopt_t`, `check_library`,
   `detail`, or `std`;
@@ -203,8 +210,10 @@ enums, empty otherwise), so a partial initializer compiles without
 `-Wmissing-field-initializers` warnings. Two kinds of member have no default
 initializer:
 
-- An interface wrapper has no empty state. A record that holds one by value,
-  directly or inside another record, has no default constructor.
+- An interface wrapper has no empty state. If its interface has a `new` constructor
+  with no parameters, leaving the member out creates a new object: `StoreInfo{}`
+  opens a store. Otherwise, a record that holds one by value, directly or inside
+  another record, has no default constructor.
 - C++20 needs a complete type for an initializer, so an optional of a type
   defined later (two types can hold each other) goes without one. It still
   starts empty, but a partial initializer that skips it can warn.
@@ -287,7 +296,8 @@ private:
 The C++ object model makes lifetimes the caller's responsibility: a wrapper
 must outlive the calls made through it, and destroying a wrapper on one
 thread while another thread calls through it is a data race, as for any C++
-object. A moved-from wrapper holds null.
+object. A moved-from wrapper holds null, and calling a method on it throws an
+`Error` with code -3.
 
 ## Errors
 

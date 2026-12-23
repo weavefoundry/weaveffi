@@ -122,14 +122,14 @@ dependencies:
   </TabItem>
   <TabItem label="C++">
 
-You need C++17 and CMake 3.15 or later. Unpack the archive inside your project:
+You need C++17 and CMake 3.14 or later. Unpack the archive inside your project:
 
 ```cmake
 add_subdirectory(kvstore-1.0.0)
 target_link_libraries(app PRIVATE kvstore::cpp)
 ```
 
-For the C archive, link `kvstore::kvstore` instead. To ship your program, see
+For the C archive, use CMake 3.15 or later and link `kvstore::kvstore` instead. To ship your program, see
 [where the library goes](/generators/cpp/#ship-the-library-with-your-program).
 
   </TabItem>
@@ -172,7 +172,8 @@ rules.
 
 In languages with a garbage collector, an object you forget to release is
 released eventually. Release it yourself when the timing matters, such as when it
-holds a file open.
+holds a file open. In Dart, always release an object that you gave a callback to:
+[leaving it can crash your app](/generators/dart/#callback-crashes).
 
 ## Catch errors
 
@@ -269,7 +270,8 @@ event loop, so an exception in it never reaches the library: it's an uncaught
 error, which ends a command-line program. A method that returns a value works only
 when the library calls it on the thread that passed it in, such as during a call
 of yours. From another thread, the library gets an error and your code doesn't
-run.
+run. Callbacks in Dart [can also crash your
+app](/generators/dart/#callback-crashes).
 
 ## When the library won't load
 

@@ -286,8 +286,9 @@ except kvstore.KvError.KeyNotFound as e:
     print(e.code, e.key, e.message)  # 1001 nope key not found: nope
 ```
 
-Placeholders in a default message (`{key}`) are filled in by the producer, not
-when you construct the error yourself.
+`str(e)` puts the code first, as in `(1001) key not found: nope`. Placeholders in a
+default message (`{key}`) are filled in by the producer, not when you construct the
+error yourself.
 
 What a failed call raises follows its `throws`:
 

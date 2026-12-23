@@ -58,7 +58,8 @@ come in two tiers:
 - **Tier 2**: Go, Ruby, Dart, and WebAssembly. These are fully supported and
   conformance-tested, but may lag Tier 1 on new ABI work and may change
   shape more freely before 1.0. One gap is open today: Dart's callback interfaces
-  need Dart 3.13 or earlier (see [Dart](/generators/dart/)).
+  need Dart 3.13 or earlier, and [can crash the
+  process](/generators/dart/#callback-crashes) even there.
 
 ## Deprecation
 

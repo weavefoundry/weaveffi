@@ -118,7 +118,7 @@ A library that can't be loaded, or that doesn't match, throws
 such as `Store.put is missing from the library kvstore` or
 `Store.put changed since these bindings were generated`. The failure is
 remembered: every later call throws the same exception, before any call can
-misread memory.
+misread memory. It doesn't derive from `NativeException`, so catch it separately.
 
 Declarations the library has and the bindings don't are fine, so a library that
 adds functions, error codes, or callback methods keeps working with older
@@ -186,7 +186,7 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 |---|---|---|
 | `i8` ... `u64`, `f32`, `f64` | `sbyte` ... `ulong`, `float`, `double` | by value |
 | `bool` | `bool` | one `byte`, `0` or `1` (never the four-byte Win32 `BOOL`) |
-| `string` | `string` | an `FfiRun` (`{p}_run`) of UTF-8, encoded into a pooled buffer; interior NULs survive |
+| `string` | `string` | an `FfiRun` (`{p}_run`) of UTF-8, encoded into a pooled buffer; interior NULs survive, and an unpaired surrogate becomes U+FFFD |
 | `bytes` | `ReadOnlySpan<byte>` as a parameter, `byte[]` otherwise | an `FfiRun`, a parameter pinned in place |
 | C-style enum | `enum` with the IDL discriminants | `int32_t` |
 | record | positional `sealed record` | an `FfiRun` holding a value buffer |
@@ -265,7 +265,7 @@ passing one as an argument, throws `ObjectDisposedException`.
 Returned objects, object fields of decoded records, and objects handed to
 a callback each arrive as a new wrapper that owns its reference. Two
 wrappers are equal (`Equals`, `GetHashCode`) when they reference the same
-native object. Writing an object into a value buffer clones its reference
+native object. `==` isn't overloaded, so it compares the wrappers themselves. Writing an object into a value buffer clones its reference
 first, so the producer can keep it.
 
 ## Errors
@@ -361,6 +361,9 @@ catch (OperationCanceledException)
   in the background. Its result is released then (a returned object
   wrapper is disposed right away).
 - An already-cancelled token returns a canceled task without launching.
+
+A call that can't start, because an object is disposed or the library won't load,
+throws immediately instead of returning a failed task.
 
 ## Callback interfaces
 

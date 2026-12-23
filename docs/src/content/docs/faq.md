@@ -148,8 +148,8 @@ package --target dart` bundles the desktop libraries under
 `native/<platform>/`; for iOS and Android you add the library to the Flutter
 app's native build yourself, since Flutter's native-assets build isn't
 generated yet. For the web, use the WebAssembly target. See
-[Dart](/generators/dart/), including a caution about callback interfaces on
-Dart 3.14 and newer.
+[Dart](/generators/dart/), and read its [warning about
+callbacks](/generators/dart/#callback-crashes) if your library uses them.
 
 ## Is it Windows-friendly?
 

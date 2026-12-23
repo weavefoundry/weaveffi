@@ -139,9 +139,9 @@ is ahead of WeaveFFI today.
   with the JS event loop natively.
 - **WeaveFFI's Dart callbacks don't work on current Dart.** Since Dart 3.14, a
   library that declares a callback interface needs an experimental VM flag, so
-  its Dart consumers have to stay on 3.13 or earlier (see
-  [Dart](/generators/dart/)). A callback that returns a value also fails if the
-  producer calls it from another thread.
+  its Dart consumers have to stay on 3.13 or earlier. Even there, some ordinary
+  uses [crash the process](/generators/dart/#callback-crashes), and a callback that
+  returns a value fails if the producer calls it from another thread.
 - **The single-language tools package better for their one ecosystem.**
   `maturin` (with PyO3) and napi-rs's CLI build wheels and npm packages for
   every platform from one CI matrix with years of edge cases handled;

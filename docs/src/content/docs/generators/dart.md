@@ -73,6 +73,9 @@ first time you pass an implementation of a callback interface. If your library
 declares one, stay on Dart 3.10 through 3.13, for example with `sdk = ">=3.10.0
 <3.14.0"`. Libraries without callback interfaces aren't affected. See
 [issue 67](https://github.com/weavefoundry/weaveffi/issues/67).
+
+Callbacks can also crash earlier versions. Read [Callback
+crashes](#callback-crashes) before you use them.
 :::
 
 ## Install and load
@@ -152,7 +155,7 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 | `bool` | `bool` | C `bool` |
 | C-style enum | an enhanced `enum` with `value` and `fromValue` | `int32_t` |
 | `T?` of a scalar or C-style enum | `T?` | a `{p}_opt_{prim}` struct (`{has, value}`) by value |
-| `string` | `String` | a `{p}_run` of UTF-8, so interior NULs survive |
+| `string` | `String` | a `{p}_run` of UTF-8, so interior NULs survive; an unpaired surrogate becomes U+FFFD |
 | `bytes` | `Uint8List`; a parameter takes any `List<int>` | a `{p}_run` of the bytes |
 | `[T]` of a number (`i8` to `i64`, `u16` to `u64`, `f32`, `f64`) | `List<int>` or `List<double>` | a `{p}_run` of the packed elements |
 | Record | a `final class` with final fields, named constructor arguments, and value equality | a `{p}_run` holding a value buffer |
@@ -196,8 +199,9 @@ gets one private encoder and decoder, named after the type's shape
 
 Each wrapper holds one strong reference. Call `dispose()` when you're done;
 an undisposed wrapper is released by a `NativeFinalizer` when it's
-collected. Disposing twice is harmless, and using a disposed wrapper throws a
-`StateError`.
+collected. (Don't rely on that for an object that holds a callback: [it can crash
+the process](#callback-crashes).) Disposing twice is harmless, and using a
+disposed wrapper throws a `StateError`.
 
 ```dart
 final store = Store.open('/tmp/data');      // factory constructor
@@ -286,6 +290,9 @@ bindings create a native token for each call, cancel it when the
 `CancelToken` is cancelled, and destroy their reference when the call
 completes.
 
+A call that can't start, because an object is disposed or the library won't load,
+throws immediately instead of returning a failed `Future`.
+
 ## Callback interfaces
 
 Implement the generated abstract class and pass an instance. The bindings keep
@@ -310,11 +317,15 @@ class AdmitAll implements Policy {
 }
 
 store.setPolicy(AdmitAll());
+// ...
+store.setPolicy(null);  // before dispose(): see "Callback crashes"
+store.dispose();
 ```
 
 - **Arguments.** Arguments are copied before the method runs (a numeric list
-  into a typed list). The implementation owns the objects it receives: call
-  `dispose()` on them when you're done, or let the finalizer release them.
+  into a typed list). The implementation owns the objects it receives, so call
+  `dispose()` on them when you're done. One that you return, such as `home` above,
+  is copied after the method ends, so you can't dispose it there.
 - **Returns.** A method may return any type but an iterator or a callback
   interface. A scalar is returned by value, an optional scalar as its
   `{p}_opt_{prim}` struct, and an object as a fresh strong reference the
@@ -331,6 +342,29 @@ store.setPolicy(AdmitAll());
 - **Reentrancy.** A method may call back into the library: every call has its
   own error and out slots, so a call made from inside a callback never disturbs
   the call that's waiting on it.
+
+### Callback crashes
+
+Two bugs can crash a program that uses callbacks, on Dart 3.11 at least. Dart code
+can't catch either one:
+
+- **A void method, then one that returns a value, in the same call.** The process
+  aborts with `Cannot invoke native callback from a leaf call` ([issue
+  108](https://github.com/weavefoundry/weaveffi/issues/108)). In the kvstore
+  sample, each listener gets `accepts` (which returns a value) and then `onChange`
+  (which doesn't), so two listeners on one store abort at the first `put`. So does
+  one listener when `importLines` imports two lines. Use one listener, and make
+  one change per call.
+- **An object that holds a callback, left to the garbage collector.** The process
+  crashes with a segmentation fault ([issue
+  109](https://github.com/weavefoundry/weaveffi/issues/109)). Remove the callback
+  yourself (`store.setPolicy(null)`, `store.unsubscribe(id)`), and then call
+  `dispose()`. Calling `dispose()` alone isn't always enough, because an object
+  passed to a callback, such as `home`, keeps the store alive too.
+
+If you're designing a library for Dart, an interface whose methods all return
+values avoids most cases of the first bug. Releasing a callback counts as a void
+method, though, so don't release one and then call another in the same call.
 
 ### Threading
 
@@ -392,7 +426,8 @@ running platform's library (by `Abi.current()`) and looks for it in this order:
 
 A compiled app (`dart compile exe`) has no package to look inside. Ship
 `native/` with it and start it from the directory that holds `native/`, or set
-`{P}_LIBRARY`. For iOS and Android, add the library to the Flutter app's native
+`{P}_LIBRARY`. Test it from a copy outside your project, because inside it the app
+may still find the package. For iOS and Android, add the library to the Flutter app's native
 build yourself (see [the FAQ](/faq/#does-it-work-with-flutter)).
 
 See [Packaging](/guides/packaging/).
@@ -415,8 +450,12 @@ See [Packaging](/guides/packaging/).
 - A value-returning callback method can only run on the isolate's thread,
   during a call from Dart. A producer that calls one from its own threads
   (a worker thread, an async executor) gets a -4 failure instead of a
-  result; void methods are safe from any thread (see
+  result. A void method can be called from any thread (see
   [Threading](#threading)).
+- Two bugs can crash a program that uses callbacks (see [Callback
+  crashes](#callback-crashes)).
+- A wrapper can't be sent to another isolate. Create the object in the isolate
+  that uses it.
 - The producer pins a vtable to the OS thread that passed it. The main
   isolate of a Dart program, and Flutter's root isolate, stay on one
   thread, but the VM may move another isolate (one started with
