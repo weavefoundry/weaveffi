@@ -70,8 +70,8 @@ surface](#the-runtime-surface):
 
 After a failure, return the zero value: `0`, `false`, `NULL`, the empty run, or
 an absent optional. Use a positive code only when the function declares that
-error domain. Report a value you can't accept as `-3`, and a failed callback as
-`-4` (see [Error codes](/reference/abi/#error-codes)).
+error domain. A function with `throws: any` fails with `-1`. Report a value you
+can't accept as `-3`, and a failed callback as `-4` (see [Error codes](/reference/abi/#error-codes)).
 
 A code with fields carries them as an encoded payload. `get` fails this way:
 
@@ -285,7 +285,30 @@ On Windows with MinGW, `-static` keeps the DLL from needing MinGW's own runtime 
 gcc -shared -static -I bindings/c notebook.c "-Wl,--out-implib,notebook.dll.lib" -o notebook.dll
 ```
 
-To ship it, put each platform's build in a directory named after the platform
+### With CMake
+
+CMake sets the soname and the install name for you:
+
+```cmake
+add_library(notebook SHARED notebook.c)
+target_include_directories(notebook PRIVATE bindings/c)
+if(WIN32) # write notebook.dll and notebook.dll.lib
+  set_target_properties(notebook PROPERTIES
+    PREFIX "" IMPORT_PREFIX "" IMPORT_SUFFIX ".dll.lib")
+endif()
+```
+
+- **Don't set `VERSION` or `SOVERSION`** on the library you package. They put a version in
+  the name that programs look for, such as `libnotebook.1.dylib`, but the C and C++
+  packages contain only `libnotebook.dylib` ([issue
+  187](https://github.com/weavefoundry/weaveffi/issues/187)).
+- **On macOS, set `CMAKE_OSX_DEPLOYMENT_TARGET`** to `11.0`, or to your `[build]
+  macos_deployment_target`. The Python wheel's name promises that version, and `package`
+  doesn't check the library.
+
+### Ship it
+
+Put each platform's build in a directory named after the platform
 and pass their parent to `weaveffi package --binaries` (see
 [Packaging](/guides/packaging/#package)). Two targets need another file beside
 the shared library:
@@ -294,6 +317,47 @@ the shared library:
 - C and C++ consumers on Windows need the import library, which must be named
   `notebook.dll.lib`. If it's missing or has another name, `package` leaves it out without
   a warning ([issue 102](https://github.com/weavefoundry/weaveffi/issues/102)).
+
+## Test it
+
+Test the library from a C program first, without any bindings, so that a sanitizer
+watches both sides.
+[`check.c`](https://github.com/weavefoundry/weaveffi/blob/main/examples/idl/notebook/check.c)
+does that for the notebook. Compile the test and the library together:
+
+```bash
+cc -g -fsanitize=address,undefined -I bindings/c notebook.c check.c -lpthread -o check
+./check
+```
+
+On Linux, this also reports leaks when the program exits. On macOS, build without the
+sanitizers and run `leaks --atExit -- ./check`. The runtime functions above don't count
+objects, so `notebook_debug_live` returns `0` even if something leaks.
+
+## Change the API
+
+Edit the IDL, run `weaveffi generate`, and read `git diff bindings/c`. It shows each
+prototype and struct that changed, so you know which C functions to edit. [Change a
+published API](/guides/packaging/#change-a-published-api) says which changes break
+packages you've already released.
+
+The load-time check compares the bindings with your header, not with your code. The
+compiler reports most of what you forget, but these mistakes can get past both:
+
+- **A function you didn't write or rename.** The library still links. To find it, import
+  the Python bindings, which look up nearly every function as they load. The error names
+  the missing one:
+
+  ```bash
+  NOTEBOOK_LIBRARY=$PWD/libnotebook.so PYTHONPATH=bindings/python \
+      python3 -c "import notebook"
+  ```
+
+- **A new field you didn't set.** In C, a struct filled with `{.id = id}` leaves the
+  others zero or empty without a warning. Search for each place that fills the struct.
+- **Values you write one by one** with `notebook_writer_put_*`, in the wrong order or with one
+  missing. Consumers get an error or garbage. Use the struct's `_write` function where
+  there is one, because it knows the order.
 
 ## Wrapping a C++ library
 
@@ -366,10 +430,17 @@ forbids](/reference/abi/#errors-by-throws).
   but without the symbol the bindings need. To get a warning, compile with
   `-Wmissing-prototypes` (Clang) or `-Wmissing-declarations` (GCC).
 - **Free what the generated helpers allocate** with a destructor, as `Writer`
-  does, so an exception can't leak it.
+  does, so an exception can't leak it. For a decoded record, derive a struct from the
+  generated one, and call its `_free` function in the destructor.
 - **Take ownership before anything can throw.** If a function takes a callback, or
   a buffer that holds objects, put it in an object with a destructor before you
   call `borrow`. Otherwise a null `self` leaks it.
+- **Return the same struct for the same object.** Two structs that share one
+  `std::shared_ptr` compare as different objects in the bindings. If your users will
+  compare them, keep the first struct, and return its `_clone` each time.
+- **Keep a cancel token through a function in `runtime.c`.** The token's struct is
+  defined only there, so add a function that increments its `refs`, and call that from
+  your C++ code.
 
 [The runtime surface](#the-runtime-surface) relies on C's implicit `void*`
 conversions and atomics, so keep it in a C file of its own. This is the whole
@@ -413,9 +484,8 @@ header marks its own functions as exported.
 What a consumer relies on, whichever language the producer is written in:
 
 - Every function, contract function, and runtime function in the header is
-  exported. A shared library links even if you forgot one, but a program that
-  calls the missing function doesn't, so write a test program that calls them
-  all.
+  exported. A shared library links even if you forgot one, so [check for
+  it](#change-the-api).
 - `out_err` is written on every call and never read.
 - Parameters are borrowed: never freed, and copied if they're kept.
 - Everything returned comes from one 8-aligned allocator.

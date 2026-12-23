@@ -25,6 +25,13 @@ Consumers install the artifacts with `pip`, `npm`, `gem`, SwiftPM, or `dotnet`
 and need no compiler (Go is the exception, because cgo needs one). Send them to
 [Using a Package](/guides/using-a-package/).
 
+:::note[Is your library in C or C++?]
+`weaveffi build`, and `package` without `--binaries`, compile only Rust crates. Build each
+platform with your own tools, put each library where [`build` would](#build), such as
+`prebuilt/linux-x64/libkvstore.so`, and run `weaveffi package --binaries prebuilt`. From
+[Package](#package) on, most of this page applies to you too.
+:::
+
 :::caution[Start a release from empty directories]
 Delete `target/weaveffi/` and `dist/` first. `package --binaries` ships every
 platform it finds, including one left over from an earlier build that no longer
@@ -46,10 +53,10 @@ target needs compiled glue of its own.
   end the consumer's process instead of [failing the
   call](/guides/errors-and-memory/#panics). To reduce the binary size, set
   `opt-level = "z"`, `lto = true`, `codegen-units = 1`, and `strip = true`.
-  For a Swift package, use `lto = "thin"` instead, or an app with two such packages [may
-  not link](/faq/#can-two-weaveffi-libraries-live-in-one-process).
   (On Linux and Android, stripping also removes what you need to [read crash
   reports](/guides/producer-macro/#logs-and-crash-reports).)
+  For a Swift package, use `lto = "thin"` instead, or an app with two such packages [may
+  not link](/faq/#can-two-weaveffi-libraries-live-in-one-process).
 - **Cargo features.** The project's: `-F`/`--features`, `--all-features`,
   `--no-default-features`, or the `[build]` keys.
 - **API.** Read from the first library built (see [Library
