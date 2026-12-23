@@ -61,7 +61,7 @@ entries; an encoder refuses to write more rather than truncate.
 | `bytes` | `u32` length, then raw bytes |
 | `T?` | 1 flag byte (`0` absent, `1` present), then the value if present |
 | `[T]` | `u32` count, then each element |
-| `{K:V}` | `u32` count, then alternating key and value; no key appears twice |
+| `{K:V}` | `u32` count, then alternating key and value, in any order; no key appears twice |
 | record | each field, in declaration order |
 | rich enum | `i32` tag (the variant's `value`), then the variant's fields in order |
 | error payload | the code's fields, in declaration order |

@@ -116,8 +116,12 @@ in an anonymous `enum`, never `typedef enum`: a C enum's size is the
 compiler's choice, and these values always cross as `int32_t`.
 
 ```c
-typedef int32_t kvstore_Kind;
-enum { kvstore_Kind_Hot = 0, kvstore_Kind_Cold = 1 };
+typedef int32_t kvstore_EntryKind;
+enum {
+    kvstore_EntryKind_Volatile = 0,
+    kvstore_EntryKind_Persistent = 1,
+    kvstore_EntryKind_Encrypted = 2
+};
 ```
 
 Apart from an iterator's `{PascalF}`, C identifiers keep the IDL's spelling and
@@ -166,12 +170,14 @@ each callback method, an error domain, or each error code. Its
 
 - **id** is the 64-bit FNV-1a hash of its dotted path, the name then a
   member, method, or code (`open_store`, `Store`, `Store.get`, `Listener`,
-  `Listener.on_put`, `KvError`, `KvError.NotFound`), written as 16
+  `Listener.on_change`, `KvError`, `KvError.KeyNotFound`), written as 16
   lower-case hex digits in the symbol;
 - **hash** is the 64-bit FNV-1a hash of its canonical signature string.
 
 FNV-1a 64 starts from `0xcbf29ce484222325` and, for each byte, XORs the byte
-in and multiplies by `0x100000001b3`, wrapping.
+in and multiplies by `0x100000001b3`, wrapping. To check an implementation:
+`Store.get` has the id `dc5ad183936cb6fc`, and its signature, `method get(string)
+-> Entry throws KvError`, hashes to `1898683461a88009`.
 
 ### Canonical signatures
 
@@ -292,7 +298,11 @@ There's one `{p}_opt_{prim}` per scalar: `bool`, `i8`, `i16`, `i32`, `i64`,
 The error functions, the token functions, `_clone`, and
 `_destroy` treat a null error, token, or object as a no-op: a null token reads
 as never cancelled, and `_clone` of null returns null. `{p}_run_free` of the
-empty run is a no-op too.
+empty run is a no-op too. An iterator's `_destroy` ignores null, and its `_next`
+fails with `-3` on a null iterator.
+
+A caller must not pass a null `out_err`, because a producer may write to it
+without checking.
 
 ### Setting an error
 
@@ -532,6 +542,7 @@ The runtime guarantees:
   time afterward. Cancelling wakes the future; the runtime then drops it and
   completes with `-5` and the message `cancelled`, unless it already
   completed. Producer code may still poll the token for cooperative cleanup.
+  A null `cancel_token` means that the call can't be cancelled.
 
 Which threads drive the futures is the producer's business; see
 [Async and Cancellation](/guides/async/#choosing-an-executor) for the Rust
@@ -556,6 +567,11 @@ its family.
 - `_next` never blocks on another `_next`. A call that arrives while the same
   iterator is being advanced (from another thread, or re-entrantly from inside
   the producer's own `next`) fails with `-3`.
+- A failure of `_next` follows the `throws` of the function that returned the
+  iterator. A Rust producer reports domain errors only from that function, so
+  its `_next` fails only with runtime codes.
+- The iterator holds references to whatever it reads, so the consumer may release
+  `self` and the arguments as soon as the launcher returns.
 - The consumer calls `_destroy` exactly once, after exhaustion or to abandon
   the iteration.
 
