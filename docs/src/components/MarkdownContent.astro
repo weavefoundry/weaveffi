@@ -1,6 +1,6 @@
 ---
-// Starlight's Markdown wrapper, plus search weights and keyboard access to
-// tables and code blocks that scroll.
+// Starlight's Markdown wrapper, plus search weights, a search box that's ready
+// for typing, and keyboard access to tables and code blocks that scroll.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 
 // Some pages crowd the page that defines a term out of the search results: the
@@ -88,5 +88,17 @@ const weight = contributor
       nameBlock(block);
       observer.observe(block, { attributeFilter: ['role'] });
     }
+  }
+
+  // Starlight adds the search box once the page is idle. If the reader opens
+  // search before that, focus the box when it arrives, so typing goes there.
+  const search = document.querySelector('#starlight__search');
+  if (search && !search.querySelector('input')) {
+    new MutationObserver((_, observer) => {
+      const input = search.querySelector('input');
+      if (!input) return;
+      observer.disconnect();
+      if (search.closest('dialog')?.open) input.focus();
+    }).observe(search, { childList: true, subtree: true });
   }
 </script>

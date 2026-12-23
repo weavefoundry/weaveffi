@@ -5,7 +5,7 @@ import starlightLinksValidator from 'starlight-links-validator';
 import { satteri } from '@astrojs/markdown-satteri';
 import { inlineCode } from './scripts/inline-code.mjs';
 import { tableScroll } from './scripts/table-scroll.mjs';
-import { pluginAnchorInclude } from './scripts/ec-anchor-include.mjs';
+import { pluginAnchorInclude, pluginUnindexedLabels } from './scripts/ec-anchor-include.mjs';
 
 const site = 'https://weaveffi.com';
 const rawBase = process.env.DOCS_BASE ?? '/';
@@ -111,7 +111,7 @@ export default defineConfig({
       head,
       expressiveCode: {
         themes: ['github-dark-default', 'github-light-default'],
-        plugins: [pluginAnchorInclude()],
+        plugins: [pluginAnchorInclude(), pluginUnindexedLabels()],
         styleOverrides: {
           borderRadius: '0.5rem',
         },

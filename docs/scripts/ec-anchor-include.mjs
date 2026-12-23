@@ -127,3 +127,20 @@ export function pluginAnchorInclude() {
     },
   });
 }
+
+/**
+ * Expressive Code plugin that keeps the hidden "Terminal window" label of shell
+ * blocks out of the search index, where it would show up in result excerpts.
+ */
+export function pluginUnindexedLabels() {
+  return definePlugin({
+    name: 'weaveffi-unindexed-labels',
+    hooks: {
+      postprocessRenderedBlock({ renderData }) {
+        const caption = renderData.blockAst.children.find((c) => c.tagName === 'figcaption');
+        const label = caption?.children.find((c) => c.properties?.className?.includes('sr-only'));
+        if (label) label.properties['data-pagefind-ignore'] = '';
+      },
+    },
+  });
+}

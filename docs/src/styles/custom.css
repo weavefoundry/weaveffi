@@ -681,6 +681,13 @@
     display: revert !important;
   }
 
+  /* The dark theme would otherwise print black page margins. */
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    background: #fff;
+  }
+
   :root {
     --sl-color-accent-low: #fef3c7;
     --sl-color-accent: #b45309;
@@ -733,6 +740,12 @@
     break-inside: avoid;
   }
 
+  /* Don't strand a heading at the bottom of a page. */
+  .sl-markdown-content :is(.sl-heading-wrapper, h2, h3, h4) {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
   .wf-pipeline__arrow {
     print-color-adjust: exact;
   }
@@ -744,6 +757,15 @@
   }
 
   .expressive-code .frame {
+    --ec-frm-edTabBarBg: #f6f8fa;
+    --ec-frm-edTabBarBrdCol: #d0d7de;
+    --ec-frm-edTabBarBrdBtmCol: #d0d7de;
+    --ec-frm-edActTabBg: #fff;
+    --ec-frm-edActTabFg: #1f2328;
+    --ec-frm-trmTtbBg: #fff;
+    --ec-frm-trmTtbFg: #1f2328;
+    --ec-frm-trmTtbBrdBtmCol: #d0d7de;
+    --ec-brdCol: #d0d7de;
     box-shadow: none;
   }
 
