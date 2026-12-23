@@ -226,8 +226,9 @@ was generated with.
   end of its interface) never breaks a deployed binding.
 
 A consumer that links the library (C, C++, Swift, Go) calls the functions
-directly, so a missing declaration fails to link; one that loads it at run time
-resolves each function by name.
+directly, so a missing declaration fails to link or, if the library is replaced
+later, stops the program. One that loads it at run time resolves each function by
+name.
 
 Variant and code names stay in their signatures because they're values a
 consumer sees; parameter and field names don't affect the encoding, so
@@ -543,8 +544,10 @@ The runtime guarantees:
 - The launcher takes everything it needs before returning (it copies runs
   and retains objects and `self`), so the consumer may release its
   arguments as soon as it returns.
-- If the executor can't take the call (it failed to start, or a custom
-  executor panicked), the completion fires with `-1` and a message.
+- If the executor can't take the call (a custom executor panicked, or a thread for
+  the call couldn't start), the completion fires with `-1` and a message. The
+  exception is the default Tokio runtime: if the system can't start its threads, the
+  process aborts ([issue 164](https://github.com/weavefoundry/weaveffi/issues/164)).
 - If the executor drops the future before it completes, the completion
   fires with `-5`.
 - For a `cancellable` function, the producer takes its own reference on the

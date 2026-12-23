@@ -282,7 +282,7 @@
       "additionalProperties": false
     },
     "InterfaceDef": {
-      "description": "An interface: an opaque, reference-counted object type with constructors, instance methods, and static functions.\n\nAn interface value lives behind the FFI boundary and crosses it as a pointer that carries one strong reference; consumers see a class whose methods call into the producer. An interface value may be a parameter, a return, an iterator element, a record field, a list element, or a map value, but not a map key or part of an error's payload.",
+      "description": "An interface: an opaque, reference-counted object type with constructors, instance methods, and static functions.\n\nAn interface value lives behind the FFI boundary and crosses it as a pointer that carries one strong reference; consumers see a class whose methods call into the producer. An interface value may appear in every position except a map key and an error's payload.",
       "type": "object",
       "required": [
         "name"

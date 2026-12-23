@@ -225,9 +225,8 @@ impl Function {
 ///
 /// An interface value lives behind the FFI boundary and crosses it as a
 /// pointer that carries one strong reference; consumers see a class whose
-/// methods call into the producer. An interface value may be a parameter, a
-/// return, an iterator element, a record field, a list element, or a map
-/// value, but not a map key or part of an error's payload.
+/// methods call into the producer. An interface value may appear in every
+/// position except a map key and an error's payload.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "idl", derive(JsonSchema))]
 #[serde(deny_unknown_fields)]

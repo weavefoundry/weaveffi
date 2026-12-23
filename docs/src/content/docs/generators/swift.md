@@ -137,8 +137,10 @@ Any other call into a library that doesn't match stops the process with the same
 message, whether or not `check()` ran, since a stale binding would otherwise
 corrupt memory. `KvstoreLibrary.abiVersion` is the revision the bindings need.
 
-`check()` can't report a library that the dynamic loader can't find, or one that
-lacks a declaration: the process stops before `main` runs.
+`check()` can't report a library that the dynamic loader can't find, because the
+process stops before `main` runs. It can't report one that lacks a declaration,
+either: the program stops when it starts or, on some Linux systems, the first time
+it needs a missing function.
 
 ## Naming
 

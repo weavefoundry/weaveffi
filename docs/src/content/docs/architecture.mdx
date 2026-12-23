@@ -25,8 +25,9 @@ names, `{p}` is the library's prefix, `{P}` the prefix uppercased, and
    the result is an `Api`.
 2. **Validate.** `weaveffi_model::validate::validate(&api, &identity, sources)`
    checks every rule, including the C symbol table under the library's real
-   `Identity` (from `weaveffi.toml` or `cargo metadata`). It reports all
-   violations at once, or builds the `Model`, exactly once.
+   `Identity` (from `weaveffi.toml` or `cargo metadata`). It builds the `Model`
+   once, or reports every violation in one pass ([with two
+   exceptions](/reference/idl/#validation)).
 3. **Render.** `Target::render(&Model)` returns a target's files in memory,
    through the shared emitters in `codegen/`. It does no I/O and never sees the
    `Api`. The [`Model`](#the-model) it gets has every C name, lowered signature,

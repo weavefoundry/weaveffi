@@ -149,17 +149,10 @@ token.
 
 ## Runs and ownership
 
-Who frees a buffer depends on where it appears:
-
-| Position | C value | Owner |
-|----------|---------|-------|
-| parameter | `{p}_run` | the caller; borrowed for the call |
-| return | `{p}_run` | the consumer; release with `{p}_run_free` |
-| iterator item | `{p}_run` written to `*out_item` | the consumer; release each with `{p}_run_free` |
-| async result | the completion's `{p}_run result` | the consumer; release with `{p}_run_free` |
-| callback method argument | `{p}_run` | the producer; borrowed for the call |
-| callback method return | `{p}_run` | the producer, which adopts it; the consumer allocates it with `{p}_alloc(len)` |
-| error payload | `payload_ptr`, `payload_len` in `{p}_error` | the error struct; released by `{p}_error_clear` or `{p}_error_free` |
+A value buffer is a run, so it follows the [ownership rules for
+runs](/guides/errors-and-memory/#ownership-by-position). In short, a parameter or a
+callback's argument is borrowed for the call, and the consumer releases a returned
+buffer with `{p}_run_free`. An error's payload is released with the error.
 
 The run of a return, an iterator item, or an async result has alignment 8. A
 parameter's buffer needs no alignment, because values inside a buffer are packed

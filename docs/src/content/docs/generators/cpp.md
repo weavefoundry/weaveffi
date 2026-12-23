@@ -133,7 +133,9 @@ its first native call, and the result is cached. Call it yourself at startup to
 fail early. `LoadError` derives from `Error` (with code 0), so one `catch` handles
 it with everything else.
 
-A declaration the library lacks fails to link instead. Declarations the library has
+A declaration the library lacks fails to link instead. If the library is replaced
+after the program is built, the program stops when it starts or, on some Linux
+systems, the first time it needs a missing function. Declarations the library has
 and the header doesn't are fine, so a library that adds functions, error codes, or
 callback methods keeps working with older bindings.
 

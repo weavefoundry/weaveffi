@@ -116,7 +116,8 @@ checked. [Errors and Memory](/guides/errors-and-memory/#load-time-checks) has th
 details.
 
 The hashes cover declaration names, types, and flags, but not parameter or
-field names, documentation, or declaration order. So editing doc comments or
+field names, documentation, or the order of the declarations. (The order of
+parameters, fields, enum variants, and callback methods does count.) So editing doc comments or
 renaming a parameter never breaks a deployed binding, and neither does adding a
 function, method, type, or error code, or appending a callback method to its
 interface. In CI, `weaveffi generate --check` catches stale committed bindings

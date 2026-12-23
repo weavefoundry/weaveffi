@@ -12,8 +12,10 @@
 //! * Without the `tokio` feature (`default-features = false`), each call
 //!   runs on a thread of its own, named `weaveffi-async`, which drives the
 //!   future with [`block_on`] and exits when it completes. There's no
-//!   reactor, so a future that awaits Tokio's I/O or timers never wakes;
-//!   a future woken from another thread resumes on its own thread.
+//!   reactor, so a future that awaits Tokio's I/O or timers panics, and
+//!   the call completes with
+//!   [`PANIC_ERROR_CODE`](crate::rt::PANIC_ERROR_CODE). A future woken
+//!   from another thread resumes on its own thread.
 //! * On `wasm32`, which has no threads, the future is polled inline before
 //!   the launcher returns. A future still pending once nothing wakes it
 //!   completes with [`GENERIC_ERROR_CODE`]
@@ -37,8 +39,9 @@
 //! unwinding future. A spawner may also drop a future without finishing it
 //! (a runtime shutting down, say): the completion still fires, with
 //! [`CANCELLED_ERROR_CODE`](crate::rt::CANCELLED_ERROR_CODE). A spawner that
-//! panics, or a default executor that can't start, completes the call with
-//! [`GENERIC_ERROR_CODE`].
+//! panics, or a thread-per-call executor that can't start a thread, completes
+//! the call with [`GENERIC_ERROR_CODE`]. If Tokio can't start its threads, it
+//! panics, and the process aborts.
 
 use std::future::Future;
 use std::pin::Pin;

@@ -346,7 +346,7 @@ binding that doesn't know a code discards its payload undecoded).
 | `-1` | untyped: the failure of a `throws: any` callable, an async call the executor couldn't start, or, on `wasm32`, an async function that suspended with no executor |
 | `-2` | the producer panicked; the message carries the panic text (except on `wasm32`) |
 | `-3` | marshalling failure: the runtime couldn't accept a value (see [the list below](#marshalling-failures)) |
-| `-4` | a consumer's callback-interface implementation failed, doesn't implement the method called, or was called off its thread; the message is the consumer's or names the method |
+| `-4` | a consumer's callback-interface implementation failed, doesn't implement the method called, or was called off its thread; the message says which, and it's the consumer's own when the implementation failed |
 | `-5` | cancelled: an async call's cancel token fired, or its executor dropped it (async completions only) |
 
 Domain codes are positive, so the two ranges never collide. Code values are
@@ -360,8 +360,8 @@ its codes as constants (`kvstore_KvError_KeyNotFound = 1001`).
 
 Code `-3` reports a value the runtime couldn't accept:
 
-- a null run with a non-zero length, or a null `self`, object, or vtable where
-  one is required;
+- a null run with a non-zero length, or a null `self`, object, vtable, iterator, or
+  `out_item` where one is required;
 - invalid UTF-8, or a `bool` byte other than `0` or `1`;
 - an out-of-range enum value or integer conversion, such as a `usize` that
   doesn't fit or a `char` that isn't one scalar;
@@ -487,8 +487,9 @@ impersonate a domain error.
 
 The producer decides what the failure means for the call in progress. Nothing
 unwinds and nothing is deferred. In a Rust producer every callback trait method
-returns `Result<T, E>` with `E: From<weaveffi::ForeignError>`, and the failure
-arrives as an `Err`:
+returns `Result<T, E>`, where `E` is [an error domain or an untyped
+error](/guides/producer-macro/#callback-interfaces) that converts from
+`weaveffi::ForeignError`, and the failure arrives as an `Err`:
 
 - When `E` is the method's domain, a typed code arrives as its variant, with
   the message re-rendered from its fields by the domain's `Display`.

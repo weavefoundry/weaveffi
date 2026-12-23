@@ -334,8 +334,9 @@ on a struct:
 - `lower: fn(&T) -> R` runs on the way out.
 
 A custom type works as a parameter, return, async result, iterator item,
-callback parameter or return, map value, and record, rich-enum, or
-error-payload field. Bindings expose the repr; mapping it to a language's own
+callback parameter or return, map value, map key (if its repr [can be
+one](/reference/idl/#map-keys)), and record, rich-enum, or error-payload field.
+Bindings expose the repr; mapping it to a language's own
 type is up to the consumer.
 
 :::caution
@@ -512,9 +513,10 @@ either way.
 `ForeignError` is what the runtime hands to `From`: the consumer's `message`
 and a `code`, which is one of:
 
-- `-4` when the consumer's implementation failed or, for a
-  [thread-affine](/guides/errors-and-memory/#thread-affine-callbacks) vtable,
-  was called off its thread;
+- `-4` when the consumer's implementation failed, when its bindings are too old to
+  have the method, or when a
+  [thread-affine](/guides/errors-and-memory/#thread-affine-callbacks) vtable was
+  called off its thread;
 - `-3` when it returned a value the runtime couldn't accept.
 
 ### Locks and callbacks
@@ -545,16 +547,12 @@ suspension point and completes the call with code `-5`; you don't need to
 poll the token. Call `cancel.is_cancelled()` only for cooperative cleanup,
 such as work running on another thread.
 
-An async function has a few limits:
-
-- Only an `async fn` takes a `CancelToken`, as its last parameter.
-- It can't borrow an optional parameter; take `Option<T>` by value.
-- Its future must be `Send`, so don't hold a `std::sync::MutexGuard` or an `Rc`
-  across an `.await`.
-- It can't return an iterator.
-- It can't be a constructor.
-
-[Async and Cancellation](/guides/async/) covers the executors and the C shape.
+Only an `async fn` takes a `CancelToken`, as its last parameter. An async function
+can't be a constructor, return an iterator, or borrow an optional parameter (take
+`Option<T>` by value), and its future must be `Send`, so don't hold a
+`std::sync::MutexGuard` or an `Rc` across an `.await`. [Async and
+Cancellation](/guides/async/#declaring-async-functions) says what to do instead, and
+covers the executors and the C shape.
 
 ## Export an existing crate
 
