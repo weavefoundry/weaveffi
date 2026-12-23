@@ -242,7 +242,10 @@ library may declare any number of domains.
 Each code has a required `name` (PascalCase by convention), positive `code`,
 and default `message`, plus an optional `doc` and optional `fields`: a
 structured payload with the same shape as record fields, delivered as
-properties of the raised error.
+properties of the raised error. A message may name fields in braces, as in
+`no note with id {id}`. The producer fills them in when it reports the error: a
+Rust producer's generated `Display` does it for you, and a C producer writes the
+finished message itself.
 
 ```yaml
 {{#include ../../../examples/idl/contacts.yml:errors}}

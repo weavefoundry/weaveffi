@@ -20,15 +20,14 @@ UniFFI is still ahead on async callback methods, consumer-side custom types,
 and cross-crate type imports. See the [comparison](/comparison/) for the full
 table.
 
-## Can I use it with a C++ codebase?
+## Can I use it with a C or C++ codebase?
 
 To *consume* a library from C++, `--target cpp` emits a header-only RAII API
 with `std::optional`, `std::vector`, `std::future`, exceptions, and a
-`CMakeLists.txt`; see [C++](/generators/cpp/). To *expose* an existing C++
-library, describe the surface in an IDL and implement the generated C header in
-C++. [Wrapping a C++ library](/guides/c-producer/#wrapping-a-c-library) shows
-how. WeaveFFI doesn't
-parse C++ headers. For automatic wrapping of C++ headers, look at
+`CMakeLists.txt`; see [C++](/generators/cpp/). To *expose* an existing C or
+C++ library, describe the surface in an IDL and implement the generated C header
+with wrappers that call your library. [Writing a Producer in C or
+C++](/guides/c-producer/) shows how. WeaveFFI doesn't parse C or C++ headers. For automatic wrapping of C++ headers, look at
 [autocxx](https://github.com/Choochmeque/autocxx) or
 [SWIG](https://www.swig.org/).
 

@@ -16,7 +16,12 @@ was compiled with.
 Every example on this page is a region of
 [`examples/macro-tour`](https://github.com/weavefoundry/weaveffi/tree/main/examples/macro-tour),
 a small address book whose tests call the generated C functions the way a
-consumer does.
+consumer does. The examples share these imports and this helper, so start your
+`src/lib.rs` with them if you want to try the examples in order:
+
+```rust
+{{#include ../../../examples/macro-tour/src/lib.rs:prelude}}
+```
 
 ## Setup
 
@@ -88,7 +93,7 @@ so a library and the bindings generated from it always agree.
 | Attribute | On | Effect |
 |-----------|----|--------|
 | `#[weaveffi::export]` | a `fn` or `async fn`; an inherent `impl` block of an interface | Exports a free function, or every `pub fn` of the block as a constructor, method, or static. |
-| `#[weaveffi::record]` | a struct with named fields | A record, crossing by value in a value buffer. |
+| `#[weaveffi::record]` | a struct with named fields | A record, crossing by value in a [value buffer](/reference/value-buffers/). |
 | `#[weaveffi::enumeration]` | an enum | A C-style enum (unit variants, crossing as an `int32_t`) or a rich enum (variants with named fields, crossing in a value buffer). |
 | `#[weaveffi::error]` | an enum with explicit positive discriminants | An error domain. Generates `Display` and `std::error::Error` unless written `#[weaveffi::error(no_display)]`. |
 | `#[weaveffi::interface]` | a struct | A reference-counted object type, which must be `Send + Sync`. Export its methods with `#[weaveffi::export]` on its `impl` blocks. |
@@ -414,6 +419,13 @@ consumer may pass none:
 {{#include ../../../examples/macro-tour/src/lib.rs:subscribe}}
 ```
 
+`Book`'s methods reach its listeners through two private helpers, which aren't
+exported because their `impl` block has no attribute:
+
+```rust
+{{#include ../../../examples/macro-tour/src/lib.rs:helpers}}
+```
+
 The rules:
 
 - The trait is `Send + Sync` and not generic, and has at least one method.
@@ -476,6 +488,13 @@ trailing `weaveffi::CancelToken` parameter makes it cancellable:
 
 ```rust
 {{#include ../../../examples/macro-tour/src/lib.rs:async}}
+```
+
+The runtime polls the future on Tokio by default, but your crate needs its own
+dependency to call `tokio::time::sleep`:
+
+```bash
+cargo add tokio --features time
 ```
 
 When the consumer cancels, the runtime drops your future at its next
@@ -588,6 +607,8 @@ Run `weaveffi validate` or `weaveffi generate --check` in CI.
 
 ## See also
 
+- [Generators](/generators/): how each language calls what you exported.
+- [Packaging](/guides/packaging/): build the library for every platform and ship it.
 - [Samples and Examples](/samples/): `kvstore` uses nearly every feature.
 - [C ABI Contract](/reference/abi/): what the generated functions implement.
 - [Rust API Map](/api/rust-map/): the items the `weaveffi` crate exports.

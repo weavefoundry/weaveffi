@@ -1,6 +1,9 @@
 ---
 title: "Getting Started"
 description: "Build a Rust or C producer library, generate bindings, call it from C and Python, and package it for distribution."
+next:
+  link: /guides/producer-macro/
+  label: The Rust Producer Macros
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -9,8 +12,8 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 You don't need Rust or the CLI. See [Using a Package](/guides/using-a-package/).
 :::
 
-This quick start builds a small Rust library, generates bindings for it, and
-calls it from C and from Python. A second, shorter path at the end starts from an IDL
+This quick start builds a small Rust library (the *producer*), generates bindings
+for it, and calls it from C and from Python. A second, shorter path at the end starts from an IDL
 (an interface definition in YAML or JSON) instead and implements the generated
 header in C. The code on this page is the
 [`examples/getting-started`](https://github.com/weavefoundry/weaveffi/tree/main/examples/getting-started)
@@ -313,6 +316,10 @@ typed errors, objects, callbacks, iterators, and async functions.
 
 ## Next steps
 
+- [The Rust Producer Macros](/guides/producer-macro/): adding records, typed
+  errors, objects, callbacks, and async functions to your crate.
+- [Writing a Producer in C or C++](/guides/c-producer/): the same for a library
+  that isn't in Rust.
 - [Project Configuration](/guides/config/): `[package]` metadata, `[build]`
   settings, per-target options, and how regeneration cleans up stale files.
 - [Packaging](/guides/packaging/): building every platform and publishing the

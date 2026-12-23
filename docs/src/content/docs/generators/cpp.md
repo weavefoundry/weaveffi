@@ -73,6 +73,9 @@ add_subdirectory(path/to/cpp)
 target_link_libraries(app PRIVATE kvstore::cpp)
 ```
 
+CMake needs a build directory too when the path is outside your project, as in
+`add_subdirectory(../bindings/cpp kvstore)`.
+
 The target adds the directory to the include path, requires the configured C++
 standard (C++17 by default), and links the producer library. To link a specific
 file, set the CMake cache variable or environment variable `{P}_LIBRARY`

@@ -17,8 +17,17 @@ The C examples on this page are regions of
 [`examples/idl/notebook`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl/notebook),
 a small notebook written in C with POSIX threads. The conformance harness
 builds it with the address and undefined-behavior sanitizers and calls every
-function. If your library is in C++, read about the rules here, then see
-[Wrapping a C++ library](#wrapping-a-c-library).
+function. The examples follow the topics rather than the order of the file, so to
+build the notebook, copy
+[`notebook.c`](https://github.com/weavefoundry/weaveffi/blob/main/examples/idl/notebook/notebook.c)
+instead of joining them.
+
+If you already have a library, WeaveFFI doesn't read its headers or bind its
+functions as they are. Describe the API you want in an IDL, implement each
+function in the generated header as a short wrapper that calls your library, and
+compile the wrappers and the library into one shared library. For C++, read
+about the rules here, then see [Wrapping a C++
+library](#wrapping-a-c-library).
 
 ## The API
 
@@ -29,9 +38,15 @@ interface, an iterator, and a cancellable async function.
 {{#include ../../../examples/idl/notebook/notebook.yml}}
 ```
 
-`weaveffi generate --target c` writes two headers. `notebook.h` declares the
-functions to implement, and `notebook_buffer.h` declares a C struct for each
-record and the functions that encode and decode it.
+Save it as `notebook.yml`, and generate the headers into `bindings/c`:
+
+```bash
+weaveffi generate notebook.yml --target c
+```
+
+`notebook.h` declares the functions to implement, and `notebook_buffer.h`
+declares a C struct for each record and the functions that encode and decode it.
+The source file starts by including them:
 
 ```c
 {{#include ../../../examples/idl/notebook/notebook.c:setup}}

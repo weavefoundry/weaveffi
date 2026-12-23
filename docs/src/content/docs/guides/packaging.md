@@ -3,11 +3,12 @@ title: "Packaging"
 description: "Cross-compile a Rust producer per platform with weaveffi build and create publishable per-ecosystem artifacts with weaveffi package."
 ---
 
-`weaveffi generate` emits binding source. Shipping it takes two more steps:
-`weaveffi build` cross-compiles the Rust producer once per platform, and
-`weaveffi package` turns those builds into the artifacts each ecosystem
-installs: wheels, npm tarballs, gems, a SwiftPM package with its
-`XCFramework`, a NuGet package, and so on. Consumers install them with
+`weaveffi generate` emits binding source for development. To ship it, run
+`weaveffi package`, which builds the Rust producer for each platform and writes
+the artifacts each ecosystem installs: wheels, npm tarballs, gems, a SwiftPM
+package with its `XCFramework`, a NuGet package, and so on. You can also
+cross-compile first with `weaveffi build` and package the results, which lets
+different machines build different platforms. Consumers install them with
 `pip`, `npm`, `gem`, SwiftPM, or `dotnet` and need no compiler (Go is the
 exception, because cgo needs one). Send them to [Using a
 Package](/guides/using-a-package/).

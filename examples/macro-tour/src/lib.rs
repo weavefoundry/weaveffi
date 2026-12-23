@@ -5,12 +5,19 @@
 //! compiled, and `src/tests.rs` calls the C functions the attributes
 //! generate the way a consumer does.
 
+// ANCHOR: prelude
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use weaveffi::{CancelToken, ForeignError};
+
+/// Lock `m`, even if a call panicked while it held the lock.
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+// ANCHOR_END: prelude
 
 // ANCHOR: functions
 /// Add two integers, wrapping on overflow.
@@ -398,6 +405,7 @@ pub fn run_async_exports_on(handle: tokio::runtime::Handle) {
 }
 // ANCHOR_END: spawner
 
+// ANCHOR: helpers
 impl Book {
     fn listeners(&self) -> Vec<Arc<dyn Listener>> {
         lock(&self.listeners).clone()
@@ -411,10 +419,7 @@ impl Book {
         }
     }
 }
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
-}
+// ANCHOR_END: helpers
 
 // ANCHOR: runtime
 weaveffi::export_runtime!();
