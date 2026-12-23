@@ -164,7 +164,7 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 | `i64`, `u64` | `bigint` | Integral numbers in range are accepted as arguments; a fractional or out-of-range number throws a `RangeError` |
 | `f32`, `f64` | `number` | NaN, the infinities, and `-0` round-trip; an `f32` argument rounds as `Float32Array` does |
 | `bool` | `boolean` | |
-| `string` | `string` | UTF-8 in a run, so interior NULs survive |
+| `string` | `string` | UTF-8 in a run, so interior NULs survive; an unpaired surrogate becomes U+FFFD |
 | `bytes` | `Uint8Array` | |
 | record | `interface` | A plain object; fields keep their IDL names |
 | C-style enum | `enum` | A frozen object with forward and reverse mappings (negative values too) |

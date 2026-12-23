@@ -203,7 +203,7 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 An argument is copied into JNA `Memory` that the call borrows. A run the
 library returns is copied out and released with `{p}_run_free`. Strings cross
 as UTF-8 with an explicit length, so interior NULs and supplementary characters
-round-trip exactly.
+round-trip exactly. An unpaired surrogate becomes `?`.
 
 Unsigned integers are Kotlin's unsigned types everywhere, including fields and
 collection elements. Each crosses in the signed type of the same width,
@@ -219,7 +219,8 @@ Value buffers are encoded and decoded by generated functions: one `pack_` and
 distinct composite type in `Codecs.kt`, named after the type's shape
 (`pack_list_Entry`, `unpack_map_string_Store`).
 
-Records compare by content, even with bytes in them. Because a `ByteArray`'s
+Records compare by content, even with bytes in them (but see [Known
+limitations](#known-limitations) for floats beside bytes). Because a `ByteArray`'s
 own `equals` is identity, a `data class` with a `ByteArray` field (or one
 inside a list, map, or optional) overrides `equals`, `hashCode`, and `toString`
 to use the array's content. Object fields are the exception: they compare by
@@ -268,7 +269,7 @@ duration, so the object is never freed under native code: a `close()` during a
 call takes effect when the call returns.
 
 Objects inside records and collections cross as new strong references: the
-encoder clones each one (and releases the clones again if encoding fails),
+encoder clones each one (and releases that argument's clones again if encoding fails),
 and the decoder adopts each one into a new wrapper.
 
 ## Errors
@@ -427,8 +428,15 @@ only Gradle (`gradle assembleRelease` or `gradle jar`). See
 
 - Java can't call everything. Kotlin mangles the name of any function that takes
   or returns an unsigned integer (`count` compiles to `count-s-VKNKU`), and of
-  the getter of an unsigned field, and `suspend` functions are awkward from
+  the getter of an unsigned field. It also hides the constructor of a record that has an
+  unsigned field, and `suspend` functions are awkward from
   Java. Wrap those in a Kotlin function of your own.
+- A record with both bytes and a float compares the float with `==`, so `NaN` isn't equal to
+  itself, and `0.0` equals `-0.0` although their hash codes differ ([issue
+  161](https://github.com/weavefoundry/weaveffi/issues/161)).
+- If one argument holds objects and a later argument can't be encoded, as with a closed
+  object, the first argument's references leak ([issue
+  139](https://github.com/weavefoundry/weaveffi/issues/139)).
 - A doc comment that contains `/*`, as in the path `logs/*.txt`, keeps the bindings
   from compiling, because Kotlin's comments nest ([issue
   141](https://github.com/weavefoundry/weaveffi/issues/141)). Reword the comment.

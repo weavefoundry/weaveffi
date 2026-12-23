@@ -116,8 +116,10 @@ If the library can't be opened or a check fails, `require` raises
 `kvstore: Store.put is missing from the library` or
 `kvstore: Store.put changed since these bindings were generated`. It's a
 subclass of Ruby's `LoadError`, so a plain `rescue LoadError` around the
-`require` catches it. A failed `require` isn't recorded as loaded, so you can
-retry it, for example after setting `{P}_LIBRARY`.
+`require` catches it. If the library couldn't be opened, you can retry the
+`require`, for example after setting `{P}_LIBRARY`. After an error that names a declaration,
+start a new process, because a retry checks the first library again ([issue
+163](https://github.com/weavefoundry/weaveffi/issues/163)).
 
 Declarations the library has and the bindings don't are fine, so a library that
 adds functions, error codes, or callback methods keeps working with older
@@ -181,6 +183,9 @@ Arguments are checked before the call:
   range: `RangeError` rather than silent wrapping, `TypeError` for a
   `Float`. That holds for scalars, optional scalars, typed-array elements,
   and integers inside value buffers.
+- A float may be any real number. One too large for an `f32` becomes infinity.
+- A `bool` isn't checked. It goes by truthiness, so `nil` is `false`, and `0` and `"false"`
+  are `true`.
 - A string must be a `String` (or convert with `to_str`) holding valid UTF-8; a
   string in another encoding is converted. Anything else raises `TypeError` or
   `ArgumentError`. Strings cross with their length, so interior NUL characters
@@ -435,6 +440,12 @@ and `x64-mingw-ucrt`. The gems install with `gem install` and publish with
 
 - Async calls block the calling thread (or, under a Fiber scheduler, the
   calling Fiber); there's no promise-based surface.
+- Wrapper classes can't be subclassed. `new` on a subclass raises `KeyError` and leaks the
+  object ([issue
+  162](https://github.com/weavefoundry/weaveffi/issues/162)). Hold the wrapper in a class of your own instead.
+- The library leaks object references when it rejects an undeclared enum value that comes
+  before an object in the same argument ([issue
+  154](https://github.com/weavefoundry/weaveffi/issues/154)).
 - Callback interfaces are duck-typed: a missing method is detected only
   when the library calls it (and reported to it as a failure).
 - If a process makes an async call and then forks, async calls in the child can wait

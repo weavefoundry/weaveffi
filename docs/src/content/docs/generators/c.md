@@ -134,7 +134,8 @@ if (mismatch != NULL) {
 
 `{p}_contract_check()` returns the path of the first declaration that changed since
 the header was generated, or `NULL` when they all match. A library missing a
-declaration fails to link. One with extra declarations passes, so adding a
+declaration fails to link, or, if you swap it in later, keeps the program from starting.
+One with extra declarations passes, so adding a
 function, error code, or appended callback method never breaks existing consumers.
 The C ABI Contract describes [the functions behind the
 check](/reference/abi/#contract-functions-in-the-header).
@@ -293,7 +294,10 @@ static inline void kitchen_sink_Item_free(kitchen_sink_Item* v);
   `{p}_writer_run(&w)` to the call and release the writer with
   `{p}_writer_free(&w)` afterward. An allocation failure, or a string, list, or
   map too long for a 32-bit length, sets `w.failed`, so check it before the
-  call.
+  call. If `val` holds objects, pass the buffer to exactly one call: a second one releases
+  references you still hold, and a buffer you never pass leaks them. The library also
+  leaks them if it rejects an undeclared enum value that comes before an object ([issue
+  154](https://github.com/weavefoundry/weaveffi/issues/154)).
 - `T_free(&val)` releases a decoded value (including nested strings, lists,
   maps, and object references). Only values produced by `T_read`,
   `T_decode`, or `T_take` go to `T_free`; never call it on a value that
@@ -344,6 +348,9 @@ KITCHEN_SINK_API void kitchen_sink_Gadget_destroy(kitchen_sink_Gadget* self);
 - Callback returns and object tokens encoded into a value buffer move one
   strong reference to the receiver; call `_clone` first if you still keep
   your own handle (the generated `T_write` helpers call `_clone` for you).
+- A run that holds objects owns a reference to each one. Decode it with `T_take` (or
+  `T_decode`) and release it with `T_free`, even if you don't need the value, because
+  `{p}_run_free` alone leaks them.
 - `_clone` returns a new reference to the same object (the pointer value is
   unchanged). `_clone` and `_destroy` treat `NULL` as a no-op.
 
