@@ -45,9 +45,9 @@ explicitly. Without any file, every setting takes its default.
 
 :::caution[Start a relative input with `./`]
 From the project root, write `weaveffi generate ./idl/api.yml`, or give an absolute path.
-Without the `./`, the CLI looks for `weaveffi.toml` only in the directories that the path
-names. It ignores the one in the current directory, without a warning, and uses the
-defaults if it finds no other ([issue
+If the path starts with a directory's name instead, the CLI looks for `weaveffi.toml` only
+in the directories that the path names. It ignores the one in the current directory,
+without a warning, and uses the defaults if it finds no other ([issue
 110](https://github.com/weavefoundry/weaveffi/issues/110)). The same goes for a crate's
 directory: write `./mycrate`, not `mycrate`.
 

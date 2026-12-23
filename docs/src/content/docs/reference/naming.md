@@ -175,6 +175,10 @@ generator add it. The exceptions to the rule:
   don't strip one from a code, either.
 - **In Python**, a code that would hide a builtin gets the domain's name in front, so
   `Timeout` in `KvError` becomes `KvTimeoutError`.
+- **In Python, Go, Node.js, and WebAssembly**, so does a code whose class would have the
+  same name as another type. For example, `Parse` in `DocErrors` becomes `DocParseError`
+  beside a record named `ParseError`. In C++, that pair doesn't compile ([issue
+  143](https://github.com/weavefoundry/weaveffi/issues/143)).
 
 Don't name any type just `Error`: it clashes with the root type or the language's
 own, and the C++, Go, and Swift bindings don't compile. If it's an error domain, .NET's

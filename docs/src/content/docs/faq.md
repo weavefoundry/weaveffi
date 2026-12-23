@@ -145,8 +145,8 @@ itself is a generator contribution; see the
 ## Does it work with Flutter?
 
 Yes, through the [Dart target](/generators/dart/). Android and iOS need an extra step, and
-for the web, use the WebAssembly target. If your library uses callback interfaces, read the
-[warning about callbacks](/generators/dart/#callback-crashes) first.
+for the web, use the WebAssembly target. If your library uses callback interfaces, read
+the [warning about callbacks](/generators/dart/#callback-crashes) first.
 
 - **Desktop.** `weaveffi package --target dart` bundles the libraries under
   `native/<platform>/`. A compiled app needs that folder [shipped with

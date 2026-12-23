@@ -356,8 +356,8 @@ on the JavaScript thread:
   it to return. Nothing runs while the JavaScript thread is busy, so such
   calls are delivered only once the current JavaScript task returns to the
   event loop.
-- The library's release of an implementation (its vtable's `free`) may come
-  from any thread and follows the same rules.
+- The library's release of an implementation may come from any thread and follows the same
+  rules.
 
 The waiting in the second rule can deadlock. If the JavaScript thread is inside
 a synchronous call that itself waits for the thread making the callback (joins

@@ -382,7 +382,8 @@ Methods are restricted:
 - they return nothing or any type except an iterator
   (`InvalidCallbackMethod`) or a callback interface
   (`CallbackInterfaceInInvalidPosition`); an object return moves one
-  reference to the producer, and any return that crosses as a run is one the
+  reference to the producer, and any return that crosses as a
+  [run](/generators/#terms) is one the
   consumer allocates with `{p}_alloc` and the producer then owns;
 - parameters may be any type except an iterator
   (`IteratorInInvalidPosition`) or a callback interface

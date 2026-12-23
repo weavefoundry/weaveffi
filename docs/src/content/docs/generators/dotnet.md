@@ -302,7 +302,8 @@ The message is the producer's, or the IDL default when the producer sends an emp
 
 To throw an error from a callback, pass the code's fields and, if you like, a message:
 `new KvException.KeyNotFound(key)`. The default message has the fields filled in where it
-names them (`key not found: {key}`).
+names them (`key not found: {key}`). A Rust producer writes the message again from the
+fields, so your own message doesn't reach the caller.
 
 ## Async and cancellation
 

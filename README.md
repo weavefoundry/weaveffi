@@ -5,7 +5,7 @@
 WeaveFFI generates idiomatic, type-safe bindings for eleven languages (C, C++,
 Swift, Kotlin, Node.js, WebAssembly, Python, .NET, Dart, Go, and Ruby) for a
 native library. Write the library in Rust and tag the items you export with
-`#[weaveffi::export]` and its siblings, or describe it in a YAML or JSON IDL and
+`#[weaveffi::export]` and its siblings, or describe it in a YAML or JSON interface definition (IDL) and
 implement the generated C header in C, C++, Zig, or anything else that exports C
 functions. (WeaveFFI doesn't read existing C headers; to bind a library you
 already have, implement the generated header with wrappers that call it.) Either

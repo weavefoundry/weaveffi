@@ -507,8 +507,9 @@ library into `{library}::cpp`. The packaged build ignores `{P}_LIBRARY`. See
     `InternalError`, `Cancelled`, `Range`, `CancelToken`, `Handle`, `Callbacks`,
     `Errors`, `std`, and a few less likely ones ([issue
     69](https://github.com/weavefoundry/weaveffi/issues/69));
-  - an error code named `Internal`, `Load`, `Error`, or `Exception`, or one that
-    matches its domain (`Io` in `IoError`), and a field or method named `errno`
-    ([issue 143](https://github.com/weavefoundry/weaveffi/issues/143));
+  - an error code named `Internal`, `Load`, `Error`, or `Exception`, one that
+    matches its domain (`Io` in `IoError`) or another type (`Parse` beside a record
+    `ParseError`), and a field or method named `errno` ([issue
+    143](https://github.com/weavefoundry/weaveffi/issues/143));
   - a rich enum's variant named `value` or `tag` ([issue
     86](https://github.com/weavefoundry/weaveffi/issues/86)).
