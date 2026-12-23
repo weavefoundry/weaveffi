@@ -159,6 +159,7 @@ is ahead of WeaveFFI today.
   [community fork](https://github.com/Choochmeque/autocxx). WeaveFFI doesn't
   parse C++; you describe the surface you want to expose and implement the
   generated header.
+
 ### WeaveFFI's own limits
 
 - **The Wasm target is single-threaded.** The default

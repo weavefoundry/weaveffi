@@ -133,8 +133,8 @@ it, the first call stops a Swift process or panics in Go, and in C nothing is
 checked. [Errors and Memory](/guides/errors-and-memory/#load-time-checks) has the
 details.
 
-Adding a function, a method, a type, or an error code never breaks a deployed binding, and
-neither does editing doc comments. [Change a published
+Adding a function, an interface member, a type, or an error code never breaks a deployed
+binding, and neither does editing doc comments. [Change a published
 API](/guides/packaging/#change-a-published-api) lists which changes are safe. In CI,
 `weaveffi generate --check` catches stale committed bindings before they ship.
 

@@ -120,8 +120,8 @@ Composites nest to any depth, but don't make an optional of an optional.
 Although `T??` passes validation, the Dart and .NET bindings for it don't
 compile ([issue 120](https://github.com/weavefoundry/weaveffi/issues/120)).
 
-How a type is spelled never depends on how it crosses the ABI, and consumers see only
-their language's ordinary optional, list, and map types. If you're writing the producer in
+Consumers see only their language's ordinary optional, list, and map types. If you're
+writing the producer in
 C, [One value, one C value](/reference/abi/#one-value-one-c-value) gives the C form of
 each type. (In C names on this page, `{p}` is the library's [C symbol
 prefix](/reference/naming/#identity).)
@@ -379,17 +379,16 @@ method.
 
 Methods are restricted:
 
-- synchronous: no `async`, no `cancellable` (`InvalidCallbackMethod`);
-- they return nothing or any type except an iterator
-  (`InvalidCallbackMethod`) or a callback interface
-  (`CallbackInterfaceInInvalidPosition`); an object return moves one
-  reference to the producer, and any return that crosses as a
-  [run](/generators/#terms) is one the
-  consumer allocates with `{p}_alloc` and the producer then owns;
-- parameters may be any type except an iterator
-  (`IteratorInInvalidPosition`) or a callback interface
-  (`CallbackInterfaceInInvalidPosition`); an object parameter moves one
-  reference to the consumer.
+- They're synchronous: no `async` and no `cancellable` (`InvalidCallbackMethod`).
+- They can't return an iterator (`InvalidCallbackMethod`) or a callback interface
+  (`CallbackInterfaceInInvalidPosition`).
+- They can't take an iterator (`IteratorInInvalidPosition`) or a callback interface
+  (`CallbackInterfaceInInvalidPosition`).
+
+An object that a method takes or returns moves one reference to the side that receives it.
+A returned [run](/generators/#terms) is one that the consumer allocates with `{p}_alloc`
+and the producer then owns (see [Callback arguments and
+returns](/reference/abi/#callback-arguments-and-returns)).
 
 Don't name a method `free`, `size`, or `flags`. Validation accepts those names,
 but the vtable's own fields already use them ([issue
@@ -400,7 +399,8 @@ the consumer's implementation may fail with one of the domain's codes and
 that code's fields, and the producer receives the typed error. Every other
 failure (from a method that declares `throws: any` or nothing, or a code the
 domain doesn't declare) reaches the producer as the [runtime
-code](/reference/abi/#errors) `-4`, with the consumer's message.
+code](/reference/abi/#errors) `-4`, with the consumer's message. A returned value that the
+producer can't accept fails with `-3` instead.
 
 Appending a method to a callback interface doesn't break a deployed binding,
 because each method has its own contract function and
@@ -570,13 +570,18 @@ The rules in brief:
   member), so names can collide. A free function `Book_get` collides with a
   `get` method on `Book`, `Book_clone` with `Book`'s implicit `_clone`, and
   `foo_callback` with the completion type of an async `foo`.
-- **No declaration lowers to a reserved C identifier** (`SymbolCollision` too).
-  The runtime reserves its own symbols and `{p}_contract_*`. The C value-buffer
-  helpers reserve `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`, `{p}_bytes_*`,
-  and the `{p}_buf_*` codec names, plus `_read`, `_write`, `_decode`, and
-  `_free` after a record's or rich enum's symbol and `_Tag` after a rich enum's.
-  An error code with fields reserves `{p}_{Domain}_{Code}_payload` and the same
-  four suffixes after it.
+- **No declaration lowers to a reserved C identifier** (`SymbolCollision` too). These are
+  reserved:
+  - the [runtime's own symbols](/reference/abi/#runtime-surface), and any name that starts
+    with `{p}_contract_`;
+  - any name that starts with `{p}_reader_`, `{p}_writer_`, `{p}_str_`, or `{p}_bytes_`,
+    for the C value-buffer helpers;
+  - the exact name of the codec for each optional, list, and map that crosses in a
+    value buffer, such as `{p}_buf_list_i32`;
+  - `{p}_{Domain}_{Code}_payload`, for an error code with fields;
+  - a rich enum's symbol followed by `_Tag`;
+  - the symbol of a record, a rich enum, a codec, or a payload, followed by `_read`,
+    `_write`, `_decode`, or `_free`.
 - **No parameter is named after a slot the C ABI adds** (`self`, `ctx`,
   `out_err`, `callback`, `context`, `cancel_token`).
 
@@ -586,13 +591,20 @@ For example, a free function that collides with a method:
 {{#include ../../../examples/idl/rejected/SymbolCollision.yml}}
 ```
 
-Validation misses problems with these names, so check them yourself:
+Validation misses problems with some names, so check them yourself:
 
 - **An error code's `fields`.** Keep their names valid and unique ([issue
   68](https://github.com/weavefoundry/weaveffi/issues/68)).
 - **Functions.** One named `str`, `bytes`, `reader`, or `writer`, or a type's name and
   `_take`, breaks the C value-buffer helpers ([issue
   84](https://github.com/weavefoundry/weaveffi/issues/84)).
+- **Types.** Nothing can refer to one named after a built-in type, such as `i32` ([issue
+  123](https://github.com/weavefoundry/weaveffi/issues/123)), and one named
+  [`Error`](/reference/naming/#errors) breaks several bindings.
+- **Variants and their fields.** [Enums](#enums) lists the names to avoid.
+- **Callback methods.** Don't name one [`free`, `size`, or `flags`](#callback-interfaces).
+- **Names that break one language.** Each [language page](/generators/) lists them under
+  its known limitations.
 
 ### Error catalog
 

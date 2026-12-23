@@ -160,12 +160,11 @@ declaration's name alone, wherever in the crate it's declared.
 
 ## Limits
 
-- **Error messages.** A `#[weaveffi::error]` variant's doc comment becomes
-  the code's `doc:`, and the code's `message:` is the variant's
-  `#[weaveffi(message = "...")]` template as written, else its doc
-  comment's first line, else the variant name. The runtime message is the
-  generated `Display` (the template filled from the fields), which the IDL
-  can't express.
+- **Error messages.** The IDL can't express the generated `Display`, which fills a message
+  template from the code's fields. So a code's `message:` is the variant's
+  `#[weaveffi(message = "...")]` template as written. Without a template, it's the first
+  line of the variant's doc comment, or else the variant's name. (The whole doc comment
+  becomes the code's `doc:`.)
 - **Deprecation versions.** `#[deprecated(since = "...")]` keeps only the
   note; the IDL has no `since` field.
 - **Parameter docs.** Rust doesn't allow doc comments on function

@@ -14,6 +14,10 @@ this one, this one wins.
   built with the producer macros, or a C, C++, or Zig library implementing
   the header).
 - **Consumer**: generated bindings, or C code calling the header directly.
+- **Runtime**: the part of the producer that's the same for every API, namely the [runtime
+  symbols](#runtime-surface) and the guarantees on this page. A Rust producer gets it from
+  the `weaveffi` crate, and a producer in another language [implements it
+  itself](#producers-in-other-languages).
 - **`{p}`**: the library's C symbol prefix from its
   [identity](/reference/naming/#identity), a lower-snake identifier
   (`kvstore`). **`{P}`** is the same prefix uppercased, used for macros
@@ -49,7 +53,7 @@ method's parameter and return. Which C value is decided by the value's
 | Direct | integers, `f32`, `f64`, `bool`, C-style enums | the scalar (`int32_t`, `double`, `bool`, ...); an enum's `{p}_{E}` is `typedef int32_t` |
 | OptDirect | `T?` where `T` is Direct | `{p}_opt_{prim}`: `struct { bool has; T value; }`; an optional enum is a `{p}_opt_i32` |
 | Run | `string`, `bytes`, `[i8]` ... `[f64]` (typed arrays), records, rich enums, and every other optional, list, and map | `{p}_run`: `struct { const uint8_t* ptr; size_t len; }` |
-| Object | interfaces and `Interface?` | `const {p}_{I}*` as a callable's parameter, `{p}_{I}*` elsewhere |
+| Object | interfaces and `Interface?` | `const {p}_{I}*` as a parameter of a function or interface member, `{p}_{I}*` elsewhere, including as a callback method's parameter |
 
 A run holds, by type:
 
@@ -189,14 +193,21 @@ excluded.
 
 | Declaration | Canonical signature |
 |---|---|
-| function or interface member | `{kind} {name}({type}, ...) -> {type}`, where `kind` is `function`, `constructor`, `method`, or `static` and a missing return is `void`, followed by ` throws {Domain}` or ` throws any`, then ` async`, then ` cancellable`, each when set (a constructor's return is its interface) |
+| function or interface member | `{kind} {name}({type}, ...) -> {type}`, then its suffixes; `kind` is `function`, `constructor`, `method`, or `static` |
 | interface | `interface {name}` (each member has its own entry) |
 | record | `record {name} {{type}, ...}`: field types only, in order |
 | enum | `enum {name} {{Variant} = {value}, ...}`, a variant with fields followed by ` {{type}, ...}` |
 | callback interface | `callback {name}` (each method has its own entry) |
-| callback method | `callback_method #{slot} {name}({type}, ...) -> {type}`, where `slot` is the method's zero-based position in the vtable and a missing return is `void`, followed by ` throws {Domain}` or ` throws any` when set |
+| callback method | `callback_method #{slot} {name}({type}, ...) -> {type}`, then its suffixes; `slot` is the method's zero-based position in the vtable |
 | error domain | `errors {name}` (each code has its own entry) |
 | error code | `code {Code} = {value}`, a code with fields followed by ` {{type}, ...}` |
+
+A missing return is written `void`, and a constructor's return is its interface. The
+suffixes come in this order, each only when it's set, and each after one space:
+
+1. `throws {Domain}` or `throws any`;
+2. `async`;
+3. `cancellable`.
 
 The outer braces of a record's or enum's signature, and the braces around
 fields, are literal. The method
@@ -230,13 +241,13 @@ directly, so a missing declaration fails to link or, if the library is replaced
 later, stops the program. One that loads it at run time resolves each function by
 name.
 
-Variant and code names stay in their signatures because they're values a
-consumer sees; parameter and field names don't affect the encoding, so
-renaming one is ABI-neutral. The flip side is that swapping two parameters or
-fields of the same type passes the check too; treat that as a breaking
-change even though the check can't see it. [Change a published
-API](/guides/packaging/#change-a-published-api) lists which changes existing
-bindings survive.
+**The check can't see a swap.** Swapping two parameters or two fields of the same type
+leaves the signature as it was, so treat that as a breaking change yourself.
+
+Renaming a parameter or a field is ABI-neutral, because neither name is in the signature
+or affects the encoding. Variant and code names are in it, because they're values a
+consumer sees. [Change a published API](/guides/packaging/#change-a-published-api) lists
+which changes existing bindings survive.
 
 ### Contract functions in the header
 
@@ -463,9 +474,10 @@ reordering or inserting one moves slots and fails the contract check.
 
 ### Calls and release
 
-The producer may call any entry, any number of times, from any thread. When
-it's done with the callback, it calls `free(ctx)` exactly once, also from any
-thread, and never touches `ctx` again. A null `free` is skipped.
+The producer may call any method, any number of times, from any thread, and from several
+threads at once. The only limit is [thread affinity](#thread-affinity). When the producer
+is done with the callback, it calls `free(ctx)` exactly once, also from any thread, and
+never touches `ctx` again. A null `free` is skipped.
 
 ### Thread affinity
 

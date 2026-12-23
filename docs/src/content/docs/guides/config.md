@@ -43,6 +43,9 @@ inside the project, like `cargo build`. With an explicit input
 the nearest `weaveffi.toml` at or above the input. `--config <path>` names a file
 explicitly. Without any file, every setting takes its default.
 
+Commit the file next to the definition. Two checkouts with different `weaveffi.toml` files
+generate different packages from the same source.
+
 :::caution[Start a relative input with `./`]
 From the project root, write `weaveffi generate ./idl/api.yml`, or give an absolute path.
 If the path starts with a directory's name instead, the CLI looks for `weaveffi.toml` only
@@ -141,7 +144,9 @@ doesn't ([issue 88](https://github.com/weavefoundry/weaveffi/issues/88)).
 `package` replace the three feature keys, and whichever set applies is passed
 to every build of the producer: both the host build that the API is read from
 and each platform's build. So a declaration behind `#[cfg(feature = "...")]` is
-in the bindings exactly when it's in the libraries they load.
+in the bindings exactly when it's in the libraries they load. Put the features you ship in
+`[build] features`: if you build the libraries with a feature that `generate` didn't have,
+or the reverse, the bindings don't match them.
 
 ## `[generators.<target>]`
 
@@ -153,7 +158,8 @@ Every target that names its package after the library spells the override
 `name` (the Swift package and module, the npm package, the .NET namespace, the
 Go module path, and so on). Name overrides never change which native library a
 package loads (that's always the identity's `library`) or the C prefix, which
-belongs to the library rather than to a target.
+belongs to the library rather than to a target. To load a file from somewhere else, see
+[Library loading](/reference/naming/#package-names).
 
 The C target, for example, has one key:
 
@@ -161,7 +167,7 @@ The C target, for example, has one key:
 |-----|---------|---------|
 | `buffer_helpers` | `true` | Also emit `{library}_buffer.h`, with a C struct and codec for every value-buffer type, when the API passes any value buffers |
 
-## Generation records
+## Generated files
 
 **Don't edit a generated file, its README included.** The next run that rewrites or
 deletes the file loses your changes without a warning. It does the same to a file of your
@@ -207,18 +213,3 @@ bindings, add `bindings/** -text` to `.gitattributes`.
 counts, and any errors. Each error has a `code` from the [error
 catalog](/reference/idl/#error-catalog), or `LoadError` when the project can't
 be loaded. `--warn` adds advisory warnings, which never change the exit status.
-
-## Pitfalls
-
-- **Config travels with the definition.** Two checkouts with different
-  `weaveffi.toml` files generate different packages from the same source.
-  Commit the file next to the definition and let discovery find it.
-- **Features on one command only.** Building the libraries you ship with a
-  feature that `generate` didn't have (or the reverse) gives bindings that
-  don't match them. Put shipped features in `[build] features` so every command
-  sees the same set.
-- **Name overrides don't rename the library.** Every package still looks for the
-  identity's `library`. To load a file from somewhere else, the targets that load
-  the library at run time accept a full path in an environment variable named
-  after the prefix (`KVSTORE_LIBRARY`). The targets that link it (C, C++, Swift,
-  and Go) find it when they're built (see each target's page).

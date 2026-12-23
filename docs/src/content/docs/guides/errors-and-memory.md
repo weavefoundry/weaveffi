@@ -25,7 +25,7 @@ callback method's argument and return.
 | Direct | integers, `f32`, `f64`, `bool`, C-style enums | the scalar (an enum is an `int32_t`) |
 | OptDirect | `T?` of a Direct type | `{p}_opt_{prim}` (`{bool has; T value;}`) |
 | Run | `string`, `bytes`, typed arrays (`[i8]` ... `[f64]`), and every record, rich enum, other optional, list, and map | `{p}_run` (`{const uint8_t* ptr; size_t len;}`) |
-| Object | interfaces, `I?` | `const {p}_{I}*` as a parameter, `{p}_{I}*` elsewhere |
+| Object | interfaces, `I?` | `const {p}_{I}*` as a parameter of a function or interface member, `{p}_{I}*` elsewhere |
 | Callback | callback interfaces (parameters only) | `{p}_{Cb}` (`{void* ctx; const vtable*}`) |
 
 ### Ownership by position

@@ -26,9 +26,10 @@ Two conversions turn an arbitrary name into identifiers:
   characters collapsed to one `_` and leading and trailing `_` dropped; a
   leading digit gets a `lib_` prefix. `my-kv.store` becomes `my_kv_store`,
   `3d-engine` becomes `lib_3d_engine`.
-- **PascalCase** (of a package name): each run of letters and digits starts a word whose first
-  letter is uppercased, and existing capitals are kept; a leading digit gets
-  an `N` prefix. `my-kv.store` becomes `MyKvStore`.
+- **PascalCase** (of a package name): each run of letters and digits starts a word whose
+  first letter is uppercased, and existing capitals are kept; a leading digit gets
+  an `N` prefix. `my-kv.store` becomes `MyKvStore`. (Iterator and error types use [another
+  conversion](#c-identifiers).)
 
 A `c_prefix` you set is itself converted with snake. Setting `c_prefix` or
 `library` for a Rust producer is an error, because the attributes derive the
@@ -62,16 +63,17 @@ Each language page is authoritative for its names and their overrides. For
 the `kvstore` sample (crate `kvstore`) that's `kvstore.h`, the Swift module
 `Kvstore`, and `import kvstore` in Python.
 
-**Library loading.** Every target finds the native library by its `library`
-name using the platform's file naming (`lib{library}.dylib`,
-`lib{library}.so`, `{library}.dll`). WebAssembly loads `{library}.wasm`, and a
-packaged Swift library is linked statically. The targets that load the library at
-run time also accept an explicit path in the environment variable
-`{P}_LIBRARY` (for example `KVSTORE_LIBRARY`), which wins over bundled and
-system copies. The targets that link it when they're built (C, C++, Swift,
-and Go) find it through the platform linker, though the CMake
-target that `generate` writes for C++ also links the file `{P}_LIBRARY` names when
-it's set (the packaged one doesn't).
+**Library loading.** Every target finds the native library by its `library` name, in the
+platform's file naming (`lib{library}.dylib`, `lib{library}.so`, `{library}.dll`, or
+`{library}.wasm`):
+
+- **C, C++, Swift, and Go** link it when they're built, through the platform linker. A
+  packaged Swift library is linked statically. For C++, the CMake target that `generate`
+  writes also links the file that `{P}_LIBRARY` names when it's set (the packaged one
+  doesn't).
+- **The other targets** load it at run time. They also accept a full path in the
+  environment variable `{P}_LIBRARY` (for example `KVSTORE_LIBRARY`), which wins over
+  bundled and system copies. WebAssembly reads it only in Node.js.
 
 Nothing a generator emits is named after WeaveFFI; the only mentions are
 comments (the generated-file header and notes on regenerating or packaging), the
@@ -101,12 +103,17 @@ iterator's type, which spells the function name in PascalCase
 [C ABI contract](/reference/abi/#signatures); validation rejects any API in
 which two declarations produce the same identifier (`SymbolCollision`).
 
-That conversion isn't the one that [package names](#identity) use. It splits the name
-into words at each `_`, before a capital that follows a lowercase letter, and before the
-last capital of a run when a lowercase letter comes right after it. A digit doesn't end a
-run or a word, so `scan_v2Beta` splits before `Beta`. Then it uppercases each word's first letter and lowercases the rest, so
-`get_HTTP_items` becomes `GetHttpItems`. The contract check doesn't cover this name, so
-if you write bindings by hand and get it wrong, you find out from a missing symbol.
+The PascalCase of an iterator's type, and of the [error types](#errors), isn't the one
+that [package names](#identity) use:
+
+1. Split the name into words at each `_`, before a capital that follows a lowercase
+   letter, and before the last capital of a run when a lowercase letter comes right after
+   it. A digit doesn't end a run or a word, so `scan_v2Beta` splits before `Beta`.
+2. Uppercase each word's first letter, and lowercase the rest, so `get_HTTP_items` becomes
+   `GetHttpItems`.
+
+The contract check doesn't cover an iterator type's name. If you write bindings by hand
+and get it wrong, you find out from a missing symbol.
 
 ## Identifiers in generated code
 
@@ -205,14 +212,15 @@ language:
   object wrapper declares or inherits (its release method, say), so the
   wrapper keeps working. Each [language page](/generators/) lists its reserved
   member names.
-- **Free functions** that clash with another name the target emits. In Go,
-  that's one spelled like a type, a constructor, or a static: the `kvstore`
-  sample's async `open_store` is `OpenStore_`, because the constructor
-  `Store.open` is `OpenStore`. In Node.js and WebAssembly, it's a function
-  named `init` (`init_`), a name the WebAssembly package exports itself. In Go,
-  .NET, and C++, it's also a name the bindings define themselves, such as `Check` or
-  `detail`; each language page lists its own. In Kotlin and Ruby, it's also one that
-  every object has a method for (`toString_`, `freeze_`).
+- **Free functions** that clash with another name the target emits:
+  - in Go, one spelled like a type, a constructor, or a static: the `kvstore` sample's
+    async `open_store` is `OpenStore_`, because the constructor `Store.open` is
+    `OpenStore`;
+  - in Go, .NET, and C++, one with a name the bindings define themselves, such as `Check`
+    or `detail` (each language page lists its own);
+  - in Node.js and WebAssembly, one named `init` (`init_`), a name the WebAssembly package
+    exports itself;
+  - in Kotlin and Ruby, one that every object has a method for (`toString_`, `freeze_`).
 
 In C, members are prefixed symbols, but a member named `clone` or `destroy`
 lowers to the same symbol as the interface's own `_clone` or `_destroy`, so

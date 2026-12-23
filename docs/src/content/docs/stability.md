@@ -19,9 +19,8 @@ the C ABI. This page says what the version numbers mean, what
   declares, and every file it imports declares the same one. Pre-1.0, only the
   current version is accepted. A document declaring any other is rejected with
   `UnsupportedSchemaVersion`, or with a parse error if it uses keys the current
-  schema doesn't have. A Rust producer's embedded metadata records the
-  schema version and the ABI revision, and the CLI refuses to read a library
-  built with another of either.
+  schema doesn't have. A Rust producer's library records its schema version and
+  ABI revision, and the CLI refuses to read it if either differs from the CLI's own.
 - **The C ABI revision** (`6`) is what a library's `{p}_abi_version()` function
   returns (`{p}` is the library's [prefix](/reference/naming/#identity)). It
   changes only when the runtime surface, the value-buffer encoding, or a
@@ -57,9 +56,11 @@ Keep the CLI and the `weaveffi` crate on the same version, and change them toget
    new header: the [runtime functions](/reference/abi/#runtime-surface), the contract, and
    the names and signatures of your own functions. [Writing a Producer in C or
    C++](/guides/c-producer/) shows each part. For 0.26, the compiler won't catch two
-   changes. A function must zero `*out_err` before anything else, because the caller may
-   not have. A list of numbers that's a parameter or a return no longer starts with a
-   count, but one inside a record still does.
+   changes:
+   - A function must zero `*out_err` before anything else, because the caller may not
+     have.
+   - A list of numbers that's a parameter or a return no longer starts with a count. One
+     inside a record still does.
 8. Rebuild and publish every package together. When the ABI revision changes, new
    bindings refuse an old library, and old bindings refuse a new one. Names in the
    bindings may change too, so tell your users what to edit.
@@ -184,12 +185,11 @@ and compares with the committed directory without writing anything:
     weaveffi generate --check
 ```
 
-`generate --check` lists the files that would change and exits `0` when
-the output matches and `1` otherwise (`generate --diff` prints the diff).
 For a Rust producer, both commands build the crate first (see
 [Library Mode](/guides/extract/)), with the features in `[build]`, so the
 job needs the Rust toolchain; pass `--library <path>` to reuse a library an
-earlier step built.
+earlier step built. [Project Configuration](/guides/config/#ci) explains what
+`--check` prints and its exit codes.
 
 ## Documentation versions
 

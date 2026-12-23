@@ -134,7 +134,8 @@ exactly one strong reference, in either direction.
   object wrapper, a Rust producer turns it back into an `Arc`.
 - **Failure.** If decoding fails partway, the reader releases every token it
   already adopted; the writer has no further responsibility once the buffer
-  is handed over.
+  is handed over. The Rust runtime doesn't release the tokens after the bad value, so
+  those objects leak ([issue 154](https://github.com/weavefoundry/weaveffi/issues/154)).
 - **Single use.** Because each token is one reference, a buffer holding
   objects is decoded exactly once. Bindings encode a fresh buffer per call.
 
@@ -161,26 +162,21 @@ and read byte by byte.
 Object tokens inside any of these move their reference to whoever decodes them,
 including the consumer decoding a callback argument.
 
-## What generators emit
+## Large arrays
 
-Each binding ships a small private codec (a writer and a reader for the
-[encoding table](#encoding)) and generates each record's and rich enum's layout
-from the definition, so field order is fixed at generation time. For optionals,
-lists, and maps:
+For a large array of numbers, use a parameter or return of its own rather than a record
+field. It then crosses as a [typed array](/generators/#terms), without a value buffer.
 
-- **C, Kotlin, Node.js, WebAssembly, Python, Dart, and Go** get one codec per
-  distinct shape, named by a canonical stem they share (`list_i32`, `opt_Item`,
-  `map_string_list_i64`). The C buffer header names them `{p}_buf_{stem}`.
-- **C++, Swift, and .NET** use generic code.
-- **Ruby** interprets a schema.
+Inside a buffer, the bindings go through a list one element at a time, except that Python
+packs a list of fixed-width numbers in a single call. (The Rust runtime copies one at once
+where the platform is little-endian.)
 
-The Rust runtime encodes and decodes a list of fixed-width numbers (every
-integer and float type, but not `bool`, whose bytes must be validated) with a
-single copy where the platform is little-endian, and Python packs one in a
-single call. The other bindings go through a list in a buffer one element at a
-time. For a large array, use a parameter or return of its own rather than a
-record field: it then crosses as a [typed array](/generators/#terms), without a
-value buffer.
+## Codecs in the bindings
+
+Each binding has its own small codec, a writer and a reader for the [encoding
+table](#encoding), and takes the order of the fields from the definition when you generate
+it. The C buffer header names the codec of an optional, list, or map `{p}_buf_{stem}`, as
+in `{p}_buf_list_i32`, `{p}_buf_opt_Item`, or `{p}_buf_map_string_list_i64`.
 
 The conformance lane of the [`codec` sample](/samples/#codec) checks every
 binding's codec against the Rust runtime's, in both directions.
