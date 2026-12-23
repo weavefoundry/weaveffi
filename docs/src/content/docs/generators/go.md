@@ -466,8 +466,9 @@ dependency), so a program runs without a loader path on the machine that built
 it. A binary you ship elsewhere still needs the library beside it or on the
 loader's path:
 
-- On Linux and macOS, copy the library and link with an rpath such as
-  `-Wl,-rpath,$ORIGIN` (`@executable_path` on macOS).
+- On Linux, copy the library beside the program, and build with
+  `export CGO_LDFLAGS='-Wl,-rpath,$ORIGIN'`. Keep the single quotes, or the shell
+  removes `$ORIGIN`. On macOS, do the same with `@executable_path` in place of `$ORIGIN`.
 - Windows has no rpath, so put the DLL next to the executable or on `PATH`.
 
 Android, iOS, and `wasm32` libraries aren't bundled. Publish the module by

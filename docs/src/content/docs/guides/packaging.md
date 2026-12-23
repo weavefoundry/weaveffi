@@ -64,8 +64,10 @@ target needs compiled glue of its own.
 For Apple platforms, it sets `MACOSX_DEPLOYMENT_TARGET` and
 `IPHONEOS_DEPLOYMENT_TARGET` from `[build]`. For Android, it finds the NDK
 (`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest `ndk/<version>` of the
-Android SDK) and points Cargo's linker and the `cc` crate at the NDK's clang
-for the configured API level.
+Android SDK) and points Cargo's linker and the `cc` crate's C compiler at the NDK's
+clang for the configured API level. If your crate compiles C++, also set
+`CXX_aarch64_linux_android` and `CXX_x86_64_linux_android` to the NDK's `clang++` ([issue
+167](https://github.com/weavefoundry/weaveffi/issues/167)).
 
 `package` puts the macOS version in the wheel's name without checking the library. If you
 build the library another way, compile it with the same `MACOSX_DEPLOYMENT_TARGET`.
@@ -191,6 +193,17 @@ load. To support older distributions, build on an old one.
 A library that contains C++ also needs a new enough libstdc++, which the wheel's
 tag doesn't cover. Build it on an old distribution too, or link it with
 `-static-libstdc++ -static-libgcc`.
+
+**The Visual C++ runtime.** By default, a Rust library built for Windows needs Microsoft's
+[Visual C++
+Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
+on the computer that loads it. To link the runtime into the library instead, add this to
+the crate's `.cargo/config.toml`:
+
+```toml
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+```
 
 ## Swift and the XCFramework
 

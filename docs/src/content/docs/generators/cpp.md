@@ -85,6 +85,10 @@ file, set the CMake cache variable or environment variable `{P}_LIBRARY`
 name, which resolves to a CMake target of that name or to `libkvstore` on the
 linker search path.
 
+With MSVC, set the CMake variable to the import library, `kvstore.dll.lib`. MSVC can't
+link the DLL itself, and by name it looks for a `kvstore.lib` that `weaveffi build`
+doesn't write ([issue 168](https://github.com/weavefoundry/weaveffi/issues/168)).
+
 Without CMake, add `cpp/` to the include path and link `-lkvstore`. Both
 headers can be included in one translation unit, in either order.
 
@@ -105,12 +109,14 @@ install(TARGETS app DESTINATION .)
 install(FILES $<TARGET_FILE:kvstore> DESTINATION .)
 ```
 
-`cmake --install build --prefix out` then writes both files to `out/`. The
+`cmake --install build --prefix out` then writes both files to `out/`. (With Visual Studio
+or Xcode, pass `--config Release` when you build and when you install.) The
 example works as is with the archives `weaveffi package` writes, for C and C++
 alike, because each defines a `kvstore` target for its bundled library. The
 generated directory has no such target, so install the file that
 `KVSTORE_LIBRARY` names instead:
-`install(FILES ${KVSTORE_LIBRARY} DESTINATION .)`.
+`install(FILES ${KVSTORE_LIBRARY} DESTINATION .)`. With MSVC, that variable names the
+import library, so install `kvstore.dll` by its own path.
 
 Without CMake, link with `-Wl,-rpath,@executable_path` on macOS or
 `-Wl,-rpath,'$ORIGIN'` on Linux. Windows has no rpath, but it looks for the DLL

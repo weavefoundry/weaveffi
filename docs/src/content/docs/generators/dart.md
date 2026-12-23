@@ -109,7 +109,7 @@ declaration they were generated with is unchanged. They throw a
 `NativeLibraryException` if the library can't be opened or doesn't match.
 
 If the library can't be found, the message is `can't open 'libkvstore.so'` on
-Linux, and `the native library 'kvstore' isn't loaded` on macOS, where the
+Linux, `can't open 'kvstore.dll'` on Windows, and `the native library 'kvstore' isn't loaded` on macOS, where the
 bindings also look in the program itself.
 
 For a mismatch, the message names the first declaration that differs:

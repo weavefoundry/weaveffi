@@ -100,6 +100,8 @@ the `c/` directory and link the producer's library:
 cc -std=c11 -I bindings/c app.c -L target/release -lkvstore -o app
 ```
 
+With MSVC, link the import library, `kvstore.dll.lib`, instead of `-lkvstore`.
+
 The program links the library when it's built, and the platform's dynamic loader
 finds it when the program starts (through an rpath, `LD_LIBRARY_PATH`,
 `DYLD_LIBRARY_PATH`, or `PATH`). On macOS the program records the library's own

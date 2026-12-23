@@ -46,7 +46,8 @@ During development, either:
   the others (see [Library Mode](/guides/extract/#iterating-generate---dev));
   or
 - set the `{P}_LIBRARY` environment variable to the library's full path, such as
-  `KVSTORE_LIBRARY=$PWD/target/debug/libkvstore.dylib`. Programs in C, C++, Swift, and
+  `KVSTORE_LIBRARY=$PWD/target/debug/libkvstore.dylib`. In PowerShell, write
+  `$Env:KVSTORE_LIBRARY = "$PWD\target\debug\kvstore.dll"`. Programs in C, C++, Swift, and
   Go don't read it; see the end of this section.
 
 The packages `weaveffi package` writes bundle the library, so an installed package
@@ -58,7 +59,7 @@ library at run time tries only that path, so a wrong one fails even if there's a
 good copy elsewhere. Otherwise, it looks in these places, in order:
 
 - **Python, Node.js, and Ruby:** inside the package, then the system loader's search
-  path.
+  path. On Windows, Python leaves `PATH` out of that search.
 - **.NET:** next to your app, then the search path.
 - **Dart:** if `weaveffi package` wrote the package, inside it and then in
   `native/<platform>/` under the current directory. After that, the search path.

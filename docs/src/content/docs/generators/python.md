@@ -94,7 +94,8 @@ of:
    (`libkvstore.dylib`, `libkvstore.so`, or `kvstore.dll`).
 
 On macOS, the system `python3` strips `DYLD_LIBRARY_PATH`, so prefer
-`{P}_LIBRARY` there.
+`{P}_LIBRARY` there. On Windows, Python doesn't search `PATH` for libraries, so use
+`{P}_LIBRARY` there too.
 
 ## Load-time checks
 

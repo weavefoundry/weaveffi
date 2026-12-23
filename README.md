@@ -49,7 +49,8 @@ cargo install weaveffi-cli
 **2. Write the library.**
 
 ```bash
-cargo new --lib mathlib && cd mathlib
+cargo new --lib mathlib
+cd mathlib
 cargo add weaveffi
 ```
 
@@ -114,7 +115,8 @@ bindings always describe exactly what the library exports. While iterating,
 add `--dev`: it also copies the fresh debug library into the generated
 packages that bundle one, and prints how to point the other targets at it.
 
-**4. Use them.** From Python, for example:
+**4. Use them.** From Python, for example, on macOS or Linux (on Windows, activate the
+environment with `.venv\Scripts\Activate.ps1`):
 
 ```bash
 weaveffi generate --dev
@@ -219,8 +221,8 @@ brew install weavefoundry/tap/weaveffi
 
 Prebuilt archives for Linux (x64, arm64), macOS (x64, arm64), and Windows
 (x64) are attached to every [GitHub
-release](https://github.com/weavefoundry/weaveffi/releases), with their
-`SHA256SUMS`. The Homebrew formula lives in WeaveFoundry's
+release](https://github.com/weavefoundry/weaveffi/releases). Releases after 0.26.0
+also include `SHA256SUMS`. The Homebrew formula lives in WeaveFoundry's
 [tap](https://github.com/weavefoundry/homebrew-tap), which every release
 updates, and installs the shell completions too.
 
