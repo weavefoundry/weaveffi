@@ -182,7 +182,14 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 Arguments are checked before the native call: a value of the wrong type throws
 a `TypeError`, and an integer that's fractional or out of its type's range
 throws a `RangeError`. That holds for an argument, an element of a list, a
-field of a record, and a callback's return value.
+field of a record, and a callback's return value. An async function reports a bad
+argument by rejecting. The library itself checks that an enum value is declared,
+and fails the call with code -3 if it isn't.
+
+The TypeScript declarations are stricter than these checks: they take only the
+type shown, so they reject a `Map` or a number for a `bigint`. A typed array works
+only as an argument or a callback's return value. Inside a record, a map, or
+another list, pass a plain array.
 
 ### How values cross
 
@@ -249,7 +256,8 @@ uses, such as `Map` or `TypeError`.
 
 An interface is a class whose instances each own one strong reference to the
 native object. `close()` releases it, and so does `[Symbol.dispose]()` (for
-`using` declarations). Both are idempotent. A `FinalizationRegistry` releases a
+`using` declarations, which need TypeScript 5.2 or a JavaScript engine that
+supports them; Node.js 22 doesn't). Both are idempotent. A `FinalizationRegistry` releases a
 wrapper that's garbage collected without being closed. Using a closed wrapper
 throws the package's root error with code -3.
 
@@ -347,6 +355,11 @@ camelCase. Arguments arrive converted: strings and bytes as `string` and
 implementation owns (close them, or let the garbage collector release
 them). A parameter of an optional callback interface (`Cb?`) takes `null`
 for none.
+
+Methods must be synchronous, although TypeScript accepts an `async` one where the
+method returns nothing. The library doesn't wait for a promise, so an error in that
+method is an unhandled rejection, which ends a Node.js program. An `async` method
+that should return a value always fails.
 
 An implementation crosses as the `{p}_{Cb}` struct: a context (an integer the
 package maps back to the implementation) and the interface's vtable, the table
@@ -473,6 +486,8 @@ the `weaveffi` crate's `leak-check` feature); otherwise every count is `0n`.
   forms a cycle the garbage collector can't see; close the wrapper or
   release the callback explicitly.
 - The package runs only on platforms koffi supports.
+- A map from the library loses its entry for the key `__proto__` ([issue
+  117](https://github.com/weavefoundry/weaveffi/issues/117)).
 - A numeric list result is copied into a plain array. As an argument, the
   matching typed array is lent to the library without a copy, while a plain
   array is checked and copied first.

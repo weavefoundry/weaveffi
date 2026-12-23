@@ -80,6 +80,10 @@ RUSTFLAGS="-C link-arg=--export-table -C link-arg=--growable-table" \
   cargo build --release --target wasm32-unknown-unknown
 ```
 
+Without those flags, `init()` and simple calls work, but the first callback or
+async call fails with `failed to grow table` or a message that the module doesn't
+export `__indirect_function_table`.
+
 `weaveffi build --platforms wasm32` passes those flags itself and writes the
 module to `target/weaveffi/wasm32/{library}.wasm`.
 
@@ -90,7 +94,8 @@ Package](/guides/using-a-package/#install-it) for how to install it.
 
 Install the generated directory like any other package (`npm install ./wasm`)
 and put the module next to its `index.js`. Then await `init()`, which loads the
-module; until its promise resolves, every other call throws:
+module. Until its promise resolves, every other call throws `kvstore: call init()
+before using the bindings`:
 
 ```js
 import { init, Store } from 'kvstore';
@@ -223,6 +228,8 @@ the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
 - A producer panic traps rather than unwinding, and the instance is
   unusable afterward (see [Traps](#traps)).
 - Calls nested more than a few hundred deep (callbacks that call back into the
-  module) exhaust the transport's 16 KiB stack of struct copies (see [How
-  values cross](#how-values-cross)) and throw a `RangeError`.
+  module) overflow the JavaScript stack or the transport's own 16 KiB stack of
+  struct copies (see [How values cross](#how-values-cross)), and throw a
+  `RangeError`. Load the module again afterward, because later calls may fail or
+  trap ([issue 115](https://github.com/weavefoundry/weaveffi/issues/115)).
 - Only `wasm32-unknown-unknown` builds are supported.

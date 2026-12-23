@@ -216,7 +216,10 @@ variants without fields.
 ```
 
 Variant names and values are unique within an enum, and a variant's field
-names are unique within the variant.
+names are unique within the variant. Don't name a field `tag`: the Node.js,
+WebAssembly, and Ruby bindings use that name for the variant itself, so the field
+doesn't work there ([issue
+116](https://github.com/weavefoundry/weaveffi/issues/116)).
 
 **Records and enums are closed.** Unlike an [error domain](#error-domains), a
 record that gains a field, or an enum that gains a variant, doesn't match

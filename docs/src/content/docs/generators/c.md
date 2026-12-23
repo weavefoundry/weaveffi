@@ -565,7 +565,9 @@ KITCHEN_SINK_API void kitchen_sink_StreamItemsIterator_destroy(kitchen_sink_Stre
 `_next` writes one C value (`T`, `{p}_opt_{prim}`, `{p}_run`, or `{p}_{I}*`)
 to `*out_item` and returns `1`, or returns `0` when exhausted or on failure
 (check `err.code`). Release each item under its return ownership rule, and
-call `_destroy` exactly once, on exhaustion or early exit.
+call `_destroy` exactly once, on exhaustion or early exit. Check `err.code` before
+the first `_next` too: if the launch failed, the iterator is `NULL`, and `_next`
+would overwrite the error.
 
 ```c
 /* kvstore's `Store.keys(prefix: string?) -> iter<string>`. */
@@ -573,11 +575,11 @@ const uint8_t absent = 0;                /* a value buffer holding no value */
 kvstore_run no_prefix = {&absent, 1};
 kvstore_Store_KeysIterator* keys = kvstore_Store_keys(store, no_prefix, &err);
 kvstore_run key;
-while (kvstore_Store_KeysIterator_next(keys, &key, &err) == 1) {
+while (err.code == 0 && kvstore_Store_KeysIterator_next(keys, &key, &err) == 1) {
     printf("%.*s\n", (int)key.len, (const char*)key.ptr);
     kvstore_run_free(key);
 }
-if (err.code != 0) kvstore_error_clear(&err);           /* stopped early */
+if (err.code != 0) kvstore_error_clear(&err); /* it failed, or never started */
 kvstore_Store_KeysIterator_destroy(keys);
 ```
 

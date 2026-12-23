@@ -157,7 +157,7 @@ use first:
 | Language | Release an object | Catch one error | Catch any error |
 |---|---|---|---|
 | [Python](/generators/python/) | `with`, or `close()` | `KvError.KeyNotFound` | `Error` |
-| [Node.js](/generators/node/) and [WebAssembly](/generators/wasm/) | `using`, or `close()` | `KeyNotFoundError` | `KvstoreError` |
+| [Node.js](/generators/node/) and [WebAssembly](/generators/wasm/) | `close()`, or `using` in TypeScript | `KeyNotFoundError` | `KvstoreError` |
 | [Swift](/generators/swift/) | automatic | `KvError.keyNotFound` | `KvError` or `KvstoreRuntimeError` |
 | [Kotlin](/generators/kotlin/) | `use { }`, or `close()` | `KvException.KeyNotFound` | `FfiException` |
 | [.NET](/generators/dotnet/) | `using`, or `Dispose()` | `KvException.KeyNotFound` | `NativeException` |
@@ -173,7 +173,8 @@ rules.
 In languages with a garbage collector, an object you forget to release is
 released eventually. Release it yourself when the timing matters, such as when it
 holds a file open. In Dart, always release an object that you gave a callback to:
-[leaving it can crash your app](/generators/dart/#callback-crashes).
+[leaving it can crash your app](/generators/dart/#callback-crashes). In Ruby,
+leaving one leaks the callback.
 
 ## Catch errors
 
