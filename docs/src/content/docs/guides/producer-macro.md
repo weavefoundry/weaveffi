@@ -187,12 +187,14 @@ use instead. This is what to use for common ones:
 | a record that borrows | a record that owns its fields |
 | a generic parameter or `impl Trait` | one concrete type |
 | a closure | a [callback interface](#callback-interfaces) with one method |
-| a returned `impl Iterator` | [`weaveffi::Iter<T>`](#iterators) |
+| a returned `impl Iterator` | [`weaveffi::Iter<T>`](#iterators); if the iterator borrows, collect its items into a `Vec` first |
+| a builder, whose methods take `self` | a constructor that takes a record of options |
 | a returned `impl Stream` | an object with an [async `next` method](/guides/async/#declaring-async-functions) |
 | a returned `Arc<dyn Trait>` that Rust implements | an [interface](#interfaces) that holds it, such as `struct Backend(Box<dyn Storage + Send + Sync>)` |
 | a tuple | a record |
 | `HashSet<T>` | `Vec<T>`, or a custom type with that repr |
 | `PathBuf` | `String`, or a custom type with that repr |
+| `Duration` | a custom type with a `u64` repr, such as milliseconds |
 | `SystemTime`, or a date from another crate, such as `chrono::DateTime<Utc>` | a custom type with an `i64` repr, such as milliseconds since 1970 |
 | `[u8; 32]` | a newtype struct declared as a custom type with a `Vec::<u8>` repr |
 | `u128` | a custom type with a `String` repr |
@@ -561,10 +563,31 @@ covers the executors and the C shape.
 
 ## Export an existing crate
 
-You can add the attributes to a crate you already have, or leave it alone and
-write a small binding crate that depends on it. A binding crate keeps the
-exported types out of your Rust API, and it's the only choice when the types
-belong to someone else. Either way, all the exports go in one crate.
+If Rust programs already depend on the crate, leave it alone, and write a small
+*binding crate* that depends on it and wraps what you want to export. That's also the
+only choice when the crate isn't yours. Tagging the crate itself affects its Rust users:
+
+- **Dependencies.** They compile `weaveffi` and its macros, about 20 crates altogether,
+  and need Rust 1.89 or newer.
+- **API.** Some of it has to change before it can cross. For example, an exported method
+  can't take `&mut self`, and an error code can't hold a `std::io::Error`.
+- **Linking.** If a program ends up with two versions of the crate, both define the same
+  C symbols, and the program may not link ([issue
+  196](https://github.com/weavefoundry/weaveffi/issues/196)).
+
+If you tag it anyway, you can make `weaveffi` an optional dependency and write each
+attribute as `#[cfg_attr(feature = "ffi", weaveffi::export)]`. Put `#[cfg(feature =
+"ffi")]` on `weaveffi::export_runtime!()`, and `ffi` in [`[build]
+features`](#conditional-compilation-and-features). `cfg_attr` doesn't work around
+`#[weaveffi(skip)]` or `#[weaveffi(message = "...")]` ([issue
+194](https://github.com/weavefoundry/weaveffi/issues/194)), so move a method that you'd skip to
+an `impl` block without the attribute.
+
+### Write a binding crate
+
+Everything you export has to be tagged in the binding crate itself. A `pub use` of
+another crate's item exports nothing, even if that crate tags it. Wrap each kind of item
+like this:
 
 - **Functions.** Write a short exported function that calls the original.
 - **Structs that hold data.** Declare a record with the same fields, and make the
@@ -593,10 +616,53 @@ belong to someone else. Either way, all the exports go in one crate.
   }
   ```
 
+  An enum works the same way, but see the [caution](#custom-types) about lists and
+  optionals of one.
+- **Errors.** Declare an [error domain](#error-domains) and convert the original to it.
+  An exported function can then return `Result<T, GeometryError>` and use `?`:
+
+  ```rust
+  #[weaveffi::error]
+  #[derive(Debug)]
+  #[repr(i32)]
+  pub enum GeometryError {
+      /// the file has no points
+      Empty = 1,
+      #[weaveffi(message = "can't read the file: {reason}")]
+      Io { reason: String } = 2,
+  }
+
+  impl From<geometry::Error> for GeometryError {
+      fn from(e: geometry::Error) -> Self {
+          match e {
+              geometry::Error::Empty => Self::Empty,
+              geometry::Error::Io(e) => Self::Io {
+                  reason: e.to_string(),
+              },
+          }
+      }
+  }
+  ```
+
 - **Structs with methods.** Wrap the original in an [interface](#interfaces), such
   as `pub struct Canvas(Mutex<geometry::Canvas>)`, and export the methods you
   want. The `Mutex` lets an exported `&self` method call one that takes
-  `&mut self`.
+  `&mut self`. For a builder, export a constructor that takes a record of options.
+- **Traits that the app implements.** Declare a [callback
+  interface](#callback-interfaces) with the same methods, each returning a `Result`, and
+  implement the original trait for a struct that holds one, such as
+  `struct AppSnap(Arc<dyn SnapCallback>)`. Decide there what happens if the callback
+  fails. If the original calls it while your `Mutex` is locked, a callback that uses the
+  same object [deadlocks](#locks-and-callbacks), so say so in its documentation.
+
+In the conversions, name every field and variant instead of writing `..` or `_`, so that
+the compiler tells you when the original changes. The exported functions are still
+ordinary Rust functions, so `cargo test` can call them.
+
+The bindings take their name and version from the binding crate. To ship `geometry-ffi`
+as `geometry`, set [`[package] name`](/guides/config/#package) in its `weaveffi.toml`
+before the first release. Don't set `[lib] name` to `geometry`, because doctests don't
+compile when a library has the same name as one it depends on.
 
 Any `#[no_mangle] extern "C"` functions you wrote by hand keep working beside the
 exports, but they aren't in the generated header or bindings.
@@ -699,6 +765,8 @@ Each rejection is a compile error on the offending item.
 
 | Source | Why |
 |--------|-----|
+| a returned `&str` or other reference (`missing lifetime specifier`) | the consumer keeps the value, so return an owned one, such as a `String` |
+| `impl Trait` as a parameter or return (`` `impl Trait` is not allowed in paths ``) | each exported item has one C shape; [name a type](#types-that-dont-cross) |
 | a parameter that isn't a plain name (a pattern) | each parameter becomes one named C slot |
 | a method parameter named `this`, or some parameters named `a0`, `a1`, and so on | the names clash with the macro's own ([issue 135](https://github.com/weavefoundry/weaveffi/issues/135)); rename the parameter |
 | a function, method, type, variant, callback method, or error field with a raw name (`r#match`) | it fails to link or to validate, or the bindings don't compile ([issue 136](https://github.com/weavefoundry/weaveffi/issues/136)); use another name |

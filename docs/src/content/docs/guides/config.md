@@ -145,8 +145,8 @@ doesn't ([issue 88](https://github.com/weavefoundry/weaveffi/issues/88)).
 to every build of the producer: both the host build that the API is read from
 and each platform's build. So a declaration behind `#[cfg(feature = "...")]` is
 in the bindings exactly when it's in the libraries they load. Put the features you ship in
-`[build] features`: if you build the libraries with a feature that `generate` didn't have,
-or the reverse, the bindings don't match them.
+`[build] features`. If only `generate` has a feature, the bindings may not load the
+library. If only the library has it, they load, but they lack what the feature adds.
 
 ## `[generators.<target>]`
 

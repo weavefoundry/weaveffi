@@ -156,9 +156,10 @@ pub fn export(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// `Arc<T>` of an interface, and so on. A record may contain itself only through
 /// a `Vec` or a map.
 ///
-/// The struct needs at least one field and can't be generic. Bindings generated
-/// before you add, remove, or change a field don't load with the new library, so
-/// generate them again.
+/// The struct needs at least one field and can't be generic. If you add, remove, or
+/// reorder fields, or change a field's type, bindings generated before the change
+/// don't load with the new library, so generate them again. Renaming a field is
+/// safe for them.
 ///
 /// # Examples
 ///
@@ -271,8 +272,9 @@ pub fn error(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// a `Mutex`, an `RwLock`, or an atomic.
 ///
 /// A parameter is `&T`, which is borrowed for the call, or `Arc<T>`, which you
-/// may keep. A by-value `T` parameter doesn't compile. A function returns `T` or
-/// `Arc<T>`, and a list or a record field holds `Arc<T>`.
+/// may keep, or an `Option` of either. A by-value `T` parameter doesn't compile. A
+/// function returns `T`, `Arc<T>`, or `Option<Arc<T>>`. Everywhere else, such as in
+/// a list, a record field, or a callback method, write `Arc<T>`.
 #[proc_macro_attribute]
 pub fn interface(attr: TokenStream, item: TokenStream) -> TokenStream {
     let copy = proc_macro2::TokenStream::from(item.clone());

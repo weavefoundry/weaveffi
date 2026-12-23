@@ -57,7 +57,8 @@ weaveffi init [DIR] [OPTIONS]
 | `--force` | off | Overwrite an existing `weaveffi.toml` |
 
 For a Rust crate, run it in the directory that holds the crate's own `Cargo.toml`. In a
-workspace root or a subdirectory such as `src/`, it starts an IDL project instead.
+subdirectory such as `src/`, or a workspace root that isn't a crate itself, it starts an
+IDL project instead.
 
 Inside a crate, `init` sets `[project] input` to `"."` and lists what the crate
 still needs: the `weaveffi` dependency, an exported item, or a

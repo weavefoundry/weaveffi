@@ -10,14 +10,14 @@ use crate::rt::types::FfiType;
 /// An owned, lazily pulled iterator, returned by a function whose bindings
 /// see `iter<T>`.
 ///
-/// Build one from any iterator with [`Iter::new`]. The consumer pulls one
-/// element per call, and the iterator is dropped when the consumer releases
+/// Build one with [`Iter::new`], from any iterator that's `Send` and doesn't borrow
+/// (collect the items of one that does). The consumer pulls one element per call, and the iterator is dropped when the consumer releases
 /// it, so the whole sequence is never in memory at once, as it is when a
 /// function returns a `Vec<T>`.
 ///
 /// An `Iter` can only be the return of a synchronous function or method, on its
 /// own or in a `Result`. It can't be a parameter, a field, or an item of another
-/// type, and an `async fn` can't return one.
+/// type, and neither an `async fn` nor a callback interface's method can return one.
 ///
 /// # Examples
 ///

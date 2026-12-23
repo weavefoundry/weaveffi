@@ -95,7 +95,7 @@ Package](/guides/using-a-package/#install-it) for how to install it.
 
 Both headers are plain C11 that also compiles as C++. Point the compiler at
 the `c/` directory and link the producer's library, which `weaveffi generate` leaves in
-`target/debug` for a Rust crate:
+`target/debug` for a Rust crate (in a Cargo workspace, `target` is in its root directory):
 
 ```bash
 cc -std=c11 -I bindings/c app.c -L target/debug -lkvstore -o app
