@@ -132,7 +132,7 @@ pub enum ValidationError {
         second: String,
     },
     /// A parameter's name is a slot the ABI adds to the signature (`self`,
-    /// `out_err`, `callback`, `context`, `cancel_token`).
+    /// `ctx`, `out_err`, `callback`, `context`, `cancel_token`).
     #[error("parameter '{slot}' of '{function}' has the name of a slot the C ABI adds")]
     #[cfg_attr(
         feature = "idl",

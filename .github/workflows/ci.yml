@@ -190,7 +190,7 @@ jobs:
         # current ubuntu-latest) yet, so Swift's Linux lane stays on 24.04.
         exclude:
           - { lang: swift, os: ubuntu-latest }
-        # The targets whose consumers load the library at run time, on
+        # Three of the targets that load the library at run time also run on
         # Windows (where the lane scripts run under Git Bash).
         include:
           - { lang: swift, os: ubuntu-24.04 }

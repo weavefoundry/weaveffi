@@ -118,7 +118,8 @@ Only tagged items are exported; private helpers, `use` items, and state are
 left alone. Each attribute expands on its own, and every value is marshalled
 through its type's traits, so a type is resolved by rustc wherever it's
 declared: in another module, behind a type alias, or (for a custom type) in
-another crate.
+another crate. The exceptions are `weaveffi::Iter<T>`, `CancelToken`, and `Arc<dyn
+Trait>`, which the macros recognize as written, so don't hide those behind an alias.
 
 ## Types
 
@@ -393,6 +394,10 @@ borrowed iterator) stays usable from Rust:
 {{#include ../../../examples/macro-tour/src/lib.rs:skip}}
 ```
 
+Check the spelling: the macro ignores a word it doesn't know, so a typo such as
+`#[weaveffi(skp)]` exports the method without a warning ([issue
+134](https://github.com/weavefoundry/weaveffi/issues/134)).
+
 ### Passing objects
 
 - An `&T` parameter is borrowed for the call.
@@ -459,8 +464,9 @@ exported because their `impl` block has no attribute:
 
 The rules:
 
-- The trait is `Send + Sync` and not generic, and has at least one method.
-  The receiver is `&self`, and methods are synchronous.
+- The trait isn't generic, and has at least one method. The receiver is `&self`,
+  and methods are synchronous. Declare it `Send + Sync`, so your crate can keep an
+  implementation and call it from any thread; the macro doesn't check.
 - Parameters may be any value type, borrowed (`&str`, `&Contact`) or owned.
   Strings, bytes, typed arrays, and buffered values are lent to the consumer
   for the call; an object parameter moves one strong reference to the
@@ -470,7 +476,8 @@ The rules:
   can fail, and `E` must implement `From<weaveffi::ForeignError>`. `T` is
   `()` or any value type, including an object (`Arc<T>`, or
   `Option<Arc<T>>` when the consumer may return none). A plain `T` is a
-  compile error. The consumer allocates a returned run with
+  compile error, and so is an alias such as `std::io::Result<T>` (which an exported
+  function may return). The consumer allocates a returned run with
   `{p}_alloc`, and the runtime adopts it for you.
 - A callback interface is valid only as a parameter of a function or an
   interface member, never in a return, a record, a collection, or another
@@ -534,6 +541,8 @@ An async function has a few limits:
 
 - Only an `async fn` takes a `CancelToken`, as its last parameter.
 - It can't borrow an optional parameter; take `Option<T>` by value.
+- Its future must be `Send`, so don't hold a `std::sync::MutexGuard` or an `Rc`
+  across an `.await`.
 - It can't return an iterator.
 - It can't be a constructor.
 
@@ -682,6 +691,8 @@ Each rejection is a compile error on the offending item.
 | Source | Why |
 |--------|-----|
 | a parameter that isn't a plain name (a pattern) | each parameter becomes one named C slot |
+| a method parameter named `this`, or some parameters named `a0`, `a1`, and so on | the names clash with the macro's own ([issue 135](https://github.com/weavefoundry/weaveffi/issues/135)); rename the parameter |
+| a function or method with a raw name (`r#match`) | it doesn't link ([issue 136](https://github.com/weavefoundry/weaveffi/issues/136)); use another name |
 | `&mut T`, `*const T`, `*mut T` parameters | take `&T` or a value and return the result; declare a pointee as an interface |
 | `Box<dyn Trait>` | callbacks are shared: take `Arc<dyn Trait>` |
 | a `CancelToken` that isn't the last parameter of an `async fn` | cancellation belongs to async calls |

@@ -19,10 +19,10 @@
 //!
 //! One frame describes one declaration: a free function, an interface
 //! (without its members), one interface member, a record, an enum, an error
-//! domain, or a callback interface. Each frame records the source location
-//! of its attribute, so [`assemble`] orders declarations by where they're
-//! written (file, then line, then column), whatever order the linker laid
-//! the statics out in.
+//! domain, or a callback interface. Each frame records where the
+//! declaration's name is written, so [`assemble`] orders declarations by
+//! position (file, then line, then column), whatever order the linker laid the
+//! statics out in.
 
 use std::collections::BTreeMap;
 
@@ -52,7 +52,7 @@ pub struct Frame {
     /// The C symbol prefix of the crate that declared the item (its library
     /// name), which tells a crate's own frames from a dependency's.
     pub prefix: String,
-    /// Where the declaration's attribute is written.
+    /// Where the declaration's name is written.
     pub at: Location,
     /// The declaration.
     pub item: Item,

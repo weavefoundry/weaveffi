@@ -51,6 +51,10 @@ every parameter type. It has a few limits:
 - **`cancellable` needs `async`** (`CancellableNotAsync`).
 - **A Rust `async fn` can't borrow an optional parameter** (`Option<&T>`); take
   `Option<T>`.
+- **A Rust `async fn`'s future must be `Send`**, because it runs on another thread.
+  If you hold a value that isn't `Send` across an `.await`, such as a
+  `std::sync::MutexGuard` or an `Rc`, the compiler says "future cannot be sent
+  between threads safely". Drop the value before the `.await`, or use an async lock.
 
 ## The C ABI shape
 

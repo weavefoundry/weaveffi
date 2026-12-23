@@ -98,6 +98,24 @@ regenerate it:
 cargo test -p weaveffi-model --test regen_schema -- --ignored
 ```
 
+### Changing the IDL
+
+A new IDL feature touches every layer, in this order:
+
+1. Change the types in `crates/weaveffi-model/src/ir.rs`. Add any validation rule to
+   `src/validate/`, with a test.
+2. Carry the change through the model (`src/model/`), the signatures in
+   `contract.rs` if it affects a call, and the producer macros.
+3. If the previous release would reject or misread the new format, bump
+   `CURRENT_SCHEMA_VERSION`, and update the `version:` of every IDL in the repository
+   and the docs (`git grep -F` finds the old one).
+4. Regenerate the JSON Schema.
+5. Use the feature in the `kitchen_sink` fixture, update every generator, and review
+   the snapshots.
+6. Use it in `samples/kvstore`, and assert it in every language's consumer.
+7. Document it in the [IDL reference](docs/src/content/docs/reference/idl.md) and the
+   [producer macro guide](docs/src/content/docs/guides/producer-macro.md).
+
 ### Fixture compile checks
 
 Snapshots prove the text didn't change, not that it compiles.
@@ -114,11 +132,12 @@ and otherwise look for a `python3.N` on PATH or Homebrew's Ruby (see
 ### Conformance
 
 `cargo xtask conformance` (or `conformance/run.sh`) builds the three sample producers (`calculator`,
-`codec`, and `kvstore`; see [Samples](docs/src/content/docs/samples.md)) with leak counters
-on, generates bindings, and runs real consumers in every language against
-them: one lane per sample per language, named `<lang>-<sample>`, with its
-consumer in `conformance/<lang>/` (WebAssembly runs the Node.js ones). Each consumer must exit 0 with every leak
-counter at zero. A new feature belongs in `samples/kvstore` (or in
+`codec`, and `kvstore`; see [Samples](docs/src/content/docs/samples.md)) with leak
+counters on, generates bindings, and runs real consumers in every language against
+them: one lane per sample per language, named `<lang>-<sample>`, with its consumer in
+`conformance/<lang>/` (WebAssembly runs the Node.js ones). C has two more:
+`c-producer-exports`, for a producer written in C, and `c-examples`, for the C and
+C++ code in the docs. Each consumer must exit 0 with every leak counter at zero. A new feature belongs in `samples/kvstore` (or in
 `samples/codec`'s vector table, for a new wire shape), with assertions in
 every language's consumer.
 

@@ -74,7 +74,7 @@ fn emit(
 /// whose error is a `#[weaveffi::error]` domain or an untyped error
 /// (`weaveffi::Error`, `String`, `std::io::Error`, ...). An `async fn` is
 /// asynchronous, and cancellable when its last parameter is a
-/// `weaveffi::CancelToken`.
+/// `weaveffi::CancelToken`. Its future must be `Send`.
 ///
 /// In an `impl` block, a member with `&self` (or `self: Arc<Self>`) is a
 /// method, a synchronous one returning the type (`Self`, `Arc<Self>`, or a

@@ -6,12 +6,12 @@
 //! the single source of truth for the supported platforms and the
 //! per-ecosystem identifiers each one maps to:
 //!
-//! * the Rust target triple (`aarch64-apple-darwin`, …);
-//! * the shared-library file name (`libfoo.dylib`, `foo.dll`, …);
-//! * the NuGet runtime identifier (`osx-arm64`, …);
+//! * the Rust target triple (`aarch64-apple-darwin`, and so on);
+//! * the shared-library file name (`libfoo.dylib`, `foo.dll`, and so on);
+//! * the NuGet runtime identifier (`osx-arm64`, and so on);
 //! * the Node.js `process.platform`/`process.arch` tokens;
-//! * the Python wheel platform tag (`macosx_11_0_arm64`, …); and
-//! * the RubyGems platform string (`arm64-darwin`, …).
+//! * the Python wheel platform tag (`macosx_11_0_arm64`, and so on); and
+//! * the RubyGems platform string (`arm64-darwin`, and so on).
 //!
 //! A [`BinarySet`] records, per [`Platform`], the files `weaveffi build` laid
 //! out in `target/weaveffi/<platform>/`: the producer library plus the
@@ -408,7 +408,7 @@ impl Platform {
         }
     }
 
-    /// A short human-readable label (`macOS arm64`, `Linux x64`, …) for
+    /// A short human-readable label (`macOS arm64`, `Linux x64`, and so on) for
     /// progress and diagnostic messages.
     pub fn display_name(self) -> &'static str {
         match self {
@@ -637,7 +637,7 @@ impl BinarySet {
     }
 
     /// The bundled filename for `platform` under this set's `lib_name`
-    /// (`libcontacts.dylib`, `contacts.dll`, …).
+    /// (`libcontacts.dylib`, `contacts.dll`, and so on).
     pub fn bundled_filename(&self, platform: Platform) -> String {
         platform.lib_filename(&self.lib_name)
     }

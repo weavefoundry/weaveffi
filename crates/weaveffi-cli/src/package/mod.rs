@@ -5,10 +5,9 @@
 //! `weaveffi generate` emits binding *source* that a consumer must compile or
 //! point at a native library themselves. `weaveffi package` produces the
 //! next artifact up: an installable package for each ecosystem (a wheel, an
-//! npm tarball, a gem, a SwiftPM `XCFramework` archive, …) with the prebuilt
-//! native library for each platform inside, so
-//! `pip install`, `npm install`, and `gem install` work with no local
-//! toolchain.
+//! npm tarball, a gem, a SwiftPM `XCFramework` archive, and so on) with the
+//! prebuilt native library for each platform inside, so `pip install`,
+//! `npm install`, and `gem install` work with no local toolchain.
 //!
 //! A target opts in by overriding [`Target::package`](crate::targets::Target::package),
 //! returning [`Artifact`]s: a directory tree, an archive, or a single file,

@@ -56,11 +56,6 @@ fn generator_sources_ban_unimplemented_and_todo() {
             if file.extension().is_none_or(|e| e != "rs") {
                 continue;
             }
-            // The Rust extractor's tests parse annotated sample sources whose
-            // bodies are `todo!()`; that's fixture text, not a stub.
-            if name == "weaveffi-model" && file.ends_with("src/rust.rs") {
-                continue;
-            }
             let text = fs::read_to_string(&file).expect("read source file");
             scanned += 1;
             for banned in ["unimplemented!(", "todo!("] {

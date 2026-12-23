@@ -1,5 +1,5 @@
-//! WeaveFFI: write safe Rust, get a stable C ABI and bindings for 11
-//! languages.
+//! WeaveFFI: write safe Rust, get a stable C ABI and bindings for
+//! 11 languages.
 //!
 //! This is the one crate a Rust producer depends on. Tag the items you want
 //! to export, anywhere in the crate, and call [`export_runtime!`] once at

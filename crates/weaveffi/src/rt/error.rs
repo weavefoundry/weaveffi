@@ -135,8 +135,8 @@ impl FfiError {
         Self::new(CANCELLED_ERROR_CODE, "cancelled")
     }
 
-    /// The message as a string slice, or `None` when it's empty, malformed,
-    /// or not UTF-8.
+    /// The message as a string slice: empty when an error has none, and
+    /// `None` when there's no error or the message isn't UTF-8.
     ///
     /// # Safety
     ///

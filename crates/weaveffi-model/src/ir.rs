@@ -28,7 +28,7 @@ use crate::ty::Prim;
 ///
 /// Pre-1.0 there is exactly one supported schema version: the current one. A
 /// document declaring any other `version` is rejected; update the field and
-/// the document by hand. See the stability policy in the WeaveFFI book.
+/// the document by hand. See the [stability policy](https://weaveffi.com/stability/).
 pub const CURRENT_SCHEMA_VERSION: &str = "0.13.0";
 
 /// `skip_serializing_if` predicate for `bool` fields that default to `false`,
@@ -225,9 +225,9 @@ impl Function {
 ///
 /// An interface value lives behind the FFI boundary and crosses it as a
 /// pointer that carries one strong reference; consumers see a class whose
-/// methods call into the producer. An interface value may appear anywhere a
-/// type can: as a parameter, a return, an iterator element, a record field, a
-/// list element, or a map value.
+/// methods call into the producer. An interface value may be a parameter, a
+/// return, an iterator element, a record field, a list element, or a map
+/// value, but not a map key or part of an error's payload.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "idl", derive(JsonSchema))]
 #[serde(deny_unknown_fields)]
