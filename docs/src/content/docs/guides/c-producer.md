@@ -85,9 +85,15 @@ aren't UTF-8. A producer must also reject the following with `-3`:
   buffer;
 - a map with a repeated key;
 - a `string` parameter that isn't UTF-8 (check it with `{p}_reader_utf8`);
+- a `bool` parameter, or an optional's `has`, whose byte isn't `0` or `1` (copy
+  the byte out with `memcpy`, because reading it as a C `bool` is undefined
+  behavior);
 - a run with a null pointer and a non-zero length;
 - a typed array whose length isn't a multiple of the element size, or whose
   pointer isn't aligned for the element.
+
+When one of these checks fails after a successful decode, free the decoded value
+before you return.
 
 The first two are gaps in the C decoder that
 [issue 71](https://github.com/weavefoundry/weaveffi/issues/71) tracks. The Rust
@@ -106,6 +112,27 @@ last one:
 Consumers may call an object's methods from any thread, so guard its state.
 Methods take `const {p}_{I}*`, which means "borrowed," not "immutable." To keep
 an object you were passed, take your own reference with `_clone`.
+
+### Objects inside records
+
+A record can hold an object, and so can a list, a map, or a rich enum. Its
+encoded run then carries a reference to the object, which goes to whoever
+decodes the run. The generated helpers do the counting: `T_write` takes a new
+reference for each object it writes, `T_decode` adopts those references, and
+`T_free` releases them. That works only if every run is decoded exactly once:
+
+- **Decode and free every argument,** even when the call fails for another
+  reason, such as a null `self`.
+- **Encode a new run for each reader.** If you pass an argument's run on to a
+  callback, the callback adopts references you've already adopted, and the
+  object is freed too early.
+- **Don't discard an encoded run.** Check that somebody wants a result before
+  you encode it.
+- **Decode a run that a callback returns** with `T_take`, and release the value
+  with `T_free`. `{p}_run_free` alone leaks the objects.
+
+The notebook's records hold no objects, but its code follows these rules, so you
+can copy it for records that do.
 
 ## Callback interfaces
 
@@ -129,8 +156,16 @@ you're on a thread it allows:
 ```
 
 - **Pass a cleared error,** and clear it again after a failure.
+- **Pass an object with `_clone`.** An object argument moves one reference to the
+  consumer.
 - **Adopt what the method returns,** even when it failed. Release a returned run
   with `{p}_run_free` and a returned object with `_destroy`.
+- **Check what the method returns** the way you check a parameter. A value you
+  can't accept, such as an undeclared enum value, is a failure with code `-3`.
+- **Recognize typed errors.** When the method declares an error domain, compare
+  `err.code` with the codes you know, and decode the payload with
+  `{p}_{Domain}_{Code}_payload_decode` before you clear the error. Treat an
+  unknown code, or a payload that doesn't decode, as `-4`.
 - **Honor the thread-affine flag** for methods that return a value. Methods that
   return nothing, and `free`, may run on any thread (see [Thread-affine
   callbacks](/guides/errors-and-memory/#thread-affine-callbacks)).
@@ -173,6 +208,9 @@ runs and take references to the objects and the token first:
 - **Allocate the error.** The consumer releases it with `{p}_error_free`, which
   frees the struct along with its message and payload.
 - **Report a cancelled call as `-5`,** with the message `cancelled`.
+- **Adopt a callback argument before you return,** and record the thread you were
+  called on. If the callback is thread-affine, as Dart's are, its methods that
+  return a value can't be called from your worker thread.
 
 A token is reference counted too, because the consumer may destroy its reference
 while the call is still running:
@@ -225,10 +263,12 @@ and pass their parent to `weaveffi package --binaries` (see
 What a consumer relies on, whichever language the producer is written in:
 
 - Every function, contract function, and runtime function in the header is
-  exported.
+  exported. A shared library links without one you forgot, so call every
+  function from a test program, which doesn't.
 - `out_err` is written on every call and never read.
 - Parameters are borrowed: never freed, and copied if they're kept.
 - Everything returned comes from one 8-aligned allocator.
+- Each run that holds objects is decoded exactly once.
 - Invalid input fails with `-3` instead of crashing.
 - Objects are reference counted and safe to call from any thread.
 - Each accepted callback's `free` runs exactly once, even when the call that

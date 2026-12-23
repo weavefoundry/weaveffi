@@ -364,8 +364,9 @@ thread-safe; `ctypes` acquires the GIL first.
   and buffered values as copies. An object argument is a new wrapper that owns
   its own reference.
 - **Returns.** A method may return any type but an iterator or a callback
-  interface. A number or enum is checked for its type and range, so a wrong
-  return is reported as a failure rather than truncated. A `bool` goes by the
+  interface. A number is checked for its type and range, so a wrong return is
+  reported as a failure rather than truncated. An enum is checked only as an
+  `i32`; the producer rejects a value the enum doesn't declare. A `bool` goes by the
   value's truthiness, so a method that forgets to return means `False`. An
   optional scalar crosses as its `_Opt{Prim}`, and an object as a fresh strong
   reference the producer adopts (`None` is allowed only for `I?`). A `str`,
@@ -460,5 +461,9 @@ The wheels install with `pip` and upload with `twine`. Android, iOS, and
 - A long-running callback stalls the producer thread that called it, and a
   callback that waits for the thread blocked in the calling Python code
   deadlocks.
+- A library that exports a function's contract but not the function, which only a
+  hand-written producer can do, fails the import with `AttributeError` instead
+  of `LibraryLoadError` ([issue
+  97](https://github.com/weavefoundry/weaveffi/issues/97)).
 - `LibraryLoadError` is raised during the import, so it can only be caught
   as `ImportError` (the package isn't importable to name the class).

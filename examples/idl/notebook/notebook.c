@@ -20,15 +20,15 @@
 NOTEBOOK_DEFINE_CONTRACT
 /* ANCHOR_END: setup */
 
+/* ANCHOR: helpers */
+static const notebook_run EMPTY = {NULL, 0};
+
 /* This example stops when memory runs out. A library that must survive that
    reports it as an error instead. */
 static void* allocated(void* ptr) {
     if (ptr == NULL) abort();
     return ptr;
 }
-
-/* ANCHOR: helpers */
-static const notebook_run EMPTY = {NULL, 0};
 
 /* out_err may hold garbage, so write it without reading it. */
 static void succeed(notebook_error* out_err) {
@@ -64,6 +64,7 @@ static notebook_run return_run(notebook_writer* w) {
     return out;
 }
 
+/* Each call encodes a new run, for one reader. */
 static notebook_run return_note(const notebook_Note* note) {
     notebook_writer w = {0};
     notebook_Note_write(&w, note);
@@ -182,13 +183,15 @@ void notebook_Notebook_review_with(
 /* ANCHOR: add */
 void notebook_Notebook_add(
     const notebook_Notebook* self, notebook_run note, notebook_error* out_err) {
-    if (self == NULL) {
-        fail(out_err, -3, "self is null");
-        return;
-    }
+    /* Decode first, so that even a call that fails takes what it was given. */
     notebook_Note decoded;
     if (!read_note(note, &decoded)) {
         fail(out_err, -3, "note: malformed value buffer");
+        return;
+    }
+    if (self == NULL) {
+        notebook_Note_free(&decoded);
+        fail(out_err, -3, "self is null");
         return;
     }
     succeed(out_err);
@@ -201,7 +204,10 @@ void notebook_Notebook_add(
     if (reviewer != NULL) atomic_fetch_add(&reviewer->refs, 1);
     pthread_mutex_unlock(&book->lock);
     if (reviewer != NULL) {
-        bool approved = reviewer_approves(reviewer, note, out_err);
+        /* Encode the note again for the reviewer: a run has one reader. */
+        notebook_run lent = return_note(&decoded);
+        bool approved = reviewer_approves(reviewer, lent, out_err);
+        notebook_run_free(lent);
         reviewer_release(reviewer);
         if (!approved) {
             if (out_err->code == 0) {
@@ -367,8 +373,9 @@ static void* export_run(void* arg) {
         nanosleep(&tick, NULL);
         cancelled = notebook_cancel_token_is_cancelled(job->token);
     }
+    /* Encode the result only if somebody will read it. */
     notebook_writer w = {0};
-    if (!cancelled) {
+    if (!cancelled && job->callback != NULL) {
         pthread_mutex_lock(&job->book->lock);
         notebook_buf_list_Note all = {
             .items = job->book->notes, .len = job->book->len};
@@ -384,8 +391,6 @@ static void* export_run(void* arg) {
         export_failed(callback, context, -5, "cancelled");
     } else if (callback != NULL) {
         callback(context, NULL, return_run(&w));
-    } else {
-        notebook_writer_free(&w);
     }
     return NULL;
 }
