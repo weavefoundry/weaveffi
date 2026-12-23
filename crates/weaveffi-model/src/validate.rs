@@ -6,7 +6,9 @@
 //!
 //! Validation collects *every* rule violation before failing, so a document
 //! with several problems reports them all in one run rather than one per
-//! invocation.
+//! invocation. There are two exceptions: an unsupported schema version is
+//! reported on its own, and C symbol collisions are checked only once every other
+//! rule passes.
 
 use crate::ir::{Api, CURRENT_SCHEMA_VERSION};
 use crate::model::{Model, SymbolOwner, RESERVED_SYMBOL_FAMILIES};

@@ -4,7 +4,7 @@
 //! This is the one crate a Rust producer depends on. Tag the items you want
 //! to export, anywhere in the crate, and call [`export_runtime!`] once at
 //! the crate root. Every expansion emits the `extern "C"` functions the
-//! generated bindings call, marshalling each value through the audited
+//! generated bindings call, marshalling each value through this crate's
 //! runtime, so you never write `unsafe` glue. Every C symbol starts with the
 //! crate's name: in a crate named `calculator`, `add` below is
 //! `calculator_add`.
@@ -12,8 +12,12 @@
 //! Start with [Getting Started](https://weaveffi.com/getting-started/), which
 //! builds a library and calls it from C and Python. The [producer macro
 //! guide](https://weaveffi.com/guides/producer-macro/) covers every attribute.
+//!
 //! To generate the bindings, install the `weaveffi` command with `cargo install
-//! weaveffi-cli`.
+//! weaveffi-cli`. Run `weaveffi init` once in the crate, and `weaveffi generate`
+//! after each change. Keep the command and this crate on the same version. The
+//! crate needs no `crate-type`, because the command builds the dynamic library
+//! itself.
 //!
 //! ```
 //! /// The library's error domain. Its `Display` comes from the docs.
@@ -83,9 +87,13 @@
 //!
 //! * `tokio` (default) runs exported `async fn`s on Tokio: the current
 //!   runtime when a launcher is called from inside one, otherwise a
-//!   multi-thread runtime created on first use. Without it, each async call
-//!   runs on a thread of its own. [`set_spawner`] overrides either. On
-//!   `wasm32` calls are polled inline.
+//!   multi-thread runtime created on first use. Turn on the Tokio features
+//!   that your futures need, such as `time` or `net`, in your own dependency on
+//!   `tokio`. Without this feature, each async call runs on a thread of its
+//!   own, and a future that awaits Tokio's I/O or timers panics, which fails
+//!   the call with code `-2`. [`set_spawner`] overrides either. On `wasm32`,
+//!   calls are polled inline, and one that has to wait fails. The [async
+//!   guide](https://weaveffi.com/guides/async/) compares the choices.
 //! * `leak-check` counts live objects, callbacks, iterators, cancel tokens,
 //!   and runs, reported by `{prefix}_debug_live` so a test harness can
 //!   assert a consumer released everything.

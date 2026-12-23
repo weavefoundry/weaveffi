@@ -51,6 +51,11 @@ The CLI derives the same prefix from `cargo metadata`, and it isn't
 configurable: setting `[package] c_prefix` or `library` in `weaveffi.toml` for
 a Rust producer is an error.
 
+Use only lowercase letters, digits, and single underscores between them in the
+library name. The CLI changes any other name, such as `MyLib` to `mylib` or
+`_core` to `core`, so the bindings look for symbols that the library doesn't have
+([issue 192](https://github.com/weavefoundry/weaveffi/issues/192)).
+
 ### The runtime macro
 
 Call `export_runtime!()` exactly once, at the crate root:
@@ -486,6 +491,8 @@ The rules:
   `From<weaveffi::ForeignError>`, or an untyped error: `weaveffi::ForeignError`,
   `weaveffi::Error`, `Box<dyn std::error::Error>` (with or without `Send + Sync`), or
   `anyhow::Error`.
+- Don't name a method `free`, `size`, or `flags`, which the vtable uses itself ([issue
+  85](https://github.com/weavefoundry/weaveffi/issues/85)).
 - A callback interface is valid only as a parameter of a function or an
   interface member, never in a return, a record, a collection, or another
   callback.

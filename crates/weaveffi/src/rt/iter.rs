@@ -15,6 +15,10 @@ use crate::rt::types::FfiType;
 /// it, so the whole sequence is never in memory at once, as it is when a
 /// function returns a `Vec<T>`.
 ///
+/// An `Iter` can only be the return of a synchronous function or method, on its
+/// own or in a `Result`. It can't be a parameter, a field, or an item of another
+/// type, and an `async fn` can't return one.
+///
 /// # Examples
 ///
 /// ```

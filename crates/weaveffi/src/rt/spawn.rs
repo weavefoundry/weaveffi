@@ -95,6 +95,11 @@ impl std::error::Error for SpawnerAlreadySet {}
 /// completes as cancelled. Without a spawner, async exports run on the default
 /// executor, which the crate's `tokio` feature chooses.
 ///
+/// The example needs a dependency on `tokio` with its `rt-multi-thread` feature.
+/// That feature doesn't compile for WebAssembly, so if you build for it, [turn the
+/// feature on for the other
+/// platforms](https://weaveffi.com/guides/async/#a-custom-spawner) only.
+///
 /// # Errors
 ///
 /// Returns an error if a spawner was installed already; the first one wins.

@@ -273,6 +273,41 @@ impl<V: Vtable> Drop for ForeignCallback<V> {
 /// implement, or a call off its thread, and `-3` for a return the producer
 /// couldn't accept. A declared code of the method's own domain never arrives
 /// as a `ForeignError`; it's decoded into the typed error instead.
+///
+/// When an exported function returns a `ForeignError`, its caller gets the
+/// message with code `-1`, as with any untyped error.
+///
+/// # Examples
+///
+/// Give a domain a code for the failures that it doesn't declare:
+///
+/// ```
+/// use weaveffi::ForeignError;
+///
+/// #[weaveffi::error]
+/// #[derive(Debug)]
+/// #[repr(i32)]
+/// pub enum SaveError {
+///     /// the disk is full
+///     DiskFull = 1,
+///     #[weaveffi(message = "the store failed: {reason}")]
+///     StoreFailed { reason: String } = 2,
+/// }
+///
+/// impl From<ForeignError> for SaveError {
+///     fn from(e: ForeignError) -> Self {
+///         Self::StoreFailed { reason: e.message }
+///     }
+/// }
+///
+/// #[weaveffi::callback_interface]
+/// pub trait Store: Send + Sync {
+///     /// Save `text`.
+///     fn save(&self, text: &str) -> Result<(), SaveError>;
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForeignError {
     /// The failure's code.

@@ -1,7 +1,10 @@
 //! Procedural macros that turn safe, annotated Rust into the WeaveFFI C ABI.
 //!
-//! Depend on the `weaveffi` crate rather than this one: it re-exports every macro
-//! here.
+//! Depend on the [`weaveffi`](https://docs.rs/weaveffi) crate rather than this
+//! one: it re-exports every macro here. [Getting
+//! Started](https://weaveffi.com/getting-started/) builds a first library, and the
+//! [producer macro guide](https://weaveffi.com/guides/producer-macro/) covers
+//! every attribute.
 //!
 //! A producer tags the items it exports, anywhere in the crate, and calls
 //! `weaveffi::export_runtime!()` once at the crate root:
@@ -74,13 +77,33 @@ fn emit(
 /// whose error is a `#[weaveffi::error]` domain or an untyped error
 /// (`weaveffi::Error`, `String`, `std::io::Error`, ...). An `async fn` is
 /// asynchronous, and cancellable when its last parameter is a
-/// `weaveffi::CancelToken`. Its future must be `Send`.
+/// `weaveffi::CancelToken`. Its future must be `Send`, and it can't return an
+/// `Iter`.
+///
+/// Values are numbers, `bool`, `char`, `String`, `Option`, `Vec`, `HashMap`,
+/// `BTreeMap`, and the types you declare with the other attributes. The [type
+/// table](https://weaveffi.com/guides/producer-macro/#types) shows how each one
+/// crosses, and [what to use
+/// instead](https://weaveffi.com/guides/producer-macro/#types-that-dont-cross) of
+/// types that don't, such as tuples. The function can't be generic.
+///
+/// A borrowed argument is valid only for the call. `&'static str` and
+/// `&'static self` compile too, but code that keeps one reads freed memory
+/// ([issue 146](https://github.com/weavefoundry/weaveffi/issues/146)). To keep a
+/// value, take a `String` or `self: Arc<Self>`.
 ///
 /// In an `impl` block, a member with `&self` (or `self: Arc<Self>`) is a
 /// method, a synchronous one returning the type (`Self`, `Arc<Self>`, the
 /// type by name, or a `Result` of one) a constructor, and any other a static
-/// (so an async factory is a static that returns the interface). A `pub fn`
+/// (so an async factory is a static that returns the interface). `self` by
+/// value and `&mut self` are rejected, because objects are shared. A `pub fn`
 /// marked `#[weaveffi(skip)]` isn't exported.
+///
+/// The block must be an inherent one, not a trait's, and can't be generic. Put
+/// the attribute on every block whose methods you want to export. Nothing warns
+/// you if you leave it off one of several blocks ([issue
+/// 183](https://github.com/weavefoundry/weaveffi/issues/183)) or misspell `skip`
+/// ([issue 134](https://github.com/weavefoundry/weaveffi/issues/134)).
 ///
 /// # Examples
 ///
@@ -128,7 +151,33 @@ pub fn export(attr: TokenStream, item: TokenStream) -> TokenStream {
 
 /// Declare a record: a struct with named fields that crosses by value.
 ///
-/// Every field crosses, private ones included, serialized in a value buffer.
+/// Every field crosses, private ones included, serialized in a value buffer. A
+/// field owns its value: a number, a `String`, a `Vec`, another record, an
+/// `Arc<T>` of an interface, and so on. A record may contain itself only through
+/// a `Vec` or a map.
+///
+/// The struct needs at least one field and can't be generic. Bindings generated
+/// before you add, remove, or change a field don't load with the new library, so
+/// generate them again.
+///
+/// # Examples
+///
+/// ```
+/// #[weaveffi::record]
+/// pub struct Contact {
+///     pub name: String,
+///     pub email: Option<String>,
+///     pub tags: Vec<String>,
+/// }
+///
+/// /// The contact's name, then its tags.
+/// #[weaveffi::export]
+/// pub fn describe(contact: &Contact) -> String {
+///     format!("{}: {}", contact.name, contact.tags.join(", "))
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 #[proc_macro_attribute]
 pub fn record(attr: TokenStream, item: TokenStream) -> TokenStream {
     let copy = proc_macro2::TokenStream::from(item.clone());
@@ -140,7 +189,32 @@ pub fn record(attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// A C-style enum (every variant a unit) crosses as an `int32_t`, and a rich
 /// one (variants with named fields) as a value buffer. A variant's
-/// discriminant is its `= value`, or one more than the previous variant's.
+/// discriminant is its `= value`, or one more than the previous variant's. A
+/// value is an integer literal that fits in an `i32`, and Rust requires
+/// `#[repr(i32)]` on a rich enum that sets one.
+///
+/// The enum needs at least one variant and can't be generic, and tuple variants
+/// are rejected. Bindings generated before you add a variant don't load with the
+/// new library, so generate them again.
+///
+/// # Examples
+///
+/// ```
+/// #[weaveffi::enumeration]
+/// pub enum Priority {
+///     Low,
+///     High = 10,
+/// }
+///
+/// #[weaveffi::enumeration]
+/// pub enum Shape {
+///     Empty,
+///     Circle { radius: f64 },
+///     Rectangle { width: f64, height: f64 },
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 #[proc_macro_attribute]
 pub fn enumeration(attr: TokenStream, item: TokenStream) -> TokenStream {
     let copy = proc_macro2::TokenStream::from(item.clone());
@@ -154,8 +228,13 @@ pub fn enumeration(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// fields (the code's payload). The macro generates `std::error::Error`, so
 /// derive `Debug`, and `Display`: each variant's
 /// `#[weaveffi(message = "...")]` template, which may name its fields in
-/// braces, else the first line of its docs, else its name. To write both
-/// yourself, use `#[weaveffi::error(no_display)]`.
+/// braces, else the first line of its docs, else its name. To write `Display`
+/// yourself, or with a crate such as thiserror, use
+/// `#[weaveffi::error(no_display)]`, which generates neither impl.
+///
+/// The names of the codes must be unique across all the domains of the library,
+/// and a payload can't hold an interface. The `weaveffi` command checks both.
+/// Adding a code later doesn't break bindings that are already in use.
 ///
 /// # Examples
 ///
@@ -184,8 +263,16 @@ pub fn error(attr: TokenStream, item: TokenStream) -> TokenStream {
     emit(types::error(attr.into(), parsed), copy)
 }
 
-/// Declare an interface: a reference-counted object type, which must be
-/// `Send + Sync`. Export its `impl` block with `#[weaveffi::export]`.
+/// Declare an interface: a reference-counted object type.
+///
+/// Export its members with [`#[weaveffi::export]`](macro@export), whose docs
+/// have an example, on each of its `impl` blocks. The type can't be generic. It
+/// must be `Send + Sync`, and its methods take `&self`, so keep mutable state in
+/// a `Mutex`, an `RwLock`, or an atomic.
+///
+/// A parameter is `&T`, which is borrowed for the call, or `Arc<T>`, which you
+/// may keep. A by-value `T` parameter doesn't compile. A function returns `T` or
+/// `Arc<T>`, and a list or a record field holds `Arc<T>`.
 #[proc_macro_attribute]
 pub fn interface(attr: TokenStream, item: TokenStream) -> TokenStream {
     let copy = proc_macro2::TokenStream::from(item.clone());
@@ -201,7 +288,16 @@ pub fn interface(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// `From<weaveffi::ForeignError>`, or an untyped error such as
 /// `weaveffi::ForeignError` or `weaveffi::Error`. A domain receives the
 /// consumer's typed errors as its variants, and any other failure through
-/// `From`.
+/// `From`. Write `Result<T, E>` itself, not an alias of it.
+///
+/// You may call the methods from any thread, for as long as you hold the `Arc`.
+/// (With a Dart consumer, a method that returns a value fails on any thread but
+/// the one that passed the callback.) Don't hold a lock during a call: the
+/// consumer's code may call back into your library and wait for the same lock.
+///
+/// The trait needs at least one method, and its methods can't be `async`. Don't
+/// name one `free`, `size`, or `flags`, which the vtable uses itself ([issue
+/// 85](https://github.com/weavefoundry/weaveffi/issues/85)).
 ///
 /// # Examples
 ///
@@ -238,6 +334,11 @@ pub fn callback_interface(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// on an alias (`pub type Name = T;`), which may name a foreign type, such as
 /// `uuid::Uuid`. Bindings see `R`. `f: fn(R) -> Result<T, E>`, with
 /// `E: Display`, converts on the way in, and `g: fn(&T) -> R` on the way out.
+///
+/// Write a generic `R` with a turbofish, as in `repr = Vec::<u8>`; `Vec<u8>`
+/// doesn't compile ([issue
+/// 75](https://github.com/weavefoundry/weaveffi/issues/75)). An alias of a type
+/// that already crosses, such as `u64`, is rejected, so use a struct for that.
 ///
 /// A failed `f` fails the call with a marshalling error (`-3`). It carries
 /// `E`'s message, except inside an optional, a list, a map, or a record or
@@ -289,6 +390,15 @@ pub fn custom(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// `{prefix}_error_set_payload`, `{prefix}_error_clear`,
 /// `{prefix}_error_free`, `{prefix}_alloc`, `{prefix}_run_free`, the four
 /// `{prefix}_cancel_token_*` functions, and `{prefix}_debug_live`.
+///
+/// The prefix is the crate's library name: `[lib] name`, else the package's name
+/// with `_` for `-`. Use lowercase letters, digits, and single underscores
+/// between them. With a name such as `MyLib` or `_core`, the generated bindings
+/// look for `mylib` or `core` symbols and can't load the library ([issue
+/// 192](https://github.com/weavefoundry/weaveffi/issues/192)).
+///
+/// If you forget the call, each attribute fails with "could not find
+/// `__weaveffi` in the crate root".
 #[proc_macro]
 pub fn export_runtime(input: TokenStream) -> TokenStream {
     runtime::expand(input.into())
