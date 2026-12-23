@@ -119,6 +119,15 @@ A new IDL feature touches every layer, in this order:
 7. Document it in the [IDL reference](docs/src/content/docs/reference/idl.md) and the
    [producer macro guide](docs/src/content/docs/guides/producer-macro.md).
 
+### Fixing a bug the docs mention
+
+The docs warn about many open bugs and link each one's issue. When you fix a bug, remove
+its warnings in the same pull request. For issue 66, this finds them:
+
+```bash
+git grep -nw "issues/66"
+```
+
 ### Fixture compile checks
 
 Snapshots prove the text didn't change, not that it compiles.
