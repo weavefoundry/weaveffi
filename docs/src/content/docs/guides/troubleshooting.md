@@ -189,10 +189,12 @@ and tools each one needs.
   `weaveffi.toml`. Start a relative input with `./` (see
   [Discovery](/guides/config/#discovery)).
 
-### "... was built with WeaveFFI schema ..., but this CLI reads schema ..."
+### "... was built with WeaveFFI schema ..." or "... has malformed WeaveFFI metadata"
 
 The CLI found metadata written by another WeaveFFI version. Build the
-producer with the same version of the `weaveffi` crate as the CLI.
+producer with the same version of the `weaveffi` crate as the CLI. (The second message
+should name the versions too; see [issue
+172](https://github.com/weavefoundry/weaveffi/issues/172).)
 
 ## Validation errors
 

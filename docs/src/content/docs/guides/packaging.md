@@ -265,19 +265,38 @@ whether existing bindings still load after each change:
 | Add a callback method anywhere but the end, or reorder them | no |
 | Change a function's parameters, return type, or `throws` | no |
 | Make a function async or cancellable | no |
+| Rename the crate (unless you keep its library name) | no |
 | Rename or remove anything else | no |
 
 When the library calls an appended callback method on an object from an older
 package, the call fails with [code
-`-4`](/guides/troubleshooting/#callback-failures-code--4), so handle that failure
-as you would a consumer that doesn't support the feature.
+`-4`](/guides/troubleshooting/#callback-failures-code--4). Ignore that failure or use a
+default. If you return it with `?`, your function fails for everyone who still has the
+older package. (An exception in the app's own method has the same code.)
+
+A new package usually won't load with an older library, even if you only added
+something. If you ship them separately, update the library first.
 
 The check can't catch one mistake: swapping two parameters or fields of the same
 type. The signature stays the same, so the bindings load, but they pass the values
 in the wrong order.
 
 To extend a record or an enum without breaking existing bindings, add a new type
-and a new function that uses it.
+and a new function that uses it. To rename the crate, keep the old library name in
+`[lib] name` in `Cargo.toml`, and the old package name in `[package] name` in
+`weaveffi.toml`.
+
+To find these changes before a release, commit your bindings, and compare the C header
+with the one at the last release's tag:
+
+```bash
+weaveffi generate --target c
+git diff v1.0.0 -- bindings/c | grep '^-.*_contract_.*/\*'
+```
+
+Each line it prints names a declaration that changed or is gone, so existing bindings
+won't load. It prints nothing if they still will. It can't see swapped parameters or
+fields; to find those, compare the output of `weaveffi extract` for each release.
 
 **An app that updates to the new package.** Its code must still compile and run
 against the regenerated bindings, so ordinary [SemVer](https://semver.org/) rules

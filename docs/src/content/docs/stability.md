@@ -43,7 +43,8 @@ Keep the CLI and the `weaveffi` crate on the same version, and change them toget
 3. If you have an IDL, set `version:` to the new schema version in every file. Then
    run `weaveffi validate`, and change any keys it rejects to match the [IDL
    schema](/reference/idl/).
-4. Run `weaveffi generate`, and review the diff.
+4. Run `weaveffi generate`, and review the diff. If a Rust producer no longer compiles,
+   update its attributes to match [the macro guide](/guides/producer-macro/).
 5. If you wrote the producer by hand and the ABI revision changed, update its
    [runtime functions](/reference/abi/#runtime-surface) to match the new header.
 6. Rebuild and publish every package together. When the ABI revision changes, new

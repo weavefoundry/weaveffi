@@ -98,7 +98,9 @@ The rules depend on the input:
 
 A Rust producer's prefix is what the attributes compiled into its symbols,
 so it can't be configured: setting `c_prefix` or `library` for a Rust
-producer is an error. Renaming the published package with `name` is fine.
+producer is an error. You can set the package's `name`, but choose it before your first
+release: it also sets names that apps use in their code, such as the Swift module and the
+.NET namespace.
 
 ## `[build]`
 
