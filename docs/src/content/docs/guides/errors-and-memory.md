@@ -401,15 +401,18 @@ consumer-side constructors use.
 
 When a function that declares no errors fails anyway, that's a producer bug: it
 panicked, it couldn't convert an argument, or it let a callback's failure
-through. Every binding traps, which means it raises the language's unchecked
-error rather than a declared one, naming the runtime code and the producer's
-message so the bug can be diagnosed from the report:
+through. Every binding traps, which means it reports the failure as a bug, with
+the runtime code and the producer's message to help you diagnose it:
 
 - In **C**, the caller reads `err.code` itself.
 - **Swift**, which has no unchecked errors, stops with `fatalError`.
 - **Go** panics, except in an async function, which returns the error.
-- **Every other target** throws an error type outside the domain hierarchy;
-  each language page names it.
+- **Python, Kotlin, .NET, and Dart** throw a type that catching the library's root
+  error doesn't catch.
+- **C++ and Ruby** throw a subclass of the root error, so catching the root error
+  catches it too.
+- **Node.js and WebAssembly** throw the root error itself, as they do for a
+  `throws: any` function.
 
 ### Load-time checks
 
@@ -422,6 +425,8 @@ report a stale or mismatched library and carry on:
 - **In Swift and Go**, where it can't, it's a check function. Call it at
   startup: without it, the first call into a mismatched library stops a Swift
   process and panics in Go.
+- **In C++**, the first call throws `LoadError`. To check at startup, call
+  `check_library()`.
 - **In C**, the consumer compares `{p}_abi_version()` with `{P}_ABI_VERSION`
   and calls `{p}_contract_check()` itself, as [Getting
   Started](/getting-started/#call-it-from-c) shows.
@@ -466,6 +471,10 @@ the method's strategy:
 - A method that throws `any` reports `-1` with a message.
 - A method that declares no errors reports `-4` with a message (any non-zero
   code is accepted).
+
+Two languages differ. In Go, a panic is always `-4`. In Dart, a method that returns
+nothing runs after the producer's call has returned, so its exception never reaches
+the producer.
 
 On the producer's side, a declared code whose payload decodes arrives as
 that typed error. Everything else (`-1`, a code the domain doesn't declare,
@@ -527,15 +536,20 @@ without clearing it shows up as a live run.
 ## Thread safety
 
 Every `#[weaveffi::interface]` type is `Send + Sync` (the macro asserts it), so
-a macro-built producer may be called from any thread, and the bindings add no
-thread restriction of their own. An async completion may arrive on any producer
+a macro-built producer may be called from any thread. The bindings add [a few limits
+of their own](/guides/using-a-package/#use-it-from-several-threads): in Dart, Node.js,
+and WebAssembly, for example, an object stays in the isolate or worker that created
+it. An async completion may arrive on any producer
 thread, and each binding [passes the result to its
 caller](/guides/async/#the-completion-contract) in the language's usual way.
 
-A callback method runs on whichever thread the producer calls it from, with three
+A callback method runs on whichever thread the producer calls it from, with these
 exceptions:
 
-- JavaScript has only one thread.
+- In Node.js, a call from another thread waits for the event loop, so it [can
+  deadlock](/generators/node/#threading) if a synchronous call is waiting for that
+  thread.
+- WebAssembly has only one thread.
 - In Ruby, a call from a library thread runs on the ffi gem's own thread.
 - Dart's binding marks its vtables [thread-affine](#thread-affine-callbacks).
 

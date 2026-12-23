@@ -180,10 +180,12 @@ WeaveFFI is the right pick when you want:
    methods once and each target gets a protocol, interface, or abstract class
    to implement; the producer receives an `Arc<dyn Trait>` it can retain and
    call from any thread. (Dart is the exception for methods that return a value,
-   and WebAssembly has only one thread.) Methods can return strings, records, and
-   objects. A consumer-side exception reaches the producer as a typed domain
-   error (when the method throws one) or through `From<ForeignError>`, which
-   it can propagate to the original caller with `?`.
+   a Node.js call from another thread waits for the event loop, and WebAssembly has
+   only one thread.) Methods can return strings, records, and objects. A
+   consumer-side exception reaches the producer as a typed domain error (when the
+   method throws one) or through `From<ForeignError>`, which it can propagate to the
+   original caller with `?`. (One from a Dart method that returns nothing doesn't
+   reach it.)
 5. **Standalone, publishable consumer packages.** Generated packages are
    self-contained; `weaveffi build` cross-compiles the producer per platform
    and `weaveffi package` bundles it into wheels, npm tarballs, gems, an

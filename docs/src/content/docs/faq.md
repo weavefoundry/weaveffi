@@ -53,7 +53,9 @@ depends mostly on what you pass:
 - **Strings and bytes** pass as a borrowed pointer and length, so the producer
   copies only what it keeps.
 - **Numeric lists** pass the same way, as typed arrays the producer reads in
-  place: a `&[f64]` parameter borrows the caller's array without copying.
+  place: a `&[f64]` parameter borrows memory the binding passes without copying it.
+  Kotlin, Ruby, Dart, and WebAssembly first copy their own array into that memory,
+  and so do Python and Node.js unless you pass the matching typed array.
 - **Objects** pass as one pointer.
 - **Records and other collections** are encoded into one [value
   buffer](/reference/value-buffers/) per value.
@@ -78,7 +80,8 @@ sees depends on the declaration:
 - A function declared `throws: any` (a `Result` with an untyped error such as
   `String`, `weaveffi::Error`, or `anyhow::Error`) surfaces its failure as the
   library's base error with a message.
-- A function without `throws` traps on failure, since a failure there is a bug.
+- A function without `throws` traps on failure, since a failure there is a bug. (An
+  async Go function returns the error instead.)
 
 See [Errors and
 Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel).
@@ -146,7 +149,8 @@ itself is a generator contribution; see the
 The Dart target emits `dart:ffi` bindings with a `pubspec.yaml` usable from
 Flutter and plain Dart on every platform that supports `dart:ffi`.
 `weaveffi package --target dart` bundles the desktop libraries under
-`native/<platform>/`; for iOS and Android you add the library to the Flutter
+`native/<platform>/`, and a compiled desktop app needs that folder [shipped with
+it](/generators/dart/#packaging). For iOS and Android you add the library to the Flutter
 app's native build yourself, since Flutter's native-assets build isn't
 generated yet. For the web, use the WebAssembly target. See
 [Dart](/generators/dart/), and read its [warning about

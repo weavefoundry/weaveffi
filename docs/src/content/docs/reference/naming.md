@@ -64,7 +64,8 @@ the `kvstore` sample (crate `kvstore`) that's `kvstore.h`, the Swift module
 
 **Library loading.** Every target finds the native library by its `library`
 name using the platform's file naming (`lib{library}.dylib`,
-`lib{library}.so`, `{library}.dll`). The targets that load the library at
+`lib{library}.so`, `{library}.dll`). WebAssembly loads `{library}.wasm`, and a
+packaged Swift library is linked statically. The targets that load the library at
 run time also accept an explicit path in the environment variable
 `{P}_LIBRARY` (for example `KVSTORE_LIBRARY`), which wins over bundled and
 system copies. The targets that link it when they're built (C, C++, Swift,
@@ -137,7 +138,8 @@ The root's name depends on the target:
   in PascalCase plus `Error` when the API declares its own `Error`.
 - Swift: the module name plus `RuntimeError` (`KvstoreRuntimeError`).
 - Kotlin: `FfiException`.
-- .NET and Dart: `NativeException`.
+- .NET and Dart: `NativeException`. .NET puts the library's name in PascalCase in
+  front (`KvstoreNativeException`) when a type already has that name.
 - Node.js and WebAssembly: the package name in PascalCase plus `Error`
   (`KvstoreError`), or plus `LibraryError` when a declaration already has that
   name (`CodecLibraryError` beside the `codec` sample's `CodecError` domain).
@@ -152,9 +154,10 @@ generator add it. Swift's enum cases take no suffix (`.keyNotFound`), and
 neither do the code classes that Kotlin, .NET, and Ruby nest in their domain
 (`KvException.KeyNotFound`).
 
-Don't name an error domain just `Error`: it clashes with the root type or the
-language's own, and the C++, Go, and Swift bindings don't compile
-([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
+Don't name any type just `Error`: it clashes with the root type or the language's
+own, and the C++, Go, and Swift bindings don't compile ([issue
+69](https://github.com/weavefoundry/weaveffi/issues/69)). [C++](/generators/cpp/#known-limitations) and
+[Swift](/generators/swift/#known-limitations) reserve a few more names.
 
 ### Reserved words
 

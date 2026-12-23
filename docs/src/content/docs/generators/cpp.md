@@ -524,8 +524,8 @@ library into `{library}::cpp`. The packaged build ignores `{P}_LIBRARY`. See
   no lambda overload.
 - Exceptions not derived from `std::exception` are reported to the
   producer with a generic message.
-- The header declares `Error`, `LoadError`, `InternalError`, `Range`, and
-  `CancelToken` in the library's namespace, so an IDL type with one of those
+- The header declares `Error`, `LoadError`, `InternalError`, `Cancelled`, `Handle`,
+  `Range`, and `CancelToken` in the library's namespace, so an IDL type with one of those
   names, or one named `std`, doesn't compile ([issue
   69](https://github.com/weavefoundry/weaveffi/issues/69)).
 - A rich enum with a variant named `value` or `tag` doesn't compile ([issue

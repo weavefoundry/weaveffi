@@ -340,10 +340,10 @@ call a library from any language that speaks C.
     Error domains become native exception hierarchies, Swift `Error` enums, or Go error types, with structured payload fields. Domains are open: adding an error code never breaks a deployed binding, which reports an unknown code as the domain's base error.
   </Card>
   <Card title="Async with native cancellation" icon="rocket">
-    Async functions become Swift `async` functions, Kotlin `suspend` functions, JavaScript promises, Python awaitables, .NET tasks, and C++ and Dart futures, and Go calls take a `context.Context`. Cancelling through the language's own idiom (a Swift `Task`, a coroutine, an `AbortSignal`, a `CancellationToken`) cancels the native call.
+    Async functions become Swift `async` functions, Kotlin `suspend` functions, JavaScript promises, Python awaitables, .NET tasks, and C++ and Dart futures, and Go calls take a `context.Context`. If the function is declared cancellable, cancelling through the language's own idiom (a Swift `Task`, a coroutine, an `AbortSignal`, a `CancellationToken`) cancels the native call.
   </Card>
   <Card title="Callback interfaces" icon="random">
-    Declare a callback interface once and consumers implement it as a protocol, interface, or abstract class. Your library can retain the implementation and call it from any thread (Dart has [some limits](/generators/dart/#callback-interfaces)), with typed returns and typed errors flowing back to the producer.
+    Declare a callback interface once and consumers implement it as a protocol, interface, or abstract class. Your library can retain the implementation and call it from any thread (with [limits in some languages](/guides/errors-and-memory/#thread-safety)), with typed returns and typed errors flowing back to the producer.
   </Card>
   <Card title="Bindings that refuse to drift" icon="approve-check-circle">
     Every declaration exports a contract hash that the bindings check, along with the ABI revision, when they load the library. Stale bindings fail loudly, naming the declaration that changed, instead of misreading memory. A library that only added declarations, error codes, or callback methods keeps loading.

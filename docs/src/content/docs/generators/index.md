@@ -103,7 +103,8 @@ Notes that apply across targets:
 - **Traps.** A non-zero code from a callable that declares no errors is a
   [trap](/guides/errors-and-memory/#the-trap-policy).
 - **Callbacks.** The producer may call a callback method from any thread, except
-  Dart's value-returning methods. (Dart callbacks also [need Dart 3.10 through
+  Dart's value-returning methods. In Node.js, a call from another thread [waits for
+  the event loop](/generators/node/#threading) and can deadlock. (Dart callbacks also [need Dart 3.10 through
   3.13](/generators/dart/#configuration).) The implementation owns any object
   passed to it. Each binding sets its vtable's `size`, so a library that gained
   callback methods still accepts it.

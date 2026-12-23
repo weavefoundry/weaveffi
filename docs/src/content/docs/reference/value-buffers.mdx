@@ -107,8 +107,10 @@ the elements run out; the C decoder rejects a count the remaining bytes can't
 hold.
 
 A malformed buffer is a contract violation between two sides generated from
-one definition, so it's reported as the marshalling code `-3`, never as a
-domain error.
+one definition, so it's never a domain error. The Rust runtime and most bindings
+report it as the marshalling code `-3`. Swift stops the process, Go panics (an async
+call returns the error), Dart throws a `StateError` or a `FormatException`, and the C
+helpers return `false`.
 
 ## Objects
 

@@ -141,8 +141,8 @@ Validation misses a few of the header's names ([issue
 
 A consumer makes two checks once, when it loads the library and before any other
 call, and refuses to load if either fails. The failure is the language's load or
-import error, or an error from a check function where loading itself can't fail,
-as in Swift and Go.
+import error. Where loading itself can't fail, it comes from a check function (Swift
+and Go) or from the first call (C++).
 
 **The revision.** `{P}_ABI_VERSION` in the header and `{p}_abi_version()` in
 the library must be equal. The revision changes only when the runtime

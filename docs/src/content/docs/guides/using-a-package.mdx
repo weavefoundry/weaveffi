@@ -291,16 +291,16 @@ app](/generators/dart/#callback-crashes).
 
 ## Test your app
 
-Your tests can call the real library if the package includes your computer's platform.
-For a Kotlin package built for Android, run those tests on a device or an emulator.
+Your tests can call the real library if the package includes your computer's
+platform. For a Kotlin package built for Android, run those tests on a device or an
+emulator.
 
-To replace it with a fake, define your own interface or
-protocol with the methods you use, and write one implementation that calls the
-package. In Swift, Kotlin, .NET, and Dart, you can't subclass the package's
+To replace the library with a fake, define your own interface or protocol with the
+methods you use, and write one implementation that calls the package. In Swift, Kotlin, .NET, and Dart, you can't subclass the package's
 classes.
 
-Tests can create the package's records and errors directly. In Kotlin, .NET, Dart, and
-WebAssembly, that doesn't need the library. In the other languages, even those tests
+Tests can create the package's records and errors directly. In Kotlin, .NET, Dart,
+WebAssembly, and C++, that doesn't need the library. In the other languages, even those tests
 do.
 
 ## When the library won't load

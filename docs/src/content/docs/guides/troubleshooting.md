@@ -55,8 +55,9 @@ During development, either:
 - set the variable to the library's full path, such as
   `KVSTORE_LIBRARY=$PWD/target/debug/libkvstore.dylib`.
 
-The packages `weaveffi package` writes bundle the library, so installed
-packages need neither.
+The packages `weaveffi package` writes bundle the library, so an installed package
+usually needs neither. Dart is the exception: a compiled program or a mobile Flutter
+app needs the library [shipped with it](/generators/dart/#packaging).
 
 The targets that link the library when they're built (C, C++, Swift, and
 Go) need it on the linker's and the loader's search paths. On macOS, System
@@ -88,8 +89,9 @@ load on Alpine either, because Alpine uses musl.
 ### "... changed since these bindings were generated" or "... is missing from the library"
 
 Before the first call, every binding except C's checks the contract of each
-declaration it was generated with, and this load error names the declaration that
-differs. A C program calls [`{p}_contract_check()`](/generators/c/) itself. In
+declaration it was generated with, and the failure names the declaration that
+differs. In Swift it stops the process, and in Go it panics, unless you call the
+[check function](/guides/errors-and-memory/#load-time-checks) first. A C program calls [`{p}_contract_check()`](/generators/c/) itself. In
 C, C++, Swift, and Go, which link the library, a missing declaration is an
 undefined-symbol error from the linker instead.
 
@@ -261,10 +263,10 @@ the lock, then call out.
 ### "producer panicked", or a trap on a call that declares no errors
 
 A call without `throws` that fails anyway (a panic is `-2`, an argument the
-producer couldn't convert is `-3`) is a producer bug. The binding raises an
-unchecked error that names the code and the producer's message; Swift stops with
-`fatalError`, and Go panics, or returns the error from an async function (see
-[the trap policy](/guides/errors-and-memory/#the-trap-policy)). Fix the bug the
+producer couldn't convert is `-3`) is a producer bug. The binding
+raises an error that names the code and the producer's message; Swift stops with
+`fatalError`, and Go panics, or returns the error from an async function. [The trap
+policy](/guides/errors-and-memory/#the-trap-policy) says what each language raises. Fix the bug the
 message describes. A function that can legitimately fail should return a `Result`
 so its failures are catchable.
 
