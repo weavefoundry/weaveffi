@@ -73,6 +73,10 @@ Configuration](/guides/config/#generatorstarget)):
 | `min_sdk` | `21` | The Android flavor's `minSdk` |
 | `compile_sdk` | `35` | The Android flavor's `compileSdk` |
 
+**For Android, set `min_sdk = 24`.** The default is too low: JNA 5.18.1 uses Java methods
+that Android added in API level 24, so on Android 5 and 6 the app crashes at nearly any
+call ([issue 179](https://github.com/weavefoundry/weaveffi/issues/179)).
+
 The Gradle root project and the artifact ID take the package name.
 
 ## Install and load
@@ -85,8 +89,9 @@ The tree builds with Gradle as is (no wrapper is generated), and
 
 - JDK 17 or 21;
 - Kotlin 2.0.21;
-- for the Android flavor, the Android Gradle plugin 8.7.3 (which needs Gradle 8.9 or
-  later), compiling to Java 8 bytecode;
+- for the Android flavor, the Android Gradle plugin 8.7.3, compiling to Java 8 bytecode.
+  It needs Gradle 8.9 through 9.5 ([issue
+  180](https://github.com/weavefoundry/weaveffi/issues/180));
 - JNA 5.18.1 (`net.java.dev.jna:jna`), as an `@aar` on Android, which carries
   JNA's own native library for every ABI;
 - `kotlinx-coroutines-core` 1.9.0, only when the API has async functions.
@@ -244,7 +249,7 @@ companion object: `Store.open(path)`, `Store.defaultCapacity()`.
 A wrapper owns one strong reference to its object, which `close()` (or `use { }`)
 releases. Closing twice is safe, and using a closed wrapper throws
 `IllegalStateException`. A wrapper you never close is released by a daemon thread after
-it's garbage collected, on every Android API level. But if an object keeps a callback that
+it's garbage collected. But if an object keeps a callback that
 holds the object's own wrapper, the two keep each other alive, so close that wrapper
 yourself.
 

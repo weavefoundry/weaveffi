@@ -62,8 +62,11 @@ file inside the folder. Then depend on the folder instead, with
   <TabItem label="Kotlin">
 
 You were given a Gradle project. It has no `gradlew` script, so you need JDK 17
-or 21 and [Gradle](https://gradle.org/install/) itself. A package for Android also needs
-Gradle 8.9 or later and the Android SDK. In the project's directory, publish it to your local Maven repository:
+or 21 and [Gradle](https://gradle.org/releases/) itself. A package for Android also needs
+the Android SDK, and Gradle 8.9 through 9.5, because later versions can't run the Android
+plugin it uses ([issue 180](https://github.com/weavefoundry/weaveffi/issues/180)).
+
+In the project's directory, publish it to your local Maven repository:
 
 ```bash
 gradle publishToMavenLocal
@@ -75,6 +78,10 @@ dependencies. The project's `build.gradle.kts` has the exact coordinates:
 ```kotlin
 implementation("kvstore:kvstore:1.0.0")
 ```
+
+In an Android app, set `minSdk` to 24 or higher, even if the package allows 21. On older
+versions of Android, the app crashes when it calls the library ([issue
+179](https://github.com/weavefoundry/weaveffi/issues/179)).
 
   </TabItem>
   <TabItem label=".NET">

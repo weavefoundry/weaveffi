@@ -368,6 +368,9 @@ instead), regenerate, build, and package.
   weaveffi package --config beta.toml --target python,ruby
   ```
 
+  For C++, use one with a plain number, such as `1.0.0`, because CMake accepts no other
+  form.
+
 ## CI recipe
 
 Build each platform on a runner that can, upload `target/weaveffi/`, then
