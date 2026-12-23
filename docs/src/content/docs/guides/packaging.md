@@ -119,11 +119,11 @@ a note.
 
 ## Platforms
 
-`--platforms` takes a comma-separated list of platform ids; without it,
+`--platforms` takes a comma-separated list of platform IDs; without it,
 `build` and `package` use `[build] platforms`, else the host. With
 `--binaries`, the default is every platform directory present.
 
-| Platform id | Rust target | Shipped by |
+| Platform ID | Rust target | Shipped by |
 |-------------|-------------|------------|
 | `darwin-arm64` | `aarch64-apple-darwin` | every desktop target, and `swift` |
 | `darwin-x64` | `x86_64-apple-darwin` | every desktop target, and `swift` |
@@ -137,8 +137,8 @@ a note.
 | `android-x64` | `x86_64-linux-android` | `kotlin` (and `c`) |
 | `wasm32` | `wasm32-unknown-unknown` | `wasm` (and `c`) |
 
-**Platforms without an id.** Any other name is an error. In particular, there's
-no id for 32-bit Android, Windows on ARM64, or a Linux distribution that uses
+**Platforms without an ID.** Any other name is an error. In particular, there's
+no ID for 32-bit Android, Windows on ARM64, or a Linux distribution that uses
 musl, such as Alpine. For one of those, build the library with Cargo and put it
 where the target's bindings look for it, which its page under
 [Generators](/generators/) describes. WeaveFFI doesn't test these platforms.

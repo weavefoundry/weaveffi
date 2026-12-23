@@ -144,7 +144,7 @@ parameter list."
 An error code's fields reach an interface, directly or through a record or
 rich enum. Error domains are open, so a binding that doesn't know a code
 discards its payload without decoding it, which would leak any object
-inside. Carry an id or plain data instead.
+inside. Carry an ID or plain data instead.
 
 ## Errors at run time
 

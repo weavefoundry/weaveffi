@@ -50,7 +50,7 @@ specification it implements.
 | `model` | The validated `Model` generators render from, with every C symbol and lowered signature, and `ABI_VERSION`. |
 | `ty`, `abi` | Resolved types and their families (`Ty`, `Family`, `RunKind`), and the C type algebra (`CType`, `AbiFn`). |
 | `pkg` | `Package` (the `[package]` table) and the resolved `Identity`. |
-| `contract` | Contract ids, canonical signatures, and FNV-1a hashing. |
+| `contract` | Contract IDs, canonical signatures, and FNV-1a hashing. |
 | `meta` | The metadata frames a producer embeds, and `assemble`, which turns them back into an `Api`. |
 | `errors` | The error-type naming rule every target shares. |
 

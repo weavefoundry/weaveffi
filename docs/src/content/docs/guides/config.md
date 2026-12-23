@@ -100,7 +100,7 @@ every build.
 | `features` | none | Cargo features every build of the producer enables |
 | `all_features` | `false` | Build the producer with `--all-features` |
 | `no_default_features` | `false` | Build the producer with `--no-default-features` |
-| `platforms` | the host | Platform ids to build when `--platforms` isn't given |
+| `platforms` | the host | Platform IDs to build when `--platforms` isn't given |
 | `profile` | `"release"` | The Cargo profile `build` and `package` use (`--profile` overrides it) |
 | `macos_deployment_target` | `"11.0"` | `MACOSX_DEPLOYMENT_TARGET`, and the macOS version wheel tags carry |
 | `ios_deployment_target` | `"13.0"` | `IPHONEOS_DEPLOYMENT_TARGET` |

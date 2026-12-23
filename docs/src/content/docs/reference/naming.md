@@ -51,7 +51,7 @@ a `[generators.<target>]` table can override it with `name` (see
 | Kotlin | package `{p}`; free functions on an `object` named `PascalCase(name)` |
 | Node.js, WebAssembly | npm package `{name}` |
 | Python | distribution `{name}`; import package `{p}` |
-| .NET | namespace, assembly, and NuGet id `PascalCase(name)`; free functions on the static class `{Namespace}Library` |
+| .NET | namespace, assembly, and NuGet ID `PascalCase(name)`; free functions on the static class `{Namespace}Library` |
 | Dart | package `{p}` |
 | Go | module path `{name}`; package `{p}` without its underscores |
 | Ruby | gem `{name}`; module `PascalCase(name)` |

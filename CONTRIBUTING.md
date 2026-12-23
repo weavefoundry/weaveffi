@@ -217,7 +217,7 @@ When libFuzzer finds an input that panics or aborts it writes the bytes to
 
 ## Commit conventions
 
-This repo uses Conventional Commits for all commits. Keep it simple: we do not use scopes.
+This repo uses Conventional Commits for all commits. Keep it simple: we don't use scopes.
 
 Use the form:
 
