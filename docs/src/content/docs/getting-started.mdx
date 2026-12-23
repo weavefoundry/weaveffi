@@ -303,7 +303,7 @@ exports the symbols on Windows too:
 cc -shared -fPIC -I bindings/c greeter.c -o libgreeter.so
 ```
 
-On Windows, use the MinGW command in [Build it](/guides/c-producer/#build-it).
+On Windows, use the MinGW command in [Build it](/guides/c-producer/#on-windows).
 
 If a C, C++, Swift, or Go program will link the library, also name it: add
 `-Wl,-soname,libgreeter.so` on Linux or `-install_name @rpath/libgreeter.dylib` on macOS.

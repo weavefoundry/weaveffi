@@ -10,16 +10,16 @@ it, and implement what the header declares. This guide covers the parts that
 take care: who owns each value, and what the consumer is promised. If you don't
 write C or C++, also read [Other languages](#other-languages).
 
+If you haven't built a producer yet, start with [Getting
+Started](/getting-started/#implementing-an-idl-in-c), which walks through the smallest
+one in C, from the IDL to a call from Python.
+
 If you already have a library, WeaveFFI doesn't read its headers or bind its
 functions as they are. Describe the API you want in an IDL, implement each
 function in the generated header as a short wrapper that calls your library, and
 compile the wrappers and the library into one shared library. For C++, read
 about the rules here, then see
 [Wrapping a C++ library](#wrapping-a-c-library).
-
-[Getting Started](/getting-started/#implementing-an-idl-in-c) walks through the
-smallest C producer, from the IDL to a call from Python. Start there if you
-haven't built one.
 
 The C examples on this page are regions of
 [`examples/idl/notebook`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl/notebook),
@@ -56,10 +56,12 @@ The source file starts by including them:
 {{#include ../../../examples/idl/notebook/notebook.c:setup}}
 ```
 
-Define `{P}_BUILD` before the first include, and expand
-`{P}_DEFINE_CONTRACT` in exactly one source file. (On this page, `{p}` stands for
-the library's prefix, here `notebook`, and `{P}` for the prefix uppercased. `T`
-stands for a type's C name, such as `notebook_Note`.)
+In C names on this page, `{p}` stands for the library's prefix, here `notebook`, and
+`{P}` for the prefix uppercased. `{I}` stands for an interface's name, and `T` for a
+type's C name, such as `notebook_Note`.
+
+Define `{P}_BUILD` before the first include, and expand `{P}_DEFINE_CONTRACT` in exactly
+one source file.
 
 ## Reporting success and failure
 
@@ -100,7 +102,7 @@ and leaves as a run that the consumer frees:
   the writer, so don't return `{p}_writer_run(&w)` itself.
 - **Free what you decoded** with `T_free`, even when the call fails later.
 
-### What the decoder misses
+### What to check yourself
 
 The generated decoder rejects truncated and malformed buffers, and strings that
 aren't UTF-8. A producer must also reject the following with `-3`:
@@ -263,7 +265,11 @@ from your own `{p}_alloc`, so you free it the same way.
 Name the library after your IDL file in snake_case, so `notebook.yml` gives
 `libnotebook`, and `word-list.yml` would give `libword_list`. If your `weaveffi.toml`
 sets `library` under [`[package]`](/guides/config/#package), use that instead, or else
-its `name` in snake_case. On Linux:
+its `name` in snake_case.
+
+### On Linux and macOS
+
+On Linux:
 
 ```bash
 cc -shared -fPIC -I bindings/c notebook.c -lpthread \
@@ -283,7 +289,9 @@ cc -shared -fPIC -I bindings/c notebook.c \
     -install_name @rpath/libnotebook.dylib -o libnotebook.dylib
 ```
 
-On Windows with MinGW, `-static` keeps the DLL from needing MinGW's own runtime DLLs, and
+### On Windows
+
+With MinGW, `-static` keeps the DLL from needing MinGW's own runtime DLLs, and
 `--out-implib` writes the import library that C and C++ programs link:
 
 ```bash
@@ -320,18 +328,6 @@ endif()
   macos_deployment_target`. The Python wheel's name promises that version, and `package`
   doesn't check the library. (A plain `set` in `CMakeLists.txt` can have no effect.)
 
-### Ship it
-
-Put each platform's build in a directory named after the platform
-and pass their parent to `weaveffi package --binaries` (see
-[Packaging](/guides/packaging/#package)). Two targets need another file beside
-the shared library:
-
-- Swift needs a static library, `libnotebook.a`, for each Apple platform.
-- C and C++ consumers on Windows need the import library, which must be named
-  `notebook.dll.lib`. If it's missing or has another name, `package` leaves it out without
-  a warning ([issue 102](https://github.com/weavefoundry/weaveffi/issues/102)).
-
 ## Test it
 
 Test the library from a C program first, without any bindings, so that a sanitizer
@@ -347,6 +343,18 @@ cc -g -fsanitize=address,undefined -I bindings/c notebook.c check.c -lpthread -o
 On Linux, this also reports leaks when the program exits. On macOS, build without the
 sanitizers and run `leaks --atExit -- ./check`. The runtime functions above don't count
 objects, so `notebook_debug_live` returns `0` even if something leaks.
+
+## Ship it
+
+Put each platform's build in a directory named after the platform, such as
+`prebuilt/linux-x64/`, and pass their parent to `weaveffi package --binaries` (see
+[Packaging](/guides/packaging/#package)). Two targets need another file beside
+the shared library:
+
+- Swift needs a static library, `libnotebook.a`, for each Apple platform.
+- C and C++ consumers on Windows need the import library, which must be named
+  `notebook.dll.lib`. If it's missing or has another name, `package` leaves it out without
+  a warning ([issue 102](https://github.com/weavefoundry/weaveffi/issues/102)).
 
 ## Change the API
 
@@ -405,8 +413,10 @@ Save it as `wordlist.yml`, and generate the headers into `bindings/c`:
 weaveffi generate wordlist.yml --target c
 ```
 
-The rest of this section is one file, `wordlist.cpp`, which starts with the class
-above.
+The code that follows, up to the runtime functions, is one file, `wordlist.cpp`, which
+starts with the class above.
+
+### Turn exceptions into errors
 
 **Never let an exception leave an exported function.** The caller is C code, or
 another language, so an uncaught exception ends the process at best. Run the body
@@ -420,12 +430,16 @@ errors:
 A `Failure` carries the code to report, and any other exception is `-2`, as a
 Rust panic is. `noexcept` stops the process if one still escapes.
 
+### Hold the class in an object
+
 Define the opaque struct to hold the class, its reference count, and a lock if
 the class isn't safe to use from several threads:
 
 ```cpp
 {{#include ../../../examples/idl/wordlist/wordlist.cpp:object}}
 ```
+
+### Write the methods
 
 Two helpers convert strings. Each throws on failure, which the wrapper reports.
 (`wordlist_reader_utf8` comes from `wordlist_buffer.h`, which is generated only
@@ -445,6 +459,10 @@ forbids](/reference/abi/#errors-by-throws).
 {{#include ../../../examples/idl/wordlist/wordlist.cpp:methods}}
 ```
 
+### Rules for C++ methods
+
+When you write your own, also follow these rules:
+
 - **Copy in and out.** Don't keep a pointer into an argument, or return one into a
   `std::string` or `std::vector`.
 - **Match the header's signatures exactly.** C++ treats a function whose
@@ -461,9 +479,12 @@ forbids](/reference/abi/#errors-by-throws).
   `std::shared_ptr` compare as different objects in the bindings. If your users will
   compare them, keep the first struct, return its `_clone` each time, and `_destroy` it
   when the object that keeps it goes away.
-- **Keep a cancel token through a function in `runtime.c`.** The token's struct is
-  defined only there, so add a function that increments its `refs`, unless the token is
-  null. Declare it `extern "C"` in your C++ file, and call it there.
+- **Keep a cancel token through a function in `runtime.c`,** the file in the next
+  section. The token's struct is defined only there, so add a function that increments its
+  `refs`, unless the token is null. Declare it `extern "C"` in your C++ file, and call it
+  there.
+
+### Add the runtime functions
 
 [The runtime surface](#the-runtime-surface) relies on C's implicit `void*`
 conversions and atomics, so keep it in a C file of its own. This is the whole
@@ -478,7 +499,9 @@ file for the word list. In your project, replace the prefix:
 
 </details>
 
-Compile that with the C compiler, and link everything with the C++ one. On Linux:
+### Build the C++ library
+
+Compile `runtime.c` with the C compiler, and link everything with the C++ one. On Linux:
 
 ```bash
 cc -c -fPIC -fvisibility=hidden -I bindings/c runtime.c
@@ -496,7 +519,7 @@ c++ -std=c++17 -shared -fPIC -fvisibility=hidden -I bindings/c \
 ```
 
 On Windows with MinGW, build `wordlist.dll` the same way without `-fPIC` and the soname,
-and add `-static` and `"-Wl,--out-implib,wordlist.dll.lib"` as [above](#build-it).
+and add `-static` and `"-Wl,--out-implib,wordlist.dll.lib"` as [above](#on-windows).
 (PowerShell needs the quotes.)
 
 `-fvisibility=hidden` keeps your class out of the library's exported symbols. The
@@ -519,6 +542,8 @@ WeaveFFI's own tests cover only Rust, C, and C++. Besides the rules above:
 - **Return only memory that C allocated.** If your language moves or collects its objects,
   return a C struct that holds a reference count and a handle to the object.
 - **Catch every panic or exception** in the exported function, and report it as `-2`.
+
+### Go
 
 This is the `greeter` library from [Getting
 Started](/getting-started/#implementing-an-idl-in-c) in Go. Save it as `greeter.go` beside
@@ -579,6 +604,8 @@ For a larger API in Go:
   use the `spawn` start method of `multiprocessing`.
 - **Set `[build] macos_deployment_target` to a version that your Go supports,** such as
   `13.0` for Go 1.27, and set `MACOSX_DEPLOYMENT_TARGET` to the same when you build.
+
+### Swift
 
 In Swift (tested with 6.4), compile with `-import-objc-header bindings/c/greeter.h`, link
 `runtime.o`, and mark each function `@c @implementation public`. The compiler then checks

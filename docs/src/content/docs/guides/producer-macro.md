@@ -10,15 +10,10 @@ export with WeaveFFI's attributes, wherever they are in the crate, and call
 description of the API in the compiled library. `weaveffi generate` builds the crate
 and reads it, so the bindings describe exactly what the library was compiled with.
 
-Every example on this page is a region of
+Most examples on this page come from
 [`examples/macro-tour`](https://github.com/weavefoundry/weaveffi/tree/main/examples/macro-tour),
 a small address book whose tests call the generated C functions the way a
-consumer does. The examples share these imports and this helper, so start your
-`src/lib.rs` with them if you want to try the examples in order:
-
-```rust
-{{#include ../../../examples/macro-tour/src/lib.rs:prelude}}
-```
+consumer does.
 
 ## Setup
 
@@ -27,16 +22,28 @@ consumer does. The examples share these imports and this helper, so start your
 weaveffi = "{{version}}"
 ```
 
-The crate needs no `crate-type`: the CLI builds the C dynamic library itself
-with `cargo rustc --lib --crate-type cdylib`, and `weaveffi build` adds the
-`staticlib` an Apple build needs. Add `crate-type = ["cdylib", "rlib"]` only
-if you also want a plain `cargo build` to produce the dynamic library.
+The crate needs no `crate-type`, because the CLI builds the C dynamic library itself. Add
+`crate-type = ["cdylib", "rlib"]` only if you also want a plain `cargo build` to produce
+it.
 
 Run `weaveffi init` once in the crate to write its `weaveffi.toml`, and `weaveffi
 generate` after each change to build the library and update the bindings.
 
 To use WeaveFFI with a crate you already have, see [Export an existing
 crate](#export-an-existing-crate).
+
+### The runtime macro
+
+Call `export_runtime!()` exactly once, at the crate root:
+
+```rust
+{{#include ../../../examples/macro-tour/src/lib.rs:runtime}}
+```
+
+It takes no arguments, and exports the [functions that every library
+has](/reference/abi/#runtime-surface), such as the one that frees a returned string. A
+crate that forgets the call fails to compile at its first exported item with "could not
+find `__weaveffi` in the crate root".
 
 ### The prefix
 
@@ -55,20 +62,6 @@ Use only lowercase letters, digits, and single underscores between them in the
 library name. The CLI changes any other name, such as `MyLib` to `mylib` or
 `_core` to `core`, so the bindings look for symbols that the library doesn't have
 ([issue 192](https://github.com/weavefoundry/weaveffi/issues/192)).
-
-### The runtime macro
-
-Call `export_runtime!()` exactly once, at the crate root:
-
-```rust
-{{#include ../../../examples/macro-tour/src/lib.rs:runtime}}
-```
-
-It takes no arguments and exports the [runtime
-surface](/reference/abi/#runtime-surface) under the crate's prefix
-(`abi_version`, the error helpers, `alloc`, `run_free`, the cancel token
-functions, and `debug_live`). A crate that forgets the call fails to compile at its
-first exported item with "could not find `__weaveffi` in the crate root".
 
 ### One namespace
 
@@ -102,16 +95,42 @@ comments flow into the IDL and every binding, and
 language's deprecation marker.
 
 Only tagged items are exported; private helpers, `use` items, and state are
-left alone. A type that they use can be declared in another module, behind a type alias,
-or (for a custom type) in another crate.
+left alone.
 
-Some types the macros recognize only as written, so don't hide them behind an alias:
+## Functions
 
-- `weaveffi::Iter<T>`, `CancelToken`, and `Arc<dyn Trait>`;
-- a borrowed parameter (`&T` or `Option<&T>`);
-- what a constructor returns (`Self`, `Arc<Self>`, the type's name, or a `Result` of
-  one). With an alias such as `BookResult<Self>`, it's exported as a static, without a
-  warning ([issue 137](https://github.com/weavefoundry/weaveffi/issues/137)).
+If you want to try the examples in order, keep the `export_runtime!` call from
+[Setup](#the-runtime-macro), and start `src/lib.rs` with the imports and the helper that
+they share:
+
+```rust
+{{#include ../../../examples/macro-tour/src/lib.rs:prelude}}
+```
+
+Put `#[weaveffi::export]` on a function to export it:
+
+```rust
+{{#include ../../../examples/macro-tour/src/lib.rs:functions}}
+```
+
+The tour exports these as `macro_tour_add`, `macro_tour_word_count`, and
+`macro_tour_mean`. ([Types](#types) explains `macro_tour_run` and `macro_tour_opt_f64`.)
+
+```c
+int32_t macro_tour_add(int32_t a, int32_t b, macro_tour_error* out_err);
+uint64_t macro_tour_word_count(macro_tour_run text, macro_tour_error* out_err);
+macro_tour_opt_f64 macro_tour_mean(macro_tour_run values, macro_tour_error* out_err);
+```
+
+A parameter is a plain name, and its type is a value (`T`), a borrow (`&str`, `&[f64]`,
+`&Contact`, `&Book`, `Option<&T>`), or a [callback interface](#callback-interfaces). The
+function returns nothing, a value, an [iterator](#iterators) (`weaveffi::Iter<T>`), or a
+`Result` of one.
+
+An exported function can't be generic, and a parameter named `self`, `ctx`,
+`out_err`, `callback`, `context`, or `cancel_token` collides with a slot the C
+ABI adds. [Troubleshooting](/guides/troubleshooting/#validation-errors) shows the
+errors this gives.
 
 ## Types
 
@@ -161,6 +180,19 @@ call or, for `self`, while the object is alive. Code that keeps one reads freed 
 `String`, or `self: Arc<Self>`.
 :::
 
+### Type aliases
+
+A tagged item can use a type from another module, a type alias, or (for a custom type) a
+type from another crate. But the macros recognize some types only as written, so don't
+hide these behind an alias:
+
+- `weaveffi::Iter<T>`, `CancelToken`, and `Arc<dyn Trait>`;
+- a borrowed parameter (`&T` or `Option<&T>`);
+- a callback method's `Result<T, E>`;
+- what a constructor returns (`Self`, `Arc<Self>`, the type's name, or a `Result` of
+  one). With an alias such as `BookResult<Self>`, it's exported as a static, without a
+  warning ([issue 137](https://github.com/weavefoundry/weaveffi/issues/137)).
+
 ### Rejected arguments
 
 An argument that fails a check in the table fails the call with `-3` and a
@@ -172,10 +204,9 @@ directly, the message quotes the rejected value:
 
 ### Types that don't cross
 
-A type without a WeaveFFI crossing (`u128`, a raw pointer, a `Box<T>`, a
-struct without an attribute) fails to compile, with a trait error naming the
-type or, for the shapes the attributes recognize, a message saying what to
-use instead. This is what to use for common ones:
+A type that WeaveFFI can't convert, such as `u128`, `Box<T>`, or a struct without an
+attribute, doesn't compile. The error usually says that it "can't cross the WeaveFFI C
+ABI". This is what to use instead of common ones:
 
 | You have | Use |
 |---|---|
@@ -202,33 +233,16 @@ use instead. This is what to use for common ones:
 [Custom types](#custom-types) explains the repr, and has a caution about lists
 and optionals of a type whose repr is a number.
 
-## Functions
-
-```rust
-{{#include ../../../examples/macro-tour/src/lib.rs:functions}}
-```
-
-A function's parameters are plain names whose types are values (`T`),
-borrows (`&str`, `&[f64]`, `&Contact`, `&Book`, `Option<&T>`), or callback
-interfaces. It returns nothing, a value, a `weaveffi::Iter<T>`, or a
-`Result` of one. These export `macro_tour_add`, `macro_tour_word_count`, and
-`macro_tour_mean`:
-
-```c
-int32_t macro_tour_add(int32_t a, int32_t b, macro_tour_error* out_err);
-uint64_t macro_tour_word_count(macro_tour_run text, macro_tour_error* out_err);
-macro_tour_opt_f64 macro_tour_mean(macro_tour_run values, macro_tour_error* out_err);
-```
-
-An exported function can't be generic, and a parameter named `self`, `ctx`,
-`out_err`, `callback`, `context`, or `cancel_token` collides with a slot the C
-ABI adds. [Troubleshooting](/guides/troubleshooting/#validation-errors) shows the
-errors this gives.
-
 ## Errors
 
-A `Result<T, E>` return makes the callable fallible with return type `T`
-(`Result<(), E>` returns nothing), and `E` decides what it throws.
+To let a function fail, return a `Result<T, E>`. The consumer gets the `T` (or nothing,
+for `Result<(), E>`), and `E` decides what it can catch: an [error
+domain](#error-domains) gives each failure a code, and an [untyped
+error](#untyped-errors) has only a message.
+
+A function that returns a plain `T` can't fail. A panic in producer code is
+caught at the boundary and reported as code `-2`, which bindings treat as a
+bug (see [Errors and Memory](/guides/errors-and-memory/#the-trap-policy)).
 
 ### Error domains
 
@@ -241,13 +255,14 @@ IDL, and every binding raises a typed error for each code, with the code's
 fields as properties. `Book::add` below returns
 `Result<Contact, BookError>`.
 
-- **Codes.** Each variant's discriminant is its stable code: explicit,
-  positive, and unique within the domain. A variant may carry named fields,
-  which travel as the error's payload (a [value
-  buffer](/reference/value-buffers/) of the fields); Rust then requires the
-  enum to be `#[repr(i32)]`. A field can't reach an interface, directly or
-  through a record or rich enum; the CLI's validator reports it as
-  `ObjectInErrorPayload`.
+- **Codes.** Each variant's discriminant is its stable code: explicit, positive, and
+  unique within the domain. Two domains may both use `1`.
+- **Names.** Code names must be unique across the whole library
+  (`DuplicateErrorCodeName`), because several targets flatten them into one namespace.
+- **Fields.** A variant may carry named fields, which travel as the error's payload (a
+  [value buffer](/reference/value-buffers/) of the fields). Rust then requires the enum
+  to be `#[repr(i32)]`. A field can't reach an interface, directly or through a record or
+  rich enum; the CLI's validator reports it as `ObjectInErrorPayload`.
 - **Messages.** The macro generates `Display` and `std::error::Error`, so the
   enum must implement `Debug`. A variant's message is its
   `#[weaveffi(message = "...")]` template, which may interpolate the variant's
@@ -258,10 +273,6 @@ fields as properties. `Book::add` below returns
 - **Your own `Display`.** To write `Display` yourself (with thiserror, say),
   write `#[weaveffi::error(no_display)]`. The macro then generates neither
   `Display` nor `std::error::Error`, and the enum must implement `Display`.
-- **Names.** Code values only need to be unique within their domain (two
-  domains may both use `1`), but code names must be unique across the whole
-  library (`DuplicateErrorCodeName`), because several targets flatten them into
-  one namespace.
 - **Open domains.** Adding a code later never breaks a deployed binding, which
   reports an unknown code as the domain's base error with its code and message.
 
@@ -281,10 +292,6 @@ bindings raise the package's root error. The untyped errors are
 with `?`, which is the easy way to return any other error type. To make one from a
 message, write `weaveffi::Error::msg("...")`.
 
-A function that returns a plain `T` can't fail. A panic in producer code is
-caught at the boundary and reported as code `-2`, which bindings treat as a
-bug (see [Errors and Memory](/guides/errors-and-memory/#the-trap-policy)).
-
 ## Records and enums
 
 ```rust
@@ -292,24 +299,21 @@ bug (see [Errors and Memory](/guides/errors-and-memory/#the-trap-policy)).
 ```
 
 A record or rich enum crosses as a value buffer. A C-style enum crosses as its
-`int32_t` discriminant, which the producer checks against the declared values
-(any other is a marshalling failure, `-3`). None of them exports a C function.
+`int32_t` discriminant, and one that isn't declared fails the call with `-3`.
 
 - **Discriminants.** A variant's discriminant is its `= value`, an integer
   literal that fits in an `i32`, or one more than the previous variant's
   (`Kind::Other` is `11`). A rich enum's discriminants are the tags in its
   buffer encoding. Rust requires `#[repr(i32)]` on a rich enum that sets any of
   them.
-- **Fields.** A field may be any value type, including `usize`, `char`, a
-  custom type, and an object. Private fields cross too. A rich enum's variants use named fields or none
+- **Fields.** A field may be any value type, including `usize`, `char`, a custom type, and
+  an object. Private fields cross too. A rich enum's variants use named fields or none
   (tuple variants are rejected).
 - **Recursion.** A record or rich enum may contain itself, or a type that
   contains it, through a `Vec` or map, as in `children: Vec<Node>`.
 - **Closed types.** Adding a field or a variant later breaks deployed bindings,
   although adding an error code doesn't (see [Change a published
   API](/guides/packaging/#change-a-published-api)).
-- **Generics.** Records, enums, error domains, interfaces, and callback
-  interfaces can't be generic.
 
 ## Custom types
 
@@ -351,11 +355,12 @@ inside a record or a map, or when the repr is a `String`.
 
 ## Interfaces
 
-An interface is shared across the boundary (by consumer wrappers, records,
-collections, and in-flight async calls), so the type must be `Send + Sync`
-and keeps mutable state behind interior mutability. Export its members with
-`#[weaveffi::export]` on an inherent `impl` block (not a trait `impl`, and
-not a generic one).
+An interface is an object that lives in your library, and that the consumer sees as a
+class. Several threads can share it, so the type must be `Send + Sync`: keep state that
+changes in a `Mutex`, an `RwLock`, or an atomic.
+
+To export its members, put `#[weaveffi::export]` on an inherent `impl` block (not on a
+trait `impl`, and not on a generic one).
 
 `Book` uses the `Listener` trait and two private helpers from [Callback
 interfaces](#callback-interfaces), so if you're following along, the crate won't
@@ -372,8 +377,9 @@ Each `pub fn` of an exported block is classified by its signature:
 - a **constructor** has no receiver, isn't `async`, and returns the
   interface: `Self`, `Arc<Self>`, or the type by name, optionally in a
   `Result`;
-- a **static** has no receiver and returns anything else, or is an
-  `async fn`;
+- a **static** has no receiver and returns anything else, or is an `async fn` (one that
+  returns the interface is an [async
+  factory](/guides/async/#declaring-async-functions));
 - a **method** takes `&self` or `self: Arc<Self>` (`&mut self` and `self` by
   value are rejected: objects are shared).
 
@@ -383,11 +389,6 @@ methods, and later sections add its iterator, callback, and async members:
 ```rust
 {{#include ../../../examples/macro-tour/src/lib.rs:methods}}
 ```
-
-Constructors are synchronous, so an `async fn` without a receiver that
-returns the interface (`Self`, `Arc<Self>`, or the type by name, optionally
-in a `Result`) is an async static factory. A free `async fn` returning the
-object works too (the `kvstore` sample's `open_store`).
 
 ### Members that aren't exported
 
@@ -473,29 +474,28 @@ exported because their `impl` block has no attribute:
 
 The rules:
 
-- The trait isn't generic, has at least one method, and has no associated types or
-  constants. The receiver is `&self`, and methods are synchronous. Declare it
-  `Send + Sync`, so your crate can keep an implementation and call it from any thread; the
-  macro doesn't check. It can't require any other trait that the generated implementation
-  lacks, such as `Debug`.
-- Parameters may be any value type, borrowed (`&str`, `&Contact`) or owned.
-  Strings, bytes, typed arrays, and buffered values are lent to the consumer
-  for the call; an object parameter moves one strong reference to the
-  consumer, so it's spelled `Arc<T>` (or `Option<Arc<T>>`). `&mut`
-  parameters are rejected.
-- Every method returns `Result<T, E>`, because the consumer's implementation
+- **Results.** Every method returns `Result<T, E>`, because the consumer's implementation
   can fail. A plain `T` is a compile error, and so is an alias such as
   `std::io::Result<T>` (which an exported function may return).
-- `T` is `()` or any value type, including an object (`Arc<T>`, or
-  `Option<Arc<T>>` when the consumer may return none). The consumer allocates a
-  returned run with `{p}_alloc`, and the runtime adopts it for you.
-- `E` is a `#[weaveffi::error]` domain that implements
+- **Returned values.** `T` is `()` or any value type, including an object (`Arc<T>`, or
+  `Option<Arc<T>>` when the consumer may return none).
+- **Errors.** `E` is a `#[weaveffi::error]` domain that implements
   `From<weaveffi::ForeignError>`, or an untyped error: `weaveffi::ForeignError`,
   `weaveffi::Error`, `Box<dyn std::error::Error>` (with or without `Send + Sync`), or
-  `anyhow::Error`.
-- Don't name a method `free`, `size`, or `flags`, which the vtable uses itself ([issue
-  85](https://github.com/weavefoundry/weaveffi/issues/85)).
-- A callback interface is valid only as a parameter of a function or an
+  `anyhow::Error`. [Callback errors](#callback-errors) says how they differ.
+- **Parameters.** A parameter may be any value type, borrowed (`&str`, `&Contact`) or
+  owned, but not `&mut`. The consumer only borrows what you pass, except an object: that
+  moves one strong reference to the consumer, so write it as `Arc<T>` or
+  `Option<Arc<T>>`. ([Ownership by
+  position](/guides/errors-and-memory/#ownership-by-position) has the whole table.)
+- **The trait.** It isn't generic, has at least one method, and has no associated types or
+  constants. Its methods take `&self` and are synchronous. It can't require another trait
+  that the generated implementation lacks, such as `Debug`.
+- **Threads.** Declare the trait `Send + Sync`, so your crate can keep an implementation
+  and call it from any thread. The macro doesn't check.
+- **Names.** Don't name a method `free`, `size`, or `flags`, which the vtable uses itself
+  ([issue 85](https://github.com/weavefoundry/weaveffi/issues/85)).
+- **Positions.** A callback interface is valid only as a parameter of a function or an
   interface member, never in a return, a record, a collection, or another
   callback.
 
@@ -554,34 +554,17 @@ suspension point and completes the call with code `-5`; you don't need to
 poll the token. Call `cancel.is_cancelled()` only in work that dropping the future
 doesn't stop, such as a long loop without an `.await` or a thread that you started.
 
-Only an `async fn` takes a `CancelToken`, as its last parameter. An async function
-can't be a constructor, return an iterator, or borrow an optional parameter (take
-`Option<T>` by value), and its future must be `Send`, so don't hold a
-`std::sync::MutexGuard` or an `Rc` across an `.await`. [Async and
-Cancellation](/guides/async/#declaring-async-functions) says what to do instead, and
-covers the executors and the C shape.
+Only an `async fn` takes a `CancelToken`, as its last parameter. [Async and
+Cancellation](/guides/async/#declaring-async-functions) lists the other limits, such as
+what you can't hold across an `.await`, and covers the executors and the C shape.
 
 ## Export an existing crate
 
-If Rust programs already depend on the crate, leave it alone, and write a small
-*binding crate* that depends on it and wraps what you want to export. That's also the
-only choice when the crate isn't yours. Tagging the crate itself affects its Rust users:
-
-- **Dependencies.** They compile `weaveffi` and its macros, about 20 crates altogether,
-  and need Rust 1.89 or newer.
-- **API.** Some of it has to change before it can cross. For example, an exported method
-  can't take `&mut self`, and an error code can't hold a `std::io::Error`.
-- **Linking.** If a program ends up with two versions of the crate, both define the same
-  C symbols, and the program may not link ([issue
-  196](https://github.com/weavefoundry/weaveffi/issues/196)).
-
-If you tag it anyway, you can make `weaveffi` an optional dependency and write each
-attribute as `#[cfg_attr(feature = "ffi", weaveffi::export)]`. Put `#[cfg(feature =
-"ffi")]` on `weaveffi::export_runtime!()`, and `ffi` in [`[build]
-features`](#conditional-compilation-and-features). `cfg_attr` doesn't work around
-`#[weaveffi(skip)]` or `#[weaveffi(message = "...")]` ([issue
-194](https://github.com/weavefoundry/weaveffi/issues/194)), so move a method that you'd skip to
-an `impl` block without the attribute.
+If Rust programs already depend on the crate, leave it alone, because [tagging
+it](#tag-the-crate-itself) affects them. Instead, write a small *binding crate* that
+depends on it and wraps what you want to export. That's also the only choice when the
+crate isn't yours. If the crate has no Rust users, tag it directly, as on the rest of
+this page.
 
 ### Write a binding crate
 
@@ -660,6 +643,8 @@ the compiler tells you when the original changes. (An enum marked `#[non_exhaust
 needs a `_` arm anyway.) The exported functions are still ordinary Rust functions, so
 `cargo test` can call them.
 
+### Name the packages
+
 The bindings take their names and version from the binding crate. To ship `geometry-ffi`
 as `geometry`, set [`[package] name`](/guides/config/#package) to `geometry` in its
 `weaveffi.toml` before the first release. That alone changes what users install, but
@@ -678,6 +663,26 @@ Your Rust code then calls `geometry_core::midpoint`. Without the renamed depende
 doctests don't compile. If both crates are in one workspace, run `cargo doc` with `-p`,
 because `cargo doc --workspace` fails when two libraries have the same name.
 
+### Tag the crate itself
+
+Tagging a crate affects the Rust programs that depend on it:
+
+- **Dependencies.** They compile `weaveffi` and its macros, about 20 crates altogether,
+  and need Rust 1.89 or newer.
+- **API.** Some of it has to change before it can cross. For example, an exported method
+  can't take `&mut self`, and an error code can't hold a `std::io::Error`.
+- **Linking.** If a program ends up with two versions of the crate, both define the same
+  C symbols, and the program may not link ([issue
+  196](https://github.com/weavefoundry/weaveffi/issues/196)).
+
+To spare them the dependencies, make `weaveffi` an optional one, and write each
+attribute as `#[cfg_attr(feature = "ffi", weaveffi::export)]`. Put `#[cfg(feature =
+"ffi")]` on `weaveffi::export_runtime!()`, and `ffi` in [`[build]
+features`](#conditional-compilation-and-features). `cfg_attr` doesn't work around
+`#[weaveffi(skip)]` or `#[weaveffi(message = "...")]` ([issue
+194](https://github.com/weavefoundry/weaveffi/issues/194)), so move a method that you'd
+skip to an `impl` block without the attribute.
+
 Any `#[no_mangle] extern "C"` functions you wrote by hand keep working beside the
 exports, but they aren't in the generated header or bindings.
 
@@ -694,10 +699,8 @@ under `[features]`:
 {{#include ../../../examples/macro-tour/src/lib.rs:conditional}}
 ```
 
-Put the features you ship in `[build] features` in `weaveffi.toml`, so that `generate`,
-`build`, and `package` all use them. (The other keys are `all_features` and
-`no_default_features`.) For one run, pass `-F`/`--features`, `--all-features`, or
-`--no-default-features` instead.
+Put the features you ship in [`[build] features`](/guides/config/#build) in
+`weaveffi.toml`, so that `generate`, `build`, and `package` all use them.
 
 If the features differ, the bindings may not load the library. After
 `weaveffi generate -F admin`, the bindings have `purge`, and a library built without
@@ -736,6 +739,8 @@ loop](/generators/node/#threading), and can deadlock.
 The hook replaces Rust's own, so `RUST_BACKTRACE=1` no longer prints a stack trace. To
 keep one, add `std::backtrace::Backtrace::force_capture()` to the message.
 
+### Debug symbols
+
 To read crash reports from native code, set `debug = "line-tables-only"` and
 `split-debuginfo = "packed"` in the profile you ship. On macOS, keep
 `lib{library}.dylib.dSYM` from `target/<triple>/release/deps/` for each release,
@@ -761,17 +766,17 @@ returns `0` for every kind.
 
 ## What the macros reject
 
-Each rejection is a compile error on the offending item.
+Each rejection is a compile error on the offending item. The sections above give
+the main rules, and these tables have the rest. If the message says that a type "can't
+cross the WeaveFFI C ABI", see [Types that don't cross](#types-that-dont-cross).
 
 ### Items and the crate
 
 | Source | Why |
 |--------|-----|
 | `#![forbid(unsafe_code)]` in the crate (`allow(unsafe_code) incompatible with previous forbid`) | the generated functions need unsafe code; `#![deny(unsafe_code)]` works, and still covers your own |
-| a crate without `weaveffi::export_runtime!()` | every expansion names the crate's tag type, which the call defines |
 | a generic function, `impl` block, or type | each exported item has one C shape |
 | `#[weaveffi::export]` on a trait `impl`, or on anything but a `fn` or an `impl` | export an interface's inherent `impl` block |
-| two exported items with the same name, in any modules | a library is one namespace (the second fails with `symbol ... is already defined`, in a build rather than `cargo check`) |
 | `#[cfg]` on a record field, enum variant, error code, or callback method | the generated bindings can't follow it; put it on the whole item |
 | arguments to any other attribute | only `error` and `custom` take arguments |
 
@@ -786,18 +791,13 @@ Each rejection is a compile error on the offending item.
 | a function, method, type, variant, callback method, or error field with a raw name (`r#match`) | it fails to link or to validate, or the bindings don't compile ([issue 136](https://github.com/weavefoundry/weaveffi/issues/136)); use another name |
 | `&mut T`, `*const T`, `*mut T` parameters | take `&T` or a value and return the result; declare a pointee as an interface |
 | `Box<dyn Trait>` | callbacks are shared: take `Arc<dyn Trait>` |
-| a `CancelToken` that isn't the last parameter of an `async fn` | cancellation belongs to async calls |
-| an `Iter` parameter, an async function returning an `Iter` | iterators are returns of synchronous callables |
 
 ### Interfaces and callback interfaces
 
 | Source | Why |
 |--------|-----|
-| an interface method on `self` or `&mut self` | use `&self` or `self: Arc<Self>` with interior mutability |
 | an interface that isn't `Send + Sync` (a field "cannot be shared between threads safely" or "cannot be sent between threads safely") | objects are shared across threads; use a `Mutex`, an `RwLock`, or an atomic instead of `Cell` or `RefCell`, and `Arc` instead of `Rc` |
-| a callback method that's `async`, takes `&mut` parameters, or returns a plain `T` | return `Result<T, E>`, where `E` is one of the [errors a callback may use](#callback-interfaces) |
 | a callback method whose error domain lacks `From<weaveffi::ForeignError>` ("the trait bound `LookupError: From<ForeignError>` is not satisfied") | [implement it](#callback-interfaces), so that a failed callback has an error to return |
-| a callback trait without methods | its vtable needs at least one entry |
 
 ### Records, enums, errors, and custom types
 
@@ -805,8 +805,6 @@ Each rejection is a compile error on the offending item.
 |--------|-----|
 | an empty record, or an enum without variants | each needs at least one member |
 | tuple fields in a record, variant, or error code | fields need names to appear in the IDL |
-| an error variant without an explicit positive discriminant | codes are stable values; `0` and negatives belong to the runtime |
-| a discriminant that isn't an integer literal fitting an `i32` | it crosses as an `int32_t` |
 | `#[weaveffi::error(no_display)]` on an enum without `Display` ("the trait bound `LookupError: ToString` is not satisfied") | you opted out of the generated impl, so write your own |
 | `#[weaveffi::custom]` without `repr`, `lift`, or `lower` | all three are required |
 | `#[weaveffi::custom]` on an alias of a type that already crosses (`type UserId = u64`) | wrap the type in a newtype instead |

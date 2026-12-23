@@ -179,9 +179,9 @@ The error gives both revision numbers, the bindings' and the library's:
 
 ### "could not find `__weaveffi` in the crate root"
 
-The crate doesn't call `weaveffi::export_runtime!()`. Every attribute's
-expansion names a type that call defines, so add it once at the crate root
-(see [The Rust Producer Macros](/guides/producer-macro/#setup)).
+The crate doesn't call `weaveffi::export_runtime!()`, so add it once at the crate root
+(see [The runtime macro](/guides/producer-macro/#the-runtime-macro)). Some versions of
+Rust begin the message with "cannot find `__weaveffi`".
 
 ### "... can't cross the WeaveFFI C ABI"
 
