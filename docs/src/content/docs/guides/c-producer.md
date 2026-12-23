@@ -293,8 +293,9 @@ Each method is then a few lines:
 - **Copy in and out.** Don't keep a pointer into an argument, or return one into a
   `std::string` or `std::vector`.
 - **Match the header's signatures exactly.** C++ treats a function whose
-  parameters differ as an overload with a mangled name, so the header's symbol is
-  never defined.
+  parameters differ as an overload with a mangled name. The library still links,
+  but without the symbol the bindings need. To get a warning, compile with
+  `-Wmissing-prototypes` (Clang) or `-Wmissing-declarations` (GCC).
 - **Free what the generated helpers allocate** with a destructor, as `Writer`
   does, so an exception can't leak it.
 
