@@ -299,13 +299,14 @@ What a failed call throws follows its `throws`:
 - A cancelled call rejects with `CancelledError` (code -5).
 
 To construct an error yourself, for example to throw it from a callback, pass
-its fields first when it has any:
-`new RejectedError({ key, reason }, message?)`, or
-`new InvalidPathError(message?)` for a code without fields. The message
-defaults to the IDL's, but placeholders in it (`{key}`) aren't filled in; only
-the producer does that ([issue 77](https://github.com/weavefoundry/weaveffi/issues/77)). A field named `message` or `code` replaces
-the error's own property of that name ([issue 70](https://github.com/weavefoundry/weaveffi/issues/70)). A code whose class would take a name another export
-has gains its domain's name first.
+its fields first when it has any: `new RejectedError({ key, reason },
+message?)`, or `new InvalidPathError(message?)` for a code without fields. The
+message defaults to the IDL's, but placeholders in it (`{key}`) aren't filled
+in; only the producer does that ([issue
+77](https://github.com/weavefoundry/weaveffi/issues/77)). A field named
+`message` or `code` replaces the error's own property of that name ([issue
+70](https://github.com/weavefoundry/weaveffi/issues/70)). A code whose class
+would take a name another export has gains its domain's name first.
 
 ## Async and cancellation
 
@@ -316,8 +317,19 @@ nothing else still waits for it.
 
 A cancellable function takes an optional last argument with an `AbortSignal`:
 
-```ts
-export declare function doCancellable(input: string, options?: { signal?: AbortSignal }): Promise<string>;
+```js
+import { CancelledError } from 'kvstore';
+
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), 1000);
+try {
+  const removed = await store.compact(60_000, { signal: controller.signal });
+} catch (e) {
+  if (!(e instanceof CancelledError)) throw e;
+  console.log('cancelled');
+} finally {
+  clearTimeout(timer);
+}
 ```
 
 Aborting the signal cancels the native token, and the call rejects with

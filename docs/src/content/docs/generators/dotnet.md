@@ -330,7 +330,15 @@ the result, releases everything the call owned, and completes the task.
 Continuations run asynchronously, not on the producer's thread.
 
 ```csharp
-public Task<uint?> VersionOf(string key, CancellationToken cancellationToken = default)
+using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(1));
+try
+{
+    uint removed = await store.Compact(60_000, cts.Token);
+}
+catch (OperationCanceledException)
+{
+    Console.WriteLine("cancelled");
+}
 ```
 
 - For a `cancellable` function the token cancels the native call through
@@ -399,13 +407,35 @@ producer receives the code, the message, and the code's fields, so it sees
 exactly that domain error:
 
 ```csharp
-public Entry Admit(Entry entry)
+class NoSecrets : IPolicy
 {
-    if (entry.Key.StartsWith("secret"))
+    public long? TtlFor(string key, long? requested) => requested;
+
+    public Entry Admit(Entry entry)
     {
-        throw new KvException.Rejected(entry.Key, "no secrets");
+        if (entry.Key == "secret")
+        {
+            throw new KvException.Rejected(entry.Key, "no secrets");
+        }
+        return entry;
     }
-    return entry with { Kind = EntryKind.Encrypted };
+
+    public Store Route(string key, Store home) => home;
+}
+```
+
+The `kvstore` sample passes that error on, so the write that triggered the
+callback throws it:
+
+```csharp
+store.SetPolicy(new NoSecrets());
+try
+{
+    store.Put("secret", "x"u8, EntryKind.Volatile, null);
+}
+catch (KvException.Rejected e)
+{
+    Console.WriteLine($"{e.Key}: {e.Reason}");  // secret: no secrets
 }
 ```
 

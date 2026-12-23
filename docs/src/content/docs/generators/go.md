@@ -357,6 +357,38 @@ type Policy interface {
 }
 ```
 
+Any type with those methods will do:
+
+```go
+type noSecrets struct{}
+
+func (noSecrets) TTLFor(key string, requested *int64) (*int64, error) {
+	return requested, nil
+}
+
+func (noSecrets) Admit(entry kvstore.Entry) (kvstore.Entry, error) {
+	if entry.Key == "secret" {
+		return kvstore.Entry{}, &kvstore.RejectedError{Key: entry.Key, Reason: "no secrets"}
+	}
+	return entry, nil
+}
+
+func (noSecrets) Route(key string, home *kvstore.Store) (*kvstore.Store, error) {
+	return home, nil
+}
+```
+
+Pass a value of it to the library, which calls it during later writes:
+
+```go
+store.SetPolicy(noSecrets{})
+_, err := store.Put("secret", []byte("x"), kvstore.EntryKindVolatile, nil)
+var rejected *kvstore.RejectedError
+if errors.As(err, &rejected) {
+	fmt.Println(rejected.Key, rejected.Reason) // secret no secrets
+}
+```
+
 The library may call methods from any thread, so an implementation must be safe
 for concurrent use.
 

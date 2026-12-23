@@ -403,9 +403,25 @@ unwinds through the C frame:
 - Nothing declared: any exception is a callback failure, -4.
 
 ```cpp
-Entry admit(const Entry& entry) override {
-    if (entry.key == "secret") throw kvstore::RejectedError("not stored", entry.key, "no secrets");
-    return entry;
+using namespace kvstore;
+
+class NoSecrets : public Policy {
+public:
+    std::optional<int64_t> ttl_for(std::string_view, std::optional<int64_t> requested) override {
+        return requested;
+    }
+    Entry admit(const Entry& entry) override {
+        if (entry.key == "secret") throw RejectedError("not stored", entry.key, "no secrets");
+        return entry;
+    }
+    Store route(std::string_view, Store home) override { return home; }
+};
+
+store.set_policy(std::make_shared<NoSecrets>());
+try {
+    store.put("secret", {'x'}, EntryKind::Volatile, std::nullopt);
+} catch (const RejectedError& e) {
+    std::cerr << e.key << ": " << e.reason << '\n';  // secret: no secrets
 }
 ```
 
