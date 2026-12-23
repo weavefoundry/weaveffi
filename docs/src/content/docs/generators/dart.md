@@ -103,15 +103,10 @@ a statically linked or embedded library is found.
 
 ## Load-time checks
 
-Before any other call, the bindings check the library and throw a
-`NativeLibraryException` if it can't be opened or doesn't match:
-
-- **The ABI revision.** `{p}_abi_version()` must return 6.
-- **[The contract](/reference/abi/#the-contract).** The bindings embed one row
-  per function, interface, interface member, record, enum, callback interface,
-  callback method, error domain, and error code. A row holds the declaration's
-  contract function, the hash of its canonical signature, and its path. The
-  library must export each function, and it must return the row's hash.
+Before any other call, the bindings check that the library implements C ABI
+revision 6, and that the [contract](/reference/abi/#the-contract) of every
+declaration they were generated with is unchanged. They throw a
+`NativeLibraryException` if the library can't be opened or doesn't match.
 
 If the library can't be found, the message is `can't open 'libkvstore.so'` on
 Linux, and `the native library 'kvstore' isn't loaded` on macOS, where the
@@ -167,9 +162,10 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 | `iter<T>` | `Iterable<T>` | native iterator |
 | Callback interface | an `abstract class` you implement | a `{p}_{Cb}` struct (`{ctx, vtable}`) by value; `Cb?` passes a null vtable for none |
 
-The runtime mirrors each C struct with a private `dart:ffi` `Struct`
-(`_Run`, `_OptI32`, `_CallbackArg`), passed and returned by value, so the
-generated `lookupFunction` signatures match the header slot for slot.
+**Integers aren't range-checked.** A value that doesn't fit the IDL type wraps
+silently: `-1` passed as a `u32` arrives as 4294967295 ([issue
+96](https://github.com/weavefoundry/weaveffi/issues/96)). Check untrusted numbers
+before you pass them.
 
 An argument that crosses as a run (a string, bytes, a numeric list, or a value
 buffer) is copied into native memory for the call. A typed list such as
@@ -183,19 +179,10 @@ parameter (or a callback's `bytes` return) takes any `List<int>`, so a list
 literal works too. Inside records and other value buffers, optionals and lists
 keep the value-buffer encoding.
 
-The bindings don't check that an `int` fits the IDL type. A value out of range
-wraps silently: `-1` passed as a `u32` arrives as 4294967295 ([issue
-96](https://github.com/weavefoundry/weaveffi/issues/96)). Check
-untrusted numbers before you pass them.
-
 Records and rich-enum variants implement `==`, `hashCode`, and `toString`:
 lists, maps, and byte arrays compare element by element. Interface wrappers
 compare by Dart identity, so two wrappers of the same native object aren't
 equal.
-
-Each distinct optional, list, or map type that crosses inside a value buffer
-gets one private encoder and decoder, named after the type's shape
-(`_pack_list_Entry`, `_unpack_map_string_string`).
 
 ## Objects and lifetime
 
@@ -300,6 +287,10 @@ A call that can't start, because an object is disposed or the library won't load
 throws immediately instead of returning a failed `Future`.
 
 ## Callback interfaces
+
+Two bugs can crash a program that uses callbacks, so read [Callback
+crashes](#callback-crashes) first. Callbacks also need Dart 3.10 through 3.13 (see
+[Configuration](#configuration)).
 
 Implement the generated abstract class and pass an instance. The bindings keep
 it in a table until the producer releases it, so you don't need to hold another

@@ -132,25 +132,12 @@ if (mismatch != NULL) {
 }
 ```
 
-Every function, interface, interface member, record, enum, callback interface,
-callback method, error domain, and error code has a contract function,
-`{p}_contract_{id}(void)`, where `{id}` is 16 hexadecimal digits derived from
-the declaration's path. It returns the FNV-1a 64 hash of the declaration's
-canonical signature. The header declares every contract function, with its path
-and signature in a comment:
-
-```c
-/* Store.get: method get(string) -> Entry throws KvError */
-KVSTORE_API uint64_t kvstore_contract_dc5ad183936cb6fc(void);
-```
-
-It also defines `static inline const char* {p}_contract_check(void)`, which
-calls each one and returns the path of the first declaration whose hash
-differs from the one the header was generated with, or `NULL` when they all
-match. Because the functions are linked directly, a library missing a
-declaration fails to link. A library with extra declarations passes, so
-adding a function, error code, or appended callback method never breaks
-existing consumers. See [load-time checks](/reference/abi/#load-time-checks).
+`{p}_contract_check()` returns the path of the first declaration that changed since
+the header was generated, or `NULL` when they all match. A library missing a
+declaration fails to link. One with extra declarations passes, so adding a
+function, error code, or appended callback method never breaks existing consumers.
+The C ABI Contract describes [the functions behind the
+check](/reference/abi/#contract-functions-in-the-header).
 
 ## Type mapping
 
@@ -629,44 +616,16 @@ checks](/guides/errors-and-memory/#leak-checks).
 
 ## Implementing an IDL in C
 
-A hand-written C producer defines `{P}_BUILD` before including the header and
-expands `{P}_DEFINE_CONTRACT` in one source file, which defines every contract
-function. It then implements the API functions and the runtime surface:
-
-```c
-#define CALCULATOR_BUILD
-#include "calculator.h"
-
-CALCULATOR_DEFINE_CONTRACT
-
-uint32_t calculator_abi_version(void) { return CALCULATOR_ABI_VERSION; }
-void calculator_error_set(calculator_error* err, int32_t code,
-                          const uint8_t* message_ptr, size_t message_len);
-void calculator_error_set_payload(calculator_error* err, const uint8_t* ptr, size_t len);
-void calculator_error_clear(calculator_error* err);
-void calculator_error_free(calculator_error* err);
-uint8_t* calculator_alloc(size_t len);
-void calculator_run_free(calculator_run run);
-calculator_cancel_token* calculator_cancel_token_create(void);
-void calculator_cancel_token_cancel(calculator_cancel_token* token);
-bool calculator_cancel_token_is_cancelled(const calculator_cancel_token* token);
-void calculator_cancel_token_destroy(calculator_cancel_token* token);
-uint64_t calculator_debug_live(int32_t kind);  /* may return 0 for every kind */
-```
-
-Every prototype carries `{P}_API`, so the definitions stay exported under
-`-fvisibility=hidden`; on Windows, defining `{P}_BUILD` makes it
-`__declspec(dllexport)`.
-
-`{p}_alloc(len)` returns zero-filled, 8-aligned memory (`NULL` for `0`). The
-producer owns every run it hands out and adopts every run a consumer allocates,
-so `{p}_run_free`, `{p}_error_clear`, `{p}_error_free`, and the adoption of a
-callback's returned run must all use the allocator `{p}_alloc` uses.
-
 [Getting Started](/getting-started/#implementing-an-idl-in-c) builds a small
 producer from start to finish. [Writing a Producer in C or C++](/guides/c-producer/)
 covers the rest: decoding and returning records, reference-counted objects,
-callbacks, iterators, and async functions, with a tested example of each.
+callbacks, iterators, and async functions, with a tested example of each. The [C ABI
+contract](/reference/abi/#runtime-surface) lists the runtime functions that every
+producer exports.
+
+The producer owns every run it hands out and adopts every run a consumer allocates,
+so `{p}_run_free`, `{p}_error_clear`, `{p}_error_free`, and the adoption of a
+callback's returned run must all use the allocator `{p}_alloc` uses.
 
 ## Known limitations
 

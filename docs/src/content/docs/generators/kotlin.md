@@ -180,29 +180,6 @@ return, an async result, an iterator item, and a callback method's argument and
 return. A *run* (`{p}_run`) is a pointer and a length in bytes, and a [*value
 buffer*](/reference/value-buffers/) is a run holding a serialized value.
 
-`CLibrary.kt` declares one JNA `Library` interface, `CLibrary`, with a method
-per C function, named after its symbol and typed after the header:
-
-```kotlin
-internal interface CLibrary : CRuntime {
-    fun kvstore_Store_put(
-        self: Pointer?,
-        key: Run.ByValue,
-        value: Run.ByValue,
-        kind: Int,
-        ttl_seconds: OptI64.ByValue,
-        out_err: NativeError?,
-    ): Run.ByValue
-
-    fun kvstore_Store_subscribe(
-        self: Pointer?,
-        listener: CallbackArg,
-        out_err: NativeError?,
-    ): Int
-    ...
-}
-```
-
 | IDL type | Kotlin type | Crosses JNA as |
 |---|---|---|
 | `i8`, `i16`, `i32`, `i64` | `Byte`, `Short`, `Int`, `Long` | the same |

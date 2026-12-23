@@ -126,10 +126,7 @@ there.
 
 `Check() error` checks that the library implements C ABI revision 6, and that
 the [contract](/reference/abi/#the-contract) of every declaration the bindings
-were generated with is unchanged. For each function, interface, interface
-member, record, enum, callback interface, callback method, error domain, and
-error code, it calls the declaration's contract function and compares the hash
-with the one embedded in `bindings.go`:
+were generated with is unchanged:
 
 ```go
 if err := kvstore.Check(); err != nil {
@@ -226,17 +223,6 @@ Inside a record, list, or map, numeric lists and optional scalars use the
 value-buffer encoding like everything else; the Go types are the same
 either way.
 
-Each type that crosses inside a value buffer has one encoder and one decoder,
-shared by every use of that type. A composite's are named after the type's
-shape, in [the spelling most targets
-share](/reference/value-buffers/#what-generators-emit):
-
-```go
-func wvWrite_map_string_Store(w *wvWriter, v map[string]*Store) {
-	wvWriteMap(w, v, (*wvWriter).writeString, wvWriteStore)
-}
-```
-
 ## Objects and lifetime
 
 ```go
@@ -259,20 +245,7 @@ Each wrapper embeds the runtime's object core, which owns one strong reference.
 becomes unreachable. But if an object keeps a callback that holds the object's
 own wrapper, the two keep each other alive, so close that wrapper yourself.
 
-Every call borrows the native pointer for its duration:
-
-```go
-func (s *Store) Get(key string) (Entry, error) {
-	cSelf := s.native()
-	defer s.release()
-	var cErr C.kvstore_error
-	cRet := C.kvstore_Store_get(cSelf, wvStrRun(key), &cErr)
-	if cErr.code != 0 {
-		return Entry{}, wvKvError(wvTakeError(&cErr))
-	}
-	return wvDecode(cRet, wvReadEntry), nil
-}
-```
+Every call borrows the native pointer for its duration.
 
 - **Closing.** `Close` is idempotent and goroutine-safe. When it races a call
   in flight, or a callback closes the wrapper that's being called, the

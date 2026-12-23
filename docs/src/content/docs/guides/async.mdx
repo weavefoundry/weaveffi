@@ -56,126 +56,6 @@ every parameter type. It has a few limits:
   `std::sync::MutexGuard` or an `Rc`, the compiler says "future cannot be sent
   between threads safely". Drop the value before the `.await`, or use an async lock.
 
-## The C ABI shape
-
-In C, an async function becomes two things: a **launcher**, named after the
-function itself, which starts the call and returns at once, and a **completion
-callback** type, named `{symbol}_callback`. (In C names on this page, `{p}` is
-the library's prefix, here `macro_tour`.)
-
-```c
-typedef void (*macro_tour_greet_later_callback)(void* context, macro_tour_error* err,
-                                                macro_tour_run result);
-
-void macro_tour_greet_later(macro_tour_run name, uint64_t delay,
-                            macro_tour_cancel_token* cancel_token,  /* cancellable only */
-                            macro_tour_greet_later_callback callback, void* context);
-```
-
-`result` is the return's one C value, exactly as for a synchronous return: a
-scalar, a `{p}_opt_*` struct, a [run](/guides/errors-and-memory/#runs) (a
-pointer and a byte length), or an object pointer. On failure it's the zero
-value. A function that returns nothing has no `result`, so its completion is
-`void (*)(void* context, {p}_error* err)`. The launcher has no `out_err`: every
-failure, including a marshalling failure of an input, arrives through the
-callback.
-
-<AsyncFlowDiagram />
-
-## The completion contract
-
-The Rust runtime guarantees these for every launch. A producer in another
-language [makes them itself](/guides/c-producer/#async-functions):
-
-1. **Exactly once.** The callback fires exactly once, with success or one of the
-   [error codes](/guides/errors-and-memory/#error-codes): positive for a domain
-   error, `-1` for an untyped one, `-2` for a panic (even one while the launcher
-   converts its inputs), `-3` for a marshalling failure, or `-5` for
-   cancellation. The exception is a panic on `wasm32`, which
-   [traps](/generators/wasm/#traps) instead. The callback may fire before the
-   launcher returns, and a null `callback` discards the result.
-2. **From any thread.** It runs on whatever thread completes the future: an
-   executor thread, a Tokio worker, or (on `wasm32`) the caller's own stack.
-   Each binding hands the result back in its language's own way: it resumes a
-   coroutine, task, or event loop, fulfills a C++ future, or wakes the blocked
-   goroutine or Ruby thread. In C, your callback runs on that thread itself.
-3. **Inputs taken at launch.** The launcher copies runs and retains objects and
-   `self` before it returns, so the consumer may release its arguments as soon
-   as the launcher returns.
-4. **Owned results.** `err` is `NULL` on success; otherwise it's heap-boxed,
-   owned by the consumer, and released with `{p}_error_free`
-   (`{p}_error_clear` would leak the box). A run result is owned by the consumer
-   and released with `{p}_run_free` after it's decoded or copied, and an object
-   result is one strong reference that the consumer now owns.
-5. **Dropped futures complete.** If the executor drops a future before it
-   finishes (a runtime shutting down, say), the call completes with `-5`.
-6. **Spawn failures complete.** If the executor can't take the future (a custom
-   spawner panics, or the default executor can't start its threads), the call
-   completes with `-1` and a message saying why.
-
-## Cancellation
-
-The runtime surface provides reference-counted cancel tokens:
-
-```c
-macro_tour_cancel_token* token = macro_tour_cancel_token_create();  /* refcount 1 */
-macro_tour_greet_later(name, 60000, token, on_done, ctx);
-macro_tour_cancel_token_cancel(token);    /* any thread, any time; idempotent */
-macro_tour_cancel_token_destroy(token);   /* drops the consumer's reference */
-```
-
-The launcher takes its own reference on the token, so the consumer may cancel
-and destroy its reference at any point after the launch, even before the
-call completes. Cancelling wakes the producer's future; the runtime then
-drops the future and completes the call with code `-5` and the message
-`cancelled`, unless it had already completed. A null token means "never
-cancelled."
-
-Producer code doesn't need to check the token: dropping the future cancels
-it at its next suspension point, and RAII guards run as usual. Poll
-`cancel.is_cancelled()` only for work that dropping the future doesn't stop, such
-as a thread it spawned (the `kvstore` sample's `Store::compact` stops its
-background pause that way).
-
-A future that never suspends can't be interrupted, so a long synchronous loop
-should yield, or check `is_cancelled()` itself. Otherwise it runs to completion,
-and the call completes with its result. Some bindings return that result, but
-Python and Kotlin still raise their cancellation error.
-
-## Per-target surface
-
-| Target | Async surface | Cancellation |
-|--------|---------------|--------------|
-| [C](/generators/c/) | launcher plus callback | a `{p}_cancel_token*` argument |
-| [C++](/generators/cpp/) | `std::future<T>` | a cancel-token argument |
-| [Swift](/generators/swift/) | `async` (`async throws`) | cancelling the `Task` |
-| [Kotlin](/generators/kotlin/) | `suspend fun` | cancelling the coroutine |
-| [Node.js](/generators/node/) | `Promise<T>` | an `AbortSignal` |
-| [WebAssembly](/generators/wasm/) | `Promise<T>` | an `AbortSignal` |
-| [Python](/generators/python/) | awaitable | cancelling the awaiting task |
-| [.NET](/generators/dotnet/) | `Task<T>` | a `CancellationToken` |
-| [Dart](/generators/dart/) | `Future<T>` | a cancel-token object |
-| [Go](/generators/go/) | blocking call with a `context.Context` | the context's cancellation |
-| [Ruby](/generators/ruby/) | blocking call | a cancel-token keyword argument |
-
-A cancelled call raises the language's cancellation error. Go and Ruby block
-the calling goroutine or thread until the completion fires (the native work
-still runs off-thread), so call them from a goroutine or `Thread` for
-concurrency. The exact types and signatures are on each language page.
-
-Most of these idioms can also cancel a wait for a function that *isn't*
-cancellable. The native call always runs to completion then, but the caller's
-wait depends on the language:
-
-- In Kotlin, Python, .NET, and Go, the wait ends at once with the usual
-  cancellation error, and the call's result is dropped.
-- In Swift, the `await` lasts until the call finishes, and returns its result.
-- In the other languages, the function takes no token or signal, so there's
-  nothing to cancel.
-
-Don't assume that the work stopped because the wait did: make a function
-cancellable if stopping it matters.
-
 ## Choosing an executor
 
 Something has to drive each future between launch and completion. The
@@ -185,7 +65,7 @@ one of the alternatives below.
 ### Tokio
 
 The `weaveffi` crate's `tokio` feature is on by default, and with it the
-executor is Tokio: the current runtime when the launcher is called from inside
+executor is Tokio: the current runtime when the function is called from inside
 one, otherwise a multi-thread runtime the library creates on first use (its
 threads are named `weaveffi-async`).
 
@@ -248,7 +128,7 @@ tokio = { version = "1", features = ["rt-multi-thread"] }
 
 The spawner can be any `Fn(BoxFuture) + Send + Sync + 'static`. The first call to
 `set_spawner` wins; later calls return an error. The spawner must not block,
-because the launcher calls it on the consumer's thread. It doesn't have to handle
+because it runs on the consumer's thread. It doesn't have to handle
 failures: a future that panics, a future the spawner drops, and a spawner that
 panics all still complete the call, as [the completion
 contract](#the-completion-contract) describes.
@@ -256,7 +136,7 @@ contract](#the-completion-contract) describes.
 ### WebAssembly
 
 The `tokio` feature has no effect on `wasm32`, because Tokio is never compiled in
-there. With no threads, the runtime polls the future inline before the launcher
+there. With no threads, the runtime polls the future inline before the call
 returns:
 
 - A future that finishes after bounded work is fine.
@@ -270,3 +150,125 @@ returns:
 A call usually completes before an `AbortSignal` can fire, so on this target
 cancellation mostly matters for a signal that's already aborted when the call
 starts.
+
+## Cancellation
+
+When the consumer cancels a call, the runtime drops the future and completes the
+call with code `-5` and the message `cancelled`, unless it had already completed.
+
+Producer code doesn't need to check the token: dropping the future cancels
+it at its next suspension point, and RAII guards run as usual. Poll
+`cancel.is_cancelled()` only for work that dropping the future doesn't stop, such
+as a thread it spawned (the `kvstore` sample's `Store::compact` stops its
+background pause that way).
+
+A future that never suspends can't be interrupted, so a long synchronous loop
+should yield, or check `is_cancelled()` itself. Otherwise it runs to completion,
+and the call completes with its result. Some bindings return that result, but
+Python and Kotlin still raise their cancellation error.
+
+## Per-target surface
+
+| Target | Async surface | Cancellation |
+|--------|---------------|--------------|
+| [C](/generators/c/) | a [completion callback](#the-c-abi-shape) | a `{p}_cancel_token*` argument |
+| [C++](/generators/cpp/) | `std::future<T>` | a cancel-token argument |
+| [Swift](/generators/swift/) | `async` (`async throws`) | cancelling the `Task` |
+| [Kotlin](/generators/kotlin/) | `suspend fun` | cancelling the coroutine |
+| [Node.js](/generators/node/) | `Promise<T>` | an `AbortSignal` |
+| [WebAssembly](/generators/wasm/) | `Promise<T>` | an `AbortSignal` |
+| [Python](/generators/python/) | awaitable | cancelling the awaiting task |
+| [.NET](/generators/dotnet/) | `Task<T>` | a `CancellationToken` |
+| [Dart](/generators/dart/) | `Future<T>` | a cancel-token object |
+| [Go](/generators/go/) | blocking call with a `context.Context` | the context's cancellation |
+| [Ruby](/generators/ruby/) | blocking call | a cancel-token keyword argument |
+
+A cancelled call raises the language's cancellation error. Go and Ruby block
+the calling goroutine or thread until the completion fires (the native work
+still runs off-thread), so call them from a goroutine or `Thread` for
+concurrency. The exact types and signatures are on each language page.
+
+Most of these idioms can also cancel a wait for a function that *isn't*
+cancellable. The native call always runs to completion then, but the caller's
+wait depends on the language:
+
+- In Kotlin, Python, .NET, and Go, the wait ends at once with the usual
+  cancellation error, and the call's result is dropped.
+- In Swift, the `await` lasts until the call finishes, and returns its result.
+- In the other languages, the function takes no token or signal, so there's
+  nothing to cancel.
+
+Don't assume that the work stopped because the wait did: make a function
+cancellable if stopping it matters.
+
+## The C ABI shape
+
+In C, an async function becomes two things: a **launcher**, named after the
+function itself, which starts the call and returns at once, and a **completion
+callback** type, named `{symbol}_callback`. (In C names on this page, `{p}` is
+the library's prefix, here `macro_tour`.)
+
+```c
+typedef void (*macro_tour_greet_later_callback)(void* context, macro_tour_error* err,
+                                                macro_tour_run result);
+
+void macro_tour_greet_later(macro_tour_run name, uint64_t delay,
+                            macro_tour_cancel_token* cancel_token,  /* cancellable only */
+                            macro_tour_greet_later_callback callback, void* context);
+```
+
+`result` is the return's one C value, exactly as for a synchronous return: a
+scalar, a `{p}_opt_*` struct, a [run](/guides/errors-and-memory/#runs) (a
+pointer and a byte length), or an object pointer. On failure it's the zero
+value. A function that returns nothing has no `result`, so its completion is
+`void (*)(void* context, {p}_error* err)`. The launcher has no `out_err`: every
+failure, including a marshalling failure of an input, arrives through the
+callback.
+
+<AsyncFlowDiagram />
+
+### Cancel tokens
+
+The runtime surface provides reference-counted cancel tokens:
+
+```c
+macro_tour_cancel_token* token = macro_tour_cancel_token_create();  /* refcount 1 */
+macro_tour_greet_later(name, 60000, token, on_done, ctx);
+macro_tour_cancel_token_cancel(token);    /* any thread, any time; idempotent */
+macro_tour_cancel_token_destroy(token);   /* drops the consumer's reference */
+```
+
+The launcher takes its own reference on the token, so the consumer may cancel
+and destroy its reference at any point after the launch, even before the
+call completes. A null token means "never cancelled."
+
+## The completion contract
+
+The Rust runtime guarantees these for every launch. A producer in another
+language [makes them itself](/guides/c-producer/#async-functions):
+
+1. **Exactly once.** The callback fires exactly once, with success or one of the
+   [error codes](/guides/errors-and-memory/#error-codes): positive for a domain
+   error, `-1` for an untyped one, `-2` for a panic (even one while the launcher
+   converts its inputs), `-3` for a marshalling failure, or `-5` for
+   cancellation. The exception is a panic on `wasm32`, which
+   [traps](/generators/wasm/#traps) instead. The callback may fire before the
+   launcher returns, and a null `callback` discards the result.
+2. **From any thread.** It runs on whatever thread completes the future: an
+   executor thread, a Tokio worker, or (on `wasm32`) the caller's own stack.
+   Each binding hands the result back in its language's own way: it resumes a
+   coroutine, task, or event loop, fulfills a C++ future, or wakes the blocked
+   goroutine or Ruby thread. In C, your callback runs on that thread itself.
+3. **Inputs taken at launch.** The launcher copies runs and retains objects and
+   `self` before it returns, so the consumer may release its arguments as soon
+   as the launcher returns.
+4. **Owned results.** `err` is `NULL` on success; otherwise it's heap-boxed,
+   owned by the consumer, and released with `{p}_error_free`
+   (`{p}_error_clear` would leak the box). A run result is owned by the consumer
+   and released with `{p}_run_free` after it's decoded or copied, and an object
+   result is one strong reference that the consumer now owns.
+5. **Dropped futures complete.** If the executor drops a future before it
+   finishes (a runtime shutting down, say), the call completes with `-5`.
+6. **Spawn failures complete.** If the executor can't take the future (a custom
+   spawner panics, or the default executor can't start its threads), the call
+   completes with `-1` and a message saying why.

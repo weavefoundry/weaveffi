@@ -100,24 +100,10 @@ On macOS, the system `python3` strips `DYLD_LIBRARY_PATH`, so prefer
 
 Before any other call, the import checks that the library implements C ABI
 revision 6, and that the [contract](/reference/abi/#the-contract) of every
-declaration the bindings were generated with is unchanged: its contract
-function must exist and return the hash the bindings embed. The module holds
-one row per function, interface, interface member, record, enum, callback
-interface, callback method, error domain, and error code. A row is the contract
-function, the hash, and the declaration's path, with its canonical signature in
-a comment:
-
-```python
-_CONTRACT: list[tuple[str, int, str]] = [
-    # method rank(Scorer) -> [string] throws KvError
-    ("kvstore_contract_c6c5d9ee1b7cfa9e", 0x36b344095a0f5bf9, "Store.rank"),
-    ...
-]
-```
-
-When the library can't be loaded, or a check fails, the import raises
-`LibraryLoadError`, an `ImportError` subclass whose message says what went
-wrong and whose `path` names the library:
+declaration the bindings were generated with is unchanged. When a check fails, or
+the library can't be loaded, the import raises `LibraryLoadError`, an
+`ImportError` subclass whose message says what went wrong and whose `path` names
+the library:
 
 ```text
 kvstore.kvstore.LibraryLoadError: Store.put changed since these bindings were generated (/opt/lib/libkvstore.dylib)
@@ -208,13 +194,10 @@ A `str` is encoded once and its bytes are lent to the call with their length,
 so interior NUL characters survive. Every returned run is copied into a Python
 value and then released with `{p}_run_free`.
 
-Every record and rich enum has one writer and one reader function
-(`_write_Entry`, `_read_Entry`), and so does every distinct composite type the
-API uses, named after its shape (`_write_list_string`, `_read_opt_Entry`). A
-value out of range for its field raises `OverflowError` while encoding. A
-decoded buffer that's truncated, has trailing bytes, an invalid flag, invalid
-UTF-8, an undeclared enum value, or a repeated map key raises `InternalError`
-with code `-3`.
+A value out of range for its field raises `OverflowError` while encoding. A decoded
+value buffer that's truncated, has trailing bytes, an invalid flag, invalid UTF-8,
+an undeclared enum value, or a repeated map key raises `InternalError` with code
+`-3`.
 
 Records are `@dataclass(frozen=True, slots=True)`: they compare and hash
 by value (a record holding a `list` or `dict` field compares by value but
@@ -396,33 +379,18 @@ from a callback, use `loop.call_soon_threadsafe`.
   Rust producer decodes them into its typed error, so the original caller sees
   the domain's own message, rendered from the fields. Any other exception, or a
   return of the wrong type, reaches the producer as code -1 with the
-  exception's message, or as -4 from a method that declares no errors. The same
-  goes for `sys.exit()` and Ctrl-C when they arrive while a callback runs, so they may
-  not stop the program. The kvstore sample turns a failed `Policy`, `Loader`, or
-  `Scorer` into `KvError.CallbackFailed`, and unsubscribes a failed `Listener` without
-  a message.
+  exception's message, or as -4 from a method that declares no errors. The kvstore
+  sample turns a failed `Policy`, `Loader`, or `Scorer` into
+  `KvError.CallbackFailed`, and unsubscribes a failed `Listener` without a message.
+- **Exiting.** `sys.exit()` and Ctrl-C are reported the same way when they arrive
+  while a callback runs, so they may not stop the program.
 
-Under the hood, passing an instance registers it in a handle table. The call
-passes the producer a `_{Name}Arg` struct holding the table key as `ctx`, and
-the address of the interface's one vtable, the table of functions the producer
-calls. The vtable is built the first time an implementation is passed and kept
-for the life of the process. The producer's `free(ctx)` removes the table
-entry, so an implementation lives exactly as long as the producer holds it.
-
-Each vtable entry is a trampoline that converts the arguments, calls the
-method, and converts the result. A `ctypes` callback can't return a struct, so
-a method that returns a `_Run` or an `_Opt{Prim}` uses a libffi closure that
-the runtime builds directly, through the libffi `ctypes` itself runs on:
-
-```python
-def _Loader_load(ctx: int | None, key: _Run, out_err: int | None) -> _Run:
-    try:
-        _ret = _callback_get(ctx).load(_peek_str(key))
-        return _alloc_run(bytes(_ret))
-    except BaseException as exc:
-        _callback_fail(out_err, exc, _GENERIC, KvError)
-        return _Run()
-```
+Under the hood, passing an instance registers it in a table, and the producer calls
+it through a *vtable*, a table of functions. When the producer releases the instance,
+the table entry goes, so an implementation lives exactly as long as the producer
+holds it. A `ctypes` callback can't return a struct, so a method that returns a
+`_Run` or an `_Opt{Prim}` uses a libffi closure that the runtime builds directly,
+through the libffi `ctypes` itself runs on.
 
 ## Iterators
 
@@ -469,6 +437,10 @@ The wheels install with `pip` and upload with `twine`. Android, iOS, and
   statically and hides its symbols, with no libffi installed, raises `OSError`
   the first time an implementation of such an interface is passed. The closures
   are built for the 64-bit platforms wheels target.
+- If a process makes an async call and then forks, async calls in the child can wait
+  forever. That happens in Gunicorn when you pass `--preload` and the app makes an
+  async call as it loads, so make the first one in the worker. With
+  `multiprocessing`, use the `spawn` start method. (See [Tokio](/guides/async/#tokio).)
 - `bytes` values aren't type-checked. An integer becomes that many zero bytes,
   because the bindings call `bytes(value)` ([issue
   93](https://github.com/weavefoundry/weaveffi/issues/93)).

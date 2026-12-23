@@ -102,23 +102,7 @@ on the generated assembly.
 
 Before the first native call, the bindings check that the library implements C
 ABI revision 6, and that the [contract](/reference/abi/#the-contract) of every
-declaration they were generated with is unchanged. They embed one row per
-function, interface, interface member, record, enum, callback interface,
-callback method, error domain, and error code. For each row, they look up the
-declaration's contract function by name, call it, and compare the hash it
-returns with the embedded one:
-
-```csharp
-static partial void VerifyContracts(IntPtr library)
-{
-    VerifyContract(library, new (string, ulong, string)[]
-    {
-        // method put(string, bytes, EntryKind, i64?) -> Entry throws KvError
-        ("kvstore_contract_2bef5883c0f5eed1", 0xe3faf8ccf74791cfUL, "Store.put"),
-        // ... one row per declaration
-    });
-}
-```
+declaration they were generated with is unchanged.
 
 A library that can't be loaded, or that doesn't match, throws
 `NativeLoadException`, a catchable exception whose message names the problem,
@@ -265,17 +249,13 @@ using (var store = Store.Open("/tmp/data"))
 }
 ```
 
-An interface wrapper holds one strong reference in a nested `SafeHandle`
-subclass whose `ReleaseHandle` calls `_destroy`. Every import takes that handle,
-not a raw pointer, so the interop stub adds a reference for the duration of the
-call: a wrapper that's disposed on another thread or collected mid-call can't
-free the object under it.
-
-`Dispose` releases the reference (an in-flight call finishes first); the
-`SafeHandle`'s finalizer covers wrappers that are never disposed. But if an
-object keeps a callback that holds the object's own wrapper, the two keep each
-other alive, so dispose that wrapper yourself. Calling a disposed wrapper, or
-passing one as an argument, throws `ObjectDisposedException`.
+An interface wrapper holds one strong reference. `Dispose` releases it (an
+in-flight call finishes first), and a finalizer covers wrappers that are never
+disposed. A wrapper that's disposed on another thread or collected mid-call can't
+free the object under it. But if an object keeps a callback that holds the object's
+own wrapper, the two keep each other alive, so dispose that wrapper yourself.
+Calling a disposed wrapper, or passing one as an argument, throws
+`ObjectDisposedException`.
 
 Returned objects, object fields of decoded records, and objects handed to a
 callback each arrive as a new wrapper that owns its reference. Two wrappers are

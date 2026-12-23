@@ -79,58 +79,6 @@ identity comes from `[package]` in a `weaveffi.toml`, as for any IDL, and not fr
 and pass it with `--config`, because the crate's own `weaveffi.toml` can't set
 `c_prefix` or `library`.
 
-## How the API is embedded
-
-For every declaration (a function, an interface and each of its members, a
-record, an enum, an error domain, a callback interface) the attribute emits an
-exported static holding one **frame**: a little-endian `u32` length, then
-compact JSON. The JSON records the declaration (in the IDL's own shape), the
-source location of its attribute, the crate's prefix, the schema version, and
-the ABI revision.
-
-The static's name is the crate's uppercase prefix, then `_META_`,
-then the 64-bit FNV-1a hash of the declaration's path (`Book.add`) as 16
-uppercase hex digits, so it never collides with another declaration or another
-crate:
-
-```rust
-#[unsafe(export_name = "MACRO_TOUR_META_...")]
-#[cfg_attr(target_family = "wasm", unsafe(link_section = "weaveffi_meta"))]
-#[used]
-pub static __WEAVEFFI_META: [u8; N] = /* the frame */;
-```
-
-### Reading the frames
-
-Where the CLI finds the frames depends on the library:
-
-- **Native libraries.** It walks the symbol tables for `_META_` symbols with
-  the `object` crate and reads each one's bytes from the section that holds it,
-  every member of a static archive included.
-- **`wasm32` modules.** A module keeps its data out of reach of any symbol
-  table, so the frames go to the `weaveffi_meta` custom section, which the
-  linker fills with every frame back to back.
-
-The CLI keeps the frames carrying the crate's own prefix, since a dependency
-that is itself a WeaveFFI producer embeds frames too. It assembles them into
-the API, ordering each kind of declaration by where its attribute is written
-(file, line, then column), whatever order the linker laid the statics out in.
-
-A frame built by another WeaveFFI version (another schema version or ABI
-revision) is an error. So is a library with no frames for the crate (the API
-isn't tagged): the message says what's missing, tagged items and one
-`weaveffi::export_runtime!()` call.
-
-### Conditional declarations
-
-A frame carries its declaration's `#[cfg]` (and, for an interface member, its
-`impl` block's), so a declaration a build compiles out is missing from that
-build's metadata exactly as it's missing from its symbols and its contract
-functions. For example, `Book::purge` in the
-[macro tour](/guides/producer-macro/#conditional-compilation-and-features) is in
-the API only when the crate is built with its `admin` feature
-(`weaveffi extract -F admin`).
-
 ## Iterating: `generate --dev`
 
 `weaveffi generate --dev` generates as usual, then points the generated
@@ -239,3 +187,55 @@ declared.
 - **Parameter docs.** Rust doesn't allow doc comments on function
   parameters, so an extracted API has no parameter `doc`; describe
   parameters in the function's own doc comment.
+
+## How the API is embedded
+
+For every declaration (a function, an interface and each of its members, a
+record, an enum, an error domain, a callback interface) the attribute emits an
+exported static holding one **frame**: a little-endian `u32` length, then
+compact JSON. The JSON records the declaration (in the IDL's own shape), the
+source location of its attribute, the crate's prefix, the schema version, and
+the ABI revision.
+
+The static's name is the crate's uppercase prefix, then `_META_`,
+then the 64-bit FNV-1a hash of the declaration's path (`Book.add`) as 16
+uppercase hex digits, so it never collides with another declaration or another
+crate:
+
+```rust
+#[unsafe(export_name = "MACRO_TOUR_META_...")]
+#[cfg_attr(target_family = "wasm", unsafe(link_section = "weaveffi_meta"))]
+#[used]
+pub static __WEAVEFFI_META: [u8; N] = /* the frame */;
+```
+
+### Reading the frames
+
+Where the CLI finds the frames depends on the library:
+
+- **Native libraries.** It walks the symbol tables for `_META_` symbols with
+  the `object` crate and reads each one's bytes from the section that holds it,
+  every member of a static archive included.
+- **`wasm32` modules.** A module keeps its data out of reach of any symbol
+  table, so the frames go to the `weaveffi_meta` custom section, which the
+  linker fills with every frame back to back.
+
+The CLI keeps the frames carrying the crate's own prefix, since a dependency
+that is itself a WeaveFFI producer embeds frames too. It assembles them into
+the API, ordering each kind of declaration by where its attribute is written
+(file, line, then column), whatever order the linker laid the statics out in.
+
+A frame built by another WeaveFFI version (another schema version or ABI
+revision) is an error. So is a library with no frames for the crate (the API
+isn't tagged): the message says what's missing, tagged items and one
+`weaveffi::export_runtime!()` call.
+
+### Conditional declarations
+
+A frame carries its declaration's `#[cfg]` (and, for an interface member, its
+`impl` block's), so a declaration a build compiles out is missing from that
+build's metadata exactly as it's missing from its symbols and its contract
+functions. For example, `Book::purge` in the
+[macro tour](/guides/producer-macro/#conditional-compilation-and-features) is in
+the API only when the crate is built with its `admin` feature
+(`weaveffi extract -F admin`).

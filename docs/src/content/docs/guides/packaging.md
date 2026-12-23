@@ -91,7 +91,9 @@ everything else, and list every skipped artifact at the end. The run still exits
 `0`; pass `--strict` to exit `1` when anything was skipped (as CI should).
 
 They don't check for a C compiler or linker first. Without one, the build fails,
-and the run stops there with exit code `1`.
+and the run stops there with exit code `1`. Building `linux-arm64` on an x64 host
+needs a cross linker (`CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER`); an arm64
+runner is simpler.
 
 ## Package
 
@@ -267,6 +269,18 @@ instead), then regenerate, build, and package.
   before you publish. Do it after every `package`, which replaces the directory. For
   .NET, also add the file to the `.csproj` and run `dotnet pack` again.
   pub.dev requires a `LICENSE` file in every package.
+- **npm.** npm publishes a scoped package as private unless you pass
+  `--access public`. Pass it for each platform package too.
+- **Go.** The module path (`[generators.go] name`) must be the repository's, and
+  from version 2 it must end in `/v2`, `/v3`, and so on. Publish by tagging the
+  commit with the version, such as `v1.2.0`.
+- **Kotlin.** The output is a Gradle project, not an `.aar` or `.jar`, so
+  build one with Gradle.
+- **Maven Central.** The generated publication has only the coordinates, the
+  dependencies, and a sources JAR. Central also requires a name, a description, a
+  URL, a license, a developer, and a source repository, along with a Javadoc JAR and
+  a signature for every file. Add them to the packaged `build.gradle.kts`. See
+  [Central's requirements](https://central.sonatype.org/publish/requirements/).
 - **Prereleases.** npm, NuGet, and pub.dev accept a version such as
   `1.0.0-beta.1`, but `pip` and `gem` can't install the packages WeaveFFI writes
   with it ([issue 127](https://github.com/weavefoundry/weaveffi/issues/127)).
@@ -276,25 +290,6 @@ instead), then regenerate, build, and package.
   ```bash
   weaveffi package --config beta.toml --target python,ruby
   ```
-
-- **Go.** The module path (`[generators.go] name`) must be the repository's, and
-  from version 2 it must end in `/v2`, `/v3`, and so on. Publish by tagging the
-  commit with the version, such as `v1.2.0`.
-- **npm.** npm publishes a scoped package as private unless you pass
-  `--access public`. Pass it for each platform package too.
-- **Maven Central.** The generated publication has only the coordinates, the
-  dependencies, and a sources JAR. Central also requires a name, a description, a
-  URL, a license, a developer, and a source repository, along with a Javadoc JAR and
-  a signature for every file. Add them to the packaged `build.gradle.kts`. See
-  [Central's requirements](https://central.sonatype.org/publish/requirements/).
-- **NuGet.** `package` runs `dotnet pack`, so the .NET SDK must be
-  installed; without it, the `.nupkg` is
-  [skipped](#skipped-platforms-and-tools).
-- **Kotlin.** The output is a Gradle project, not an `.aar` or `.jar`, so
-  build one with Gradle.
-- **Cross-architecture Linux.** Building `linux-arm64` on an x64 host needs a
-  cross linker (`CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER`). Without one,
-  the build fails and stops the run. An arm64 runner is simpler.
 
 ## CI recipe
 

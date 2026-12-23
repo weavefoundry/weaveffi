@@ -39,7 +39,20 @@ a crate named `key-store` installs as `key-store` in Python, but imports as
 On macOS and Linux, the message often mentions `dlopen`, the function that loads a
 library.
 
-When the `{P}_LIBRARY` environment variable is set, a package that loads the
+During development, either:
+
+- run `weaveffi generate --dev`, which copies the library it just built into
+  each package that looks for a bundled copy and prints the variable to set for
+  the others (see [Library Mode](/guides/extract/#iterating-generate---dev));
+  or
+- set the `{P}_LIBRARY` environment variable to the library's full path, such as
+  `KVSTORE_LIBRARY=$PWD/target/debug/libkvstore.dylib`.
+
+The packages `weaveffi package` writes bundle the library, so an installed package
+usually needs neither. Dart is the exception: a compiled program or a mobile Flutter
+app needs the library [shipped with it](/generators/dart/#packaging).
+
+**Where a package looks.** When `{P}_LIBRARY` is set, a package that loads the
 library at run time tries only that path, so a wrong one fails even if there's a
 good copy elsewhere. Otherwise, it looks in these places, in order:
 
@@ -51,25 +64,11 @@ good copy elsewhere. Otherwise, it looks in these places, in order:
 - **Kotlin on a desktop JVM:** `jna.library.path`, the search path, then the copy in
   the JAR. A stale library in either of the first two wins.
 
-During development, either:
-
-- run `weaveffi generate --dev`, which copies the library it just built into
-  each package that looks for a bundled copy and prints the variable to set for
-  the others (see [Library Mode](/guides/extract/#iterating-generate---dev));
-  or
-- set the variable to the library's full path, such as
-  `KVSTORE_LIBRARY=$PWD/target/debug/libkvstore.dylib`.
-
-The packages `weaveffi package` writes bundle the library, so an installed package
-usually needs neither. Dart is the exception: a compiled program or a mobile Flutter
-app needs the library [shipped with it](/generators/dart/#packaging).
-
-The targets that link the library when they're built (C, C++, Swift, and
-Go) need it on the linker's and the loader's search paths. On macOS, System
-Integrity Protection strips `DYLD_LIBRARY_PATH` from any process started
-through a protected binary (`/bin/sh`, `/usr/bin/env`, the system
-`python3`), so prefer an rpath set at link time
-(`-Wl,-rpath,/path/to/lib`) over that variable.
+**C, C++, Swift, and Go** link the library when they're built, so they need it on
+the linker's and the loader's search paths. On macOS, System Integrity Protection
+strips `DYLD_LIBRARY_PATH` from any process started through a protected binary
+(`/bin/sh`, `/usr/bin/env`, the system `python3`), so prefer an rpath set at link
+time (`-Wl,-rpath,/path/to/lib`) over that variable.
 
 On macOS, an rpath applies only to a library whose install name starts with
 `@rpath`, as the output of `weaveffi build` does. The library in `target/debug`
@@ -93,16 +92,9 @@ load on Alpine either, because Alpine uses musl.
 
 ### "... changed since these bindings were generated" or "... is missing from the library"
 
-Before the first call, every binding except C's checks the contract of each
-declaration it was generated with, and the failure names the declaration that
-differs. In Swift it stops the process, and in Go it panics, unless you call the
-[check function](/guides/errors-and-memory/#load-time-checks) first. A C program
-calls [`{p}_contract_check()`](/generators/c/) itself. In C, C++, Swift, and Go,
-which link the library, a missing declaration is an undefined-symbol error from the
-linker or the system's loader instead.
-
 The library was built from a different API, or with different Cargo features,
-than the one the bindings were generated from:
+than the one the bindings were generated from. The message names the declaration
+that differs. To fix it:
 
 1. Regenerate the bindings and rebuild the library with the same features.
    Put the features you ship in `[build] features` so `generate`, `build`,
@@ -118,6 +110,13 @@ than the one the bindings were generated from:
    from the producer.
 
 A library with declarations the bindings don't know about loads fine.
+
+Before the first call, every binding except C's makes this check. In Swift a
+failure stops the process, and in Go it panics, unless you call the
+[check function](/guides/errors-and-memory/#load-time-checks) first. A C program
+calls [`{p}_contract_check()`](/generators/c/) itself. In C, C++, Swift, and Go,
+which link the library, a missing declaration is an undefined-symbol error from the
+linker or the system's loader instead.
 
 ### The library implements a different C ABI revision
 

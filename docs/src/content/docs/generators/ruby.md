@@ -109,22 +109,7 @@ store.close
 
 Before any other call, `require` checks that the library implements C ABI
 revision 6, and that the [contract](/reference/abi/#the-contract) of every
-declaration the bindings were generated with is unchanged: its contract
-function must exist and return the hash the bindings embed. The bindings hold
-one row per function, interface, interface member, record, enum, callback
-interface, callback method, error domain, and error code, each with its
-canonical signature as a comment:
-
-```ruby
-module Kvstore
-  Bridge.check_contract!(
-    [
-      # method get(string) -> Entry throws KvError
-      [:kvstore_contract_dc5ad183936cb6fc, 0x1898683461a88009, 'Store.get'],
-      # ...one row per declaration, error code, and callback method
-    ],
-  )
-```
+declaration the bindings were generated with is unchanged.
 
 If the library can't be opened or a check fails, `require` raises
 `Kvstore::LoadError`, whose message names the problem, such as
@@ -224,34 +209,6 @@ A rich enum is a module whose variants are `Data` classes that include it,
 so `change.is_a?(Kvstore::Change)` holds and `case change in
 Kvstore::Change::Put(entry:)` works; `change.tag` (and each variant's `TAG`)
 is the wire tag.
-
-### How a wrapper calls the library
-
-A wrapper converts each argument into its one C value and hands the C call to
-one runtime helper as a block, so the generated code stays short:
-
-```ruby
-def get(key)
-  key = Bridge.string_arg(key)
-  Bridge.pin(self) do |self_|
-    Bridge.call(KvError, [:buffer, Entry]) do |out_err|
-      Native.kvstore_Store_get(self_, key, out_err)
-    end
-  end
-end
-```
-
-- `Bridge.string_arg` copies the key's UTF-8 into native memory the library
-  borrows.
-- `Bridge.pin` keeps the receiver alive for the call.
-- `Bridge.call` allocates the error slot, raises per the function's error
-  domain, and converts the result. Here, it decodes an `Entry` from the
-  returned run and releases it.
-
-Nothing is generated per composite type. The runtime encodes and decodes value
-buffers from a literal type description (`[:list, [:opt, Entry]]`,
-`[:map, :string, :i64]`), and each record, variant, and error payload registers
-its fields once, at the end of the bindings.
 
 ## Objects and lifetime
 
@@ -425,8 +382,8 @@ one, `nil` means none. The library may call methods from any thread (see
   fields; the original caller then sees the domain's own message for those
   fields. Any other exception, including `NotImplementedError`, is reported as
   code `-1` with its message, or as `-4` from a method that declares no errors.
-  The same goes for `exit`, `Timeout`, and Ctrl-C when they arrive while a callback
-  runs, so they may not stop the program or the call.
+- **Exiting.** `exit`, `Timeout`, and Ctrl-C are reported the same way when they
+  arrive while a callback runs, so they may not stop the program or the call.
 - **Leaving early.** Don't leave a callback with `throw`, and don't kill its
   thread. Both skip the library's cleanup and leak ([issue
   114](https://github.com/weavefoundry/weaveffi/issues/114)).
@@ -480,6 +437,10 @@ and `x64-mingw-ucrt`. The gems install with `gem install` and publish with
   calling Fiber); there's no promise-based surface.
 - Callback interfaces are duck-typed: a missing method is detected only
   when the library calls it (and reported to it as a failure).
+- If a process makes an async call and then forks, async calls in the child can wait
+  forever. That happens in Puma when you set `preload_app!` and the app makes an async
+  call as it loads, so make the first one in the worker (see
+  [Tokio](/guides/async/#tokio)).
 - A callback that blocks waiting for the thread that made the triggering
   call deadlocks.
 - A deprecated callable warns on every call in the `:deprecated` warning

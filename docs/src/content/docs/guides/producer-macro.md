@@ -81,19 +81,6 @@ Two items with the same name export the same contract and metadata symbols, so t
 build fails with a `symbol ... is already defined` error on the second one.
 (`cargo check` doesn't generate symbols, so it doesn't catch this.)
 
-### Contracts and metadata
-
-For each declaration, an attribute also emits:
-
-- a contract function, `{p}_contract_{id}`, which returns the hash of the
-  declaration's canonical signature (see [the
-  contract](/reference/abi/#the-contract));
-- a metadata frame, which describes the declaration to the CLI (see [Library
-  Mode](/guides/extract/#how-the-api-is-embedded)).
-
-Both are computed from the same resolved types the CLI uses for the bindings,
-so a library and the bindings generated from it always agree.
-
 ## The attributes
 
 | Attribute | On | Effect |
@@ -225,9 +212,8 @@ macro_tour_opt_f64 macro_tour_mean(macro_tour_run values, macro_tour_error* out_
 
 An exported function can't be generic, and a parameter named `self`, `ctx`,
 `out_err`, `callback`, `context`, or `cancel_token` collides with a slot the C
-ABI adds (`SlotCollision`). Some of these fail in rustc first, which reports
-that an identifier such as `__wv_out_err` "is bound more than once in this
-parameter list."
+ABI adds. [Troubleshooting](/guides/troubleshooting/#validation-errors) shows the
+errors this gives.
 
 ## Errors
 
@@ -602,7 +588,8 @@ exports, but they aren't in the generated header or bindings.
 A `#[cfg]` on an exported item (a function, an `impl` block, a record, enum,
 error domain, interface struct, callback trait, or custom type) or on a
 member of an exported `impl` block applies to everything generated for it:
-its C functions, its contract functions, and its metadata. An item a build
+its C functions, its [contract functions](/reference/abi/#the-contract), and its
+[metadata](/guides/extract/#how-the-api-is-embedded). An item a build
 compiles out has none of them, so the library never claims a declaration it
 doesn't have. This method exists only in a build with the crate's `admin`
 feature, which `Cargo.toml` declares with `admin = []` under `[features]`:

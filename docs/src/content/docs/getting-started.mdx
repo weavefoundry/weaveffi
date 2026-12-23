@@ -123,19 +123,17 @@ no arguments and works from any directory in the project:
 weaveffi generate
 ```
 
-`weaveffi generate` builds the library with Cargo's `dev` profile (pass
-`--profile <name>` for another, and `-F`/`--features` for Cargo features), then
-reads the API from the library it built. The attributes embed a description of
-every exported declaration there, so the bindings match the compiled code
-exactly, `#[cfg]` included. `weaveffi extract` prints that description as an
-IDL (see [Library Mode](/guides/extract/)).
-
 The output has one directory per target: the C target writes
 `bindings/c/mathlib.h`, and the Python target writes an installable package
 named `mathlib`. Run `weaveffi generate` again after you change the API: it
 rewrites only the files whose contents changed, and removes files a previous run
 wrote that it no longer produces. It tracks them in the generation records under
 `bindings/.weaveffi/`, so commit those with the bindings.
+
+`weaveffi generate` builds the library with Cargo's `dev` profile and reads the API
+from it, so the bindings match the compiled code exactly, `#[cfg]` included.
+[Library Mode](/guides/extract/) shows how to pick another profile or Cargo
+features, and how to print the API as an IDL.
 
 ## Call it from C
 

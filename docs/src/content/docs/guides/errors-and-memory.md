@@ -396,11 +396,7 @@ cancellation error (see [Async and Cancellation](/guides/async/)). The exception
 is a Swift function that isn't marked `throws`: if the library drops its call, [the
 process stops](/generators/swift/#async-and-cancellation).
 
-Error types are named after the IDL, never after WeaveFFI (see
-[Naming](/reference/naming/#errors)). Every target derives a domain's type name
-from its IDL name with one shared rule: `KvError` stays `KvError` (or becomes
-`KvException`), and `Failure` becomes `FailureError`. The root error's name
-differs by target.
+[Naming](/reference/naming/#errors) says what each target calls its error types.
 
 The message a consumer sees at run time is the producer's own. In a Rust
 producer that's the error's `Display` output, generated from the variant's

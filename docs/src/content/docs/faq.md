@@ -109,19 +109,11 @@ own copy of the small runtime.
 They refuse to work together. The bindings check two things before the first
 call: that the library has the ABI revision they were generated against, and that
 every declaration they were generated with still exists and has the same signature
-hash. What a mismatch looks like depends on the target:
-
-- Bindings that load the library at run time, and C++, raise a catchable load
-  error naming the declaration that's missing or changed.
-- Swift and Go have a check function to call at startup; without it, the first
-  call stops the process or panics.
-- In C, you call the header's contract check yourself, as [Getting
-  Started](/getting-started/#call-it-from-c) shows.
-
-C, C++, Swift, and Go link the library when the consumer builds, so in those
-languages a declaration that's missing altogether is an undefined-symbol error
-instead, from the linker or, in a program that's already built, from the system's
-loader.
+hash. Most targets then raise a catchable load error naming the declaration that's
+missing or changed. In Swift, Go, and C, call a check function at startup. Without
+it, the first call stops a Swift process or panics in Go, and in C nothing is
+checked. [Errors and Memory](/guides/errors-and-memory/#load-time-checks) has the
+details.
 
 The hashes cover declaration names, types, and flags, but not parameter or
 field names, documentation, or declaration order. So editing doc comments or

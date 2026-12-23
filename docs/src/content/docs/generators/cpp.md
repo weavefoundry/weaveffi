@@ -125,35 +125,17 @@ the program looks for the library there. `otool -L app` shows which one it uses.
 `check_library()` verifies that the linked library matches the header: it must
 implement C ABI revision 6, and the [contract](/reference/abi/#the-contract) of
 every declaration the header was generated with must be unchanged. If not, it
-throws `LoadError` naming the first mismatch.
+throws `LoadError` naming the first mismatch, as in
+`kvstore: Store.get changed since these bindings were generated`.
 
-An exception thrown during static initialization can't be caught, so the check
-runs on first use instead: every free function, constructor, and static member
-calls `check_library()` before its first native call. The result is cached in a
-function-local static, so the cost after the first call is one guard-variable
-read. Call it yourself at startup to fail early. `LoadError` derives from
-`Error` (with code 0), so one `catch` handles it with everything else.
+Every free function, constructor, and static member calls `check_library()` before
+its first native call, and the result is cached. Call it yourself at startup to
+fail early. `LoadError` derives from `Error` (with code 0), so one `catch` handles
+it with everything else.
 
-The header embeds one contract row per function and member, type, error domain,
-error code, callback interface, and callback method. A row holds the library's
-contract function for the declaration, the hash of its canonical signature, and
-its path, with the signature as a comment:
-
-```cpp
-inline const ContractRow contract_rows[] = {
-    // method get(string) -> Entry throws KvError
-    {&kvstore_contract_dc5ad183936cb6fc, 0x1898683461a88009ull, "Store.get"},
-    ...
-};
-```
-
-The check calls each contract function once and compares what it returns with
-the row's hash. A declaration whose signature differs fails with
-`kvstore: Store.get changed since these bindings were generated`. A C++ binary
-links its library rather than loading it, so a declaration the library lacks
-fails to link instead. Declarations the library has and the header doesn't are
-fine, so a library that adds functions, error codes, or callback methods keeps
-working with older bindings.
+A declaration the library lacks fails to link instead. Declarations the library has
+and the header doesn't are fine, so a library that adds functions, error codes, or
+callback methods keeps working with older bindings.
 
 ## Naming
 
@@ -267,27 +249,8 @@ switch (change.tag()) {
 }   // the destructor releases the store
 ```
 
-An interface class holds one strong reference to a reference-counted
-producer object through a `detail::Handle`, so the class itself follows the
-Rule of Zero:
-
-```cpp
-class Store {
-public:
-    using raw_type = kvstore_Store;
-    explicit Store(adopt_t, raw_type* raw) noexcept : raw_(raw) {}
-    ...
-private:
-    struct traits {
-        using raw_type = kvstore_Store;
-        static raw_type* clone(const raw_type* raw) noexcept {
-            return kvstore_Store_clone(raw);
-        }
-        static void destroy(raw_type* raw) noexcept { kvstore_Store_destroy(raw); }
-    };
-    detail::Handle<traits> raw_;
-};
-```
+An interface class holds one strong reference to a reference-counted producer
+object:
 
 - The destructor releases the reference with `_destroy`; copying takes a new
   one with `_clone`, so copies share the object; moving transfers it.

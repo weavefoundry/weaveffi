@@ -111,23 +111,10 @@ flags.
 
 Before the first call, the bindings check that the library implements C ABI
 revision 6, and that the [contract](/reference/abi/#the-contract) of every
-declaration they were generated with is unchanged: its contract function must
-return the hash the bindings embed. The check runs once per process. The
-wrapper holds one row per function, interface, interface member, record, enum,
-callback interface, callback method, error domain, and error code:
+declaration they were generated with is unchanged. The check runs once per process.
 
-```swift
-func wvCheckContracts() -> KvstoreLibrary.LoadError? {
-    wvCheckContract([
-        (kvstore_contract_7b4181d5fd2958e8, 0x8d469dd20baca093, "Store.open"),
-        // ...one row per declaration
-    ])
-}
-```
-
-The contract functions are linked like every other symbol, so a library that
-lacks a declaration fails to link. Declarations the library has and the
-bindings don't are fine, so a library that adds functions, error codes, or
+A library that lacks a declaration fails to link. Declarations the library has and
+the bindings don't are fine, so a library that adds functions, error codes, or
 callback methods keeps working with older bindings.
 
 To handle a mismatch, call `{Module}Library.check()` at startup. It throws a
@@ -219,40 +206,7 @@ A string, `Data`, or typed-array argument lends its own storage for the call,
 with no copy. A returned run (`WvRun` in the generated code) is copied once, or
 decoded in place, and then released with `{p}_run_free`. Strings cross as their
 UTF-8 bytes with a length, so interior NULs survive. Floats round-trip bit for
-bit, including NaN and `-0.0`. For example, `get` lends its `key`
-argument and decodes the run it gets back:
-
-```swift
-public func get(key: String) throws -> Entry {
-    var err = WvError()
-    let rv: WvRun = wvWithUTF8(key) { key_run in
-        kvstore_Store_get(self.ptr, key_run, &err)
-    }
-    try wvCheck(&err, KvError.self)
-    return wvTakeBuffer(rv, as: Entry.self)
-}
-```
-
-Every type that crosses inside a value buffer conforms to the internal
-`WvCodable` protocol: the primitives in the runtime, `Optional`, `Array`, and
-`Dictionary` generically, and each record, enum, and interface where it's
-declared:
-
-```swift
-extension Entry: WvCodable {
-    static func wvRead(_ r: inout WvReader) -> Entry {
-        Entry(
-            key: r.read(), value: r.read(), kind: r.read(), version: r.read(),
-            expiresAt: r.read(), tags: r.read(), metadata: r.read())
-    }
-
-    func wvWrite(_ w: inout WvWriter) {
-        w.write(self.key)
-        w.write(self.value)
-        // ...
-    }
-}
-```
+bit, including NaN and `-0.0`.
 
 ## Objects and lifetime
 
@@ -460,25 +414,7 @@ retains the implementation until the library calls the vtable's `free`
 (possibly on another thread), and a pointer to the protocol's one vtable, the
 table of functions the library calls. A library that later appends a method
 still accepts your implementation, and calling the method it lacks fails with
-`-4`. Each entry is a `@convention(c)` trampoline:
-
-```swift
-enum WvLoaderVtable {
-    static let shared = WvVtable(kvstore_Loader_vtable(
-        size: UInt32(MemoryLayout<kvstore_Loader_vtable>.size),
-        flags: 0,
-        free: { ctx in wvRelease(ctx, as: (any Loader).self) },
-        // ...
-        load: { ctx, a0, outErr in
-            wvInvoke(
-                ctx, outErr, as: (any Loader).self, throwing: KvError.self, fallback: WvRun()
-            ) { wvImpl in
-                try wvHandOverBytes(wvImpl.load(key: wvBorrowString(a0)))
-            }
-        }
-    ))
-}
-```
+`-4`.
 
 ## Iterators
 

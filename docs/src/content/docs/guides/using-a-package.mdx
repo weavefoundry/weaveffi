@@ -204,7 +204,16 @@ This message means there's a bug in the library, which WeaveFFI calls the
 process keeps running and you can call the library again. An object that was being
 changed at that moment may be left half changed, so create a new one if you can.
 
-Three languages differ:
+Send the library's author:
+
+- the full text of the error;
+- the line that starts with `thread` and contains `panicked at`, which a library
+  written in Rust prints in the terminal or your IDE's console with the source
+  file and line (WebAssembly prints none);
+- the stack trace that's printed when you set the environment variable
+  `RUST_BACKTRACE=1` and run your app again.
+
+In three languages, your app can't always carry on:
 
 - **Swift.** If the function isn't marked `throws`, the process stops. So does one
   that's marked `throws` only because you can cancel it.
@@ -214,22 +223,10 @@ Three languages differ:
   later call fails too. Reload the page or restart the process.
 
 A function that declares errors reports a panic as the type in the last column of
-the table above. A function that declares none reports it as a separate type:
-
-- `InternalError` in Python, `NativeBugException` in Kotlin and .NET, and
-  `NativeError` in Dart, which a `catch` for the table's type misses;
-- `InternalError` in C++ and `NativeBugError` in Ruby, which are subclasses of
-  the table's type, so it catches them too;
-- `KvstoreError`, the same type, in Node.js and WebAssembly.
-
-Send the library's author:
-
-- the full text of the error;
-- the line that starts with `thread` and contains `panicked at`, which a library
-  written in Rust prints in the terminal or your IDE's console with the source
-  file and line (WebAssembly prints none);
-- the stack trace that's printed when you set the environment variable
-  `RUST_BACKTRACE=1` and run your app again.
+the table above. In Python, Kotlin, .NET, and Dart, a function that declares none
+reports it as a separate type, which catching the table's type misses:
+`InternalError` in Python, `NativeBugException` in Kotlin and .NET, and
+`NativeError` in Dart.
 
 ## Use it from several threads
 

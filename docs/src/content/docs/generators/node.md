@@ -112,20 +112,7 @@ of copying `node_modules` from your computer.
 
 Before any other call, the import checks that the library implements C ABI
 revision 6, and that the [contract](/reference/abi/#the-contract) of every
-declaration the bindings were generated with is unchanged: its contract
-function must exist and return the hash the bindings embed. `index.js` holds
-one row per function, interface, interface member, record, enum, callback
-interface, callback method, error domain, and error code, each with its
-canonical signature:
-
-```js
-const $contract = [
-  // method get(string) -> Entry throws KvError
-  ['kvstore_contract_dc5ad183936cb6fc', 0x1898683461a88009n, 'Store.get'],
-  // ...
-];
-$verify($m, 'kvstore', 6, $contract);
-```
+declaration the bindings were generated with is unchanged.
 
 If a check fails, the import throws an `Error` naming the declaration:
 `kvstore: Store.put is missing from the library` or
@@ -202,67 +189,6 @@ type shown, so they reject a `Map` or a number for a `bigint`.
 A typed array works only as an argument or a callback's return value, in both
 JavaScript and TypeScript. Inside a record, a map, or another list, pass a plain
 array.
-
-### How values cross
-
-You don't need this section to use the bindings; it explains the generated
-code.
-
-`index.js` lists the C signature of every function it calls (`$sigs`), one slot
-per C value:
-
-- a scalar (`i32`, `bool`, ...), an optional scalar (`opt_i64`), a run (`run`),
-  a pointer (`ptr`), or a callback interface (`cb`);
-- the slots the transport fills in itself: the error slot (`err`), an
-  iterator's item slot (`out:<kind>`), and an async call's completion
-  (`done:<kind>`) and context (`ctx`).
-
-```js
-const $sigs = {
-  kvstore_Store_put: ['run', ['ptr', 'run', 'run', 'i32', 'opt_i64', 'err']],
-  kvstore_Store_KeysIterator_next: ['i32', ['ptr', 'out:run', 'err']],
-  kvstore_Store_compact: ['void', ['ptr', 'u32', 'ptr', 'done:u32', 'ctx']],
-  // ...
-};
-```
-
-`native.js`, the transport, declares the C structs with koffi and binds each
-function exactly as the header declares it. A bound function takes and returns
-one JavaScript value per C value:
-
-- A run is a `Uint8Array`, lent for a parameter and copied for a return, whose
-  run the transport then releases with `{p}_run_free`.
-- An optional scalar is the value or `null`.
-- An object is a `bigint` handle or `null`.
-
-After a synchronous call, the transport reads the error slot. On a failure, it
-clears the slot and throws. The generated API above it checks arguments,
-encodes and decodes strings and buffers, and lends, adopts, and clones objects:
-
-```js
-  setCapacity(capacity) {
-    const $self = $lend(this, Store$);
-    try {
-      const $a0 = $check.U32(capacity, 'capacity');
-      $f.kvstore_Store_set_capacity($self, $a0);
-    } catch ($e) {
-      throw $fault($e);
-    } finally {
-      $unlend(this);
-    }
-  }
-```
-
-A typed-array argument is lent to the library in place: its elements are
-aligned for their type, since a typed array's offset is always a multiple of
-its element size.
-
-Value buffers are encoded and decoded by one pair of functions per type. A
-record's or rich enum's are named after it (`$w$Entry`, `$r$Entry`), and a
-composite's after its shape (`$w_list_opt_Entry` writes `[Entry?]`). Each
-declaration is bound under its public name plus `$` (`Store$`) and exported
-under the public name, so no declaration can shadow a global the generated code
-uses, such as `Map` or `TypeError`.
 
 ## Objects and lifetime
 
@@ -493,6 +419,67 @@ debugLive(0); // live objects, as a bigint
 
 `debugLive(-1)` is `1n` when the library counts at all (a Rust producer needs
 the `weaveffi` crate's `leak-check` feature); otherwise every count is `0n`.
+
+## How values cross
+
+You don't need this section to use the bindings; it explains the generated
+code.
+
+`index.js` lists the C signature of every function it calls (`$sigs`), one slot
+per C value:
+
+- a scalar (`i32`, `bool`, ...), an optional scalar (`opt_i64`), a run (`run`),
+  a pointer (`ptr`), or a callback interface (`cb`);
+- the slots the transport fills in itself: the error slot (`err`), an
+  iterator's item slot (`out:<kind>`), and an async call's completion
+  (`done:<kind>`) and context (`ctx`).
+
+```js
+const $sigs = {
+  kvstore_Store_put: ['run', ['ptr', 'run', 'run', 'i32', 'opt_i64', 'err']],
+  kvstore_Store_KeysIterator_next: ['i32', ['ptr', 'out:run', 'err']],
+  kvstore_Store_compact: ['void', ['ptr', 'u32', 'ptr', 'done:u32', 'ctx']],
+  // ...
+};
+```
+
+`native.js`, the transport, declares the C structs with koffi and binds each
+function exactly as the header declares it. A bound function takes and returns
+one JavaScript value per C value:
+
+- A run is a `Uint8Array`, lent for a parameter and copied for a return, whose
+  run the transport then releases with `{p}_run_free`.
+- An optional scalar is the value or `null`.
+- An object is a `bigint` handle or `null`.
+
+After a synchronous call, the transport reads the error slot. On a failure, it
+clears the slot and throws. The generated API above it checks arguments,
+encodes and decodes strings and buffers, and lends, adopts, and clones objects:
+
+```js
+  setCapacity(capacity) {
+    const $self = $lend(this, Store$);
+    try {
+      const $a0 = $check.U32(capacity, 'capacity');
+      $f.kvstore_Store_set_capacity($self, $a0);
+    } catch ($e) {
+      throw $fault($e);
+    } finally {
+      $unlend(this);
+    }
+  }
+```
+
+A typed-array argument is lent to the library in place: its elements are
+aligned for their type, since a typed array's offset is always a multiple of
+its element size.
+
+Value buffers are encoded and decoded by one pair of functions per type. A
+record's or rich enum's are named after it (`$w$Entry`, `$r$Entry`), and a
+composite's after its shape (`$w_list_opt_Entry` writes `[Entry?]`). Each
+declaration is bound under its public name plus `$` (`Store$`) and exported
+under the public name, so no declaration can shadow a global the generated code
+uses, such as `Map` or `TypeError`.
 
 ## Known limitations
 

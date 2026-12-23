@@ -30,38 +30,6 @@ the producer's library. (Go's bindings include a short cgo preamble, which
   They accept a full path to it in the `{P}_LIBRARY` environment variable
   (`KVSTORE_LIBRARY`; for WebAssembly, only in Node.js).
 
-## Terms
-
-The generator pages share these terms:
-
-- **Producer** and **consumer**: the producer is the native library, usually a
-  Rust crate. The consumer is the code that calls it, through generated
-  bindings or the C header.
-- **`{p}`**, **`{P}`**, and **`{library}`**: the library's C symbol prefix
-  (`kvstore`), the same prefix uppercased (`KVSTORE`), and the native library's
-  base name (`kvstore` for `libkvstore.so`). See
-  [Naming](/reference/naming/#identity). `{I}` and `{Cb}` stand for the names
-  of an interface and a callback interface, and `{prim}` for a scalar type
-  (`{p}_opt_i64`).
-- **Run**: a pointer and a length in bytes, `{p}_run` in C. Strings, bytes,
-  typed arrays, and value buffers all cross the ABI as runs.
-- **Typed array**: a list of `i8`, `i16`, `i32`, `i64`, `u16`, `u32`, `u64`,
-  `f32`, or `f64`, which crosses as a run of its packed elements.
-- **Value buffer**: the [serialized form](/reference/value-buffers/) of a
-  record, a rich enum, or any other list, map, or optional that has no direct C
-  value.
-- **Stem**: the name most targets derive from a composite type's shape for its
-  encoder and decoder, such as `list_Entry` for `[Entry]` and `map_string_i64`
-  for `{string: i64}`.
-- **Vtable**: the table of function pointers through which the library calls an
-  implementation of a [callback
-  interface](/reference/abi/#callback-interfaces). It travels with a context
-  pointer that identifies the implementation.
-- **`kitchen_sink`**: a [test fixture](#fixture-compile-checks) that uses every
-  IDL feature. Code on these pages comes from it or from the `calculator`,
-  `codec`, and `kvstore` [samples](/samples/). Generated code is wrapped to fit,
-  so the line breaks in your files differ.
-
 ## Tiers
 
 Every target passes the same conformance lanes. **Tier 1** targets (C, C++,
@@ -71,6 +39,8 @@ lag Tier 1 on new ABI work. See
 [Stability](/stability/#target-tiers).
 
 ## Capability matrix
+
+[Terms](#terms) explains the names in braces.
 
 | Target | Tier | Reaches the C ABI through | Finds the library | A failed load-time check |
 |--------|------|---------------------------|-------------------|--------------------------|
@@ -104,8 +74,9 @@ Notes that apply across targets:
   [trap](/guides/errors-and-memory/#the-trap-policy).
 - **Callbacks.** The producer may call a callback method from any thread, except
   Dart's value-returning methods. In Node.js, a call from another thread [waits for
-  the event loop](/generators/node/#threading) and can deadlock. (Dart callbacks also [need Dart 3.10 through
-  3.13](/generators/dart/#configuration).) The implementation owns any object
+  the event loop](/generators/node/#threading) and can deadlock. Dart callbacks
+  [need Dart 3.10 through 3.13](/generators/dart/#configuration) and [can crash the
+  process](/generators/dart/#callback-crashes). The implementation owns any object
   passed to it. Each binding sets its vtable's `size`, so a library that gained
   callback methods still accepts it.
 - **Failed callbacks.** An implementation that raises a code of the method's own
@@ -119,6 +90,38 @@ Notes that apply across targets:
 - **Async.** A cancelled call raises the language's cancellation error. Go
   and Ruby block the calling goroutine or thread while the native work runs
   elsewhere. See [Async and Cancellation](/guides/async/).
+
+## Terms
+
+The generator pages share these terms:
+
+- **Producer** and **consumer**: the producer is the native library, usually a
+  Rust crate. The consumer is the code that calls it, through generated
+  bindings or the C header.
+- **`{p}`**, **`{P}`**, and **`{library}`**: the library's C symbol prefix
+  (`kvstore`), the same prefix uppercased (`KVSTORE`), and the native library's
+  base name (`kvstore` for `libkvstore.so`). See
+  [Naming](/reference/naming/#identity). `{I}` and `{Cb}` stand for the names
+  of an interface and a callback interface, and `{prim}` for a scalar type
+  (`{p}_opt_i64`).
+- **Run**: a pointer and a length in bytes, `{p}_run` in C. Strings, bytes,
+  typed arrays, and value buffers all cross the ABI as runs.
+- **Typed array**: a list of `i8`, `i16`, `i32`, `i64`, `u16`, `u32`, `u64`,
+  `f32`, or `f64`, which crosses as a run of its packed elements.
+- **Value buffer**: the [serialized form](/reference/value-buffers/) of a
+  record, a rich enum, or any other list, map, or optional that has no direct C
+  value.
+- **Stem**: the name most targets derive from a composite type's shape for its
+  encoder and decoder, such as `list_Entry` for `[Entry]` and `map_string_i64`
+  for `{string: i64}`.
+- **Vtable**: the table of function pointers through which the library calls an
+  implementation of a [callback
+  interface](/reference/abi/#callback-interfaces). It travels with a context
+  pointer that identifies the implementation.
+- **`kitchen_sink`**: a [test fixture](#fixture-compile-checks) that uses every
+  IDL feature. Code on these pages comes from it or from the `calculator`,
+  `codec`, and `kvstore` [samples](/samples/). Generated code is wrapped to fit,
+  so the line breaks in your files differ.
 
 ## Fixture compile checks
 
