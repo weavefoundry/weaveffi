@@ -1,6 +1,6 @@
 ---
 title: "Generators"
-description: "Compare WeaveFFI's eleven language targets: how each reaches the C ABI, finds the library, reports a mismatch, and is tested."
+description: "Compare WeaveFFI's eleven language targets: how each reaches the C ABI, finds the library, and reports a mismatch."
 ---
 
 WeaveFFI ships eleven generators, one per target. Every one implements the
@@ -118,60 +118,7 @@ The generator pages share these terms:
   implementation of a [callback
   interface](/reference/abi/#callback-interfaces). It travels with a context
   pointer that identifies the implementation.
-- **`kitchen_sink`**: a [test fixture](#fixture-compile-checks) that uses every
-  IDL feature. Code on these pages comes from it or from the `calculator`,
+- **`kitchen_sink`**: a [test fixture](/architecture/#testing) that uses every IDL
+  feature. Code on these pages comes from it or from the `calculator`,
   `codec`, and `kvstore` [samples](/samples/). Generated code is wrapped to fit,
   so the line breaks in your files differ.
-
-## Fixture compile checks
-
-Snapshot tests pin the generated text; the fixture check proves it's valid
-code. `scripts/check-fixtures.sh <target>` generates every fixture in
-`crates/weaveffi-cli/tests/fixtures/` (`kitchen_sink`, `edge_cases`,
-`imports`, `docs_everywhere`, `shapes`, `recursive`) together with the C
-header, then runs `scripts/fixtures/<target>.sh`, which compiles or
-type-checks the output with the target's own toolchain. CI runs one job per
-target. A missing tool is a printed skip locally and a failure when
-`CI=true`.
-
-## Conformance lanes
-
-`conformance/run.sh` is the behavioral gate. It builds the three
-[sample](/samples/) producers with leak counting enabled, runs
-`weaveffi generate` on each sample crate, reading the API from that same build
-with `--library`, and then runs `conformance/<lang>/run.sh` for every language.
-
-Each language declares one lane per sample (`python-calculator`,
-`python-codec`, `python-kvstore`, and so on); a lane compiles and runs that
-sample's consumer under a timeout. The consumer binds only through the
-generated package, asserts concrete results, and checks that every
-`{p}_debug_live` counter is zero at exit after forcing its garbage collector:
-
-- **calculator**: the getting-started surface (a call, typed and untyped
-  errors, a string in and out, an optional scalar, and typed arrays).
-- **codec**: the wire format. The consumer fetches each of the producer's test
-  vectors, decodes it, passes it back to `check_vector`, and echoes each
-  primitive through a matching `echo_*` function, which passes it without a
-  value buffer. It then checks a few vectors built from literals.
-- **kvstore**: every feature, including callbacks implemented in the
-  consumer's language, cancellation, and iterators.
-
-The C lanes also implement a producer by hand (`c-producer-exports`) and check
-that it exports every symbol the header requires. The `c-examples` lane builds
-and calls the three [C and C++ producers these docs show](/samples/#examples),
-and runs Getting Started's C consumer, `main.c`.
-
-Run every lane, one language, or a language and a single lane:
-
-```bash
-bash conformance/run.sh
-ONLY=python bash conformance/run.sh
-ONLY=c,go-kvstore SKIP_GEN=1 bash conformance/run.sh
-```
-
-`SKIP` excludes lanes, `SKIP_GEN=1` reuses previously generated bindings,
-and `LANE_TIMEOUT` sets the per-lane limit in seconds (default 300). A
-missing toolchain skips its language with a note locally and fails it when
-`CI=true`. The WebAssembly lanes fail without the `wasm32-unknown-unknown` Rust
-target. CI runs every language on Linux and macOS, and the Python, .NET,
-and Node.js lanes on Windows too.

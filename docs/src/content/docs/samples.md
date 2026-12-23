@@ -7,7 +7,7 @@ The repository has two sets of producers. The **examples** in `examples/`
 are the code these docs show: small crates whose tests call their C
 functions, and IDL documents a test validates. The **samples** in
 `samples/` are the producers the
-[conformance harness](/generators/#conformance-lanes) runs in every language.
+[conformance harness](/architecture/#conformance-lanes) runs in every language.
 
 ## Examples
 

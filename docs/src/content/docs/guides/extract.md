@@ -145,34 +145,22 @@ instead: `weaveffi generate` in CI or a `cargo xtask`.
 
 ## Type mapping
 
+The macro guide's [type table](/guides/producer-macro/#types) gives the IDL spelling
+of each Rust type. The rest of a signature maps like this:
+
 | Rust | IDL |
 |------|-----|
-| `i8`..`i64`, `u8`..`u64`, `f32`, `f64`, `bool` | same |
-| `usize`, `isize` | `u64`, `i64` |
-| `char` | `string` |
-| `String`, `&str` | `string` |
-| `Vec<u8>`, `&[u8]` | `bytes` |
-| `Vec<T>`, `&[T]` | `[T]` |
-| `Option<T>`, `Option<&T>` | `T?` |
-| `HashMap<K, V>`, `BTreeMap<K, V>` | `{K:V}` |
-| `weaveffi::Iter<T>` | `iter<T>` |
-| `&T`, `Arc<T>` (interface), `Self`, `Arc<Self>` | `T` |
-| `&T` (record) | `T` |
-| `Arc<dyn Trait>` (callback interface) | `Trait` |
-| `weaveffi::CancelToken` (an `async fn`'s last parameter) | removed; sets `cancellable: true` |
+| `async fn` | `async: true` |
+| a final `weaveffi::CancelToken` parameter | removed; sets `cancellable: true` |
+| no return value, or `Result<(), E>` | no `return:` |
 | `Result<T, E>`, `E` a `#[weaveffi::error]` domain | return `T`, `throws: E` |
 | `Result<T, E>`, `E` an untyped error | return `T`, `throws: any` |
-| a `#[weaveffi::custom]` type | its repr |
 | a type alias | its target |
-| a tagged record, enum, or interface | its name |
 
-Compositions map recursively: `Option<Vec<i32>>` is `[i32]?` and
-`Vec<Arc<Book>>` is `[Book]`. An `async fn` sets `async: true`, and a function
-that returns `()` or `Result<(), E>` has no `return:`. A callback method's
-`Result<T, E>` follows the same rule as a function's: a domain `E` throws that
-domain, and an untyped one (`ForeignError` included) throws `any`. A type is
-named in the IDL by its declaration's name alone, wherever in the crate it's
-declared.
+Types nest as you'd expect: `Option<Vec<i32>>` is `[i32]?` and `Vec<Arc<Book>>` is
+`[Book]`. A callback method's `Result<T, E>` follows the same rules as a function's,
+and `ForeignError` counts as an untyped error. A type is named in the IDL by its
+declaration's name alone, wherever in the crate it's declared.
 
 ## Limits
 
