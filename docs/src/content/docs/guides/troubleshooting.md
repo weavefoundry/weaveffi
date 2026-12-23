@@ -9,6 +9,14 @@ library's prefix and `{P}` for the prefix uppercased. The [error
 codes](/guides/errors-and-memory/#error-codes) and the [C ABI
 contract](/reference/abi/) explain the rules behind them.
 
+## Running the CLI
+
+### "command not found: weaveffi"
+
+Cargo installs programs in `~/.cargo/bin`, which isn't on your `PATH`. Add it, and
+open a new terminal. If you haven't installed the CLI yet, see [Getting
+Started](/getting-started/).
+
 ## Loading the library
 
 :::tip[Did someone else build the library?]
@@ -16,7 +24,20 @@ contract](/reference/abi/) explain the rules behind them.
 messages each language prints, and what to do without the library's source.
 :::
 
+### "No module named ..." or "no such module"
+
+The language can't find the generated package, so it hasn't looked for the library
+yet. Python raises `ModuleNotFoundError: No module named 'kvstore'`, and Swift
+reports `no such module 'Kvstore'`. Install the package in the environment that
+runs your program, or add it to the project's dependencies, as your [language's
+page](/generators/) shows. The name you import can differ from the package's name:
+a crate named `key-store` installs as `key-store` in Python, but imports as
+`key_store`.
+
 ### The bindings can't find the native library
+
+On macOS and Linux, the message often mentions `dlopen`, the function that loads a
+library.
 
 A generated package that loads the library at run time (Python, Node.js, Kotlin,
 .NET, Dart, and Ruby) looks for it in three places, in order: the path in the

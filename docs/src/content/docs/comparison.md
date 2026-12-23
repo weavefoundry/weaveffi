@@ -25,7 +25,7 @@ and cxx.
 > (WeaveFFI C ABI revision 6, schema `0.13.0`). If something here is out of
 > date or unfair to a project, please open a PR.
 
-## The short version
+## WeaveFFI vs. UniFFI and other tools
 
 WeaveFFI's distinguishing bet is *one language-neutral IDL, one C ABI, eleven
 generators*:

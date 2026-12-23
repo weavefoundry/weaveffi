@@ -6,10 +6,19 @@ import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 // Some pages crowd the page that defines a term out of the search results: the
 // language pages cover the same topics in the same words, the shell completions
 // page repeats "install" for every shell, and two pages are for contributors.
-// Weigh their text less. Their titles still match at full weight.
+// Weigh their text less. Their titles still match at full weight. The pages that
+// list every error message and every command count for more, and so does the one
+// that says how to install.
 const { id } = Astro.locals.starlightRoute;
 const contributor = id === 'architecture' || id === 'api/doc-style';
-const weight = contributor ? 0.4 : id.startsWith('generators/') || id === 'reference/completions' ? 0.7 : 1;
+const lookup = id === 'guides/troubleshooting' || id === 'reference/cli' || id === 'getting-started';
+const weight = contributor
+  ? 0.4
+  : lookup
+    ? 2
+    : id.startsWith('generators/') || id === 'reference/completions'
+      ? 0.7
+      : 1;
 ---
 
 <div data-pagefind-weight={weight}><Default><slot /></Default></div>

@@ -40,7 +40,7 @@ const defaultTarget = TARGETS[0][0];
     <div class="wf-pg-controls">
       <label class="wf-pg-field">
         <span>Preset</span>
-        <select id="wf-pg-preset">
+        <select id="wf-pg-preset" autocomplete="off">
           <option value="calculator">Calculator (errors and typed arrays)</option>
           <option value="kvstore">KV store (objects, callbacks, async, and iterators)</option>
           <option value="contacts">Contacts (records and rich enums)</option>
@@ -63,7 +63,7 @@ const defaultTarget = TARGETS[0][0];
 
       <label class="wf-pg-field">
         <span>Format</span>
-        <select id="wf-pg-format">
+        <select id="wf-pg-format" autocomplete="off" disabled>
           <option value="yaml" selected>YAML</option>
           <option value="json">JSON</option>
         </select>
@@ -652,6 +652,8 @@ functions:
     let compileTimer: number | undefined;
     let copyTimer: number | undefined;
     let renderToken = 0;
+    // The text a preset or a conversion last put in the editor.
+    let loadedSource = '';
     // The text a YAML-to-JSON conversion started from, so converting the
     // untouched JSON back restores the original YAML and its comments.
     let lastConversion: { yaml: string; json: string } | null = null;
@@ -863,6 +865,17 @@ functions:
       }
       const elapsed = (performance.now() - t0).toFixed(1);
 
+      // There are no files to import here, so the errors blame the types instead.
+      if (!res.ok && /^[\s{]*"?imports"?\s*:/m.test(editorEl.value)) {
+        res.errors.unshift({
+          code: 'ImportsNotRead',
+          message: "The playground can't read imported files, so the types they define are unknown here.",
+          help: 'paste their definitions into this document, or run `weaveffi generate` locally',
+          line: null,
+          column: null,
+        });
+      }
+
       renderDiagnostics(res.errors, res.warnings);
       const warned = res.warnings.length > 0 ? `, ${plural(res.warnings.length, 'warning')}` : '';
 
@@ -903,10 +916,62 @@ functions:
       pkgEl.value = preset.pkg;
       setFormat(preset.format);
       lastConversion = null;
-      editorEl.value = preset.code;
+      setSource(preset.code);
+      runCompile(false);
+    }
+
+    // Replace the whole document. If the visitor edited it, Undo brings their
+    // text back.
+    function setSource(text: string) {
+      if (editorEl.value === loadedSource) {
+        editorEl.value = text;
+      } else {
+        const focused = document.activeElement as HTMLElement | null;
+        editorEl.focus({ preventScroll: true });
+        editRange(0, editorEl.value.length, text, 0, 0);
+        focused?.focus({ preventScroll: true });
+      }
+      loadedSource = text;
       editorEl.scrollTop = 0;
       updateGutter();
-      runCompile(false);
+    }
+
+    // Keep the document through a reload or a visit to another page. Each
+    // version of the docs has its own.
+    const stateKey = `wf-playground:${location.pathname}`;
+
+    function saveState() {
+      try {
+        const state = {
+          preset: presetEl.value,
+          pkg: pkgEl.value,
+          format,
+          target: activeTarget,
+          source: editorEl.value,
+          loadedSource,
+        };
+        sessionStorage.setItem(stateKey, JSON.stringify(state));
+      } catch {
+        // Storage can be full or turned off; the page works without it.
+      }
+    }
+
+    function restoreState(): boolean {
+      try {
+        const state = JSON.parse(sessionStorage.getItem(stateKey) ?? 'null');
+        if (typeof state?.source !== 'string' || !PRESETS[state.preset]) return false;
+        presetEl.value = state.preset;
+        pkgEl.value = String(state.pkg);
+        setFormat(state.format === 'json' ? 'json' : 'yaml');
+        editorEl.value = state.source;
+        loadedSource = String(state.loadedSource);
+        updateGutter();
+        const tab = targetsEl.querySelector<HTMLButtonElement>(`[data-target="${CSS.escape(String(state.target))}"]`);
+        if (tab) selectTarget(tab);
+        return true;
+      } catch {
+        return false;
+      }
     }
 
     function selectTarget(btn: HTMLButtonElement) {
@@ -1015,12 +1080,16 @@ functions:
           // Leave the text as it is and let the compile report the problem.
         }
       }
-      setFormat(next);
-      if (converted !== null) {
-        editorEl.value = converted;
-        editorEl.scrollTop = 0;
-        updateGutter();
+      if (converted === null && next === 'json' && source.trim() && !/^\s*[{[]/.test(source)) {
+        // Calling this YAML JSON would replace its errors with a syntax error.
+        formatEl.value = prev;
+        const reason = 'Fix the errors before converting to JSON';
+        setStatus('error', reason);
+        announce(reason);
+        return;
       }
+      setFormat(next);
+      if (converted !== null) setSource(converted);
       runCompile(true);
     });
 
@@ -1058,7 +1127,8 @@ functions:
       }, 1500);
     });
 
-    loadPreset(presetEl.value);
+    if (!restoreState()) loadPreset(presetEl.value);
+    window.addEventListener('pagehide', saveState);
 
     (async () => {
       try {
@@ -1073,6 +1143,7 @@ functions:
         pg = loaded;
         schemaVersion = pg.currentSchemaVersion();
         abiVersion = pg.currentAbiVersion();
+        formatEl.disabled = false;
         syncTargets(pg.listTargets());
         runCompile(false);
       } catch (err) {
@@ -1512,6 +1583,16 @@ functions:
     padding: 0 0.3rem;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.25rem;
+  }
+
+  /* Forced colors drop the backgrounds that mark a selected tab. */
+  @media (forced-colors: active) {
+    .wf-pg-target.is-active,
+    .wf-pg-files :global(.wf-pg-file-tab.is-active) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
   }
 
   @media (max-width: 60rem) {

@@ -52,7 +52,7 @@ files. Run it in the directory that holds the crate's own `Cargo.toml`: in a
 workspace root or a subdirectory such as `src/`, it starts an IDL project
 instead.
 
-```bash
+```text
 weaveffi init [DIR] [OPTIONS]
 ```
 
@@ -70,7 +70,7 @@ contents changed are rewritten, and files a previous run wrote for a selected
 target that it no longer produces are removed, using the generation records in
 `{out}/.weaveffi/{target}.json`.
 
-```bash
+```text
 weaveffi generate [INPUT] [OPTIONS]
 ```
 
@@ -93,7 +93,7 @@ weaveffi generate [INPUT] [OPTIONS]
 Validate a Rust producer's embedded API or an IDL document without generating
 files.
 
-```bash
+```text
 weaveffi validate [INPUT] [OPTIONS]
 ```
 
@@ -114,7 +114,7 @@ Cross-compile a Rust producer for each requested platform into
 [Packaging](/guides/packaging/#build) for the platform table and the
 artifacts produced per OS.
 
-```bash
+```text
 weaveffi build [INPUT] [OPTIONS]
 ```
 
@@ -135,7 +135,7 @@ write installable artifacts for each target: wheels, npm tarballs, gems, a
 SwiftPM package with its `XCFramework`, a NuGet package, and Gradle, pub,
 Go, and C/C++ distributions. See [Packaging](/guides/packaging/#package).
 
-```bash
+```text
 weaveffi package [INPUT] [OPTIONS]
 ```
 
@@ -157,7 +157,7 @@ weaveffi package [INPUT] [OPTIONS]
 Print the IDL embedded in a Rust producer's built library. See
 [Library Mode](/guides/extract/).
 
-```bash
+```text
 weaveffi extract [INPUT] [OPTIONS]
 ```
 
@@ -174,7 +174,7 @@ weaveffi extract [INPUT] [OPTIONS]
 
 Print the JSON Schema (draft 7) for the IDL document, or its schema version.
 
-```bash
+```text
 weaveffi schema [OPTIONS]
 ```
 
@@ -188,7 +188,7 @@ weaveffi schema [OPTIONS]
 Print a shell completion script to standard output. See
 [Shell Completions](/reference/completions/) for installation instructions.
 
-```bash
+```text
 weaveffi completions <SHELL>
 ```
 

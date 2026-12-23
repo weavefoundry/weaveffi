@@ -104,7 +104,10 @@ export default defineConfig({
       // Rank by how much a page says about a term, not by how large a share of
       // the page it takes up. Otherwise short pages that mention a term outrank
       // the long guide or reference page that covers it.
-      pagefind: { ranking: { termFrequency: 0 } },
+      //
+      // Index `#`, `+`, and `-` too, so searches for `c#`, `c++`, and `--check`
+      // match more than their letters.
+      pagefind: { index: { includeCharacters: '#+-' }, ranking: { termFrequency: 0 } },
       head,
       expressiveCode: {
         themes: ['github-dark-default', 'github-light-default'],
@@ -200,8 +203,9 @@ export default defineConfig({
           items: [
             { label: 'Rust Crates', slug: 'api' },
             { label: 'Rust API Map', slug: 'api/rust-map' },
-            { label: 'Rustdoc Reference', link: `${base}api/rust/weaveffi/` },
             { label: 'Doc Comment Style', slug: 'api/doc-style' },
+            // Starlight adds the base itself.
+            { label: 'Rustdoc Reference', link: '/api/rust/weaveffi/' },
           ],
         },
       ],
