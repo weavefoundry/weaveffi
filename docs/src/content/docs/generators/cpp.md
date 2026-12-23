@@ -109,7 +109,8 @@ install(TARGETS app DESTINATION .)
 install(FILES $<TARGET_FILE:kvstore> DESTINATION .)
 ```
 
-`cmake --install build --prefix out` then writes both files to `out/`. (With Visual Studio
+`cmake --install build --prefix out` (CMake 3.15 or later) then writes both files to
+`out/`. (With Visual Studio
 or Xcode, pass `--config Release` when you build and when you install.) The
 example works as is with the archives `weaveffi package` writes, for C and C++
 alike, because each defines a `kvstore` target for its bundled library. The

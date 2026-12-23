@@ -134,9 +134,9 @@ timestamps and order), so the same builds always produce the same bytes and
 checksums. The exception is the `.nupkg`, because `dotnet pack` stamps the
 time.
 
-A target skips platforms its ecosystem has no slot for (a wheel has no Android
-tag, NuGet no `wasm32` runtime), and a target with nothing to ship is named in
-a note. `--strict` doesn't count either as skipped.
+A target skips platforms it has no package format for (`python` writes no Android or
+iOS wheels, and NuGet has no `wasm32` runtime), and a target with nothing to ship is
+named in a note. `--strict` doesn't count either as skipped.
 
 ## Platforms
 
@@ -198,12 +198,15 @@ tag doesn't cover. Build it on an old distribution too, or link it with
 [Visual C++
 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
 on the computer that loads it. To link the runtime into the library instead, add this to
-the crate's `.cargo/config.toml`:
+`.cargo/config.toml` in the directory where you run `weaveffi build`, or in one above it:
 
 ```toml
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
 ```
+
+Cargo ignores a workspace member's own `.cargo/config.toml` when you build from the
+workspace's root, and it ignores this setting when `RUSTFLAGS` is set.
 
 ## Swift and the XCFramework
 
@@ -313,8 +316,8 @@ instead), then regenerate, build, and package.
 - **Prereleases.** npm, NuGet, and pub.dev accept a version such as
   `1.0.0-beta.1`, but `pip` and `gem` can't install the packages WeaveFFI writes
   with it ([issue 127](https://github.com/weavefoundry/weaveffi/issues/127)).
-  Package those two with a second configuration file whose `[package] version` is
-  `1.0.0b1`:
+  npm 11 and later also need a tag, such as `npm publish --tag beta`. For Python and
+  Ruby, use a second configuration file whose `[package] version` is `1.0.0b1`:
 
   ```bash
   weaveffi package --config beta.toml --target python,ruby

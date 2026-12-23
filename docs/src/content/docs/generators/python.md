@@ -430,8 +430,8 @@ so `Key-Store` becomes `key_store`. The platform tag matches the build:
   or later);
 - on Windows, `win_amd64`.
 
-The wheels install with `pip` and upload with `twine`. Android, iOS, and
-`wasm32` builds have no wheel platform and are skipped. See
+The wheels install with `pip` and upload with `twine`. WeaveFFI doesn't write wheels
+for Android, iOS, or `wasm32`, so it skips those builds. See
 [Packaging](/guides/packaging/).
 
 ## Known limitations

@@ -61,9 +61,9 @@ file inside the folder. Then depend on the folder instead, with
   </TabItem>
   <TabItem label="Kotlin">
 
-You were given a Gradle project. It has no `gradlew` script, so you need
-[Gradle](https://gradle.org/install/) itself, and the Android SDK if the package is for
-Android. In the project's directory, publish it to your local Maven repository:
+You were given a Gradle project. It has no `gradlew` script, so you need JDK 17
+or 21 and [Gradle](https://gradle.org/install/) itself. A package for Android also needs
+Gradle 8.9 or later and the Android SDK. In the project's directory, publish it to your local Maven repository:
 
 ```bash
 gradle publishToMavenLocal
