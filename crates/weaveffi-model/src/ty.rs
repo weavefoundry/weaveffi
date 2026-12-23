@@ -24,10 +24,9 @@
 //! Two questions about a value type are answered once here:
 //!
 //! * [`Ty::family`]: how the type crosses a **call boundary** (by value, as
-//!   a presence flag plus a value, as a typed array, as a `(ptr, len)` byte
-//!   pair, as a serialized value buffer, or as an object pointer). The ABI
-//!   lowering dispatches on it, and the model stores the result on every
-//!   binding so backends never have to.
+//!   a struct of a presence flag and a value, as a run of bytes, or as an
+//!   object pointer). The ABI lowering dispatches on it, and the model stores
+//!   the result on every binding so backends never have to.
 //! * [`Ty::wire`]: how the type is encoded **inside a value buffer**. Every
 //!   backend's codec emitter dispatches on it.
 

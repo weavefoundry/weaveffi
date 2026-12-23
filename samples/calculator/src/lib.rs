@@ -9,8 +9,7 @@
 //! functions the C ABI (and every generated binding) calls, so this file
 //! contains no `unsafe` glue.
 //!
-//! This is the example the README and the getting-started guide walk
-//! through; `kvstore` is the feature-complete sample.
+//! Start here; `kvstore` is the feature-complete sample.
 
 /// The calculator's error domain.
 #[weaveffi::error]

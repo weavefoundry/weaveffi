@@ -218,9 +218,9 @@ name.
 
 The doc lints are set in each library crate's `lib.rs`, and `clippy.toml`
 holds the `doc_markdown` allow list. Every library crate denies
-`missing_docs`; `weaveffi`, `weaveffi-model`, and `weaveffi-cli` also turn
-on the Clippy doc lints below (`weaveffi-macros` exports only proc macros,
-which `missing_docs` covers):
+`missing_docs`, and every one but `weaveffi-macros` also turns on the Clippy
+doc lints below (`weaveffi-macros` exports only proc macros, which
+`missing_docs` covers):
 
 | Lint | What it requires |
 | --- | --- |
