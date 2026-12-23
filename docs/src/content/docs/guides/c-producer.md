@@ -256,6 +256,15 @@ into an error domain:
 {{#include ../../../examples/idl/wordlist/wordlist.yml}}
 ```
 
+Save it as `wordlist.yml`, and generate the headers into `bindings/c`:
+
+```bash
+weaveffi generate wordlist.yml --target c
+```
+
+The rest of this section is one file, `wordlist.cpp`, which starts with the class
+above.
+
 **Never let an exception leave an exported function.** The caller is C code, or
 another language, so an uncaught exception ends the process at best. Run the body
 of every function that can throw through one wrapper that turns exceptions into
@@ -265,9 +274,8 @@ errors:
 {{#include ../../../examples/idl/wordlist/wordlist.cpp:guarded}}
 ```
 
-Order the `catch` blocks from the most specific to the least. An exception you
-expected gets a code from the domain, and one you didn't is `-2`, as a Rust panic
-is. `noexcept` stops the process if one still escapes.
+A `Failure` carries the code to report, and any other exception is `-2`, as a
+Rust panic is. `noexcept` stops the process if one still escapes.
 
 Define the opaque struct to hold the class, its reference count, and a lock if
 the class isn't safe to use from several threads:
@@ -284,7 +292,11 @@ for an API that passes value buffers, as `words` does.)
 {{#include ../../../examples/idl/wordlist/wordlist.cpp:values}}
 ```
 
-Each method is then a few lines:
+Each method is then a few lines. `add` is the only one that declares `WordError`,
+so it translates the class's exception itself. If the wrapper did that for every
+function, an unrelated `std::invalid_argument` could report a domain code from a
+function that has no `throws`, which [the ABI
+forbids](/reference/abi/#errors-by-throws).
 
 ```cpp
 {{#include ../../../examples/idl/wordlist/wordlist.cpp:methods}}
@@ -298,17 +310,45 @@ Each method is then a few lines:
   `-Wmissing-prototypes` (Clang) or `-Wmissing-declarations` (GCC).
 - **Free what the generated helpers allocate** with a destructor, as `Writer`
   does, so an exception can't leak it.
+- **Take ownership before anything can throw.** If a function takes a callback, or
+  a buffer that holds objects, put it in an object with a destructor before you
+  call `borrow`. Otherwise a null `self` leaks it.
 
 [The runtime surface](#the-runtime-surface) relies on C's implicit `void*`
-conversions and atomics, so keep it in a C file of its own, such as the
-example's
-[`runtime.c`](https://github.com/weavefoundry/weaveffi/blob/main/examples/idl/wordlist/runtime.c).
-Compile that with the C compiler, and link everything with the C++ one:
+conversions and atomics, so keep it in a C file of its own. This is the whole
+file for the word list. In your project, replace the prefix:
+
+<details>
+<summary><code>runtime.c</code></summary>
+
+```c
+{{#include ../../../examples/idl/wordlist/runtime.c}}
+```
+
+</details>
+
+Compile that with the C compiler, and link everything with the C++ one. On Linux:
 
 ```bash
-cc -c -fPIC -I bindings/c runtime.c
-c++ -std=c++17 -shared -fPIC -I bindings/c wordlist.cpp runtime.o -o libwordlist.so
+cc -c -fPIC -fvisibility=hidden -I bindings/c runtime.c
+c++ -std=c++17 -shared -fPIC -fvisibility=hidden -I bindings/c \
+    wordlist.cpp runtime.o -o libwordlist.so
 ```
+
+On macOS, change the output and add an install name:
+
+```bash
+cc -c -fPIC -fvisibility=hidden -I bindings/c runtime.c
+c++ -std=c++17 -shared -fPIC -fvisibility=hidden -I bindings/c \
+    wordlist.cpp runtime.o \
+    -install_name @rpath/libwordlist.dylib -o libwordlist.dylib
+```
+
+On Windows with MinGW, build `wordlist.dll` the same way without `-fPIC`, and add
+`-static`. Otherwise the DLL needs MinGW's own runtime DLLs beside it.
+
+`-fvisibility=hidden` keeps your class out of the library's exported symbols. The
+header marks its own functions as exported.
 
 ## Build it
 
@@ -330,7 +370,12 @@ cc -shared -fPIC -I bindings/c notebook.c \
 
 To ship it, put each platform's build in a directory named after the platform
 and pass their parent to `weaveffi package --binaries` (see
-[Packaging](/guides/packaging/#package)).
+[Packaging](/guides/packaging/#package)). Two targets need another file beside
+the shared library:
+
+- Swift needs a static library, `libnotebook.a`, for each Apple platform.
+- C and C++ consumers on Windows need the import library, which must be named
+  `notebook.dll.lib`.
 
 ## Checklist
 

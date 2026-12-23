@@ -48,8 +48,9 @@ through a protected binary (`/bin/sh`, `/usr/bin/env`, the system
 
 The library was linked on a newer Linux distribution than this one. Build it on
 the oldest distribution you support, or use a newer one here (see
-[Platforms](/guides/packaging/#platforms)). A library built for glibc usually
-doesn't load on Alpine either, because Alpine uses musl.
+[Platforms](/guides/packaging/#platforms)). For a library that contains C++, the
+name may be `GLIBCXX_3.4.x` instead. A library built for glibc usually doesn't
+load on Alpine either, because Alpine uses musl.
 
 ### "... changed since these bindings were generated" or "... is missing from the library"
 

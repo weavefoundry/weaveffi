@@ -42,9 +42,12 @@ private:
 
 WORDLIST_DEFINE_CONTRACT
 
-// Input that breaks the ABI's rules, reported as -3.
-struct BadInput : std::runtime_error {
-    using std::runtime_error::runtime_error;
+// A failure with a code of its own: -3 for input that breaks the ABI's rules, or
+// a code from a domain that the function declares.
+struct Failure : std::runtime_error {
+    int32_t code;
+    Failure(int32_t code, const std::string& message)
+        : std::runtime_error(message), code(code) {}
 };
 
 static void fail(wordlist_error* out_err, int32_t code, const char* message) {
@@ -61,10 +64,8 @@ static auto guarded(wordlist_error* out_err, Body body) noexcept
     std::memset(out_err, 0, sizeof *out_err); // success: a cleared error
     try {
         return body();
-    } catch (const std::invalid_argument& e) {
-        fail(out_err, wordlist_WordError_InvalidWord, e.what());
-    } catch (const BadInput& e) {
-        fail(out_err, -3, e.what());
+    } catch (const Failure& e) {
+        fail(out_err, e.code, e.what());
     } catch (const std::exception& e) {
         fail(out_err, -2, e.what());
     } catch (...) {
@@ -76,9 +77,9 @@ static auto guarded(wordlist_error* out_err, Body body) noexcept
 
 // ANCHOR: values
 static std::string to_string(wordlist_run run) {
-    if (run.len != 0 && run.ptr == nullptr) throw BadInput("null string");
+    if (run.len != 0 && run.ptr == nullptr) throw Failure(-3, "null string");
     if (!wordlist_reader_utf8(run.ptr, run.len))
-        throw BadInput("the string isn't UTF-8");
+        throw Failure(-3, "the string isn't UTF-8");
     return std::string(reinterpret_cast<const char*>(run.ptr), run.len);
 }
 
@@ -101,7 +102,7 @@ struct wordlist_WordList {
 
 // Methods take a const pointer that means "borrowed," not "immutable."
 static wordlist_WordList& borrow(const wordlist_WordList* self) {
-    if (self == nullptr) throw BadInput("self is null");
+    if (self == nullptr) throw Failure(-3, "self is null");
     return *const_cast<wordlist_WordList*>(self);
 }
 
@@ -126,7 +127,11 @@ bool wordlist_WordList_add(
         auto& list = borrow(self);
         auto text = to_string(word);
         std::lock_guard<std::mutex> hold(list.lock);
-        return list.words.add(text);
+        try {
+            return list.words.add(text);
+        } catch (const std::invalid_argument& e) {
+            throw Failure(wordlist_WordError_InvalidWord, e.what());
+        }
     });
 }
 

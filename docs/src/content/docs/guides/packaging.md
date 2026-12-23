@@ -137,9 +137,10 @@ a note.
 | `android-x64` | `x86_64-linux-android` | `kotlin` (and `c`) |
 | `wasm32` | `wasm32-unknown-unknown` | `wasm` (and `c`) |
 
-**Platforms without an ID.** Any other name is an error. In particular, there's
+**Platforms without an ID.** `--platforms` rejects any other name, and
+`--binaries` ignores a directory with any other name. In particular, there's
 no ID for 32-bit Android, Windows on ARM64, or a Linux distribution that uses
-musl, such as Alpine. For one of those, build the library with Cargo and put it
+musl, such as Alpine. For one of those, build the library yourself and put it
 where the target's bindings look for it, which its page under
 [Generators](/generators/) describes. WeaveFFI doesn't test these platforms.
 
@@ -162,6 +163,10 @@ links it. `package` reads that version from the library and puts it in the
 wheel's tag (`manylinux_2_17` at the oldest), so `pip` refuses a wheel the
 system is too old for. The other targets find out only when the library fails to
 load. To support older distributions, build on an old one.
+
+A library that contains C++ also needs a new enough libstdc++, which the wheel's
+tag doesn't cover. Build it on an old distribution too, or link it with
+`-static-libstdc++ -static-libgcc`.
 
 ## Swift and the XCFramework
 
@@ -196,8 +201,8 @@ whether existing bindings still load after each change:
 | Rename a parameter or a field | yes |
 | Edit documentation, a deprecation note, or an error message | yes |
 | Reorder functions, types, or modules | yes |
-| Add, remove, or reorder a record's fields, or change a field's type | no |
-| Add, remove, rename, or renumber an enum variant | no |
+| Add, remove, or reorder the fields of a record or an enum variant, or change a field's type | no |
+| Add, remove, rename, renumber, or reorder enum variants | no |
 | Change an error code's number or fields | no |
 | Add a callback method anywhere but the end, or reorder them | no |
 | Change a function's parameters, return type, or `throws` | no |
@@ -292,6 +297,14 @@ preinstalled on GitHub's images). A platform you can't build can be dropped
 from the matrix; every target packages whatever subset is present.
 
 GitHub's newest Ubuntu image has a recent glibc, so the libraries it links may
-not load on older distributions. To support those, run the Linux builds in a
-container of the oldest one, with the job's `container` key (see
-[Platforms](#platforms)).
+not load on older distributions (see [Platforms](#platforms)). To support those,
+build in a container that has an older one:
+
+1. Move `linux-x64` to a row of its own, because the container has no NDK for the
+   Android platforms.
+2. Add `container: quay.io/pypa/manylinux_2_28_x86_64` to that row, and the
+   `_aarch64` image to the `linux-arm64` row.
+3. Set `container: ${{ matrix.container }}` on the job. Rows without a value run
+   on the runner itself.
+4. Give the rows different artifact names, because two of them now use the same
+   runner.
