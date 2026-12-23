@@ -155,10 +155,10 @@ file the targets render, without writing.
 ## CI
 
 `weaveffi generate --check` renders in memory and compares with the output
-directory without writing anything:
+directory without writing anything. Without an input, it uses `[project]`:
 
 ```bash
-weaveffi generate --check                       # uses [project]
+weaveffi generate --check
 weaveffi generate path/to/crate -o bindings --target c,swift --check
 ```
 

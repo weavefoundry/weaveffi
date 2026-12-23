@@ -147,6 +147,10 @@ run, however deep the nesting:
 - An **object** inside a buffer is the exception. The buffer holds it as a
   **token**: its pointer, carrying one strong reference that the reader adopts.
 
+In C, you don't write this encoding yourself: the generated
+[`{library}_buffer.h`](/generators/c/#value-buffers-and-library_bufferh) has a
+struct and conversion functions for each type.
+
 Inside a buffer, optional scalars and numeric lists use the buffer encoding
 like every other type.
 
@@ -403,7 +407,7 @@ message so the bug can be diagnosed from the report:
 
 - In **C**, the caller reads `err.code` itself.
 - **Swift**, which has no unchecked errors, stops with `fatalError`.
-- **Go** panics.
+- **Go** panics, except in an async function, which returns the error.
 - **Every other target** throws an error type outside the domain hierarchy;
   each language page names it.
 
@@ -428,6 +432,10 @@ report a stale or mismatched library and carry on:
 The message names the declaration that's missing or changed ("`Store.get`
 changed since these bindings were generated"). Declarations the library has
 and the bindings don't are fine.
+
+C, C++, Swift, and Go link the library, so a *missing* declaration never reaches
+the check. The linker or the system's loader reports an undefined symbol instead,
+and a program that's already built doesn't start.
 
 ### Payloads
 

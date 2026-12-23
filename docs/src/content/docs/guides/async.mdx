@@ -125,7 +125,9 @@ it at its next suspension point, and RAII guards run as usual. Poll
 `cancel.is_cancelled()` only for cooperative cleanup of work the future
 doesn't own, such as a thread it spawned (the `kvstore` sample's
 `Store::compact` stops its background pause that way). A future that never
-suspends can't be interrupted; it runs to completion and its result wins.
+suspends can't be interrupted: it runs to completion, and the call completes with
+its result. Some bindings return that result, but Python and Kotlin still raise
+their cancellation error.
 
 ## Per-target surface
 
@@ -206,7 +208,9 @@ call completes with `-2`. A thread that can't start completes the call with
 ### A custom spawner
 
 Call `weaveffi::set_spawner` once at startup, before the first async launch; it
-overrides both defaults. It accepts any `Fn(BoxFuture) + Send + Sync + 'static`:
+overrides both defaults. A library has no `main`, so export a function that builds
+your runtime and calls `set_spawner`, and have consumers call it first. The
+spawner can be any `Fn(BoxFuture) + Send + Sync + 'static`:
 
 ```rust
 {{#include ../../../examples/macro-tour/src/lib.rs:spawner}}

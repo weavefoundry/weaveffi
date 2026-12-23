@@ -231,17 +231,24 @@ which `missing_docs` covers):
 | `clippy::doc_markdown` | Backticks around code-like identifiers |
 
 CI runs these through the existing gates, so missing or malformed docs
-fail the build. Check your changes locally before pushing:
+fail the build. Check your changes locally before pushing.
+
+Lint everything, including the doc lints:
 
 ```bash
-# Lint everything, including the doc lints (warnings are denied).
 cargo clippy --workspace --all-targets -- -D warnings
+```
 
-# Build the API docs the way the rustdoc job does.
+Build the API docs the way the rustdoc job does:
+
+```bash
 RUSTDOCFLAGS="-D warnings -D rustdoc::all -D rustdoc::missing_crate_level_docs" \
     cargo doc --workspace --no-deps
+```
 
-# Or run formatting, clippy, and rustdoc together.
+Or run formatting, Clippy, and rustdoc together:
+
+```bash
 just check
 ```
 

@@ -395,15 +395,15 @@ redact the CLI version, so a version bump doesn't touch them.
 
 Day to day:
 
-```bash
-just check                       # fmt, clippy (with the doc lints), rustdoc
-just test                        # every test; fails on snapshot drift
-just snapshots                   # accept reviewed snapshot changes
-just fixtures swift              # fixture compile check for one target
-ONLY=python just conformance     # conformance lanes for one language
-just docs                        # build the playground and this site
-just docs-dev                    # preview this site locally
-```
+| Command | What it does |
+|---------|--------------|
+| `just check` | Runs rustfmt, Clippy (with the doc lints), and rustdoc |
+| `just test` | Runs every test, and fails on snapshot drift |
+| `just snapshots` | Accepts reviewed snapshot changes |
+| `just fixtures swift` | Compile-checks the fixtures for one target |
+| `ONLY=python just conformance` | Runs the conformance lanes for one language |
+| `just docs` | Builds the playground and this site |
+| `just docs-dev` | Previews this site locally |
 
 See [CONTRIBUTING.md](https://github.com/weavefoundry/weaveffi/blob/main/CONTRIBUTING.md)
 for the full workflow.

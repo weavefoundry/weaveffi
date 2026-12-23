@@ -152,9 +152,11 @@ The C lanes also implement a producer by hand (`c-producer-exports`) and check
 that it exports every symbol the header requires. The `c-examples` lane builds
 and calls the three [C and C++ producers these docs show](/samples/#examples).
 
+Run every lane, one language, or a language and a single lane:
+
 ```bash
-bash conformance/run.sh                        # every lane
-ONLY=python bash conformance/run.sh            # one language
+bash conformance/run.sh
+ONLY=python bash conformance/run.sh
 ONLY=c,go-kvstore SKIP_GEN=1 bash conformance/run.sh
 ```
 

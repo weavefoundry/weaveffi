@@ -153,7 +153,8 @@ copy.
 ### Rejected arguments
 
 An argument that fails a check in the table fails the call with `-3` and a
-message of the form `{param}: {message}`, which quotes the rejected value:
+message of the form `{param}: {message}`. For an enum or a `char` passed
+directly, the message quotes the rejected value:
 
 - `value: "ab" is not a valid char`
 - `mode: 7 is not a valid Mode`
@@ -261,7 +262,8 @@ A record or rich enum crosses as a value buffer. A C-style enum crosses as its
 - **Discriminants.** A variant's discriminant is its `= value`, an integer
   literal that fits in an `i32`, or one more than the previous variant's
   (`Kind::Other` is `11`). A rich enum's discriminants are the tags in its
-  buffer encoding.
+  buffer encoding. Rust requires `#[repr(i32)]` on a rich enum that sets any of
+  them.
 - **Fields.** A field may be any value type, including `usize`, `char`, a
   custom type, and an object. A rich enum's variants use named fields or none
   (tuple variants are rejected).
@@ -291,7 +293,9 @@ on a struct:
   a `Timeout` parameter is a `u64`.
 - `lift: fn(R) -> Result<T, E>` with `E: Display` runs on the way in. A failure
   fails the call with the marshalling code `-3` and `E`'s message, prefixed
-  with the parameter's name (`email: "ada" is not an email address`).
+  with the parameter's name (`email: "ada" is not an email address`). Inside a
+  value buffer (an optional, a list, a map, or a record field), `E`'s message is
+  lost, and the error says only that a custom type rejected its value.
 - `lower: fn(&T) -> R` runs on the way out.
 
 A custom type works as a parameter, return, async result, iterator item,

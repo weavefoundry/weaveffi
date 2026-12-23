@@ -40,10 +40,14 @@ Start with safe Rust (no `unsafe` glue) or a language-neutral YAML or JSON IDL. 
 {{#include examples/getting-started/src/lib.rs:lib}}
 ```
 
+Install the CLI with Cargo, or with `brew install weavefoundry/tap/weaveffi`.
+`init` writes a `weaveffi.toml` that points at this crate. `generate` builds the
+library, reads the API embedded in it, and writes the bindings:
+
 ```bash
-cargo install weaveffi-cli   # or: brew install weavefoundry/tap/weaveffi
-weaveffi init                # writes weaveffi.toml pointing at this crate
-weaveffi generate            # builds the library, reads its embedded API, writes targets
+cargo install weaveffi-cli
+weaveffi init
+weaveffi generate
 ```
 
   </TabItem>
@@ -82,8 +86,10 @@ functions:
     return: string
 ```
 
+This writes the C header to implement, and the Python package:
+
 ```bash
-weaveffi generate mathlib.yml --target c,python   # the C header to implement, plus the Python package
+weaveffi generate mathlib.yml --target c,python
 ```
 
   </TabItem>

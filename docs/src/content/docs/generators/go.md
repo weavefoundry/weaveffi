@@ -95,11 +95,12 @@ go get kvstore
 ```
 
 The bindings include the bundled header and link with `-l{library}`, so you
-supply only the library's directory:
+supply only the library's directory (on macOS, the second variable is
+`DYLD_LIBRARY_PATH`):
 
 ```bash
 export CGO_LDFLAGS="-L/path/to/lib"
-export LD_LIBRARY_PATH="/path/to/lib"   # DYLD_LIBRARY_PATH on macOS
+export LD_LIBRARY_PATH="/path/to/lib"
 go build ./...
 ```
 

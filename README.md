@@ -93,9 +93,12 @@ and the samples in [`samples/`](docs/src/content/docs/samples.md) use every feat
 **3. Generate bindings.** The package name, the C prefix (`mathlib_`), and
 the library name all come from the crate.
 
+`init` writes a `weaveffi.toml` for this crate, with the targets `c` and `python`.
+`generate` writes the bindings to `./bindings`:
+
 ```bash
-weaveffi init           # writes weaveffi.toml: input = "." (this crate), targets = ["c", "python"]
-weaveffi generate       # builds libmathlib, reads its API, writes the targets to ./bindings
+weaveffi init
+weaveffi generate
 ```
 
 `weaveffi generate` builds the crate (with your Cargo features, `-F`) and
@@ -189,10 +192,21 @@ pages have the details: type mapping, naming, loading, and known limits.
 
 ## Install
 
+Build it from source:
+
 ```bash
-cargo install weaveffi-cli                # from source
-cargo binstall weaveffi-cli               # prebuilt
-brew install weavefoundry/tap/weaveffi    # prebuilt, macOS and Linux
+cargo install weaveffi-cli
+```
+
+Or install a prebuilt copy, with cargo-binstall or with Homebrew on macOS and
+Linux:
+
+```bash
+cargo binstall weaveffi-cli
+```
+
+```bash
+brew install weavefoundry/tap/weaveffi
 ```
 
 Prebuilt archives for Linux (x64, arm64), macOS (x64, arm64), and Windows

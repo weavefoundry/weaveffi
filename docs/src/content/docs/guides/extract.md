@@ -13,10 +13,14 @@ with: `#[cfg]`, Cargo features, type aliases, and macro expansion all resolved.
 A Rust project's input is the crate: its directory (`[project] input = "."`,
 which `weaveffi init` writes) or its `Cargo.toml`.
 
+By default, `generate` builds the crate with the dev profile and reads the result.
+You can also read a release build, turn on Cargo features, or read a library that
+you've already built:
+
 ```bash
-weaveffi generate                    # build the crate (dev profile), read it, generate
-weaveffi generate --profile release  # read a release build instead
-weaveffi generate -F sync,metrics    # build it with Cargo features
+weaveffi generate
+weaveffi generate --profile release
+weaveffi generate -F sync,metrics
 weaveffi generate --library target/x86_64-unknown-linux-gnu/release/libkvstore.so
 ```
 
@@ -44,12 +48,13 @@ for the crate.
 
 `weaveffi extract` prints the API the library embeds as an IDL document,
 which is useful for reviewing the API surface, committing a canonical IDL
-next to the crate, or handing the API to a non-Rust implementation.
+next to the crate, or handing the API to a non-Rust implementation. With no
+arguments, it reads the project's crate and prints YAML:
 
 ```bash
-weaveffi extract                       # the project's crate, YAML to stdout
+weaveffi extract
 weaveffi extract path/to/crate -o api.yml
-weaveffi extract -f json -o api.json   # JSON
+weaveffi extract -f json -o api.json
 weaveffi extract --library target/debug/libkvstore.dylib
 ```
 

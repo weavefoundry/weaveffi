@@ -18,10 +18,10 @@ cd weaveffi
 cargo build --workspace
 ```
 
-4. Run all tests:
+4. Run all tests (without `just`, run `cargo insta test --workspace --check`):
 
 ```bash
-just test        # or: cargo insta test --workspace --check
+just test
 ```
 
 
@@ -39,14 +39,14 @@ Unsolicited pull requests for issues that are already assigned or already have a
 
 The `justfile` wraps the commands CI runs:
 
-```bash
-just check                       # cargo fmt --check, clippy -D warnings (with the doc lints), rustdoc -D warnings
-just test                        # cargo insta test --workspace --check: every test, failing on snapshot drift
-just snapshots                   # accept snapshot changes after reviewing them
-just fixtures [targets...]       # compile-check generated fixtures with each language's toolchain
-just conformance                 # end-to-end conformance harness (ONLY=python just conformance)
-just docs                        # build the playground and the Starlight docs site
-```
+| Command | What it does |
+|---------|--------------|
+| `just check` | Runs `cargo fmt --check`, Clippy (with the doc lints), and rustdoc, denying warnings |
+| `just test` | Runs every test with `cargo insta test --workspace --check`, which fails on snapshot drift |
+| `just snapshots` | Accepts snapshot changes after you review them |
+| `just fixtures [targets...]` | Compile-checks the generated fixtures with each language's toolchain |
+| `just conformance` | Runs the end-to-end conformance harness (for one language, `ONLY=python just conformance`) |
+| `just docs` | Builds the playground and the Starlight docs site |
 
 Run `just check` and `just test` before every push. Changes to a generator
 should also pass that target's fixture check and conformance lanes.
@@ -63,12 +63,13 @@ the C target's own header instead. The other fixtures are covered by the
 fixture compile checks, the determinism test, and targeted assertions in
 each target's `tests.rs` (which should test only target-specific naming,
 escaping, and configuration, not what the snapshot already pins). When
-output changes on purpose:
+output changes on purpose, write the new output to `.snap.new` files, then review
+it (`a` accepts, `r` rejects, and `s` skips):
 
 ```bash
 cargo install cargo-insta --locked
-cargo insta test --workspace     # writes .snap.new files for changed output
-cargo insta review               # a accepts, r rejects, s skips
+cargo insta test --workspace
+cargo insta review
 ```
 
 Review every diff. Commit accepted `.snap` files in the same commit as the
@@ -99,10 +100,13 @@ counter at zero. A new feature belongs in `samples/kvstore` (or in
 `samples/codec`'s vector table, for a new wire shape), with assertions in
 every language's consumer.
 
+Run one language, run a language and a single lane, or skip lanes and reuse the
+generated bindings:
+
 ```bash
-cargo xtask conformance --only python            # one language
-cargo xtask conformance --only c,go-kvstore       # a language plus one lane
-cargo xtask conformance --skip wasm --no-gen      # skip lanes; reuse generated bindings
+cargo xtask conformance --only python
+cargo xtask conformance --only c,go-kvstore
+cargo xtask conformance --skip wasm --no-gen
 ```
 
 `--lane-timeout` (or `LANE_TIMEOUT`) sets the per-lane limit in seconds

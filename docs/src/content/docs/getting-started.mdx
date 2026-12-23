@@ -147,11 +147,12 @@ Save this as `main.c` in the crate root:
 {{#include ../../examples/getting-started/main.c}}
 ```
 
-Build it against the library `weaveffi generate` built:
+Build it against the library `weaveffi generate` built. On Linux, the variable is
+`LD_LIBRARY_PATH`:
 
 ```bash
 cc -I bindings/c main.c -L target/debug -lmathlib -o main
-DYLD_LIBRARY_PATH=target/debug ./main    # LD_LIBRARY_PATH on Linux
+DYLD_LIBRARY_PATH=target/debug ./main
 ```
 
 ```text
@@ -240,11 +241,12 @@ Windows, `wasm32`), every target's artifacts, and publishing.
 
 A producer doesn't have to be Rust. Start from an IDL, generate the C header,
 and implement it in any language that can export C symbols. Outside a Rust
-crate, `weaveffi init` writes a starter IDL and a `weaveffi.toml`:
+crate, `weaveffi init` writes a starter IDL, here `greeter.yml`, and a
+`weaveffi.toml`:
 
 ```bash
 cd .. && mkdir greeter && cd greeter
-weaveffi init           # writes greeter.yml and weaveffi.toml
+weaveffi init
 ```
 
 Edit `greeter.yml` to declare the API (the [IDL reference](/reference/idl/)
@@ -261,10 +263,10 @@ prefix and the library are both `greeter`:
 {{#include ../../examples/idl/greeter/weaveffi.toml:config}}
 ```
 
-Generate the header, then implement it in `greeter.c`:
+Generate the header, `bindings/c/greeter.h`, then implement it in `greeter.c`:
 
 ```bash
-weaveffi generate --target c     # writes bindings/c/greeter.h
+weaveffi generate --target c
 ```
 
 The file defines `GREETER_BUILD` and includes the header, then implements
@@ -297,13 +299,13 @@ On macOS, add `-install_name @rpath/libgreeter.dylib` if a C, C++, Swift, or Go
 program will link the library.
 
 Then run `weaveffi generate` for the other targets; they load it exactly as
-they load a Rust producer. From Python, for example (in the virtual
-environment from earlier):
+they load a Rust producer. From Python, for example, this prints `5` (in the
+virtual environment from earlier):
 
 ```bash
 weaveffi generate --target python
 pip install ./bindings/python
-GREETER_LIBRARY=$PWD/libgreeter.so python3 -c "import greeter; print(greeter.add(2, 3))"   # 5
+GREETER_LIBRARY=$PWD/libgreeter.so python3 -c "import greeter; print(greeter.add(2, 3))"
 ```
 
 [Writing a Producer in C or C++](/guides/c-producer/) continues from here with records,
