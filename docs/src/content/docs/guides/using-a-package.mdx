@@ -97,7 +97,9 @@ If other people build your app, list the folder in its `nuget.config` too.
   </TabItem>
   <TabItem label="Go">
 
-You need Go 1.24 or later and a C compiler, because the package uses cgo. Point
+You need Go 1.24 or later and a C compiler, because the package uses cgo. On Windows,
+that means GCC, such as MinGW-w64, and `kvstore.dll` must be [on your
+`PATH`](/generators/go/#packaging). Point
 your module at the directory you were given. Its name is on the `module` line of
 the package's `go.mod`:
 
@@ -140,7 +142,7 @@ target_link_libraries(app PRIVATE kvstore::cpp)
 ```
 
 For the C archive, use CMake 3.15 or later and link `kvstore::kvstore` instead.
-To ship your program, see
+To ship your program, or to run it at all on Windows, see
 [where the library goes](/generators/cpp/#ship-the-library-with-your-program).
 
   </TabItem>
@@ -351,6 +353,7 @@ into your app.
 | `can't open 'libkvstore.so'` (or `'kvstore.dll'`) | Dart on Linux (or Windows) |
 | `Library not loaded: @rpath/libkvstore.dylib` | Go, C, and C++ on macOS |
 | `error while loading shared libraries` | Go, C, and C++ on Linux |
+| `0xc0000135`, or a message that `kvstore.dll` wasn't found | Go, C, and C++ on Windows |
 
 These all mean that the package couldn't find the library, or found a file that
 doesn't work on this computer, such as one built for another processor. The rest

@@ -74,7 +74,8 @@ good copy elsewhere. Otherwise, it looks in these places, in order:
   the JAR. A stale library in either of the first two wins.
 
 **C, C++, Swift, and Go** link the library when they're built, so they need it on
-the linker's and the loader's search paths. On macOS, System Integrity Protection
+the linker's and the loader's search paths. On Windows, the loader looks beside the
+program and on `PATH`. On macOS, System Integrity Protection
 strips `DYLD_LIBRARY_PATH` from any process started through a protected binary
 (`/bin/sh`, `/usr/bin/env`, the system `python3`), so prefer an rpath set at link
 time (`-Wl,-rpath,/path/to/lib`) over that variable.

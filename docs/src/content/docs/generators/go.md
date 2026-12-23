@@ -457,14 +457,15 @@ library for each `GOOS` and `GOARCH`, so consumers don't need `CGO_LDFLAGS`:
 ```
 
 `${SRCDIR}` expands to the module's directory (in the module cache, for a
-dependency), so a program runs without a loader path on the machine that built
-it. A binary you ship elsewhere still needs the library beside it or on the
-loader's path:
+dependency), so on macOS and Linux a program runs without a loader path on the
+machine that built it. A binary you ship elsewhere still needs the library beside it or
+on the loader's path:
 
 - On Linux, copy the library beside the program, and build with
   `export CGO_LDFLAGS='-Wl,-rpath,$ORIGIN'`. Keep the single quotes, or the shell
   removes `$ORIGIN`. On macOS, do the same with `@executable_path` in place of `$ORIGIN`.
-- Windows has no rpath, so put the DLL next to the executable or on `PATH`.
+- Windows has no rpath, so even on your own machine, put the DLL next to the executable
+  or add its directory, `lib/windows-x64`, to `PATH`. `go run` and `go test` need `PATH`.
 
 Android, iOS, and `wasm32` libraries aren't bundled. Publish the module by
 pushing the directory to the module path's repository; see

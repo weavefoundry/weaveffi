@@ -661,7 +661,8 @@ keep one, add `std::backtrace::Backtrace::force_capture()` to the message.
 To read crash reports from native code, set `debug = "line-tables-only"` and
 `split-debuginfo = "packed"` in the profile you ship. On macOS, keep
 `lib{library}.dylib.dSYM` from `target/<triple>/release/deps/` for each release,
-because `weaveffi build` doesn't copy it. On Linux and Android, the line tables stay
+because `weaveffi build` doesn't copy it. On Windows, keep `{library}.pdb` from
+`target/<triple>/release/`. On Linux and Android, the line tables stay
 in the library itself, so leave out `strip = true` or keep an unstripped copy.
 
 ## Leak checks

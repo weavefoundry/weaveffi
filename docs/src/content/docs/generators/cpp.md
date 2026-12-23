@@ -94,8 +94,8 @@ headers can be included in one translation unit, in either order.
 
 ### Ship the library with your program
 
-A program doesn't contain the library. One that CMake built runs on your own
-machine because CMake records the library's full path, but it fails on another
+A program doesn't contain the library. On macOS and Linux, one that CMake built runs on
+your own machine because CMake records the library's full path, but it fails on another
 computer. To ship it, put the library next to the program and tell the loader to
 look there:
 
@@ -111,12 +111,22 @@ install(FILES $<TARGET_FILE:kvstore> DESTINATION .)
 
 `cmake --install build --prefix out` (CMake 3.15 or later) then writes both files to
 `out/`. This works as is with the archives `weaveffi package` writes, for C and C++ alike.
-Two cases differ:
+Three cases differ:
 
 - **Visual Studio or Xcode.** Pass `--config Release` when you build and when you install.
 - **The generated directory.** It has no `kvstore` target, so install the file itself:
   `install(FILES ${KVSTORE_LIBRARY} DESTINATION .)`. With MSVC, that variable names the
   import library, so give the path of `kvstore.dll` instead.
+- **Windows.** CMake can't record a path there, so the program needs the DLL beside it even
+  on your own machine. To run it from the build directory, copy the DLL after each build:
+
+  ```cmake
+  if(WIN32)
+    add_custom_command(TARGET app POST_BUILD
+      COMMAND ${CMAKE_COMMAND} -E copy_if_different
+              $<TARGET_FILE:kvstore> $<TARGET_FILE_DIR:app>)
+  endif()
+  ```
 
 Without CMake, link with `-Wl,-rpath,@executable_path` on macOS or
 `-Wl,-rpath,'$ORIGIN'` on Linux. Windows has no rpath, but it looks for the DLL

@@ -339,7 +339,7 @@ app's code:
 
 Commit your bindings with each release, and keep `c` in `targets` so that they include the
 C header. Before the next release, compare the header with the one at the last release's
-tag:
+tag. (On Windows, use Git Bash, which has `grep`.)
 
 ```bash
 weaveffi generate --target c

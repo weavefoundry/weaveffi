@@ -285,6 +285,10 @@ On Windows with MinGW, `-static` keeps the DLL from needing MinGW's own runtime 
 gcc -shared -static -I bindings/c notebook.c "-Wl,--out-implib,notebook.dll.lib" -o notebook.dll
 ```
 
+Visual Studio 2022 17.5 or later can build a producer too, but not this notebook, which
+uses POSIX threads. The runtime functions use C11 atomics, so compile them with
+`/std:c11 /experimental:c11atomics`.
+
 ### With CMake
 
 CMake sets the soname and the install name for you:
@@ -295,6 +299,9 @@ target_include_directories(notebook PRIVATE bindings/c)
 if(WIN32) # write notebook.dll and notebook.dll.lib
   set_target_properties(notebook PROPERTIES
     PREFIX "" IMPORT_PREFIX "" IMPORT_SUFFIX ".dll.lib")
+endif()
+if(MINGW) # don't depend on MinGW's own DLLs
+  target_link_options(notebook PRIVATE -static)
 endif()
 ```
 

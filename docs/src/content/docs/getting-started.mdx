@@ -24,8 +24,9 @@ project, which CI builds and calls on Linux and macOS.
 ## Install the CLI
 
 You need a stable [Rust toolchain](https://rustup.rs/), 1.89 or newer. The
-steps that call the library also need a C compiler and Python 3.10 or newer,
-and their shell commands are written for macOS and Linux.
+steps that call the library also need a C compiler and Python 3.10 or newer.
+Their shell commands are written for macOS and Linux, so see [On
+Windows](#on-windows) for what differs there.
 
 Install the `weaveffi` CLI with Cargo, `cargo-binstall`, or Homebrew:
 
@@ -58,6 +59,19 @@ weaveffi --version
 
 To set up tab completion in your shell, see
 [Shell Completions](/reference/completions/).
+
+### On Windows
+
+The `cargo` and `weaveffi` commands on this page work as written in PowerShell. For the
+others:
+
+- **File names.** The library is `mathlib.dll`, without the `lib` prefix. Visual Studio
+  links programs with the `mathlib.dll.lib` beside it.
+- **Variables.** Where a command starts with `NAME=value`, set the variable on a line of
+  its own first, as in `$Env:GREETER_LIBRARY = "$PWD\greeter.dll"`.
+- **C, C++, and Go programs.** Windows looks for the DLL beside the program and on `PATH`.
+- **Wildcards.** PowerShell doesn't expand the `*` in a file name, so type the wheel's
+  whole name, such as `mathlib-0.1.0-py3-none-win_amd64.whl`.
 
 ## Write the producer
 
@@ -151,6 +165,16 @@ Linux, use `LD_LIBRARY_PATH` in place of `DYLD_LIBRARY_PATH`:
 cc -I bindings/c main.c -L target/debug -lmathlib -o main
 DYLD_LIBRARY_PATH=target/debug ./main
 ```
+
+On Windows, use Visual Studio's x64 Native Tools Command Prompt (the plain Developer
+prompts build 32-bit programs), and put the program beside the DLL:
+
+```bat
+cl /I bindings\c main.c target\debug\mathlib.dll.lib /Fe:target\debug\main.exe
+target\debug\main
+```
+
+The program prints this:
 
 ```text
 2 + 3 = 5
@@ -289,6 +313,8 @@ exports the symbols on Windows too:
 ```bash
 cc -shared -fPIC -I bindings/c greeter.c -o libgreeter.so
 ```
+
+On Windows, use the MinGW command in [Build it](/guides/c-producer/#build-it).
 
 If a C, C++, Swift, or Go program will link the library, also name it: add
 `-Wl,-soname,libgreeter.so` on Linux or `-install_name @rpath/libgreeter.dylib` on macOS.

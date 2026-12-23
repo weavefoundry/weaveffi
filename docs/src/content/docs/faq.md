@@ -175,7 +175,8 @@ The CLI is plain Rust and runs on Windows, and the workspace's tests run on
 Windows in CI. Generated headers carry an export macro (`KVSTORE_API` for a
 library named `kvstore`) that resolves to `__declspec(dllimport)` for consumers
 and `dllexport` when a C or C++ producer defines `KVSTORE_BUILD`. Every loader
-looks for the Windows file name, `kvstore.dll`.
+looks for the Windows file name, `kvstore.dll`. [Getting
+Started](/getting-started/#on-windows) says how its commands differ on Windows.
 
 The conformance harness runs every language on Linux and macOS, and the
 Python, .NET, and Node.js lanes on Windows too. Windows lanes for the other
