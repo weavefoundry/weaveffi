@@ -127,6 +127,10 @@ compiled for. To make the packages declare the same versions, also set
 `min_macos` and `min_ios` in `[generators.swift]`, and `min_sdk` in
 `[generators.kotlin]`.
 
+After you change a deployment target, run `cargo clean` before you build. Otherwise, Cargo
+reuses the old library, and a wheel can claim to support a macOS version that its library
+doesn't ([issue 88](https://github.com/weavefoundry/weaveffi/issues/88)).
+
 **Features reach every build.** `-F`/`--features`, `--all-features`, and
 `--no-default-features` on `generate`, `validate`, `extract`, `build`, or
 `package` replace the three feature keys, and whichever set applies is passed

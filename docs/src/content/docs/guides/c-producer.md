@@ -292,7 +292,8 @@ the shared library:
 
 - Swift needs a static library, `libnotebook.a`, for each Apple platform.
 - C and C++ consumers on Windows need the import library, which must be named
-  `notebook.dll.lib`.
+  `notebook.dll.lib`. If it's missing or has another name, `package` leaves it out without
+  a warning ([issue 102](https://github.com/weavefoundry/weaveffi/issues/102)).
 
 ## Wrapping a C++ library
 

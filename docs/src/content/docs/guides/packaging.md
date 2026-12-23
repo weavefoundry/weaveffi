@@ -79,8 +79,10 @@ directory, so package one producer before you build the next, or give each its o
 
 For Apple platforms, `build` sets `MACOSX_DEPLOYMENT_TARGET` and
 `IPHONEOS_DEPLOYMENT_TARGET` from `[build]`. `package` puts that macOS version in the
-wheel's name without checking the library, so if you build the library another way,
-compile it with the same `MACOSX_DEPLOYMENT_TARGET`.
+wheel's name without checking the library. So run `cargo clean` after you change the
+setting, because Cargo otherwise reuses the old library ([issue
+88](https://github.com/weavefoundry/weaveffi/issues/88)). If you build the library another
+way, compile it with the same `MACOSX_DEPLOYMENT_TARGET`.
 
 For Android, `build` finds the NDK (`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest
 `ndk/<version>` of the Android SDK) and points Cargo's linker and the `cc` crate's C
@@ -179,7 +181,8 @@ library yourself and put it where the target's bindings look for it, which its p
 [Generators](/generators/) describes. WeaveFFI doesn't test these platforms.
 
 `--platforms` rejects a name that isn't in the table above, and `--binaries` ignores a
-directory with such a name.
+directory with such a name, without a warning ([issue
+101](https://github.com/weavefoundry/weaveffi/issues/101)).
 
 ### 32-bit Android phones
 
