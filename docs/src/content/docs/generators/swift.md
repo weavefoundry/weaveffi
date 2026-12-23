@@ -1,6 +1,7 @@
---- title: "Swift" description: "Use the SwiftPM package WeaveFFI generates:
-linking, load-time checks, type mapping, ARC-managed objects, errors, async,
-callbacks, and XCFrameworks." ---
+---
+title: "Swift"
+description: "Use the SwiftPM package WeaveFFI generates: linking, load-time checks, type mapping, ARC-managed objects, errors, async, callbacks, and XCFrameworks."
+---
 
 The Swift target emits a standalone SwiftPM package that wraps the [C
 ABI](/reference/abi/) (revision 6) in idiomatic Swift. Records and rich enums

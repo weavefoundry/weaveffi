@@ -1,6 +1,7 @@
---- title: "IDL Schema" description: "The YAML and JSON format of a WeaveFFI
-IDL, schema 0.13.0: every key, type, and naming rule, multi-file imports, and
-each validation error." ---
+---
+title: "IDL Schema"
+description: "The YAML and JSON format of a WeaveFFI IDL, schema 0.13.0: every key, type, and naming rule, multi-file imports, and each validation error."
+---
 
 An IDL (interface definition language) document describes one library's API:
 its records, enums, error domains, interfaces, callback interfaces, and

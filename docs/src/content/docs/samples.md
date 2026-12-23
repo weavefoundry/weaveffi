@@ -1,5 +1,7 @@
---- title: "Samples and Examples" description: "Tour of the tested documentation
-examples and the calculator, codec, and kvstore conformance samples." ---
+---
+title: "Samples and Examples"
+description: "Tour of the tested documentation examples and the calculator, codec, and kvstore conformance samples."
+---
 
 The repository has two sets of producers. The **examples** in `examples/`
 are the code these docs show: small crates whose tests call their C

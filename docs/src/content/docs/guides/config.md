@@ -1,6 +1,7 @@
---- title: "Project Configuration" description: "Configure project discovery,
-package identity, Cargo features, per-target options, generation records, and CI
-drift checks in weaveffi.toml." ---
+---
+title: "Project Configuration"
+description: "Configure project discovery, package identity, Cargo features, per-target options, generation records, and CI drift checks in weaveffi.toml."
+---
 
 A project's settings live in one `weaveffi.toml` at its root. The API
 definition (a Rust producer crate or an IDL) describes only the API; this

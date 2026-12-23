@@ -1,6 +1,7 @@
---- title: ".NET" description: "Use the C# class library WeaveFFI generates for
-.NET 8 and later: loading, type mapping, disposal, typed exceptions, Tasks,
-callbacks, and NuGet packages." ---
+---
+title: ".NET"
+description: "Use the C# class library WeaveFFI generates for .NET 8 and later: loading, type mapping, disposal, typed exceptions, Tasks, callbacks, and NuGet packages."
+---
 
 The .NET target emits a standalone C# class library over the [C
 ABI](/reference/abi/) (revision 6). Records become C# records, interfaces

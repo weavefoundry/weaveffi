@@ -1,6 +1,7 @@
---- title: "Go" description: "Use the cgo module WeaveFFI generates for Go 1.24
-and later: linking, load-time checks, type mapping, errors, contexts, callbacks,
-and iter.Seq iterators." ---
+---
+title: "Go"
+description: "Use the cgo module WeaveFFI generates for Go 1.24 and later: linking, load-time checks, type mapping, errors, contexts, callbacks, and iter.Seq iterators."
+---
 
 The Go target emits a self-contained cgo module that binds the library's [C
 ABI](/reference/abi/) (revision 6). Records and rich enums are plain Go values,

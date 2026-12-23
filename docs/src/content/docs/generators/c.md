@@ -1,6 +1,7 @@
---- title: "C" description: "Call a WeaveFFI library from C: the generated
-header and value-buffer helpers, linking, load-time checks, ownership, errors,
-async calls, and callbacks." ---
+---
+title: "C"
+description: "Call a WeaveFFI library from C: the generated header and value-buffer helpers, linking, load-time checks, ownership, errors, async calls, and callbacks."
+---
 
 The C target emits the canonical header for a library's [C
 ABI](/reference/abi/) (revision 6). Every other target binds to the symbols it

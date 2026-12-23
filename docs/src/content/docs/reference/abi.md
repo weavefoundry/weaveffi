@@ -1,6 +1,7 @@
---- title: "C ABI Contract" description: "Normative specification for WeaveFFI C
-ABI revision 6: C types, signatures, contract hashes, runtime symbols,
-ownership, callbacks, and async." ---
+---
+title: "C ABI Contract"
+description: "Normative specification for WeaveFFI C ABI revision 6: C types, signatures, contract hashes, runtime symbols, ownership, callbacks, and async."
+---
 
 This page is the normative description of the WeaveFFI C ABI, **revision 6**.
 The producer macros implement it, the C generator renders it as a header,

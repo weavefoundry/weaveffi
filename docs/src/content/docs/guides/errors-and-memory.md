@@ -1,6 +1,7 @@
---- title: "Errors and Memory" description: "Ownership rules, runs, objects,
-callback vtables, open error domains, the trap policy, and leak checking across
-the C ABI." ---
+---
+title: "Errors and Memory"
+description: "Ownership rules, runs, objects, callback vtables, open error domains, the trap policy, and leak checking across the C ABI."
+---
 
 This guide states who owns every value that crosses the C ABI and how failures
 travel back to the caller. The generated bindings follow these rules for you;

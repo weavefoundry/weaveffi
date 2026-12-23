@@ -1,6 +1,7 @@
---- title: "Packaging" description: "Cross-compile a Rust producer per platform
-with weaveffi build and create publishable per-ecosystem artifacts with weaveffi
-package." ---
+---
+title: "Packaging"
+description: "Cross-compile a Rust producer per platform with weaveffi build and create publishable per-ecosystem artifacts with weaveffi package."
+---
 
 `weaveffi generate` emits binding source. Shipping it takes two more steps:
 `weaveffi build` cross-compiles the Rust producer once per platform, and

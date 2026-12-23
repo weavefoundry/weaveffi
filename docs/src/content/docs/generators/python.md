@@ -1,6 +1,7 @@
---- title: "Python" description: "Use the pure-Python ctypes package WeaveFFI
-generates: install, loading, type mapping, exceptions, asyncio, callbacks,
-iterators, and platform wheels." ---
+---
+title: "Python"
+description: "Use the pure-Python ctypes package WeaveFFI generates: install, loading, type mapping, exceptions, asyncio, callbacks, iterators, and platform wheels."
+---
 
 The Python target produces a pip-installable package of pure-Python `ctypes`
 bindings over the [C ABI](/reference/abi/) (revision 6). There's no compilation

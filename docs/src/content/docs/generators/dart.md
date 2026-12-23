@@ -1,6 +1,7 @@
---- title: "Dart" description: "Use the Dart package WeaveFFI generates in
-command-line and Flutter apps: loading, types, disposal, exceptions, Futures,
-callbacks, and threading rules." ---
+---
+title: "Dart"
+description: "Use the Dart package WeaveFFI generates in command-line and Flutter apps: loading, types, disposal, exceptions, Futures, callbacks, and threading rules."
+---
 
 The Dart target generates a standalone Dart package that calls the
 producer's [C ABI](/reference/abi/) (revision 6) through `dart:ffi`. It

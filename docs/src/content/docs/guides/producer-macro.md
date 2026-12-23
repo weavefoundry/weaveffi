@@ -1,6 +1,7 @@
---- title: "The Rust Producer Macros" description: "Reference for WeaveFFI's
-Rust producer attributes, supported types, interfaces, callbacks, iterators,
-async functions, and leak checks." ---
+---
+title: "The Rust Producer Macros"
+description: "Reference for WeaveFFI's Rust producer attributes, supported types, interfaces, callbacks, iterators, async functions, and leak checks."
+---
 
 A Rust producer is an ordinary library crate. You tag the items you want to
 export with WeaveFFI's attributes, wherever they are in the crate, and call

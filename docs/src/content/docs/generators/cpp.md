@@ -1,6 +1,7 @@
---- title: "C++" description: "Use the header-only C++17 wrapper WeaveFFI
-generates: CMake setup, RAII objects, exceptions, std::future async calls,
-callback classes, and ranges." ---
+---
+title: "C++"
+description: "Use the header-only C++17 wrapper WeaveFFI generates: CMake setup, RAII objects, exceptions, std::future async calls, callback classes, and ranges."
+---
 
 The C++ target emits a header-only C++17 library over the
 [C ABI](/reference/abi/). Records become aggregates with memberwise

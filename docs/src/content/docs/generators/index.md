@@ -1,6 +1,7 @@
---- title: "Generators" description: "Compare WeaveFFI's eleven language
-targets: how each reaches the C ABI, finds the library, reports a mismatch, and
-is tested." ---
+---
+title: "Generators"
+description: "Compare WeaveFFI's eleven language targets: how each reaches the C ABI, finds the library, reports a mismatch, and is tested."
+---
 
 WeaveFFI ships eleven generators, one per target. Every one implements the
 whole IDL (schema 0.13.0) on C ABI revision 6: records, C-style and rich enums,

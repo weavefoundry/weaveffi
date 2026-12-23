@@ -1,6 +1,7 @@
---- title: "CLI Reference" description: "Every weaveffi subcommand, flag,
-default value, and exit code, from init and generate to build, package, and
-extract." ---
+---
+title: "CLI Reference"
+description: "Every weaveffi subcommand, flag, default value, and exit code, from init and generate to build, package, and extract."
+---
 
 Every WeaveFFI workflow runs through the `weaveffi` binary, which the
 `weaveffi-cli` crate installs. With a `[project] input` in
