@@ -65,11 +65,11 @@ through a protected binary (`/bin/sh`, `/usr/bin/env`, the system
 `python3`), so prefer an rpath set at link time
 (`-Wl,-rpath,/path/to/lib`) over that variable.
 
-An rpath applies only to a library whose install name starts with `@rpath`, as
-the output of `weaveffi build` does. The library in `target/debug` records
-Cargo's own absolute path, so a program linked against it, or against a copy of
-it, always loads that file. Link against the output of `weaveffi build` instead.
-`otool -D` prints a library's install name.
+On macOS, an rpath applies only to a library whose install name starts with
+`@rpath`, as the output of `weaveffi build` does. The library in `target/debug`
+records Cargo's own absolute path, so a program linked against it, or against a
+copy of it, always loads that file. Link against the output of `weaveffi build`
+instead. `otool -D` prints a library's install name.
 
 ### "the library doesn't export ..._abi_version"
 

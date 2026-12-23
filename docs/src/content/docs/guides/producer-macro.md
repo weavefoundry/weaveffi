@@ -227,8 +227,8 @@ fields as properties. `Book::add` below returns
   `BookError::NotFound { id: 99 }.to_string()` is `no contact with id 99`, the
   message every binding's error carries.
 - **Your own `Display`.** To write `Display` yourself (with thiserror, say),
-  write `#[weaveffi::error(no_display)]`; the enum must then implement `Display`,
-  and the macro generates neither impl.
+  write `#[weaveffi::error(no_display)]`. The macro then generates neither
+  `Display` nor `std::error::Error`, and the enum must implement `Display`.
 - **Names.** Code values only need to be unique within their domain (two
   domains may both use `1`), but code names must be unique across the whole
   library (`DuplicateErrorCodeName`), because several targets flatten them into
