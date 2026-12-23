@@ -219,13 +219,13 @@ Value buffers are encoded and decoded by generated functions: one `pack_` and
 distinct composite type in `Codecs.kt`, named after the type's shape
 (`pack_list_Entry`, `unpack_map_string_Store`).
 
-Records compare by content, even with bytes in them (but see [Known
-limitations](#known-limitations) for floats beside bytes). Because a `ByteArray`'s
+Records compare by content, even with bytes in them. Because a `ByteArray`'s
 own `equals` is identity, a `data class` with a `ByteArray` field (or one
 inside a list, map, or optional) overrides `equals`, `hashCode`, and `toString`
-to use the array's content. Object fields are the exception: they compare by
+to use the array's content. Object fields are an exception: they compare by
 wrapper, so two records that hold the same `Store` through different wrappers
-aren't equal.
+aren't equal. Floats beside bytes are another (see [Known
+limitations](#known-limitations)).
 
 ## Objects and lifetime
 
@@ -429,8 +429,8 @@ only Gradle (`gradle assembleRelease` or `gradle jar`). See
 - Java can't call everything. Kotlin mangles the name of any function that takes
   or returns an unsigned integer (`count` compiles to `count-s-VKNKU`), and of
   the getter of an unsigned field. It also hides the constructor of a record that has an
-  unsigned field, and `suspend` functions are awkward from
-  Java. Wrap those in a Kotlin function of your own.
+  unsigned field. `suspend` functions are awkward from Java too. Wrap any of these in a
+  Kotlin function of your own.
 - A record with both bytes and a float compares the float with `==`, so `NaN` isn't equal to
   itself, and `0.0` equals `-0.0` although their hash codes differ ([issue
   161](https://github.com/weavefoundry/weaveffi/issues/161)).

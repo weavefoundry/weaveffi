@@ -501,11 +501,11 @@ The rules:
   back to a file already in the chain is an error (`import cycle`).
 - Names are unique across all the files, exactly as in one document.
 - A diagnostic points into the file that declares the offending item, with a few
-  exceptions. A symbol collision has no location. When a name declared in an imported
-  file is a duplicate, invalid, or reserved, the location is missing or points to
-  another use of the name in the root document ([issue
+  exceptions. A symbol collision, or two codes with the same value, has no location. A
+  duplicate, invalid, or reserved name in an imported file has none either, or points to
+  another use of the word in the root document ([issue
   122](https://github.com/weavefoundry/weaveffi/issues/122)). A syntax error in an
-  imported file shows the right line, but the root document's name ([issue
+  imported file shows the right line under the root document's name ([issue
   147](https://github.com/weavefoundry/weaveffi/issues/147)).
 - `weaveffi generate`, `validate`, and `generate --check` read the root
   document with every file it imports, so the bindings, the contract, and

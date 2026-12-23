@@ -179,11 +179,13 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 Arguments are checked before the native call: a value of the wrong type throws
 a `TypeError`, and an integer that's fractional or out of its type's range
 throws a `RangeError`. That holds for an argument, an element of a list, a
-field of a record, and a callback's return value, but not for a map's keys,
-which are converted from property names. For a `bool` key, any name but `true` becomes
-`false`, and for an integer key, an empty name becomes `0`. An async function reports a bad
+field of a record, and a callback's return value. An async function reports a bad
 argument by rejecting. The library itself checks that an enum value is declared,
 and fails the call with code -3 if it isn't.
+
+A map's keys are converted from property names before they're checked. For a `bool`
+key, any name but `true` becomes `false`, and for an integer key, an empty name becomes
+`0`.
 
 The TypeScript declarations are stricter than these checks: they take only the
 type shown, so they reject a `Map` or a number for a `bigint`.

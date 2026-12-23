@@ -233,14 +233,9 @@ An interface wrapper holds one strong reference and releases it exactly once:
 from `close()`, at the end of a `with` block, or in `__del__` when it's garbage
 collected. `close()` is idempotent, and using a closed wrapper raises
 `ValueError`. When another thread calls `close()` during a call, the release
-waits until the call returns.
-
-:::caution[Close an object that keeps a callback]
-Close it yourself instead of leaving it to garbage collection. If the callback holds the
-object's own wrapper, the two keep each other alive. If the callback holds the last reference to another object that has a callback, even
-`close()` hangs ([issue
-158](https://github.com/weavefoundry/weaveffi/issues/158)). Close the inner object first.
-:::
+waits until the call returns. If an object keeps a callback that holds the
+object's own wrapper, the two keep each other alive, so close that wrapper
+yourself.
 
 Don't use `copy.copy` on a wrapper. Both copies own the same single reference, so when one
 is released, the other reads freed memory ([issue
@@ -388,14 +383,15 @@ from a callback, use `loop.call_soon_threadsafe`.
 - **Errors.** Nothing unwinds through C. A method declared `throws: KvError`
   may raise that domain's codes, which reach the producer with their fields; a
   Rust producer decodes them into its typed error, so the original caller sees
-  the domain's own message, rendered from the fields. Give each field a value of its
-  declared type. A wrong one, such as `reason=None` for a string, can end the process or
-  make the call look successful ([issue
-  157](https://github.com/weavefoundry/weaveffi/issues/157)). Any other exception, or a
+  the domain's own message, rendered from the fields. Any other exception, or a
   return of the wrong type, reaches the producer as code -1 with the
   exception's message, or as -4 from a method that declares no errors. The kvstore
   sample turns a failed `Policy`, `Loader`, or `Scorer` into
   `KvError.CallbackFailed`, and unsubscribes a failed `Listener` without a message.
+  Give each field of an error a value of its declared type. A wrong one, such as
+  `reason=err` instead of `reason=str(err)`, can end the process or make the call look
+  successful ([issue
+  157](https://github.com/weavefoundry/weaveffi/issues/157)).
 - **Exiting.** `sys.exit()` and Ctrl-C are reported the same way when they arrive
   while a callback runs, so they may not stop the program.
 
@@ -455,6 +451,9 @@ The wheels install with `pip` and upload with `twine`. Android, iOS, and
   forever. That happens in Gunicorn when you pass `--preload` and the app makes an
   async call as it loads, so make the first one in the worker. With
   `multiprocessing`, use the `spawn` start method. (See [Tokio](/guides/async/#tokio).)
+- Closing an object hangs if its callback holds the last reference to another object that
+  has a callback. Close that other object first ([issue
+  158](https://github.com/weavefoundry/weaveffi/issues/158)).
 - `bytes` and `bool` values aren't type-checked. An integer passed as `bytes` becomes that
   many zero bytes, and any `bool` goes by its truthiness, so `"no"` is `True`. A `str`
   passed as a list of strings becomes a list of its characters ([issue

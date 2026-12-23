@@ -407,17 +407,16 @@ for concurrent use.
   Returning one of its domain's code types (for example
   `&kvstore.RejectedError{Key: k, Reason: "no secrets"}`), or an error that
   wraps one, reports that code and its payload fields, so the original caller
-  can receive exactly that error. Don't build an `*Unknown{Domain}` yourself: its code is
-  0, which reports a success ([issue
-  155](https://github.com/weavefoundry/weaveffi/issues/155)). Any other error reports code `-1` with its
+  can receive exactly that error. Any other error reports code `-1` with its
   text. A panic in any method is recovered and reported as `-4` with the panic's
-  text; nothing unwinds into the library. Don't call `runtime.Goexit` in a method, or
-  `t.Fatal` and `t.FailNow`, which use it: that skips the library's cleanup, and stops the
-  process if the library called from its own thread. In a test, use `t.Error`. What the caller finally sees is the
+  text; nothing unwinds into the library. What the caller finally sees is the
   producer's choice: a Rust producer renders a typed error's message from its
   fields, and the kvstore sample turns any other failure of a `Policy`,
   `Loader`, or `Scorer` into `KvError.CallbackFailed`, and unsubscribes a failed
   `Listener` without a message.
+- **Leaving early.** Don't call `runtime.Goexit` in a method, or `t.Fatal` or
+  `t.FailNow`, which call it. It skips the library's cleanup, and it stops the process if
+  the library called from its own thread. In a test, use `t.Error`.
 - **Nil implementations.** A `Cb?` parameter accepts nil, which means no
   callback. A typed nil (an interface holding a nil pointer, map, slice, func,
   or channel) means the same. A required parameter panics on either.
@@ -493,6 +492,9 @@ every count is 0. Wrappers you don't close are released by cleanups, so run
 - A call that panics while it encodes its arguments leaks the object references it
   had already encoded. An example is a list with an open object and then a closed one
   ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)).
+- A callback that returns an `*Unknown{Domain}` you built yourself is reported as a
+  success, because that error's code is 0 ([issue
+  155](https://github.com/weavefoundry/weaveffi/issues/155)).
 - Some names don't compile:
   - a type named `Error`, `Check`, `DebugLive`, `List`, `Map`, or `Optional`, or one
     that matches another generated name, such as `NewStore` beside an interface

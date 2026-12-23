@@ -134,9 +134,9 @@ if (mismatch != NULL) {
 
 `{p}_contract_check()` returns the path of the first declaration that changed since
 the header was generated, or `NULL` when they all match. A library missing a
-declaration fails to link, or, if you swap it in later, keeps the program from starting.
-One with extra declarations passes, so adding a
-function, error code, or appended callback method never breaks existing consumers.
+declaration fails to link. If you swap one in later, the program doesn't start. A library
+with extra declarations passes, so adding a function, error code, or appended callback
+method never breaks existing consumers.
 The C ABI Contract describes [the functions behind the
 check](/reference/abi/#contract-functions-in-the-header).
 
@@ -295,9 +295,7 @@ static inline void kitchen_sink_Item_free(kitchen_sink_Item* v);
   `{p}_writer_free(&w)` afterward. An allocation failure, or a string, list, or
   map too long for a 32-bit length, sets `w.failed`, so check it before the
   call. If `val` holds objects, pass the buffer to exactly one call: a second one releases
-  references you still hold, and a buffer you never pass leaks them. The library also
-  leaks them if it rejects an undeclared enum value that comes before an object ([issue
-  154](https://github.com/weavefoundry/weaveffi/issues/154)).
+  references you still hold, and a buffer you never pass leaks them.
 - `T_free(&val)` releases a decoded value (including nested strings, lists,
   maps, and object references). Only values produced by `T_read`,
   `T_decode`, or `T_take` go to `T_free`; never call it on a value that
@@ -640,3 +638,6 @@ callback's returned run must all use the allocator `{p}_alloc` uses.
   `err.code` itself, including unknown positive codes from newer libraries.
 - The buffer header's writers don't validate UTF-8 while encoding; the
   producer rejects invalid UTF-8 with `-3`.
+- If the library rejects a buffer for an undeclared enum value, the references of any
+  objects after it leak ([issue
+  154](https://github.com/weavefoundry/weaveffi/issues/154)).

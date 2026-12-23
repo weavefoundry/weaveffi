@@ -47,12 +47,11 @@ Three groups of arguments appear on several subcommands:
 Create a starter `weaveffi.toml` (and, outside a Rust crate, a starter IDL
 file). Inside a Cargo crate, it sets `[project] input` to `"."` and lists
 what the crate still needs: the `weaveffi` dependency, an exported item, or
-a `weaveffi::export_runtime!()` call. (With that call and nothing exported, it says the
-crate is ready, which is wrong; see [issue
-150](https://github.com/weavefoundry/weaveffi/issues/150).) It never edits `Cargo.toml` or source
+a `weaveffi::export_runtime!()` call. It never edits `Cargo.toml` or source
 files. Run it in the directory that holds the crate's own `Cargo.toml`: in a
 workspace root or a subdirectory such as `src/`, it starts an IDL project
-instead.
+instead. If a crate calls `weaveffi::export_runtime!()` but exports nothing, `init` wrongly
+says it's ready ([issue 150](https://github.com/weavefoundry/weaveffi/issues/150)).
 
 ```text
 weaveffi init [DIR] [OPTIONS]

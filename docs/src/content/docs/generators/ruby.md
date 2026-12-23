@@ -440,12 +440,10 @@ and `x64-mingw-ucrt`. The gems install with `gem install` and publish with
 
 - Async calls block the calling thread (or, under a Fiber scheduler, the
   calling Fiber); there's no promise-based surface.
-- Wrapper classes can't be subclassed. `new` on a subclass raises `KeyError` and leaks the
+- Don't subclass a wrapper class. `new` on the subclass raises `KeyError` and leaks the
   object ([issue
-  162](https://github.com/weavefoundry/weaveffi/issues/162)). Hold the wrapper in a class of your own instead.
-- The library leaks object references when it rejects an undeclared enum value that comes
-  before an object in the same argument ([issue
-  154](https://github.com/weavefoundry/weaveffi/issues/154)).
+  162](https://github.com/weavefoundry/weaveffi/issues/162)). Hold the wrapper in a class
+  of your own instead.
 - Callback interfaces are duck-typed: a missing method is detected only
   when the library calls it (and reported to it as a failure).
 - If a process makes an async call and then forks, async calls in the child can wait
@@ -462,3 +460,6 @@ and `x64-mingw-ucrt`. The gems install with `gem install` and publish with
   closed ([issue 113](https://github.com/weavefoundry/weaveffi/issues/113)), or if you
   leave it with `throw` or kill its thread ([issue
   114](https://github.com/weavefoundry/weaveffi/issues/114)).
+- The library leaks object references when it rejects an undeclared enum value that comes
+  before an object in the same argument ([issue
+  154](https://github.com/weavefoundry/weaveffi/issues/154)).

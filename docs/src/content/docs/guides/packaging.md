@@ -62,12 +62,13 @@ target needs compiled glue of its own.
 | `wasm32` | the `.wasm` module, linked with `--export-table --growable-table` |
 
 For Apple platforms, it sets `MACOSX_DEPLOYMENT_TARGET` and
-`IPHONEOS_DEPLOYMENT_TARGET` from `[build]`. (`package` puts the macOS one in the
-wheel's name without checking the library. If you build the library another way, compile
-it with the same `MACOSX_DEPLOYMENT_TARGET`.) For Android, it finds the NDK
+`IPHONEOS_DEPLOYMENT_TARGET` from `[build]`. For Android, it finds the NDK
 (`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest `ndk/<version>` of the
 Android SDK) and points Cargo's linker and the `cc` crate at the NDK's clang
 for the configured API level.
+
+`package` puts the macOS version in the wheel's name without checking the library. If you
+build the library another way, compile it with the same `MACOSX_DEPLOYMENT_TARGET`.
 
 Everything lands in the Cargo target directory:
 
@@ -138,16 +139,13 @@ a note. `--strict` doesn't count either as skipped.
 ## Platforms
 
 `--platforms` takes a comma-separated list of platform IDs; without it,
-`build` and `package` use `[build] platforms`, else the host. With
-`--binaries`, the default is every platform directory that holds the library, and
-`[build] platforms` isn't used.
+`build` and `package` use `[build] platforms`, else the host.
 
-:::caution[Name the platforms you ship]
-With `--binaries`, a platform whose library is missing is left out without a warning,
-even with `--strict` ([issue
-148](https://github.com/weavefoundry/weaveffi/issues/148)). Pass `--platforms` with every
-platform you ship, and a missing one is an error.
-:::
+With `--binaries`, the default is instead every platform directory that holds the
+library. A platform whose library is missing is left out without a warning, even with
+`--strict` ([issue
+148](https://github.com/weavefoundry/weaveffi/issues/148)). For a release, pass
+`--platforms` with every platform you ship, which makes a missing one an error.
 
 | Platform ID | Rust target | Shipped by |
 |-------------|-------------|------------|

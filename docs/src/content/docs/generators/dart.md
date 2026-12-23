@@ -451,10 +451,6 @@ For iOS and Android, add the library to the Flutter app's native build yourself
   during a call from Dart. A producer that calls one from its own threads
   (a worker thread, an async executor) gets a -4 failure instead of a
   result (see [Threading](#threading)).
-- A string from the library loses a leading U+FEFF (a byte order mark), with no error. In a
-  map, a key that starts with one can match another key, and the call then throws a
-  `StateError` ([issue
-  153](https://github.com/weavefoundry/weaveffi/issues/153)).
 - A wrapper can't be sent to another isolate. Create the object in the isolate
   that uses it.
 - The producer pins a vtable to the OS thread that passed it. The main
@@ -473,6 +469,10 @@ For iOS and Android, add the library to the Flutter app's native build yourself
   ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)).
 - An integer that's out of range wraps around instead of throwing ([issue
   96](https://github.com/weavefoundry/weaveffi/issues/96)).
+- A string from the library loses a leading U+FEFF (a byte order mark), with no error. In a
+  map, a key that starts with one can match another key, and the call then throws a
+  `StateError` ([issue
+  153](https://github.com/weavefoundry/weaveffi/issues/153)).
 - A callback that throws its domain's class with code 0 is reported as a success ([issue
   155](https://github.com/weavefoundry/weaveffi/issues/155)).
 - Some names don't compile: a type that matches an enum's variant class, such as

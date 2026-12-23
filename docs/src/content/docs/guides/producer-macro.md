@@ -468,9 +468,10 @@ exported because their `impl` block has no attribute:
 The rules:
 
 - The trait isn't generic, has at least one method, and has no associated types or
-  constants. It can't require a trait that the generated implementation lacks, such as
-  `Debug`. The receiver is `&self`, and methods are synchronous. Declare it `Send + Sync`, so your crate can keep an
-  implementation and call it from any thread; the macro doesn't check.
+  constants. The receiver is `&self`, and methods are synchronous. Declare it
+  `Send + Sync`, so your crate can keep an implementation and call it from any thread; the
+  macro doesn't check. It can't require any other trait that the generated implementation
+  lacks, such as `Debug`.
 - Parameters may be any value type, borrowed (`&str`, `&Contact`) or owned.
   Strings, bytes, typed arrays, and buffered values are lent to the consumer
   for the call; an object parameter moves one strong reference to the
