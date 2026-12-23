@@ -350,34 +350,39 @@ binary renders them.
    - Implement `package` if the ecosystem has an installable artifact, and the
      other hooks the target needs.
    - Start every file with the banner from `utils::render_prelude` (JSON files put
-     it under a `"//"` key).
+     it under a `"//"` key). If the language's comments don't start with `//` or `#`,
+     add its style to `CommentStyle` in the same file, `utils.rs`.
    - Leave no `todo!()` or `unimplemented!()`, and no text such as "not
      implemented" in the output. A test rejects them.
-3. Register it with one entry in `REGISTRY` in
+3. Register it with a `mod` line and one entry in `REGISTRY` in
    `crates/weaveffi-cli/src/targets/mod.rs`, and update the lists that don't
    follow the registry:
    - `snapshot_tests!` in `crates/weaveffi-cli/tests/snapshots.rs`;
    - the number of targets that `renders_all_targets` expects, in
      `crates/weaveffi-playground/src/lib.rs`;
    - the playground's tabs, in `docs/src/components/PlaygroundApp.astro`;
-   - the language's reserved words, in `crates/weaveffi-cli/src/lang.rs`.
+   - the language's reserved words, in `crates/weaveffi-cli/src/lang.rs`. Sort them,
+     because the lookup is a binary search, and add the table to the
+     `tables_are_sorted_for_binary_search` test there.
 4. Run the snapshot tests, and review and accept the new `kitchen_sink` snapshots.
    List runtimes and manifests in `fixed_files` so they aren't snapshotted. Every
    pattern there must match a file.
 5. Add `scripts/fixtures/<lang>.sh`, which compiles or type-checks a generated
-   tree with the language's toolchain, and add the target to the CI fixture
+   tree with the language's toolchain. Source `scripts/fixtures/lib.sh`, whose
+   `require` skips the check when a tool is missing. Add the target to the CI fixture
    matrix and to `TARGETS` in `xtask/src/main.rs`. Install the language's tools in
    `.github/actions/toolchains/action.yml`, which the fixture and conformance jobs
    use.
 6. Add consumers under `conformance/<lang>/` with a `run.sh` that declares one
-   lane per sample, and add the language to the CI conformance matrix and to
+   lane per sample with the helpers in `conformance/lib.sh`, and add the language to the CI conformance matrix and to
    `LANGS` in `xtask/src/main.rs`. (The registry test fails until the
    matrices, `TARGETS`, and `LANGS` match.)
 7. Write `docs/src/content/docs/generators/<lang>.md` (including its tier), add
    it to the sidebar in `docs/astro.config.mjs`, and add a row to the
    [capability matrix](/generators/). Then update the other pages that list the
    targets. To find them, search the repository for `eleven`, for `11 languages`,
-   and for an existing target (`git grep -iw ruby`).
+   and for an existing target (`git grep -iw ruby`). If you change
+   `docs/src/assets/og-image.svg`, export it again as `docs/public/og-image.png`.
 
 ## Testing
 
@@ -390,7 +395,7 @@ usually has to pass all of them.
 | Validation tests | `crates/weaveffi-model/src/validate/tests.rs` | Every `ValidationError`, and where diagnostics point in the source |
 | Macro tests | `crates/weaveffi-macros/tests/ui/` (`trybuild`) | Which producer code compiles, and the exact compiler error for code that doesn't |
 | Runtime tests | `crates/weaveffi/tests/` | Exported runtime symbols, run alignment, value traits, thread-affine vtables, cancellation and dropped futures, foreign-error routing, leak counters, and codec laws (property tests) |
-| Miri | `cargo +nightly miri test -p weaveffi --lib` | The runtime's unsafe code has no undefined behavior that its unit tests can reach |
+| Miri | `MIRIFLAGS=-Zmiri-ignore-leaks cargo +nightly miri test -p weaveffi --lib` | The runtime's unsafe code has no undefined behavior that its unit tests can reach |
 | Snapshots | `crates/weaveffi-cli/tests/snapshots.rs` (`insta`) | Every registered target renders all six fixtures; the `kitchen_sink` output is snapshotted file by file (except each target's `fixed_files`), and any copy of the C header must equal the C target's own |
 | Generator property tests | `crates/weaveffi-cli/tests/generator_proptest.rs` | Every target renders random valid APIs without panicking, with the same output each time |
 | CLI tests | `crates/weaveffi-cli/tests/cli/`, `abi_version.rs`, `c_buffer.rs` | Every subcommand's behavior and exit codes, library mode (the `tests/fixtures/producer` crate extracts to its `expected.yml`, generating from its library equals generating from that IDL, and feature flags reach the build), determinism, the registry against the CI matrices and `xtask`, the ABI revision lockstep, the C buffer helpers |

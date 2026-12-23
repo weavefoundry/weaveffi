@@ -105,7 +105,10 @@ A new IDL feature touches every layer, in this order:
 1. Change the types in `crates/weaveffi-model/src/ir.rs`. Add any validation rule to
    `src/validate/`, with a test.
 2. Carry the change through the model (`src/model/`), the signatures in
-   `contract.rs` if it affects a call, and the producer macros.
+   `contract.rs` if it affects a call, and the producer macros. A new type or kind of
+   call also needs support in the runtime (`crates/weaveffi/src/rt/`). If the change
+   breaks the C ABI, raise `ABI_VERSION` in both `crates/weaveffi-model/src/model/mod.rs`
+   and `crates/weaveffi/src/rt/mod.rs`.
 3. If the previous release would reject or misread the new format, bump
    `CURRENT_SCHEMA_VERSION`, and update the `version:` of every IDL in the repository
    and the docs (`git grep -F` finds the old one).
@@ -283,6 +286,9 @@ Subject rules:
 - Imperative mood, starting with a lowercase letter, no trailing period, 72
   characters or fewer
 - UTF-8 allowed; avoid emoji in the subject
+
+Keep every line of the body to 100 characters or fewer. CI checks each commit in the
+pull request, so one long line fails it.
 
 Accepted types:
 
