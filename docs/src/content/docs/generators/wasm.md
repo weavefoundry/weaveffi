@@ -242,11 +242,16 @@ the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
   had already encoded. Examples are a list with an open object and then a closed one,
   and an out-of-range number after an object ([issue
   139](https://github.com/weavefoundry/weaveffi/issues/139)).
-- Some names give `index.d.ts` errors, though the JavaScript still runs. They are types
-  named `Record`, `Promise`, `Symbol`, `NativeIterator`, or `IterableIterator` ([issue
-  69](https://github.com/weavefoundry/weaveffi/issues/69)), and a parameter named
-  `options` in a cancellable function ([issue
-  143](https://github.com/weavefoundry/weaveffi/issues/143)).
+- Some names give `index.d.ts` errors, though the JavaScript still runs:
+  - a type named `Record`, `Promise`, `Symbol`, `NativeIterator`, or
+    `IterableIterator`, or an error domain named `Error` ([issue
+    69](https://github.com/weavefoundry/weaveffi/issues/69));
+  - an error code named `Error` or `Exception`, or a parameter named `options` in a
+    cancellable function ([issue
+    143](https://github.com/weavefoundry/weaveffi/issues/143)).
+- An interface or error domain named `CancelledError`, or a domain named `Cancelled`,
+  keeps the package from loading, because the package already exports `CancelledError`
+  ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
 - A doc comment that contains `*/`, as in the path `**/*.log`, ends the comment early,
   so `index.d.ts` doesn't parse ([issue
   141](https://github.com/weavefoundry/weaveffi/issues/141)). Reword the comment.

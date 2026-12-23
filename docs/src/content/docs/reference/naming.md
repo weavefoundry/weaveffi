@@ -156,14 +156,15 @@ neither do the code classes that Kotlin, .NET, and Ruby nest in their domain
 (`KvException.KeyNotFound`).
 
 Don't name any type just `Error`: it clashes with the root type or the language's
-own, and the C++, Go, and Swift bindings don't compile ([issue
+own, and the C++, Go, and Swift bindings don't compile. If it's an error domain, .NET's
+don't either, and TypeScript reports errors ([issue
 69](https://github.com/weavefoundry/weaveffi/issues/69)). [C++](/generators/cpp/#known-limitations),
 [Swift](/generators/swift/#known-limitations),
 [Go](/generators/go/#known-limitations),
 [.NET](/generators/dotnet/#known-limitations),
 [Python](/generators/python/#known-limitations),
-[Dart](/generators/dart/#known-limitations), and
-[Node.js](/generators/node/#known-limitations) have more names to avoid.
+[Dart](/generators/dart/#known-limitations), and [Node.js and
+WebAssembly](/generators/node/#known-limitations) have more names to avoid.
 
 ### Reserved words
 

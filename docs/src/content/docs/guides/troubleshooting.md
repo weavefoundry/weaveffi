@@ -46,7 +46,8 @@ During development, either:
   the others (see [Library Mode](/guides/extract/#iterating-generate---dev));
   or
 - set the `{P}_LIBRARY` environment variable to the library's full path, such as
-  `KVSTORE_LIBRARY=$PWD/target/debug/libkvstore.dylib`.
+  `KVSTORE_LIBRARY=$PWD/target/debug/libkvstore.dylib`. Programs in C, C++, Swift, and
+  Go don't read it; see the end of this section.
 
 The packages `weaveffi package` writes bundle the library, so an installed package
 usually needs neither. Dart is the exception: a compiled program or a mobile Flutter
@@ -111,8 +112,8 @@ that differs. To fix it:
 
 A library with declarations the bindings don't know about loads fine.
 
-Before the first call, every binding except C's makes this check. In Swift a
-failure stops the process, and in Go it panics, unless you call the
+Before the first call, every binding except C's compares the library with the
+declarations it was generated from. In Swift a mismatch stops the process, and in Go it panics, unless you call the
 [check function](/guides/errors-and-memory/#load-time-checks) first. A C program
 calls [`{p}_contract_check()`](/generators/c/) itself. In C, C++, Swift, and Go,
 which link the library, a missing declaration is an undefined-symbol error from the

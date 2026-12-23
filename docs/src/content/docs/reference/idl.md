@@ -185,9 +185,11 @@ of it is fine, because those hold their elements indirectly. In a record
 
 :::caution[Limit how deep a value can nest]
 Reading a value like that uses stack space for each level, and nothing limits the
-levels. A value nested a thousand deep or more can overflow the stack, which in most
-languages kills the process, and sooner on a background thread than on the main one
-([issue 138](https://github.com/weavefoundry/weaveffi/issues/138)). If the data comes from
+levels. A value nested a thousand deep or more can overflow the stack, and sooner on a
+background thread than on the main one ([issue
+138](https://github.com/weavefoundry/weaveffi/issues/138)). That kills the process when
+the code reading the value is a Rust library or C, C++, Swift, Go, or .NET bindings.
+The other languages' bindings raise an error. If the data comes from
 outside your app, check its depth first, or use a flat list whose items refer to each
 other by index.
 :::
@@ -242,7 +244,8 @@ WebAssembly, and Ruby bindings use that name for the variant itself, so the fiel
 doesn't work there ([issue
 116](https://github.com/weavefoundry/weaveffi/issues/116)).
 
-Don't give a variant the name of a type that the enum holds, either. An enum `Event`
+Don't give a variant the name of its own enum, or of a type that the enum holds,
+either. An enum `Event`
 whose variant `User` has the field `user: User` validates, but its C++, .NET, and Kotlin
 bindings don't compile ([issue
 140](https://github.com/weavefoundry/weaveffi/issues/140)). Call the variant `Joined`,

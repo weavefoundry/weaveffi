@@ -9,14 +9,14 @@ reference-counted objects in every position, callback interfaces, optionals,
 lists, maps, open error domains and `throws: any`, async functions with
 cancellation, and lazy iterators.
 
-Each generator:
+Each generator ([Terms](#terms) explains the names in braces):
 
 - names its output from the library's [identity](/reference/naming/#identity);
 - binds to the native library `{library}`;
 - checks the library against the bindings: the ABI revision, and the
   [contract](/reference/abi/#the-contract) of every declaration (the
   [matrix](#capability-matrix) says how each target reports a mismatch);
-- writes a tree under `{out}/{target}/` that builds with the language's normal
+- writes a tree under `{target}/` in the output directory that builds with the language's normal
   tooling.
 
 No target needs a compiled glue library of its own: each binds the C ABI through
@@ -32,15 +32,13 @@ the producer's library. (Go's bindings include a short cgo preamble, which
 
 ## Tiers
 
-Every target passes the same conformance lanes. **Tier 1** targets (C, C++,
+Every target passes the same [conformance lanes](/architecture/#conformance-lanes). **Tier 1** targets (C, C++,
 Swift, Kotlin, Python, Node.js, and .NET) get ABI work first, and 1.0 will freeze
 their APIs first. **Tier 2** targets (Go, Ruby, Dart, and WebAssembly) may
 lag Tier 1 on new ABI work. See
 [Stability](/stability/#target-tiers).
 
 ## Capability matrix
-
-[Terms](#terms) explains the names in braces.
 
 | Target | Tier | Reaches the C ABI through | Finds the library | A failed load-time check |
 |--------|------|---------------------------|-------------------|--------------------------|
@@ -111,9 +109,6 @@ The generator pages share these terms:
 - **Value buffer**: the [serialized form](/reference/value-buffers/) of a
   record, a rich enum, or any other list, map, or optional that has no direct C
   value.
-- **Stem**: the name most targets derive from a composite type's shape for its
-  encoder and decoder, such as `list_Entry` for `[Entry]` and `map_string_i64`
-  for `{string: i64}`.
 - **Vtable**: the table of function pointers through which the library calls an
   implementation of a [callback
   interface](/reference/abi/#callback-interfaces). It travels with a context

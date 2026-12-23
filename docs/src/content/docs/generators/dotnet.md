@@ -502,7 +502,9 @@ the package is skipped with a warning. See [Packaging](/guides/packaging/).
 - A type named like a .NET type the bindings use doesn't compile. The likeliest names
   are `Task`, `Exception`, `Environment`, `Encoding`, `Math`, and `Array`; [issue
   69](https://github.com/weavefoundry/weaveffi/issues/69) lists more.
-- An error code named `ErrorCode` or `Exception` doesn't compile, and one named `Message` or
+- An error code named `Exception` doesn't compile ([issue
+  143](https://github.com/weavefoundry/weaveffi/issues/143)). Neither does one named
+  `ErrorCode`, and one named `Message` or
   `Code` hides that property of the domain's exception ([issue
   95](https://github.com/weavefoundry/weaveffi/issues/95)).
 - A record's hash code of a list or map field uses its count, so records

@@ -77,7 +77,9 @@ declaration in any module or file joins the library's one namespace, so every
 exported record, enum, error domain, interface, callback interface, and free
 function needs a name unique across the crate.
 
-Two items with the same name export the same contract and metadata symbols, so the
+Two items with the same name export the same symbols for their
+[contract](/reference/abi/#the-contract) and
+[metadata](/guides/extract/#how-the-api-is-embedded), so the
 build fails with a `symbol ... is already defined` error on the second one.
 (`cargo check` doesn't generate symbols, so it doesn't catch this.)
 

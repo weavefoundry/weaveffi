@@ -83,7 +83,7 @@ Wrap synchronous I/O or a long computation inside a future in
 `tokio::task::spawn_blocking`. Otherwise it holds a runtime thread.
 
 **Forking.** A forked process doesn't get the runtime's threads. If a process makes
-an async call and then forks, async calls in the child never finish. In a server that
+an async call and then forks, async calls in the child can wait forever. In a server that
 forks its workers, such as Gunicorn with `--preload` or Puma with `preload_app!`,
 make the first async call after the fork, or don't preload the app. With Python's
 `multiprocessing`, use the `spawn` start method.
@@ -102,7 +102,8 @@ weaveffi = { version = "{{version}}", default-features = false }
 A future woken from another thread resumes on its own thread. Use this for
 futures that wait only on channels, other threads, or nothing at all. There's
 no Tokio reactor, so a future that awaits Tokio's I/O or timers panics, and the
-call completes with `-2`. For those futures, keep the default feature or install
+call completes with `-2`, the [code](/guides/errors-and-memory/#error-codes) for a
+panic. For those futures, keep the default feature or install
 a Tokio spawner.
 
 ### A custom spawner
@@ -171,7 +172,7 @@ Python and Kotlin still raise their cancellation error.
 
 | Target | Async surface | Cancellation |
 |--------|---------------|--------------|
-| [C](/generators/c/) | a [completion callback](#the-c-abi-shape) | a `{p}_cancel_token*` argument |
+| [C](/generators/c/) | a [completion callback](#the-c-abi-shape) | a cancel-token argument |
 | [C++](/generators/cpp/) | `std::future<T>` | a cancel-token argument |
 | [Swift](/generators/swift/) | `async` (`async throws`) | cancelling the `Task` |
 | [Kotlin](/generators/kotlin/) | `suspend fun` | cancelling the coroutine |
