@@ -182,8 +182,8 @@ you're given yourself. [Errors and Memory](/guides/errors-and-memory/) has the
 rules.
 
 In languages with a garbage collector, an object you forget to release is
-released eventually. Release it yourself when the timing matters, such as when it
-holds a file open.
+released eventually, but maybe not before your program ends. Release it yourself
+when the timing matters, such as when it holds a file open or saves data as it closes.
 
 **Always release an object that you gave a [callback](#use-callbacks).** The
 library keeps the callback, so if the callback also refers to the object, neither
@@ -257,6 +257,10 @@ version, use that. Otherwise, make the call on another thread: use
 detached task in Swift. In Dart, Node.js, and WebAssembly, use an
 isolate or a worker, and create the object there.
 
+**An ordinary call can't be interrupted.** A timeout or Ctrl-C can end your wait at most,
+and the thread stays busy until the call returns. In Python, [some errors break a process
+pool](/generators/python/#known-limitations).
+
 **Results of async calls arrive where you'd expect** in most languages: in your
 event loop, coroutine, or task. In Go and Ruby, an async function blocks the
 goroutine or thread that called it, and in C++, `get()` on the `std::future` you
@@ -301,6 +305,17 @@ of yours. From another thread, the library gets an error and your code doesn't
 run. Callbacks in Dart [can also crash your
 app](/generators/dart/#callback-crashes).
 
+## Save records as JSON
+
+A record is plain data, but JSON support depends on the language:
+
+- **Python.** Use `dataclasses.asdict`, and convert `bytes` values yourself.
+- **Node.js and WebAssembly.** `JSON.stringify` throws on a 64-bit integer, which is a
+  `bigint`, and writes bytes as an object, so convert both first.
+- **.NET and Go.** The standard JSON packages write a record and read it back, but not an
+  enum whose variants hold data. .NET writes one as `{}`, without an error.
+- **Swift, Kotlin, and Dart.** Copy the fields to a type of your own.
+
 ## Test your app
 
 Your tests can call the real library if the package includes your computer's
@@ -308,8 +323,8 @@ platform. For a Kotlin package built for Android, run those tests on a device or
 emulator.
 
 To replace the library with a fake, define your own interface or protocol with the
-methods you use, and write one implementation that calls the package. In Swift, Kotlin, .NET, and Dart, you can't subclass the package's
-classes.
+methods you use, and write one implementation that calls the package. In Swift, Kotlin,
+.NET, and Dart, you can't subclass the package's classes.
 
 Tests can create the package's records and errors directly. In Kotlin, .NET, Dart,
 WebAssembly, and C++, that doesn't need the library. In the other languages, even those tests
@@ -340,7 +355,9 @@ doesn't work on this computer, such as one built for another processor. The rest
 of the message often says which.
 
 1. **Check that the package includes your platform.** The file's name or the
-   package's README says which platforms it's for. On Windows, the library may also
+   package's README says which platforms it's for. A Linux package usually doesn't work
+   on Alpine, so base a container on Debian or Ubuntu instead (`python:3.13-slim`, for
+   example, and not `python:3.13-alpine`). On Windows, the library may also
    need Microsoft's [Visual C++
    Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 2. **Point to the library yourself** if you have the file. Set an environment
@@ -350,7 +367,9 @@ of the message often says which.
    doesn't contain it, so copy the file along with the program. The
    [Go](/generators/go/#packaging), [C and
    C++](/generators/cpp/#ship-the-library-with-your-program), and
-   [Dart](/generators/dart/#packaging) pages say where it goes. If you distribute
+   [Dart](/generators/dart/#packaging) pages say where it goes. A single-file .NET
+   program needs it too, unless you publish with
+   `-p:IncludeNativeLibrariesForSelfExtract=true`. If you distribute
    a signed macOS app, sign the package's `.dylib` along with it.
 
 ### "version `GLIBC_2.x' not found"

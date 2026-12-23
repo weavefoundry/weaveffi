@@ -420,6 +420,13 @@ for Android, iOS, or `wasm32`, so it skips those builds. See
   forever. That happens in Gunicorn when you pass `--preload` and the app makes an
   async call as it loads, so make the first one in the worker. With
   `multiprocessing`, use the `spawn` start method. (See [Tokio](/guides/async/#tokio).)
+- Some errors break a process pool. If a worker raises `Error`, `InternalError`, or an
+  error with two or more fields, `ProcessPoolExecutor` reports `BrokenProcessPool`, and
+  `multiprocessing.Pool` can wait forever ([issue
+  186](https://github.com/weavefoundry/weaveffi/issues/186)). Catch both `Error` and
+  `InternalError` in the worker, and raise an exception of your own.
+- An object can't be sent to another process, so create it in the worker. Records can be
+  sent, unless they hold an object.
 - A callback that waits for the thread blocked in the calling Python code
   deadlocks. A long-running callback stalls the producer thread that called it.
 - `bytes` and `bool` values aren't type-checked. An integer passed as `bytes` becomes that
