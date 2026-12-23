@@ -197,8 +197,8 @@ The docs site at <https://weaveffi.com/> documents the latest release. The
 documentation of each release since 0.26 also stays published under
 `/v{major}.{minor}/` (for example `/v0.26/`), and the docs for the development head of `main` are under
 `/dev/`. Use the version switcher in the top navigation bar to move between
-releases and `dev`; non-latest builds display a banner linking back to the
-latest release.
+releases and `dev`. A banner on every other version links back to the latest release.
+(The 0.26 docs have neither.)
 
 For an older release, read `docs/src` at its tag on GitHub, such as
 [0.25.0](https://github.com/weavefoundry/weaveffi/tree/v0.25.0/docs/src).

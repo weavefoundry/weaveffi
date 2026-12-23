@@ -14,8 +14,8 @@ on:
   push:
     branches: [main]
     tags: ['v*']
-  # release-plz creates the release; a tag pushed with a token that can't
-  # trigger workflows still produces this event.
+  # A release made by hand starts this too. With only GITHUB_TOKEN, neither
+  # event does, so release.yml uses RELEASE_TOKEN.
   release:
     types: [published]
   workflow_dispatch:

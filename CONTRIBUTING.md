@@ -126,7 +126,8 @@ A new IDL feature touches every layer, in this order:
 7. Document it in the [IDL reference](docs/src/content/docs/reference/idl.md) and the
    [producer macro guide](docs/src/content/docs/guides/producer-macro.md). If it changes
    the C ABI, update the [ABI contract](docs/src/content/docs/reference/abi.md) too, and
-   for a new revision, everything that names the old one (`git grep -i "revision 6"`).
+   for a new revision, everything that names the old one
+   (`git grep -iE "revision 6|ABI-6|ABI_VERSION 6"`).
 
 ### Fixing a bug the docs mention
 
@@ -340,12 +341,11 @@ revert: revert "perf: speed up header parser for large C APIs"
 
 Breaking changes:
 
-- Use `!` after the type or a `BREAKING CHANGE:` footer.
+- Put `!` after the type in the pull request's title. A squash merge keeps only the
+  title, so release-plz never sees a `BREAKING CHANGE:` footer in a commit.
 
 ```text
 feat!: switch JS generator from callbacks to Promises
-
-BREAKING CHANGE: JS bindings now return Promises instead of using callbacks; update call sites.
 ```
 
 ## Versioning and releases
@@ -353,10 +353,10 @@ BREAKING CHANGE: JS bindings now return Promises instead of using callbacks; upd
 - Every published crate shares one version, set once in the root
   `Cargo.toml` (`[workspace.package]`).
 - Releases are automated by [release-plz](https://release-plz.dev/)
-  (`release-plz.toml`, `.github/workflows/release.yml`). On every push to
-  `main` it opens or updates a release PR that bumps the version from the
-  Conventional Commits since the last release and updates `CHANGELOG.md`.
-  CI runs on that PR like any other.
+  (`release-plz.toml`, `.github/workflows/release.yml`). Once a `feat`, `fix`, `perf`,
+  `revert`, or breaking (`!`) commit has changed a published crate, each push to `main`
+  opens or updates a release PR that bumps the version and updates `CHANGELOG.md`. CI
+  runs on that PR, but GitHub doesn't require it to pass, so check it before you merge.
 - Merging the release PR publishes every crate to crates.io, tags
   `v{version}`, and creates the GitHub release, which triggers
   `.github/workflows/release-binaries.yml` to attach prebuilt `weaveffi`
@@ -370,6 +370,24 @@ BREAKING CHANGE: JS bindings now return Promises instead of using callbacks; upd
   version, and `fix`, `perf`, and `revert` commits bump the patch version. Only `feat`, `fix`,
   `perf`, and `revert` commits appear in the changelog.
 - Don't bump versions or edit `CHANGELOG.md` by hand.
+- Publishing needs `CARGO_REGISTRY_TOKEN`, a repository secret, and `RELEASE_TOKEN`, an
+  organization secret. With GitHub's built-in token instead, the release would start
+  neither the binaries nor the docs.
+- The release also publishes the docs. Don't push to `main` until they're up, because a
+  push can cancel a docs run that's still waiting.
+
+If a release stops partway:
+
+- **A crate didn't publish:** rerun the failed job, which skips the crates that did. If
+  the fix needs a commit, merge it from a branch whose name starts with `release-plz-`.
+  Other merges don't publish.
+- **Every crate is published, but there's no GitHub release:** a rerun may not make one.
+  Run `gh release create v{version} --target <commit> --title v{version} --notes "<notes>"`
+  with the release commit and its changelog entry.
+- **The binaries or the Homebrew formula failed:** rerun the failed jobs. After 30 days,
+  run `gh workflow run release-binaries.yml -f tag=v{version}`, which replaces every
+  archive.
+- **The docs didn't deploy:** run `gh workflow run docs.yml -f tag=v{version}`.
 
 ### Branching rules
 
@@ -418,7 +436,7 @@ fix/android-load-crash
   (`scripts/package-smoke.sh`) on Linux and macOS.
 - **Quality** (`quality.yml`): `cargo deny`, `cargo audit`, `cargo machete`,
   coverage with `cargo llvm-cov`, and the docs link check.
-- **Docs** (`docs.yml`): builds and deploys the Starlight docs site (with the playground) and rustdoc, under `/dev/` from `main` and under `/v<major>.<minor>/` (and, for the newest release, the site root) from a release tag.
+- **Docs** (`docs.yml`): builds and deploys the Starlight docs site (with the playground) and rustdoc, under `/dev/` from `main` and under `/v<major>.<minor>/` (and, for the newest release, the site root) from a release tag. A docs change reaches the site root with the next release.
 - **Bench** (`bench.yml`): a weekly sampled benchmark run, uploaded as an
   artifact. Pull requests run each benchmark once in `ci.yml`.
 - **Fuzz** (`fuzz.yml`): a daily 60-second run of every fuzz target from a
