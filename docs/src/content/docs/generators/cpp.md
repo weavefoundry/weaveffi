@@ -117,8 +117,10 @@ Three cases differ:
 - **The generated directory.** It has no `kvstore` target, so install the file itself:
   `install(FILES ${KVSTORE_LIBRARY} DESTINATION .)`. With MSVC, that variable names the
   import library, so give the path of `kvstore.dll` instead.
-- **Windows.** CMake can't record a path there, so the program needs the DLL beside it even
-  on your own machine. To run it from the build directory, copy the DLL after each build:
+- **Windows.** CMake can't record a path there, so the program needs the DLL beside it
+  even on your own machine. To run it from the build directory, copy the DLL after each
+  build. (With the generated directory, write the DLL's path instead of
+  `$<TARGET_FILE:kvstore>`.)
 
   ```cmake
   if(WIN32)

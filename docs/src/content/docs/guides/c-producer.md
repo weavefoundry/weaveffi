@@ -71,7 +71,8 @@ surface](#the-runtime-surface):
 After a failure, return the zero value: `0`, `false`, `NULL`, the empty run, or
 an absent optional. Use a positive code only when the function declares that
 error domain. A function with `throws: any` fails with `-1`. Report a value you
-can't accept as `-3`, and a failed callback as `-4` (see [Error codes](/reference/abi/#error-codes)).
+can't accept as `-3`, and a failed callback as `-4` (see [Error
+codes](/reference/abi/#error-codes)).
 
 A code with fields carries them as an encoded payload. `get` fails this way:
 
@@ -296,6 +297,8 @@ CMake sets the soname and the install name for you:
 ```cmake
 add_library(notebook SHARED notebook.c)
 target_include_directories(notebook PRIVATE bindings/c)
+find_package(Threads REQUIRED) # the notebook uses POSIX threads
+target_link_libraries(notebook PRIVATE Threads::Threads)
 if(WIN32) # write notebook.dll and notebook.dll.lib
   set_target_properties(notebook PROPERTIES
     PREFIX "" IMPORT_PREFIX "" IMPORT_SUFFIX ".dll.lib")
@@ -306,12 +309,12 @@ endif()
 ```
 
 - **Don't set `VERSION` or `SOVERSION`** on the library you package. They put a version in
-  the name that programs look for, such as `libnotebook.1.dylib`, but the C and C++
+  the name that programs look for, such as `libnotebook.1.dylib`, but the C, C++, and Go
   packages contain only `libnotebook.dylib` ([issue
   187](https://github.com/weavefoundry/weaveffi/issues/187)).
-- **On macOS, set `CMAKE_OSX_DEPLOYMENT_TARGET`** to `11.0`, or to your `[build]
+- **On macOS, configure with `-DCMAKE_OSX_DEPLOYMENT_TARGET=11.0`,** or with your `[build]
   macos_deployment_target`. The Python wheel's name promises that version, and `package`
-  doesn't check the library.
+  doesn't check the library. (A plain `set` in `CMakeLists.txt` can have no effect.)
 
 ### Ship it
 
@@ -343,27 +346,35 @@ objects, so `notebook_debug_live` returns `0` even if something leaks.
 
 ## Change the API
 
-Edit the IDL, run `weaveffi generate`, and read `git diff bindings/c`. It shows each
-prototype and struct that changed, so you know which C functions to edit. [Change a
+Edit the IDL, generate the headers again, and read `git diff bindings/c`. The header has a
+comment for each declaration, such as `Notebook.get: method get(u64) -> Note`, so the diff
+shows which C functions to edit, even where the prototype stays the same. [Change a
 published API](/guides/packaging/#change-a-published-api) says which changes break
 packages you've already released.
 
 The load-time check compares the bindings with your header, not with your code. The
 compiler reports most of what you forget, but these mistakes can get past both:
 
-- **A function you didn't write or rename.** The library still links. To find it, import
-  the Python bindings, which look up nearly every function as they load. The error names
-  the missing one:
+- **A type that looks the same in C.** A string, bytes, a list, a map, and a record all
+  cross as a `notebook_run`. If you change one to another, or make one optional, your old
+  code still compiles, but consumers get an error or garbage.
+- **A function you didn't write or rename.** The library still links. To find it, generate
+  the Python bindings too, and import them. They look up every function in your API as they
+  load, and the error names the missing one. (On macOS, use `libnotebook.dylib`.)
 
   ```bash
   NOTEBOOK_LIBRARY=$PWD/libnotebook.so PYTHONPATH=bindings/python \
       python3 -c "import notebook"
   ```
 
+  They skip runtime functions that they don't use, such as the cancel tokens when nothing
+  is async. Other languages need those, so copy the whole [runtime
+  surface](#the-runtime-surface).
+
 - **A new field you didn't set.** In C, a struct filled with `{.id = id}` leaves the
   others zero or empty without a warning. Search for each place that fills the struct.
-- **Values you write one by one** with `notebook_writer_put_*`, in the wrong order or with one
-  missing. Consumers get an error or garbage. Use the struct's `_write` function where
+- **Values you write one by one** with `notebook_writer_put_*`, in the wrong order or with
+  one missing. Consumers get an error or garbage. Use the struct's `_write` function where
   there is one, because it knows the order.
 
 ## Wrapping a C++ library
@@ -444,10 +455,11 @@ forbids](/reference/abi/#errors-by-throws).
   call `borrow`. Otherwise a null `self` leaks it.
 - **Return the same struct for the same object.** Two structs that share one
   `std::shared_ptr` compare as different objects in the bindings. If your users will
-  compare them, keep the first struct, and return its `_clone` each time.
+  compare them, keep the first struct, return its `_clone` each time, and `_destroy` it
+  when the object that keeps it goes away.
 - **Keep a cancel token through a function in `runtime.c`.** The token's struct is
-  defined only there, so add a function that increments its `refs`, and call that from
-  your C++ code.
+  defined only there, so add a function that increments its `refs`, unless the token is
+  null. Declare it `extern "C"` in your C++ file, and call it there.
 
 [The runtime surface](#the-runtime-surface) relies on C's implicit `void*`
 conversions and atomics, so keep it in a C file of its own. This is the whole
@@ -485,6 +497,9 @@ and add `-static` and `"-Wl,--out-implib,wordlist.dll.lib"` as [above](#build-it
 
 `-fvisibility=hidden` keeps your class out of the library's exported symbols. The
 header marks its own functions as exported.
+
+With CMake, use the [recipe above](#with-cmake) with both source files, and set the
+target's `C_VISIBILITY_PRESET` and `CXX_VISIBILITY_PRESET` properties to `hidden`.
 
 ## Checklist
 

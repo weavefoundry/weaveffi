@@ -69,6 +69,8 @@ others:
   links programs with the `mathlib.dll.lib` beside it.
 - **Variables.** Where a command starts with `NAME=value`, set the variable on a line of
   its own first, as in `$Env:GREETER_LIBRARY = "$PWD\greeter.dll"`.
+- **Commands joined with `&&`.** Windows PowerShell 5.1 doesn't have `&&`, so run each
+  command on its own line.
 - **C, C++, and Go programs.** Windows looks for the DLL beside the program and on `PATH`.
 - **Wildcards.** PowerShell doesn't expand the `*` in a file name, so type the wheel's
   whole name, such as `mathlib-0.1.0-py3-none-win_amd64.whl`.
