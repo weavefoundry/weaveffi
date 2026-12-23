@@ -174,7 +174,8 @@ generated bindings follow for you.
 While you iterate, run `weaveffi generate --dev`: it generates as usual,
 then copies the library it built into the generated packages that look for
 a bundled copy (the Python package does) and prints how the other targets
-find it. Then install the package into a virtual environment:
+find it. Then install the package into a virtual environment (on Windows, activate it
+with `.venv\Scripts\Activate.ps1`):
 
 ```bash
 weaveffi generate --dev
@@ -298,8 +299,8 @@ exports the symbols on Windows too:
 cc -shared -fPIC -I bindings/c greeter.c -o libgreeter.so
 ```
 
-On macOS, add `-install_name @rpath/libgreeter.dylib` if a C, C++, Swift, or Go
-program will link the library.
+If a C, C++, Swift, or Go program will link the library, also name it: add
+`-Wl,-soname,libgreeter.so` on Linux or `-install_name @rpath/libgreeter.dylib` on macOS.
 
 Then run `weaveffi generate` for the other targets; they load it exactly as
 they load a Rust producer. From Python, for example, this prints `5` (in the

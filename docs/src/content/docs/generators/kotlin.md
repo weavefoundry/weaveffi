@@ -83,9 +83,10 @@ Package](/guides/using-a-package/#install-it) for how to install it.
 The tree builds with Gradle as is (no wrapper is generated), and
 `gradle publishToMavenLocal` publishes the module. The build uses:
 
+- JDK 17 or 21;
 - Kotlin 2.0.21;
-- for the Android flavor, the Android Gradle plugin 8.7.3, compiling to Java 8
-  bytecode;
+- for the Android flavor, the Android Gradle plugin 8.7.3 (which needs Gradle 8.9 or
+  later), compiling to Java 8 bytecode;
 - JNA 5.18.1 (`net.java.dev.jna:jna`), as an `@aar` on Android, which carries
   JNA's own native library for every ABI;
 - `kotlinx-coroutines-core` 1.9.0, only when the API has async functions.

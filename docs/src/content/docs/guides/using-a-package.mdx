@@ -333,7 +333,9 @@ doesn't work on this computer, such as one built for another processor. The rest
 of the message often says which.
 
 1. **Check that the package includes your platform.** The file's name or the
-   package's README says which platforms it's for.
+   package's README says which platforms it's for. On Windows, the library may also
+   need Microsoft's [Visual C++
+   Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 2. **Point to the library yourself** if you have the file. Set an environment
    variable named after the library, such as `KVSTORE_LIBRARY`, to its full path.
    (C, C++, Swift, and Go don't read this variable.)

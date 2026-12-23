@@ -258,16 +258,16 @@ from your own `{p}_alloc`, so you free it the same way.
 Name the library after your IDL file in snake_case, so `notebook.yml` gives
 `libnotebook`, and `word-list.yml` would give `libword_list`. If your `weaveffi.toml`
 sets `library` under [`[package]`](/guides/config/#package), use that instead, or else
-its `name` in snake_case:
+its `name` in snake_case. On Linux:
 
 ```bash
 cc -shared -fPIC -I bindings/c notebook.c -lpthread \
     -Wl,-soname,libnotebook.so -o libnotebook.so
 ```
 
-The soname is the name that programs record for the library. Without it, a program built
-with the packaged CMake project records the library's full path instead, and fails on
-another computer ([issue 166](https://github.com/weavefoundry/weaveffi/issues/166)).
+Without the `-soname` option, a program built with the packaged CMake project looks for
+the library at its full path, and fails on another computer ([issue
+166](https://github.com/weavefoundry/weaveffi/issues/166)).
 
 On macOS, also give the library a relocatable install name. Without one, a
 program that links the library finds it only when it runs from the library's own
@@ -282,7 +282,7 @@ On Windows with MinGW, `-static` keeps the DLL from needing MinGW's own runtime 
 `--out-implib` writes the import library that C and C++ programs link:
 
 ```bash
-gcc -shared -static -I bindings/c notebook.c -Wl,--out-implib,notebook.dll.lib -o notebook.dll
+gcc -shared -static -I bindings/c notebook.c "-Wl,--out-implib,notebook.dll.lib" -o notebook.dll
 ```
 
 To ship it, put each platform's build in a directory named after the platform
@@ -401,7 +401,8 @@ c++ -std=c++17 -shared -fPIC -fvisibility=hidden -I bindings/c \
 ```
 
 On Windows with MinGW, build `wordlist.dll` the same way without `-fPIC` and the soname,
-and add `-static` and `-Wl,--out-implib,wordlist.dll.lib` as [above](#build-it).
+and add `-static` and `"-Wl,--out-implib,wordlist.dll.lib"` as [above](#build-it).
+(PowerShell needs the quotes.)
 
 `-fvisibility=hidden` keeps your class out of the library's exported symbols. The
 header marks its own functions as exported.

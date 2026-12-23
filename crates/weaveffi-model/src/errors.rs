@@ -22,7 +22,7 @@ const ERROR_SUFFIXES: &[&str] = &["Exceptions", "Exception", "Errors", "Error"];
 
 /// PascalCase form of a raw error code name, with no suffix.
 /// `KEY_NOT_FOUND` -> `KeyNotFound`. Use for languages whose error variants
-/// are nested types or cases (Kotlin sealed subclasses, Swift enum cases)
+/// are nested types (Kotlin sealed subclasses, .NET nested classes)
 /// rather than standalone `*Error` classes.
 #[must_use]
 pub fn pascal(raw: &str) -> String {

@@ -245,7 +245,8 @@ pub fn callback_interface(attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// Don't use `Option<T>` or `Vec<T>` directly as a parameter or return when
 /// `R` is a number, a `bool`, or a C-style enum: that can corrupt values or
-/// crash the process. See [custom
+/// crash the process ([issue
+/// 66](https://github.com/weavefoundry/weaveffi/issues/66)). See [custom
 /// types](https://weaveffi.com/guides/producer-macro/#custom-types).
 ///
 /// # Examples

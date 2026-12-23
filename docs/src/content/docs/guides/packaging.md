@@ -65,9 +65,14 @@ For Apple platforms, it sets `MACOSX_DEPLOYMENT_TARGET` and
 `IPHONEOS_DEPLOYMENT_TARGET` from `[build]`. For Android, it finds the NDK
 (`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest `ndk/<version>` of the
 Android SDK) and points Cargo's linker and the `cc` crate's C compiler at the NDK's
-clang for the configured API level. If your crate compiles C++, also set
-`CXX_aarch64_linux_android` and `CXX_x86_64_linux_android` to the NDK's `clang++` ([issue
-167](https://github.com/weavefoundry/weaveffi/issues/167)).
+clang for the configured API level.
+
+If your crate compiles C++ for Android, also set `CXX_aarch64_linux_android` and
+`CXX_x86_64_linux_android` to the NDK's compilers for that API level, such as
+`aarch64-linux-android21-clang++` ([issue
+167](https://github.com/weavefoundry/weaveffi/issues/167)). The library then needs the
+NDK's `libc++_shared.so` at run time, so copy that file into each
+`src/main/jniLibs/<abi>/` of the packaged Kotlin project.
 
 `package` puts the macOS version in the wheel's name without checking the library. If you
 build the library another way, compile it with the same `MACOSX_DEPLOYMENT_TARGET`.
@@ -205,8 +210,7 @@ on the computer that loads it. To link the runtime into the library instead, add
 rustflags = ["-C", "target-feature=+crt-static"]
 ```
 
-Cargo ignores a workspace member's own `.cargo/config.toml` when you build from the
-workspace's root, and it ignores this setting when `RUSTFLAGS` is set.
+Cargo ignores this setting when `RUSTFLAGS` is set.
 
 ## Swift and the XCFramework
 

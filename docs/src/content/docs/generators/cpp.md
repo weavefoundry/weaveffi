@@ -110,14 +110,13 @@ install(FILES $<TARGET_FILE:kvstore> DESTINATION .)
 ```
 
 `cmake --install build --prefix out` (CMake 3.15 or later) then writes both files to
-`out/`. (With Visual Studio
-or Xcode, pass `--config Release` when you build and when you install.) The
-example works as is with the archives `weaveffi package` writes, for C and C++
-alike, because each defines a `kvstore` target for its bundled library. The
-generated directory has no such target, so install the file that
-`KVSTORE_LIBRARY` names instead:
-`install(FILES ${KVSTORE_LIBRARY} DESTINATION .)`. With MSVC, that variable names the
-import library, so install `kvstore.dll` by its own path.
+`out/`. This works as is with the archives `weaveffi package` writes, for C and C++ alike.
+Two cases differ:
+
+- **Visual Studio or Xcode.** Pass `--config Release` when you build and when you install.
+- **The generated directory.** It has no `kvstore` target, so install the file itself:
+  `install(FILES ${KVSTORE_LIBRARY} DESTINATION .)`. With MSVC, that variable names the
+  import library, so give the path of `kvstore.dll` instead.
 
 Without CMake, link with `-Wl,-rpath,@executable_path` on macOS or
 `-Wl,-rpath,'$ORIGIN'` on Linux. Windows has no rpath, but it looks for the DLL
