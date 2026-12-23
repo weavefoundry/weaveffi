@@ -58,10 +58,11 @@
 //!
 //! * [`macro@export`]: export a free function, or every `pub fn` of an
 //!   `impl` block of an interface (constructors return `Self`; methods take
-//!   `&self`; `#[weaveffi(skip)]` leaves one out). An `async fn` is asynchronous; a `Result`-returning function
-//!   throws its error type, a [`macro@error`] domain or an untyped error
-//!   ([`Error`], `String`, `std::io::Error`, ...). An `async fn` whose last
-//!   parameter is a [`CancelToken`] is cancellable.
+//!   `&self`; `#[weaveffi(skip)]` leaves one out). An `async fn` is
+//!   asynchronous; a `Result`-returning function throws its error type, a
+//!   [`macro@error`] domain or an untyped error ([`Error`], `String`,
+//!   `std::io::Error`, ...). An `async fn` whose last parameter is a
+//!   [`CancelToken`] is cancellable.
 //! * [`macro@record`]: a struct crossing by value.
 //! * [`macro@enumeration`]: a C-style enum, or one with data-carrying
 //!   variants.

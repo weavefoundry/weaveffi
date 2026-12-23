@@ -221,7 +221,7 @@ pub trait Policy: Send + Sync {
     fn route(&self, key: &str, home: Arc<Store>) -> Result<Arc<Store>, ForeignError>;
 }
 
-/// Scores entries for `Store::rank`.
+/// Scores a store's entries, for its `rank` method.
 #[weaveffi::callback_interface]
 pub trait Scorer: Send + Sync {
     /// One score per entry, given each entry's value size in bytes (in

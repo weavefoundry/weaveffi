@@ -147,11 +147,11 @@ expansion names a type that call defines, so add it once at the crate root
 
 ### "... can't cross the WeaveFFI C ABI"
 
-A parameter, return, or field has a type that WeaveFFI can't convert. (For a return, the
-message is "... can't be returned across the WeaveFFI C ABI".) [Types that don't
+A parameter, return, or field has a type that WeaveFFI can't convert. [Types that don't
 cross](/guides/producer-macro/#types-that-dont-cross) says what to use instead. For a type
 from another crate, that's usually a [custom
-type](/guides/producer-macro/#custom-types).
+type](/guides/producer-macro/#custom-types). (The message can also say "can't be returned
+across" for a return, or "can't be borrowed across" for a `&T` parameter.)
 
 ### "... has no WeaveFFI metadata"
 

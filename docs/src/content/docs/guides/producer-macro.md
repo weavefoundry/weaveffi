@@ -193,7 +193,7 @@ use instead. This is what to use for common ones:
 | a closure | a [callback interface](#callback-interfaces) with one method |
 | a returned `impl Iterator` | [`weaveffi::Iter<T>`](#iterators) |
 | a returned `impl Stream` | an object with an [async `next` method](/guides/async/#declaring-async-functions) |
-| a returned `Arc<dyn Trait>` that Rust implements | an [interface](#interfaces) that holds it, such as `struct Backend(Box<dyn Storage>)` |
+| a returned `Arc<dyn Trait>` that Rust implements | an [interface](#interfaces) that holds it, such as `struct Backend(Box<dyn Storage + Send + Sync>)` |
 | a tuple | a record |
 | `HashSet<T>` | `Vec<T>`, or a custom type with that repr |
 | `PathBuf` | `String`, or a custom type with that repr |

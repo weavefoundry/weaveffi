@@ -51,7 +51,7 @@ fn is_false(b: &bool) -> bool {
     schemars(description = "A WeaveFFI API definition: one library's namespace.")
 )]
 pub struct Api {
-    /// The IR schema version this document targets (`0.13.0`).
+    /// The IDL schema version, which must be `0.13.0`.
     pub version: String,
     /// Documentation for the library as a whole, which the Kotlin, Node.js,
     /// WebAssembly, and Dart output carries.
@@ -257,7 +257,7 @@ pub struct InterfaceDef {
 /// A consumer passes an implementation wherever the type appears as a
 /// parameter (bare, or optional as `Listener?`); the producer may keep it and
 /// call its methods from any thread. Methods are synchronous, may return any
-/// value type, and may declare `throws`.
+/// type but an iterator or a callback interface, and may declare `throws`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "idl", derive(JsonSchema))]
 #[serde(deny_unknown_fields)]
@@ -673,7 +673,8 @@ pub struct ErrorCode {
     pub name: String,
     /// The stable positive value carried across the C ABI.
     pub code: i32,
-    /// The default human-readable message.
+    /// The default message, which may name the code's fields in braces, as in
+    /// `no note with id {id}`.
     pub message: String,
     /// Documentation, propagated to the bindings.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -8,7 +8,7 @@
   ],
   "properties": {
     "version": {
-      "description": "The IR schema version this document targets (`0.13.0`).",
+      "description": "The IDL schema version, which must be `0.13.0`.",
       "type": "string"
     },
     "doc": {
@@ -261,7 +261,7 @@
           "format": "int32"
         },
         "message": {
-          "description": "The default human-readable message.",
+          "description": "The default message, which may name the code's fields in braces, as in `no note with id {id}`.",
           "type": "string"
         },
         "doc": {
@@ -431,7 +431,7 @@
       "type": "string"
     },
     "CallbackDef": {
-      "description": "A callback interface: a set of methods the **consumer** implements and the **producer** calls.\n\nA consumer passes an implementation wherever the type appears as a parameter (bare, or optional as `Listener?`); the producer may keep it and call its methods from any thread. Methods are synchronous, may return any value type, and may declare `throws`.",
+      "description": "A callback interface: a set of methods the **consumer** implements and the **producer** calls.\n\nA consumer passes an implementation wherever the type appears as a parameter (bare, or optional as `Listener?`); the producer may keep it and call its methods from any thread. Methods are synchronous, may return any type but an iterator or a callback interface, and may declare `throws`.",
       "type": "object",
       "required": [
         "methods",
