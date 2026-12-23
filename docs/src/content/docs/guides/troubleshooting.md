@@ -44,6 +44,17 @@ through a protected binary (`/bin/sh`, `/usr/bin/env`, the system
 `python3`), so prefer an rpath set at link time
 (`-Wl,-rpath,/path/to/lib`) over that variable.
 
+On macOS, an rpath applies only to a library whose install name starts with
+`@rpath`, as the output of `weaveffi build` does. The library in `target/debug`
+records Cargo's own absolute path instead. A program linked against it, or against
+a copy of it, always loads that file. `otool -D` prints a library's install name.
+
+### "the library doesn't export ..._abi_version"
+
+The file that the bindings loaded isn't this API's library. Check that
+`{P}_LIBRARY` names the right file. If you generated from an IDL, also check that
+`[package] c_prefix` matches the prefix of the library's symbols.
+
 ### "version `GLIBC_2.x' not found"
 
 The library was linked on a newer Linux distribution than this one. Build it on
@@ -54,8 +65,9 @@ load on Alpine either, because Alpine uses musl.
 
 ### "... changed since these bindings were generated" or "... is missing from the library"
 
-Before the first call, every binding checks the contract of each declaration it
-was generated with, and this load error names the declaration that differs. In
+Before the first call, every binding except C's checks the contract of each
+declaration it was generated with, and this load error names the declaration that
+differs. A C program calls [`{p}_contract_check()`](/generators/c/) itself. In
 C, C++, Swift, and Go, which link the library, a missing declaration is an
 undefined-symbol error from the linker instead.
 
@@ -69,7 +81,9 @@ than the one the bindings were generated from:
 2. Check that the bindings don't load a stale copy: one that `{P}_LIBRARY` or
    `--library` names, such as an old `target/release` build, or one that an
    earlier `weaveffi generate --dev` copied into the package. Plain `generate`
-   doesn't refresh that copy, so run it with `--dev` again.
+   doesn't refresh that copy, so run it with `--dev` again. If the crate sets no
+   `crate-type`, `cargo build` doesn't rebuild `target/debug/lib{name}` either;
+   only `weaveffi` commands do.
 3. Run `weaveffi generate --check` in CI so committed bindings can't drift
    from the producer.
 
@@ -77,7 +91,9 @@ A library with declarations the bindings don't know about loads fine.
 
 ### The library implements a different C ABI revision
 
-The load error reports two revision numbers: the bindings' and the library's.
+The load error reports two revision numbers, the bindings' and the library's. In
+Python, for example, it starts with `C ABI mismatch: these bindings expect
+revision 6`.
 The bindings came from one WeaveFFI version's CLI and the library from another
 version's `weaveffi` crate, often because a stale copy of the library was found
 first. Use the same WeaveFFI version for both (compare the `weaveffi`
@@ -119,6 +135,22 @@ A Rust producer's C prefix and library name are its crate's library name
 attributes compile into its symbols. Remove `c_prefix` and `library` from
 `[package]` in `weaveffi.toml`. To publish under another name, set
 `[package] name` or a target's `[generators.<target>] name`.
+
+### "none of the requested platforms can be built on this machine"
+
+`weaveffi build` skipped every platform you asked for. [Packaging](/guides/packaging/#platforms)
+says which computer and tools each one needs.
+
+### The CLI can't find the project
+
+- **"no input given and no weaveffi.toml found in this directory or any
+  parent".** Pass the crate or IDL, or run `weaveffi init` to create the file.
+- **"... is a directory without a Cargo.toml"** and **"... is a virtual workspace
+  manifest".** Pass the directory of the crate that defines the API, not one above
+  it.
+- **The output has the wrong name or targets.** The CLI may not have found your
+  `weaveffi.toml`. Start a relative input with `./` (see
+  [Discovery](/guides/config/#discovery)).
 
 ### "... was built with WeaveFFI schema ..., but this CLI reads schema ..."
 

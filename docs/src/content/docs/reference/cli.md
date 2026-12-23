@@ -27,7 +27,8 @@ Three groups of arguments appear on several subcommands:
   (`.yml`, `.yaml`, or `.json`). It defaults to `[project] input`.
   `--config <PATH>` names the `weaveffi.toml` to use; by default it's the
   nearest one at or above the input (or the current directory when there's no
-  input).
+  input). Start a relative input with `./`, because [a
+  bug](/guides/config/#discovery) can hide the file otherwise.
 - **Cargo features** (the same commands): `-F, --features <LIST>`
   (comma-separated), `--all-features`, and `--no-default-features`. Passing any
   of these replaces `[build] features`, `all_features`, and
@@ -57,7 +58,7 @@ weaveffi init [DIR] [OPTIONS]
 | Argument or flag | Default | Meaning |
 |------------------|---------|---------|
 | `[DIR]` | `.` | Project directory, created if it doesn't exist |
-| `--name <NAME>` | the directory name | Package name for a new IDL project; also names the IDL file |
+| `--name <NAME>` | the directory name | Package name for a new IDL project; also names the IDL file. Ignored inside a crate |
 | `--force` | off | Overwrite an existing `weaveffi.toml` |
 
 ### `weaveffi generate`
@@ -124,7 +125,7 @@ weaveffi build [INPUT] [OPTIONS]
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |
 | `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features |
 | `--warn` | off | Also report advisory lints |
-| `--strict` | off | Exit `1` if a platform is skipped because its toolchain is missing |
+| `--strict` | off | Exit `1` if a platform is skipped because this machine can't build it (the wrong operating system, or a missing toolchain) |
 
 ### `weaveffi package`
 
@@ -148,7 +149,7 @@ weaveffi package [INPUT] [OPTIONS]
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |
 | `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features |
 | `--warn` | off | Also report advisory lints |
-| `--strict` | off | Exit `1` if a platform or artifact is skipped because a tool is missing (a cross-compilation toolchain, Xcode, or the .NET SDK) |
+| `--strict` | off | Exit `1` if a platform or artifact is skipped because this machine can't build it (the wrong operating system, or a missing toolchain, Xcode, or .NET SDK) |
 
 ### `weaveffi extract`
 
@@ -196,6 +197,6 @@ weaveffi completions <SHELL>
 
 | Code | Meaning |
 |------|---------|
-| `0` | Success, including advisory `--warn` diagnostics and skipped platforms or artifacts without `--strict` |
-| `1` | A validation error, generation drift under `--check`, a skipped platform or artifact under `--strict`, an unknown platform ID, or any other failure (a build, I/O, or configuration error) |
+| `0` | Success, including advisory `--warn` diagnostics and skipped platforms or artifacts without `--strict`, as long as something was built |
+| `1` | A validation error, generation drift under `--check`, a skipped platform or artifact under `--strict`, nothing left to build after skipping, an unknown platform ID, or any other failure (a build, I/O, or configuration error) |
 | `2` | Invalid usage, reported by the argument parser: an unknown flag or target, a missing or invalid value, or conflicting flags |

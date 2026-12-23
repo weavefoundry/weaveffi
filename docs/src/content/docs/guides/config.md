@@ -43,6 +43,15 @@ and its parents and reads `[project] input`, so `weaveffi generate` works
 from anywhere inside the project, like `cargo build`. `--config <path>`
 names a file explicitly. Without any file, every setting takes its default.
 
+:::caution[Start a relative input with `./`]
+A bug stops the search at the start of a relative path. From the project root,
+`weaveffi generate idl/api.yml` ignores the `weaveffi.toml` there, without a
+warning, and uses the defaults. `weaveffi generate ./idl/api.yml` finds it, and so
+does an absolute path. From a deeper directory, leave the input out or pass
+`--config`. See [issue
+110](https://github.com/weavefoundry/weaveffi/issues/110).
+:::
+
 ## `[project]`
 
 | Key | Default | Meaning |
@@ -52,7 +61,8 @@ names a file explicitly. Without any file, every setting takes its default.
 | `targets` | every target | Targets to generate when `--target` isn't given (`weaveffi init` writes `["c", "python"]`) |
 
 Paths are relative to the directory holding `weaveffi.toml`. Command-line
-arguments (the input, `-o`/`--out`, `-t`/`--target`) override the table. A
+arguments (the input, `-o`/`--out`, `-t`/`--target`) override the table, and their
+paths are relative to the current directory. A
 `targets` entry that isn't a target fails `generate` and `package`, so a typo
 can't silently generate nothing. The [CLI Reference](/reference/cli/) lists
 every flag and the setting it overrides.
@@ -67,8 +77,8 @@ these three.
 | Key | Meaning |
 |-----|---------|
 | `name` | Distribution name (may contain `-` or `.`) |
-| `version` | Version stamped into every manifest (default `0.1.0`) |
-| `description`, `license`, `authors`, `homepage`, `repository` | Manifest metadata |
+| `version` | Version stamped into every manifest that has one (default `0.1.0`); Swift and Go manifests don't |
+| `description`, `license`, `authors`, `homepage`, `repository` | Manifest metadata, written where the target's manifest supports it |
 | `c_prefix` | C symbol prefix; IDL inputs only |
 | `library` | Native library base name (`lib{library}.so`); IDL inputs only |
 | `dist` | Where `weaveffi package` writes its artifacts (default `dist`); not part of the identity |
@@ -106,6 +116,11 @@ every build.
 | `ios_deployment_target` | `"13.0"` | `IPHONEOS_DEPLOYMENT_TARGET` |
 | `android_api` | `21` | The minimum Android API level, which picks the NDK compiler |
 | `manifest` | the project's crate; for an IDL, the `Cargo.toml` next to `weaveffi.toml` | The producer's `Cargo.toml`, for an IDL project built from a Rust crate |
+
+**Deployment targets don't reach the manifests.** They set what the library is
+compiled for. To make the packages declare the same versions, also set
+`min_macos` and `min_ios` in `[generators.swift]`, and `min_sdk` in
+`[generators.kotlin]`.
 
 **Features reach every build.** `-F`/`--features`, `--all-features`, and
 `--no-default-features` on `generate`, `validate`, `extract`, `build`, or

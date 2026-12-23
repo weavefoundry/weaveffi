@@ -73,7 +73,9 @@ generates. Passing an IDL as the input is an error: there's nothing to extract.
 The extracted IDL carries no package identity. When you generate from it,
 the identity comes from `[package]` in `weaveffi.toml` (IDL rules), not from
 `Cargo.toml`, so set `name`, `c_prefix`, and `library` to match the crate if
-the generated bindings must load the Rust library.
+the generated bindings must load the Rust library. Put them in a separate file and
+pass it with `--config`: the crate's own `weaveffi.toml` can't set `c_prefix` or
+`library`.
 
 ## How the API is embedded
 
