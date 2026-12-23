@@ -40,12 +40,14 @@ Keep the CLI and the `weaveffi` crate on the same version, and change them toget
    [changelog](https://github.com/weavefoundry/weaveffi/blob/main/CHANGELOG.md), which
    links to the pull request for each change.
 2. Install the new CLI, set the same version of `weaveffi` in `Cargo.toml`, and
-   update the version anywhere CI pins it.
+   update the version anywhere CI pins it. WeaveFFI 0.26 needs Rust 1.89 or newer (0.25
+   needed 1.85).
 3. If you have an IDL, set `version:` to the new schema version in every file.
 4. Run `weaveffi validate`, and fix what it reports until it passes. It reads
    [`weaveffi.toml`](/guides/config/) first, and then your [IDL](/reference/idl/) or your
-   crate's [attributes](/guides/producer-macro/). For a Rust crate, then run
-   `cargo test`, because `validate` doesn't compile your tests.
+   crate's [attributes](/guides/producer-macro/). It doesn't report an old
+   `requires_python` or `min_sdk`, so check those against the list below. For a Rust
+   crate, then run `cargo test`, because `validate` doesn't compile your tests.
 5. If the output directory contains `.weaveffi-cache/`, which 0.25 and earlier wrote,
    move any files of your own out, and then delete the whole output directory. Otherwise,
    old files stay behind and break the Node.js and Kotlin packages ([issue
@@ -55,8 +57,11 @@ Keep the CLI and the `weaveffi` crate on the same version, and change them toget
 7. If you wrote the producer by hand and the ABI revision changed, update it to match the
    new header: the [runtime functions](/reference/abi/#runtime-surface), the contract, and
    the names and signatures of your own functions. [Writing a Producer in C or
-   C++](/guides/c-producer/) shows each part. For 0.26, the compiler won't catch two
+   C++](/guides/c-producer/) shows each part. For 0.26, the compiler won't catch three
    changes:
+   - Functions have new names, such as `kvstore_open_store` and `kvstore_run_free`. One
+     that you didn't rename still compiles, so [import the Python
+     bindings](/guides/c-producer/#change-the-api) to find it.
    - A function must zero `*out_err` before anything else, because the caller may not
      have.
    - A list of numbers that's a parameter or a return no longer starts with a count. One
@@ -82,9 +87,11 @@ most do.
 | `#[weaveffi::module]` | Removed: delete it |
 | Methods in any `impl` of an interface | Add `#[weaveffi::export]` to every such `impl` |
 | `#[weaveffi::cancellable]` | Removed: the `CancelToken` parameter is enough |
-| `#[weaveffi::throws]` on a callback method | [Return the domain as the error](/guides/producer-macro/#callback-errors) |
+| `#[weaveffi::throws]` on a callback method | [Return the domain as the error](/guides/producer-macro/#callback-errors), and implement `From<ForeignError>` for it |
+| `e.domain::<KvError>()` on a `ForeignError` | Removed: the method returns `KvError` itself, so match that |
 | Your own `Display` or `Error` for an error enum, or thiserror's | Keep it with `#[weaveffi::error(no_display)]`, or delete it and [set each message](/guides/producer-macro/#error-domains) |
 | An error type that implements `ErrorReport` | Removed: return an [error domain](/guides/producer-macro/#error-domains) (to pass on callback failures, implement `From<ForeignError>` for it) |
+| `Project::generate()` in a `build.rs` | [`Orchestrator::run`](/guides/extract/#generating-from-a-build-script) |
 | **`weaveffi.toml`** | |
 | `[build] release` | `[build] profile`, which is `"release"` or `"dev"` |
 | `[generators.wasm] emscripten` | Removed: delete it |
@@ -92,14 +99,17 @@ most do.
 | `[generators.kotlin] min_sdk` below 24, or not set | `24`, for Android ([issue 179](https://github.com/weavefoundry/weaveffi/issues/179)) |
 | **CLI** | |
 | `weaveffi dev` | `weaveffi generate --dev` |
-| `weaveffi diff`, `weaveffi diff --check` | `weaveffi generate --diff`, `weaveffi generate --check` |
+| `weaveffi diff`, `weaveffi diff --check` | `weaveffi generate --diff`, `weaveffi generate --check` (if files differ, it exits `1`, not `2` or `3`) |
+| `weaveffi extract --output` | `weaveffi extract --out`, or `-o` as before |
+| `weaveffi build --target` | Removed: delete it |
 | `weaveffi schema-version` | `weaveffi schema --version` |
 | `--release`, `--debug` | `--profile release`, `--profile dev` |
 | `build` and `package` fail if they can't build a platform | They skip it and exit `0`, so [add `--strict` in CI](/guides/packaging/#skipped-platforms-and-tools) |
 
 **Tag every `impl` block.** If one block of an interface has the attribute and another
 doesn't, the second one's methods disappear from the bindings, and nothing warns you
-([issue 183](https://github.com/weavefoundry/weaveffi/issues/183)).
+([issue 183](https://github.com/weavefoundry/weaveffi/issues/183)). To check, run
+`weaveffi extract`, and look for every method in the output.
 
 **Your users have to edit their code too**, mostly because the bindings no longer have
 modules. They also need at least Python 3.10, Ruby 3.2, or Go 1.24. These are the usual
@@ -108,6 +118,10 @@ edits for a library `kvstore` whose module was `kv`:
 | Language | In 0.25 | In 0.26 |
 |---|---|---|
 | C | `kvstore_kv_open_store` | `kvstore_open_store` |
+| C strings, bytes, and lists | `const uint8_t* key_ptr, size_t key_len` | `kvstore_run key` |
+| C, to free one of those | `kvstore_free_bytes(ptr, len)` | `kvstore_run_free(run)` |
+| C lists of numbers, as parameters or returns | A count, and then the numbers | Only the numbers (the compiler won't catch this) |
+| C error messages | `err.message` | `err.message_ptr` and `err.message_len`, without a NUL at the end |
 | C++ | `kvstore::kv::open_store` | `kvstore::open_store` |
 | Node.js, WebAssembly | `kv.openStore` | `openStore` |
 | Swift | `Kv.openStore` | `openStore` |
@@ -117,6 +131,8 @@ edits for a library `kvstore` whose module was `kv`:
 | .NET list fields | `entry.Tags.Length` | `entry.Tags.Count` |
 | Go callback methods | `Accepts(key string) bool` | `Accepts(key string) (bool, error)` |
 | Python error codes | `KeyNotFound` | `KeyNotFoundError` |
+| Python record fields | `entry.tags = tags` | `entry = dataclasses.replace(entry, tags=tags)` |
+| Swift `switch` on an error | A case for each code | Also `case .unknown` or `default` |
 
 To upgrade from 0.24 or earlier, first apply the notes in [0.25's copy of this
 page](https://github.com/weavefoundry/weaveffi/blob/v0.25.0/docs/src/stability.md).

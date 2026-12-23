@@ -24,6 +24,9 @@ message is like "cannot find `module` in `weaveffi`" or "conflicting implementat
 trait `std::fmt::Display`". [What changed in 0.26](/stability/#what-changed-in-026) lists
 the replacements.
 
+If the message is "interface 'Store' has no constructors, methods, or statics", add
+`#[weaveffi::export]` to each `impl Store` block.
+
 ## Loading the library
 
 :::tip[Did someone else build the library?]
@@ -145,9 +148,11 @@ the linker (`Undefined symbols for architecture arm64`, `undefined reference`, o
 `unresolved external symbol`) or from the system's loader (`Symbol not found` or
 `undefined symbol`) instead. The symbol may end in a hash, such as
 `kvstore_contract_dc5ad183936cb6fc`. The comment beside it in the bindings' `kvstore.h`
-names the declaration, here `Store.get`. If the linker reports every symbol, the link
-command probably doesn't name the library, or names it before your source files, or the
-library is for another processor.
+names the declaration, here `Store.get`. If the symbol is `kvstore_run_free` or
+`kvstore_free_bytes`, the library probably [implements a different C ABI
+revision](#the-library-implements-a-different-c-abi-revision). If the linker reports every
+symbol, the link command probably doesn't name the library, or names it before your source
+files, or the library is for another processor.
 
 ### The library implements a different C ABI revision
 
