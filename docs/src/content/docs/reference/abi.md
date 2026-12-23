@@ -206,14 +206,18 @@ code NotFound = 1 {u64}
 
 ### Checking the contract
 
-A consumer checks **every declaration it was generated with**: it calls the
+A consumer checks every declaration it was generated with: it calls the
 declaration's contract function and compares the result with the hash it
-was generated with. A missing function fails with "`Store.get` is missing
-from the library"; a different hash fails with "`Store.get` changed since
-these bindings were generated". Declarations the library has and the
-consumer doesn't are fine, so adding a declaration (a function, a method, a
-record, an error code, or a callback method at the end of its interface)
-never breaks a deployed binding. A consumer that links the library (C, C++,
+was generated with.
+
+- A missing function fails with "`Store.get` is missing from the library."
+- A different hash fails with "`Store.get` changed since these bindings were
+  generated."
+- A declaration the library has and the consumer doesn't is fine, so adding one
+  (a function, a method, a record, an error code, or a callback method at the
+  end of its interface) never breaks a deployed binding.
+
+A consumer that links the library (C, C++,
 Swift, Go) calls the functions directly, so a missing declaration fails to
 link; one that loads it at run time resolves each function by name.
 
@@ -442,14 +446,14 @@ thread, and never touches `ctx` again. A null `free` is skipped.
 
 ### Thread affinity
 
-Bit 0 of `flags` is `{P}_VTABLE_THREAD_AFFINE`
-(`1u`); every other bit is reserved and `0`. With the flag set, a method
-that returns a value may only be called on the thread that passed the
-vtable to the producer. The producer records that thread when it adopts the
-vtable and fails such a call from any other thread with `-4` and the message
-`callback called off its thread`, without calling the method. `void`
-methods and `free` may still be called from any thread. The Dart target sets
-the flag; every other target passes `0`.
+Bit 0 of `flags` is `{P}_VTABLE_THREAD_AFFINE` (`1u`); every other bit is
+reserved and `0`. The Dart target sets the flag; every other target passes `0`.
+
+With the flag set, a method that returns a value may only be called on the
+thread that passed the vtable to the producer. The producer records that thread
+when it adopts the vtable and fails such a call from any other thread with `-4`
+and the message `callback called off its thread`, without calling the method.
+`void` methods and `free` may still be called from any thread.
 
 ### Callback arguments and returns
 
@@ -494,14 +498,16 @@ void {p}_{f}([self,] <one slot per parameter>, [{p}_cancel_token* cancel_token,]
              {p}_{f}_callback callback, void* context);
 ```
 
-`result` is the return's one C value, owned as a synchronous return is. A
-function that returns nothing has no `result`, so its completion is
-`void (*)(void* context, {p}_error* err)`. On success, `err` is `NULL`. On
-failure, `err` is a heap-allocated error the consumer owns and releases with
-`{p}_error_free`, and `result` is the zero value. `context` is the consumer's
-own pointer, handed back unchanged. The launcher has no `out_err`; every
-failure, including an input marshalling failure, is delivered through the
-completion.
+- `context` is the consumer's own pointer, handed back unchanged.
+- `result` is the return's one C value, owned as a synchronous return is. A
+  function that returns nothing has no `result`, so its completion is
+  `void (*)(void* context, {p}_error* err)`.
+- `err` is `NULL` on success. On failure it's a heap-allocated error the
+  consumer owns and releases with `{p}_error_free`, and `result` is the zero
+  value.
+
+The launcher has no `out_err`; every failure, including an input marshalling
+failure, is delivered through the completion.
 
 The runtime guarantees:
 
@@ -533,15 +539,18 @@ void {Iter}_destroy({Iter}* iter);
 ```
 
 `T` is the element's one C value, and each element follows the return rules of
-its family. `_next` returns `1` after writing an element to `out_item`. It
-returns `0` both when the iterator is exhausted and when the call failed, so
-the consumer checks `out_err` to tell them apart. `_next` checks that
-`out_item` is non-null before it pulls an element (failing with `-3`
-otherwise), so a bad call never loses one. `_next` never blocks on another
-`_next`: a call that arrives while the same iterator is being advanced (from
-another thread, or re-entrantly from inside the producer's own `next`) fails
-with `-3`. The consumer calls `_destroy` exactly once, after exhaustion or to
-abandon the iteration.
+its family.
+
+- `_next` returns `1` after writing an element to `out_item`. It returns `0`
+  both when the iterator is exhausted and when the call failed, so the consumer
+  checks `out_err` to tell them apart.
+- `_next` checks that `out_item` is non-null before it pulls an element
+  (failing with `-3` otherwise), so a bad call never loses one.
+- `_next` never blocks on another `_next`. A call that arrives while the same
+  iterator is being advanced (from another thread, or re-entrantly from inside
+  the producer's own `next`) fails with `-3`.
+- The consumer calls `_destroy` exactly once, after exhaustion or to abandon
+  the iteration.
 
 ## Value buffers
 

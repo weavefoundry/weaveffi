@@ -28,18 +28,20 @@ and cxx.
 ## The short version
 
 WeaveFFI's distinguishing bet is *one language-neutral IDL, one C ABI, eleven
-generators*. The producer can be Rust (with WeaveFFI's attributes writing
-the ABI for you) or anything else that can export C symbols, and every generated
-package is standalone: consumers never install WeaveFFI. The object model is
-on par with the Rust-first tools: interface objects are reference counted
-(`Arc<T>`), can be shared between wrappers and nested inside records, lists,
-maps, optionals, iterators, and async results, and callback interfaces let
-the producer call consumer code through a vtable whose methods can return any
-value and raise typed errors. A Rust producer's API is read from the library
-it compiled (library mode, as in UniFFI), and `weaveffi package` turns the
-builds into installable artifacts for every ecosystem. Every symbol and
-package is named after the library, never after WeaveFFI, so several
-WeaveFFI-built libraries coexist in one process.
+generators*:
+
+- **Any producer.** It can be Rust, with WeaveFFI's attributes writing the ABI
+  for you, or anything else that can export C symbols. A Rust producer's API is
+  read from the library it compiled (library mode, as in UniFFI).
+- **Shared objects.** Interface objects are reference counted (`Arc<T>`), as in
+  the Rust-first tools. They can be shared between wrappers and nested inside
+  records, lists, maps, optionals, iterators, and async results.
+- **Callbacks.** Callback interfaces let the producer call consumer code
+  through a vtable whose methods can return any value and raise typed errors.
+- **Standalone packages.** Consumers never install WeaveFFI, and `weaveffi
+  package` turns the builds into installable artifacts for every ecosystem.
+- **Your names.** Every symbol and package is named after the library, never
+  after WeaveFFI, so several WeaveFFI-built libraries coexist in one process.
 
 The honest flip side is that WeaveFFI is pre-1.0 and its type system is
 deliberately smaller than UniFFI's: no user-defined generics or trait
@@ -84,18 +86,20 @@ is ahead of WeaveFFI today.
 
 - **UniFFI has the richer type system and more production mileage.** It
   ships in Firefox, Firefox Sync, Glean, and Nimbus and has years of
-  battle-testing across iOS, Android, and desktop. Its foreign traits can be
-  `async`; WeaveFFI's callback-interface methods can return any type and
-  `throw`, but are synchronous. UniFFI's custom types can map to a
-  consumer-side type in each language (WeaveFFI's are converted only on
-  the producer side), and it supports external types across crates, whereas a
-  WeaveFFI library is one namespace (one IDL, possibly split across files, or
-  one Rust producer crate). Its ecosystem of companion tools is larger
-  too: `cargo-swift` builds the XCFramework and SwiftPM package, `maturin`
-  builds Python wheels, and `uniffi-bindgen-react-native` targets React
-  Native, the web, and Node.js. `weaveffi package` does the first two jobs
-  itself, but WeaveFFI has no React Native target. If your matrix is Kotlin, Swift, and
-  Python and you want maximum maturity, UniFFI is the safer pick.
+  battle-testing across iOS, Android, and desktop. If your matrix is Kotlin,
+  Swift, and Python and you want maximum maturity, UniFFI is the safer pick. It
+  also has:
+  - **Async callbacks.** Its foreign traits can be `async`; WeaveFFI's
+    callback-interface methods can return any type and `throw`, but are
+    synchronous.
+  - **Consumer-side custom types.** They can map to a type in each language;
+    WeaveFFI's are converted only on the producer side.
+  - **External types across crates.** A WeaveFFI library is one namespace: one
+    IDL, possibly split across files, or one Rust producer crate.
+  - **More companion tools.** `cargo-swift` builds the XCFramework and SwiftPM
+    package, `maturin` builds Python wheels, and `uniffi-bindgen-react-native`
+    targets React Native, the web, and Node.js. `weaveffi package` does the
+    first two jobs itself, but WeaveFFI has no React Native target.
 - **Diplomat has the more proven C++ and JS story for a Rust library.**
   It powers ICU4X, its bridge-crate model keeps everything in Rust, and its
   C++ backend is polished for slotting into existing C++ builds. Its opaques

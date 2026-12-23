@@ -303,13 +303,14 @@ The `Orchestrator` runs the selected targets:
 
 The library's `config` module holds `ProjectConfig` (the `[project]`,
 `[package]`, `[build]`, and `[generators.*]` tables, with discovery and path
-resolution). Its `project` module is the front half every command runs.
-`Project` locates the project and its input (an IDL, a crate, or a library
-alone), resolves the identity, and validates the API into the `Model` once. For
-a crate, it first builds the library with
-`cargo rustc --lib --crate-type cdylib --profile <p>` and the project's Cargo
-features, then reads its frames. A `build.rs` can use `Project` and the
-`Orchestrator` too (see [Library
+resolution).
+
+Its `project` module is the front half every command runs. `Project` locates
+the project and its input (an IDL, a crate, or a library alone), resolves the
+identity, and validates the API into the `Model` once. For a crate, it first
+builds the library with `cargo rustc --lib --crate-type cdylib --profile <p>`
+and the project's Cargo features, then reads its frames. A `build.rs` can use
+`Project` and the `Orchestrator` too (see [Library
 Mode](/guides/extract/#generating-from-a-build-script)).
 
 The commands live in the library's hidden `commands` module, one per

@@ -238,14 +238,15 @@ func (s *Store) Get(key string) (Entry, error) {
 }
 ```
 
-`Close` is idempotent and goroutine-safe. When it races a call in flight, or a
-callback closes the wrapper that's being called, the reference is released as
-soon as that call returns, never mid-call. Using a wrapper after `Close`, or
-passing a nil `*Iface` where an object is required, panics. An object inside a
-record, list, or map crosses as a token that carries a fresh reference, so the
-wrapper you passed stays valid. Two wrappers may refer to the same object (a
-method that returns its receiver hands back a new wrapper); each is closed on
-its own.
+- **Closing.** `Close` is idempotent and goroutine-safe. When it races a call
+  in flight, or a callback closes the wrapper that's being called, the
+  reference is released as soon as that call returns, never mid-call.
+- **Using a closed or nil wrapper.** Calling a wrapper after `Close`, or
+  passing a nil `*Iface` where an object is required, panics.
+- **Nested objects.** An object inside a record, list, or map crosses as a
+  token that carries a fresh reference, so the wrapper you passed stays valid.
+- **Shared objects.** Two wrappers may refer to the same object (a method that
+  returns its receiver hands back a new wrapper); each is closed on its own.
 
 ## Errors
 

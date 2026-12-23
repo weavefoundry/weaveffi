@@ -6,14 +6,19 @@ description: "Answers to common questions about WeaveFFI's design, performance, 
 ## Why not UniFFI?
 
 [UniFFI](https://mozilla.github.io/uniffi-rs/) is excellent and ships in
-production at Mozilla; if you need only Swift, Kotlin, and Python and want
+production at Mozilla. If you need only Swift, Kotlin, and Python and want
 maximum maturity, it's the safer pick. WeaveFFI exists for a different set of
-needs: eleven first-party targets from one definition, a producer that can be
-written in any language with a C ABI (the generated header is a public
-contract, not private scaffolding), a standalone CLI built for CI, and a
-schema-checked YAML or JSON IDL. UniFFI is still ahead on async callback
-methods, consumer-side custom types, and cross-crate type imports. See the
-[comparison](/comparison/) for the full table.
+needs:
+
+- eleven first-party targets from one definition;
+- a producer written in any language with a C ABI (the generated header is a
+  public contract, not private scaffolding);
+- a standalone CLI built for CI;
+- a schema-checked YAML or JSON IDL.
+
+UniFFI is still ahead on async callback methods, consumer-side custom types,
+and cross-crate type imports. See the [comparison](/comparison/) for the full
+table.
 
 ## Can I use it with a C++ codebase?
 
@@ -37,16 +42,24 @@ interfaces are on the [roadmap](/roadmap/).
 ## What's the runtime overhead?
 
 A call costs the marshalling of its arguments, one `extern "C"` call, and the
-marshalling of its result. Every value crosses as one C value. Scalars pass by
-value, and optional scalars as a small `{has, value}` struct. Strings and bytes
-pass as a borrowed pointer and length, so the producer copies only what it
-keeps. Numeric lists pass the same way, as typed arrays the producer reads in
-place (a `&[f64]` parameter borrows the caller's array without copying).
-Objects pass as one pointer. Records and other collections are encoded into one
-[value buffer](/reference/value-buffers/) per value. Async calls add a
-completion callback and whatever executor drives the future. The runtime itself
-is a small module inside the `weaveffi` crate; the `leak-check` counters cost
-an atomic update per counted operation and are off by default.
+marshalling of its result. Every value crosses as one C value, so performance
+depends mostly on what you pass:
+
+- **Scalars** pass by value, and optional scalars as a small `{has, value}`
+  struct.
+- **Strings and bytes** pass as a borrowed pointer and length, so the producer
+  copies only what it keeps.
+- **Numeric lists** pass the same way, as typed arrays the producer reads in
+  place: a `&[f64]` parameter borrows the caller's array without copying.
+- **Objects** pass as one pointer.
+- **Records and other collections** are encoded into one [value
+  buffer](/reference/value-buffers/) per value.
+- **Async calls** add a completion callback and whatever executor drives the
+  future.
+
+The runtime itself is a small module inside the `weaveffi` crate. The
+`leak-check` counters cost an atomic update per counted operation and are off
+by default.
 
 ## How are errors propagated?
 
@@ -141,10 +154,11 @@ The CLI is plain Rust and runs on Windows, and the workspace's tests run on
 Windows in CI. Generated headers carry an export macro (`KVSTORE_API` for a
 library named `kvstore`) that resolves to `__declspec(dllimport)` for consumers
 and `dllexport` when a C or C++ producer defines `KVSTORE_BUILD`. Every loader
-looks for the Windows file name, `kvstore.dll`. The conformance harness runs
-every language on Linux and macOS, and the Python, .NET, and Node.js lanes on
-Windows too; Windows lanes for the other languages are on the
-[roadmap](/roadmap/#windows-lanes-for-every-language-planned).
+looks for the Windows file name, `kvstore.dll`.
+
+The conformance harness runs every language on Linux and macOS, and the
+Python, .NET, and Node.js lanes on Windows too. Windows lanes for the other
+languages are on the [roadmap](/roadmap/#windows-lanes-for-every-language-planned).
 
 ## How do I distribute the native library?
 

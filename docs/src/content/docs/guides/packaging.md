@@ -26,13 +26,15 @@ artifact loads the library named by the identity's `library` field.
 `weaveffi build` finds the producer crate with `cargo metadata` (the project's
 crate, `[build] manifest`, or `--manifest-path`) and runs `cargo rustc --lib`
 once per platform with the artifact kinds that platform needs, so the crate's
-own `crate-type` doesn't matter. It builds with the `release` profile unless
-`--profile` (or `[build] profile`) names another, and with the project's Cargo
-features (`-F`/`--features`, `--all-features`, `--no-default-features`, or the
-`[build]` keys). A Rust producer's API is then read from the first library it
-built (see [Library Mode](/guides/extract/)), so nothing is compiled twice.
-`build` produces only the producer's library: no target needs compiled glue of
-its own.
+own `crate-type` doesn't matter. It produces only the producer's library: no
+target needs compiled glue of its own.
+
+- **Profile.** `release`, unless `--profile` (or `[build] profile`) names
+  another.
+- **Cargo features.** The project's: `-F`/`--features`, `--all-features`,
+  `--no-default-features`, or the `[build]` keys.
+- **API.** Read from the first library built (see [Library
+  Mode](/guides/extract/)), so nothing is compiled twice.
 
 | Platform | What `build` produces |
 |----------|------------------------|
@@ -42,11 +44,13 @@ its own.
 | Windows | the DLL and its import library |
 | `wasm32` | the `.wasm` module, linked with `--export-table --growable-table` |
 
-It sets `MACOSX_DEPLOYMENT_TARGET` and `IPHONEOS_DEPLOYMENT_TARGET` from
-`[build]`, and for Android it finds the NDK (`ANDROID_NDK_HOME`,
-`ANDROID_NDK_ROOT`, or the newest `ndk/<version>` of the Android SDK) and
-points Cargo's linker and the `cc` crate at the NDK's clang for the
-configured API level. Everything lands in the Cargo target directory:
+For Apple platforms, it sets `MACOSX_DEPLOYMENT_TARGET` and
+`IPHONEOS_DEPLOYMENT_TARGET` from `[build]`. For Android, it finds the NDK
+(`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest `ndk/<version>` of the
+Android SDK) and points Cargo's linker and the `cc` crate at the NDK's clang
+for the configured API level.
+
+Everything lands in the Cargo target directory:
 
 ```text
 target/weaveffi/
@@ -55,6 +59,8 @@ target/weaveffi/
   android-arm64/ libkvstore.so
   wasm32/        kvstore.wasm
 ```
+
+### Skipped platforms and tools
 
 Every platform is checked before anything compiles. One this machine can't
 build is skipped with a warning naming the fix: its rustup target or the NDK is
@@ -123,15 +129,17 @@ a note.
 
 ## Swift and the XCFramework
 
-`package` combines the Apple static libraries into `C{Module}.xcframework` (one
-slice each for iOS devices, the iOS simulator, and macOS, with `lipo` combining
-the architectures within a slice), zips it, and writes its SHA-256 checksum.
+`package` combines the Apple static libraries into `C{Module}.xcframework`,
+zips it, and writes its SHA-256 checksum. The XCFramework has one slice each for
+iOS devices, the iOS simulator, and macOS, with `lipo` combining the
+architectures within a slice. This step runs `xcodebuild`, so it needs macOS
+with Xcode; elsewhere the Swift package is skipped.
+
 The packaged `Package.swift` declares the C module as a
 `.binaryTarget(url:checksum:)`, so apps link the library with no flags. The URL
-comes from the Swift target's configuration (see [Swift](/generators/swift/));
-to publish, upload the archive to that URL and commit the package to the
-repository consumers depend on. This step runs `xcodebuild`, so it needs macOS
-with Xcode; elsewhere the Swift package is skipped.
+comes from the Swift target's configuration (see [Swift](/generators/swift/)).
+To publish, upload the archive to that URL and commit the package to the
+repository consumers depend on.
 
 ## What still needs the ecosystem's tools
 

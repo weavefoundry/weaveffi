@@ -136,13 +136,17 @@ token.
 
 ## Runs and ownership
 
-A buffer the producer hands out (a return, an iterator item, an async
-result) is a run allocated with alignment 8 and released with
-`{p}_run_free`; an error payload belongs to the error and is released with
-it. A buffer a consumer returns from a callback method is a run it allocates
-with `{p}_alloc(len)`, which the producer adopts. A buffer a consumer passes
-as a parameter stays the consumer's, borrowed for the call, and needs no
-alignment, because values inside a buffer are packed and read byte by byte.
+Who frees a buffer depends on where it appears:
+
+- **Returns, iterator items, and async results.** The producer hands out a run
+  allocated with alignment 8, and the consumer releases it with
+  `{p}_run_free`.
+- **Error payloads.** The payload belongs to the error and is released with it.
+- **Callback returns.** The consumer allocates the run with `{p}_alloc(len)`,
+  and the producer adopts it.
+- **Parameters.** The buffer stays the consumer's, borrowed for the call. It
+  needs no alignment, because values inside a buffer are packed and read byte
+  by byte.
 
 | Position | C value | Owner |
 |----------|---------|-------|
@@ -161,12 +165,16 @@ them, including the consumer decoding a callback argument.
 
 Each binding ships a small private codec (a writer and a reader for the
 [encoding table](#encoding)) and generates each record's and rich enum's layout
-from the definition, so field order is fixed at generation time. C, Kotlin,
-Node.js, WebAssembly, Python, Dart, and Go also get one codec per distinct
-optional, list, or map shape, named by a canonical stem they share (`list_i32`,
-`opt_Item`, `map_string_list_i64`); the C buffer header names them
-`{p}_buf_{stem}`. C++, Swift, and .NET use generic code instead, and Ruby
-interprets a schema. Lists of bytes and of fixed-width numbers (every integer
+from the definition, so field order is fixed at generation time. For optionals,
+lists, and maps:
+
+- **C, Kotlin, Node.js, WebAssembly, Python, Dart, and Go** get one codec per
+  distinct shape, named by a canonical stem they share (`list_i32`, `opt_Item`,
+  `map_string_list_i64`). The C buffer header names them `{p}_buf_{stem}`.
+- **C++, Swift, and .NET** use generic code.
+- **Ruby** interprets a schema.
+
+Lists of bytes and of fixed-width numbers (every integer
 and float type, but not `bool`, whose bytes must be validated) encode and
 decode with a single copy where the platform is little-endian. The conformance
 lane of the [`codec` sample](/samples/#codec) checks every binding's codec

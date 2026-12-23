@@ -62,14 +62,20 @@ Every run the producer allocates has alignment 8, so a consumer can read a
 returned run in place as any element type (a typed array of `double`, say)
 without copying it first.
 
-A consumer releases a returned run with `{p}_run_free`, passing it back exactly
-as it got it. It allocates a run with `{p}_alloc(len)` only when it hands bytes
-*to* the producer: a callback method's string, bytes, typed array, or buffer
-return, which the producer adopts and frees, or (on `wasm32`) an argument
-staged in the module's linear memory. Never free a run with the language's own
-allocator, and never hand the producer memory that didn't come from `{p}_alloc`
-where it adopts it. An error's message and payload are released with the error
-(`{p}_error_clear` or `{p}_error_free`), never with `{p}_run_free`.
+### Freeing and allocating runs
+
+- **Freeing.** A consumer releases a returned run with `{p}_run_free`, passing
+  it back exactly as it got it. Never free one with the language's own
+  allocator.
+- **Allocating.** A consumer calls `{p}_alloc(len)` only when it hands bytes
+  *to* the producer: a callback method's string, bytes, typed array, or buffer
+  return, or (on `wasm32`) an argument staged in the module's linear memory.
+  The producer adopts and frees a callback's return, so that memory must come
+  from `{p}_alloc`.
+- **Errors.** An error's message and payload are released with the error
+  (`{p}_error_clear` or `{p}_error_free`), never with `{p}_run_free`.
+
+### The empty run
 
 Null with length `0` is the empty run everywhere: `{p}_alloc(0)` returns null,
 and freeing the empty run is a no-op. A null pointer with a non-zero length is
@@ -91,6 +97,8 @@ if (err.code == 0) {
     calculator_run_free(text);
 }
 ```
+
+### Typed arrays
 
 A list of `i8`, `i16`, `i32`, `i64`, `u16`, `u32`, `u64`, `f32`, or `f64` is
 a **typed array**: a run of the packed native elements. Its `len` still
@@ -130,13 +138,17 @@ if (err.code != 0) {
 
 Records, rich enums, the remaining optionals (all but `Interface?`), lists, and
 maps cross as one serialized [value buffer](/reference/value-buffers/) in a
-run, however deep the nesting. A parameter is a run the caller encodes and
-frees itself. A return is one producer allocation the consumer decodes and then
-releases once with `{p}_run_free`; the strings and records it decodes are
-copies, so nothing inside is freed separately. The exception is an object,
-which a buffer holds as a **token**: its pointer, carrying one strong reference
-that the reader adopts. Inside a buffer, optional scalars and numeric lists use
-the buffer encoding like every other type.
+run, however deep the nesting:
+
+- A **parameter** is a run the caller encodes and frees itself.
+- A **return** is one producer allocation, which the consumer decodes and then
+  releases once with `{p}_run_free`. The strings and records it decodes are
+  copies, so nothing inside is freed separately.
+- An **object** inside a buffer is the exception. The buffer holds it as a
+  **token**: its pointer, carrying one strong reference that the reader adopts.
+
+Inside a buffer, optional scalars and numeric lists use the buffer encoding
+like every other type.
 
 ## Objects
 
@@ -198,48 +210,60 @@ The producer may call any entry, any number of times, from any thread
 (subject to [thread affinity](#thread-affine-callbacks)), until it calls
 `free(ctx)` exactly once; `free` may also run on any producer thread.
 
-**Vtables are open.** A consumer generated before a method was appended
-passes a shorter vtable, and the producer accepts it: calling a method past
-the consumer's `size`, or one whose entry is null, fails with `-4` and a
-message naming the method, without calling anything. A vtable shorter than
-its header fails the call that passed it with `-3`.
+### Open vtables
 
-**Arguments** to a callback method are lent for the call: runs must be
-copied or decoded before returning, and objects move one reference to the
-consumer. **Returns** move to the producer: a run the consumer returns is
-one it allocated with `{p}_alloc(len)`, which the producer adopts and frees,
-and an object is a fresh `_clone`. The producer adopts whatever the method
-returned even when it failed, so a consumer that fails after allocating
-doesn't leak. A return the producer can't accept (text that isn't UTF-8, a
-null `I`, an out-of-range enum value, a malformed buffer, a misaligned
-array) fails the method with `-3`.
+A consumer generated before a method was appended passes a shorter vtable, and
+the producer accepts it. Calling a method past the consumer's `size`, or one
+whose entry is null, fails with `-4` and a message naming the method, without
+calling anything. A vtable shorter than its header fails the call that passed
+it with `-3`.
+
+### Callback arguments and returns
+
+- **Arguments** are lent for the call: runs must be copied or decoded before
+  returning, and objects move one reference to the consumer.
+- **Returns** move to the producer. A run the consumer returns is one it
+  allocated with `{p}_alloc(len)`, which the producer adopts and frees, and an
+  object is a fresh `_clone`.
+
+The producer adopts whatever the method returned even when it failed, so a
+consumer that fails after allocating doesn't leak. A return the producer can't
+accept (text that isn't UTF-8, a null `I`, an out-of-range enum value, a
+malformed buffer, a misaligned array) fails the method with `-3`.
 
 ### Thread-affine callbacks
 
 Some runtimes can only run a value-returning callback on one thread: a Dart
 callback that returns a value must run on its isolate's thread. Such a
-binding sets bit 0 of the vtable's `flags`, `{P}_VTABLE_THREAD_AFFINE`. The
-producer then records the thread that passed it the vtable, and a method
-that returns a value, called from any other thread, fails with `-4` and the
-message `callback called off its thread` without reaching the consumer.
-`void` methods and `free` may still run on any thread, and the binding
-forwards them to its own thread. In a Rust producer the failure arrives as a
-`ForeignError` converted into the method's error type, like any other
-callback failure. Only the Dart target sets the flag; every other target
-passes `0`.
+binding sets bit 0 of the vtable's `flags`, `{P}_VTABLE_THREAD_AFFINE`. Only
+the Dart target sets the flag; every other target passes `0`.
+
+The producer records the thread that passed it such a vtable:
+
+- A method that returns a value, called from any other thread, fails with `-4`
+  and the message `callback called off its thread` without reaching the
+  consumer.
+- `void` methods and `free` may still run on any thread, and the binding
+  forwards them to its own thread.
+
+In a Rust producer the failure arrives as a `ForeignError` converted into the
+method's error type, like any other callback failure.
 
 ## Iterators
 
-An `iter<T>` return is an opaque `{p}_..._Iterator*`. `_next(iter, &item,
-&err)` writes one element and returns `1`, or returns `0` at the end; each
-element is owned by the consumer under the return rules above. `_next`
-checks that `out_item` is non-null before it pulls an element, so a bad call
-never loses one. `_destroy` is called exactly once, on exhaustion or when the
-consumer abandons the iteration early. The generated wrappers do both. An
-iterator is advanced by one caller at a time: a `_next` that arrives while
-another is in progress on the same iterator (from another thread, or
-re-entrantly from a callback the producer's `next` calls) fails with `-3`
-rather than blocking.
+An `iter<T>` return is an opaque `{p}_..._Iterator*` with two functions, which
+the generated wrappers call for you:
+
+- `_next(iter, &item, &err)` writes one element and returns `1`, or returns `0`
+  at the end. The consumer owns each element under the return rules above.
+  `_next` checks that the item pointer is non-null before it pulls an element, so a
+  bad call never loses one.
+- `_destroy(iter)` is called exactly once, on exhaustion or when the consumer
+  abandons the iteration early.
+
+One caller at a time advances an iterator. A `_next` that arrives while another
+is in progress on the same iterator (from another thread, or re-entrantly from
+a callback the producer's `next` calls) fails with `-3` rather than blocking.
 
 ```c
 /* kvstore's `Store.keys(prefix: string?) -> iter<string>`. */
@@ -304,7 +328,7 @@ success), released with `{p}_error_free`, which also frees the box.
 | `> 0` | a code of the [error domain](/reference/idl/#error-domains) the callable throws |
 | `-1` | untyped: the failure of a `throws: any` callable, or an async call the executor couldn't start |
 | `-2` | the producer panicked; the message carries the panic text |
-| `-3` | marshalling failure: a null run with a non-zero length, a null `self` or object where one is required, invalid UTF-8, a `bool` byte other than `0` or `1`, an out-of-range enum value or integer conversion (a `usize` that doesn't fit, a `char` that isn't one scalar), a ragged or misaligned typed array, a custom type's `lift` rejecting its input, a malformed value buffer (including a map with a repeated key), an incomplete vtable header, an iterator advanced concurrently |
+| `-3` | marshalling failure: the runtime couldn't accept a value (see [the list below](#marshalling-failures)) |
 | `-4` | a consumer's callback-interface implementation failed, doesn't implement the method called, or was called off its thread; the message is the consumer's or names the method |
 | `-5` | cancelled: an async call's cancel token fired, or its executor dropped it (async completions only) |
 
@@ -315,6 +339,21 @@ binding interprets a positive code by the domain of the callable that
 reported it. The C header declares each domain as a `typedef int32_t` with
 its codes as constants (`kvstore_KvError_KeyNotFound = 1001`).
 
+### Marshalling failures
+
+Code `-3` reports a value the runtime couldn't accept:
+
+- a null run with a non-zero length, or a null `self` or object where one is
+  required;
+- invalid UTF-8, or a `bool` byte other than `0` or `1`;
+- an out-of-range enum value or integer conversion, such as a `usize` that
+  doesn't fit or a `char` that isn't one scalar;
+- a ragged or misaligned typed array;
+- a malformed value buffer, including a map with a repeated key;
+- an input that a custom type's `lift` rejects;
+- an incomplete vtable header;
+- an iterator advanced concurrently.
+
 ### Domain errors and the trap channel
 
 Every callable has one error strategy, and every target applies it the same
@@ -323,7 +362,7 @@ way:
 - **Domain** (`throws: KvError`). A positive code is a typed domain error:
   an exception subclass, a Swift `Error` case, a Go `error` value, carrying
   the code, the producer's message, and the payload fields as properties.
-  **Domains are open**: a positive code the binding wasn't generated with
+  Domains are open: a positive code the binding wasn't generated with
   (the producer gained a code since) surfaces as the domain's base error
   type with the code and message preserved, and its payload is discarded
   undecoded. A negative code surfaces as the package's root error type with
@@ -357,24 +396,31 @@ When a function that declares no errors fails anyway, that's a producer bug: it
 panicked, it couldn't convert an argument, or it let a callback's failure
 through. Every binding traps, which means it raises the language's unchecked
 error rather than a declared one, naming the runtime code and the producer's
-message so the bug can be diagnosed from the report. In C, the caller reads
-`err.code` itself; Swift, which has no unchecked errors, stops with
-`fatalError`; Go panics; the other targets throw an error type outside the
-domain hierarchy. Each language page names its exact type. Cancellation (`-5`)
-isn't a bug and always surfaces as the language's cancellation error.
+message so the bug can be diagnosed from the report:
+
+- In **C**, the caller reads `err.code` itself.
+- **Swift**, which has no unchecked errors, stops with `fatalError`.
+- **Go** panics.
+- **Every other target** throws an error type outside the domain hierarchy;
+  each language page names it.
+
+Cancellation (`-5`) isn't a bug and always surfaces as the language's
+cancellation error.
 
 ### Load-time checks
 
 Before the first call, every binding checks the library's ABI revision and the
 [contract](/reference/abi/#load-time-checks) of every declaration it was
 generated with. A failed check is a **catchable** error, so an application can
-report a stale or mismatched library and carry on: the language's load or
-import error where loading can fail, and a check function where it can't (Swift
-and Go). Call that function at startup: without it, the first call into a
-mismatched library stops a Swift process and panics in Go. A C consumer
-compares `{p}_abi_version()` with `{P}_ABI_VERSION` and calls
-`{p}_contract_check()` itself, as [Getting
-Started](/getting-started/#call-it-from-c) shows.
+report a stale or mismatched library and carry on:
+
+- **Where loading can fail**, it's the language's load or import error.
+- **In Swift and Go**, where it can't, it's a check function. Call it at
+  startup: without it, the first call into a mismatched library stops a Swift
+  process and panics in Go.
+- **In C**, the consumer compares `{p}_abi_version()` with `{P}_ABI_VERSION`
+  and calls `{p}_contract_check()` itself, as [Getting
+  Started](/getting-started/#call-it-from-c) shows.
 
 The message names the declaration that's missing or changed ("`Store.get`
 changed since these bindings were generated"). Declarations the library has
@@ -419,18 +465,25 @@ any failure of a method without a domain) reaches the producer as a callback
 failure, `-4` with the consumer's message, so a consumer bug can't
 impersonate a domain error.
 
-The producer decides what the failure means for the call in progress.
-Nothing unwinds and nothing is deferred: in a Rust producer every callback
-trait method returns `Result<T, E>` with `E: From<weaveffi::ForeignError>`,
-and the failure arrives as an `Err`. When `E` is the method's domain, a
-typed code arrives as its variant (with the message re-rendered from its
-fields by the domain's `Display`), and any other failure is converted from a
-`ForeignError`. A producer function propagates the failure with `?` into its
-own error type. Mapping `ForeignError` into a variant of the function's
-domain (the [macro tour](/guides/producer-macro/#callback-interfaces)'s
-`BookError::ListenerFailed`) keeps the call typed for the original caller;
-returning `ForeignError` itself makes the function `throws: any`, so the
-original caller sees `-1` with the consumer's message.
+### How the producer sees it
+
+The producer decides what the failure means for the call in progress. Nothing
+unwinds and nothing is deferred. In a Rust producer every callback trait method
+returns `Result<T, E>` with `E: From<weaveffi::ForeignError>`, and the failure
+arrives as an `Err`:
+
+- When `E` is the method's domain, a typed code arrives as its variant, with
+  the message re-rendered from its fields by the domain's `Display`.
+- Any other failure is converted from a `ForeignError`.
+
+A producer function propagates the failure with `?` into its own error type,
+and that type decides what the original caller sees:
+
+- Mapping `ForeignError` into a variant of the function's domain (the [macro
+  tour](/guides/producer-macro/#callback-interfaces)'s
+  `BookError::ListenerFailed`) keeps the call typed.
+- Returning `ForeignError` itself makes the function `throws: any`, so the
+  caller sees `-1` with the consumer's message.
 
 ### Panics
 
@@ -444,14 +497,21 @@ instead: the call fails with `-2`, and the instance can't be used again (see
 ## Leak checks
 
 `{p}_debug_live(kind)` reports how many resources are live, so a test
-harness can assert that a consumer released everything: `0` objects, `1`
-foreign callbacks, `2` iterators, `3` cancel tokens, and `4` runs (returned
-runs, error messages and payloads not yet cleared, and `{p}_alloc` runs not
-yet freed or adopted). Kind `-1` returns `1` when the producer counts at all
-and `0` when it doesn't, so a harness can tell "nothing is live" from
-"nothing is counted". A Rust producer counts only with the `weaveffi`
-crate's `leak-check` feature; without it every kind returns `0`. A consumer
-that keeps a failed error around without clearing it shows up as a live run.
+harness can assert that a consumer released everything:
+
+| `kind` | Counts |
+|--------|--------|
+| `0` | objects |
+| `1` | foreign callbacks |
+| `2` | iterators |
+| `3` | cancel tokens |
+| `4` | runs: returned runs, error messages and payloads not yet cleared, and `{p}_alloc` runs not yet freed or adopted |
+| `-1` | nothing; returns `1` when the producer counts at all and `0` when it doesn't |
+
+Kind `-1` lets a harness tell "nothing is live" from "nothing is counted." A
+Rust producer counts only with the `weaveffi` crate's `leak-check` feature;
+without it every kind returns `0`. A consumer that keeps a failed error around
+without clearing it shows up as a live run.
 
 ## Thread safety
 

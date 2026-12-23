@@ -94,14 +94,16 @@ Notes that apply across targets:
   is the exception: the caller keeps the wrapper alive.) Where a target has
   explicit disposal, disposing twice is a no-op, and using a disposed wrapper
   raises the target's usage error.
-- **Errors.** A callable that throws a domain raises that domain's typed error;
-  a code the bindings don't know (one a newer library added) raises the
-  domain's base error with its code and message. A `throws: any` callable
-  raises the target's root error type (in Swift, `{Module}RuntimeError`) with
-  code `-1`. A failed callback reaches the producer as `-4`, but a Rust
-  producer reports it to the caller as one of its own domain's codes, or as
-  `-1` from a `throws: any` function. A non-zero code from a callable that
-  declares no errors is a [trap](/guides/errors-and-memory/#the-trap-policy).
+- **Typed errors.** A callable that throws a domain raises that domain's typed
+  error. A code the bindings don't know (one a newer library added) raises the
+  domain's base error with its code and message.
+- **Untyped errors.** A `throws: any` callable raises the target's root error
+  type (in Swift, `{Module}RuntimeError`) with code `-1`.
+- **Failed callbacks.** A failed callback reaches the producer as `-4`, but a
+  Rust producer reports it to the caller as one of its own domain's codes, or
+  as `-1` from a `throws: any` function.
+- **Traps.** A non-zero code from a callable that declares no errors is a
+  [trap](/guides/errors-and-memory/#the-trap-policy).
 - **Callbacks.** The producer may call a callback method from any thread
   (except Dart's value-returning methods). An implementation that raises a code
   of the method's own domain reports it with its fields; any other failure is
@@ -130,6 +132,7 @@ target. A missing tool is a printed skip locally and a failure when
 [sample](/samples/) producers with leak counting enabled, runs
 `weaveffi generate` on each sample crate, reading the API from that same build
 with `--library`, and then runs `conformance/<lang>/run.sh` for every language.
+
 Each language declares one lane per sample (`python-calculator`,
 `python-codec`, `python-kvstore`, and so on); a lane compiles and runs that
 sample's consumer under a timeout. The consumer binds only through the

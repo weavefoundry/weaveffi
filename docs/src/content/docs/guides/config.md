@@ -118,12 +118,13 @@ in the bindings exactly when it's in the libraries they load.
 
 One table per target (`c`, `cpp`, `swift`, `kotlin`, `node`, `wasm`, `python`,
 `dotnet`, `dart`, `go`, `ruby`) holds that generator's options, and each
-target's page under [Generators](/generators/) lists its keys. Every target
-that names its package after the library spells the override `name` (the Swift
-package and module, the npm package, the .NET namespace, the Go module path,
-and so on). Name overrides never change which native library a package loads
-(that's always the identity's `library`) or the C prefix, which belongs to the
-library rather than to a target.
+target's page under [Generators](/generators/) lists its keys.
+
+Every target that names its package after the library spells the override
+`name` (the Swift package and module, the npm package, the .NET namespace, the
+Go module path, and so on). Name overrides never change which native library a
+package loads (that's always the identity's `library`) or the C prefix, which
+belongs to the library rather than to a target.
 
 The C target, for example, has one key:
 

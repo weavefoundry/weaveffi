@@ -8,9 +8,9 @@ import AsyncFlowDiagram from '../../../components/diagrams/AsyncFlowDiagram.astr
 An async function returns immediately and delivers its result later, through
 the language's own async idiom: `async`/`await` in Swift, Python, JavaScript,
 C#, and Dart, a `suspend fun` in Kotlin, a `std::future` in C++, and a blocking
-call that honors a `context.Context` in Go. A cancellable async function is
-also cancelled the language's own way: by cancelling the awaiting task or
-coroutine, or through an `AbortSignal`, a context, or a cancel token.
+call in Go and Ruby. A cancellable async function is also cancelled the
+language's own way: by cancelling the awaiting task or coroutine, or through an
+`AbortSignal`, a `context.Context`, or a cancel token.
 
 ## Declaring async functions
 
@@ -30,14 +30,16 @@ function, method, or static:
 ```
 
 `async` composes with `throws`, with object and buffered results, and with
-every parameter type. Constructors can't be async (`AsyncConstructor`), so
-an async factory is an async function or static that returns the interface.
-In Rust, an `async fn` in an exported `impl` that returns `Self` (or the
-interface) is exported as such a static, and a free `async fn` returning
-the object works too. Async functions can't return iterators
-(`AsyncIteratorReturn`), and `cancellable` without `async` is a validation
-error (`CancellableNotAsync`). A Rust `async fn` can't borrow an optional
-parameter (`Option<&T>`); take `Option<T>`.
+every parameter type. It has a few limits:
+
+- **Constructors can't be async** (`AsyncConstructor`). An async factory is an
+  async function or static that returns the interface. In Rust, an `async fn`
+  in an exported `impl` that returns `Self` (or the interface) is exported as
+  such a static, and a free `async fn` returning the object works too.
+- **Async functions can't return iterators** (`AsyncIteratorReturn`).
+- **`cancellable` needs `async`** (`CancellableNotAsync`).
+- **A Rust `async fn` can't borrow an optional parameter** (`Option<&T>`); take
+  `Option<T>`.
 
 ## The C ABI shape
 
@@ -146,59 +148,77 @@ concurrency. The exact types and signatures are on each language page.
 ## Choosing an executor
 
 Something has to drive each future between launch and completion. The
-runtime routes every future to the process-wide executor:
+runtime routes every future to one process-wide executor: Tokio by default, or
+one of the alternatives below.
 
-- **Tokio (the default).** The `weaveffi` crate's `tokio` feature is on by
-  default, and with it the executor is Tokio: the current runtime when the
-  launcher is called from inside one, otherwise a multi-thread runtime the
-  library creates on first use (its threads are named `weaveffi-async`).
-  That runtime enables every Tokio driver the build compiles in, so turn on
-  the Tokio features your futures need (`time`, `net`, and so on) in your
-  own dependency on `tokio`, as the macro tour does for `tokio::time::sleep`.
-  Use `tokio::task::spawn_blocking` for synchronous work inside a future.
+### Tokio
 
-  ```toml
-  [dependencies]
-  weaveffi = "0.26"
-  tokio = { version = "1", features = ["time"] }
-  ```
+The `weaveffi` crate's `tokio` feature is on by default, and with it the
+executor is Tokio: the current runtime when the launcher is called from inside
+one, otherwise a multi-thread runtime the library creates on first use (its
+threads are named `weaveffi-async`).
 
-- **A thread per call.** With `default-features = false`, there's no Tokio
-  dependency, and each async call runs on a thread of its own (also named
-  `weaveffi-async`), which drives the future with a minimal blocking
-  executor and exits when the call completes. A future woken from another
-  thread resumes on its own thread. There's no reactor, so a future that
-  awaits Tokio's I/O or timers never wakes; use this for futures that wait
-  only on channels, other threads, or nothing at all. A thread that can't
-  start completes the call with `-1`.
+That runtime enables every Tokio driver the build compiles in, so turn on the
+Tokio features your futures need (`time`, `net`, and so on) in your own
+dependency on `tokio`, as the macro tour does for `tokio::time::sleep`:
 
-  ```toml
-  [dependencies]
-  weaveffi = { version = "0.26", default-features = false }
-  ```
+```toml
+[dependencies]
+weaveffi = "0.26"
+tokio = { version = "1", features = ["time"] }
+```
 
-- **Custom.** Call `weaveffi::set_spawner` once at startup, before the first
-  async launch; it overrides both defaults. It accepts any
-  `Fn(BoxFuture) + Send + Sync + 'static`:
+Use `tokio::task::spawn_blocking` for synchronous work inside a future.
 
-  ```rust
-  {{#include ../../../examples/macro-tour/src/lib.rs:spawner}}
-  ```
+### A thread per call
 
-  The first call wins; later calls return an error. The spawner must not
-  block, because the launcher calls it on the consumer's thread. Every
-  future it receives is already wrapped so a panic becomes a `-2`
-  completion, a spawner that drops a future still produces a `-5`
-  completion, and a spawner that panics completes the call with `-1`.
-- **`wasm32`.** There are no threads (Tokio is never compiled in there, so
-  the `tokio` feature has no effect), and the future is polled inline before
-  the launcher returns. A future that finishes after bounded work is fine. A
-  future that's still pending once nothing can wake it (it awaits a timer or
+With `default-features = false`, there's no Tokio dependency, and each async
+call runs on a thread of its own (also named `weaveffi-async`), which drives
+the future with a minimal blocking executor and exits when the call completes:
+
+```toml
+[dependencies]
+weaveffi = { version = "0.26", default-features = false }
+```
+
+A future woken from another thread resumes on its own thread. There's no
+reactor, so a future that awaits Tokio's I/O or timers never wakes; use this
+for futures that wait only on channels, other threads, or nothing at all. A
+thread that can't start completes the call with `-1`.
+
+### A custom spawner
+
+Call `weaveffi::set_spawner` once at startup, before the first async launch; it
+overrides both defaults. It accepts any `Fn(BoxFuture) + Send + Sync + 'static`:
+
+```rust
+{{#include ../../../examples/macro-tour/src/lib.rs:spawner}}
+```
+
+The first call wins; later calls return an error. The spawner must not block,
+because the launcher calls it on the consumer's thread. Failures are handled
+for you:
+
+- Every future the spawner receives is already wrapped, so a panic becomes a
+  `-2` completion.
+- A spawner that drops a future still produces a `-5` completion.
+- A spawner that panics completes the call with `-1`.
+
+### WebAssembly
+
+On `wasm32` there are no threads (Tokio is never compiled in there, so the
+`tokio` feature has no effect), and the future is polled inline before the
+launcher returns:
+
+- A future that finishes after bounded work is fine.
+- A future that's still pending once nothing can wake it (it awaits a timer or
   I/O) is dropped, and the call completes with `-1` and the message `async
   function suspended with no executor on wasm32` rather than hanging the
-  module. A call usually completes before an `AbortSignal` can fire, so on
-  this target cancellation mostly matters for a signal that's already
-  aborted when the call starts.
+  module.
+
+A call usually completes before an `AbortSignal` can fire, so on this target
+cancellation mostly matters for a signal that's already aborted when the call
+starts.
 
 ## Pitfalls
 

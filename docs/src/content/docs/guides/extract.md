@@ -77,7 +77,9 @@ record, an enum, an error domain, a callback interface) the attribute emits an
 exported static holding one **frame**: a little-endian `u32` length, then
 compact JSON. The JSON records the declaration (in the IDL's own shape), the
 source location of its attribute, the crate's prefix, the schema version, and
-the ABI revision. The static's name is the crate's uppercase prefix, then `_META_`,
+the ABI revision.
+
+The static's name is the crate's uppercase prefix, then `_META_`,
 then the 64-bit FNV-1a hash of the declaration's path (`Book.add`) as 16
 uppercase hex digits, so it never collides with another declaration or another
 crate:
@@ -89,17 +91,25 @@ crate:
 pub static __WEAVEFFI_META: [u8; N] = /* the frame */;
 ```
 
-The CLI reads native libraries with the `object` crate, walking the symbol
-tables for `_META_` symbols and reading each one's bytes from the section
-that holds it (every member of a static archive included). A `wasm32`
-module keeps its data out of reach of any symbol table, so there the frames
-go to the `weaveffi_meta` custom section, which the linker fills with every
-frame back to back. The CLI keeps the frames carrying the crate's own
-prefix (a dependency that is itself a WeaveFFI producer embeds frames too)
-and assembles them into the API, ordering each kind of declaration by where
-its attribute is written (file, line, then column), whatever order the
-linker laid the statics out in. A frame built by another WeaveFFI version
-(another schema version or ABI revision) is an error.
+### Reading the frames
+
+Where the CLI finds the frames depends on the library:
+
+- **Native libraries.** It walks the symbol tables for `_META_` symbols with
+  the `object` crate and reads each one's bytes from the section that holds it,
+  every member of a static archive included.
+- **`wasm32` modules.** A module keeps its data out of reach of any symbol
+  table, so the frames go to the `weaveffi_meta` custom section, which the
+  linker fills with every frame back to back.
+
+The CLI keeps the frames carrying the crate's own prefix, since a dependency
+that is itself a WeaveFFI producer embeds frames too. It assembles them into
+the API, ordering each kind of declaration by where its attribute is written
+(file, line, then column), whatever order the linker laid the statics out in.
+A frame built by another WeaveFFI version (another schema version or ABI
+revision) is an error.
+
+### Conditional declarations
 
 A frame carries its declaration's `#[cfg]` (and, for an interface member, its
 `impl` block's), so a declaration a build compiles out is missing from that
