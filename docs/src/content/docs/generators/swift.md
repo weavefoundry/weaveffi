@@ -352,6 +352,9 @@ do {
 }
 ```
 
+Cancelling a task that awaits any other function has no effect on the call: the
+`await` lasts until the native call finishes, and returns its result.
+
 Under the hood, the wrapper creates a native cancel token, passes it to the
 native call, and cancels it from the `onCancel` handler of
 `withTaskCancellationHandler`. A checked continuation resumes the task from the

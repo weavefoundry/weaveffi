@@ -108,7 +108,11 @@ Before any other call, the bindings check the library and throw a
   contract function, the hash of its canonical signature, and its path. The
   library must export each function, and it must return the row's hash.
 
-The message names the first mismatch:
+If the library can't be found, the message is `can't open 'libkvstore.so'` on
+Linux, and `the native library 'kvstore' isn't loaded` on macOS, where the
+bindings also look in the program itself.
+
+For a mismatch, the message names the first declaration that differs:
 `kvstore: Store.put is missing from the library` or
 `kvstore: Store.put changed since these bindings were generated`. Declarations
 the library has and the bindings don't are fine, so a library that adds

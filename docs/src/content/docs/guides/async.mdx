@@ -148,6 +148,19 @@ the calling goroutine or thread until the completion fires (the native work
 still runs off-thread), so call them from a goroutine or `Thread` for
 concurrency. The exact types and signatures are on each language page.
 
+Most of these idioms can also cancel a wait for a function that *isn't*
+cancellable. The native call always runs to completion then, but the caller's
+wait depends on the language:
+
+- In Kotlin, Python, .NET, and Go, the wait ends at once with the usual
+  cancellation error, and the call's result is dropped.
+- In Swift, the `await` lasts until the call finishes, and returns its result.
+- In the other languages, the function takes no token or signal, so there's
+  nothing to cancel.
+
+Don't assume that the work stopped because the wait did: make a function
+cancellable if stopping it matters.
+
 ## Choosing an executor
 
 Something has to drive each future between launch and completion. The
