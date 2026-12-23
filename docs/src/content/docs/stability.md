@@ -16,8 +16,9 @@ between minor releases. This page says what the version numbers mean, what
   `v{version}`.
 - **The IDL schema version** (`0.13.0`) is the `version:` an IDL document
   declares, and every file it imports declares the same one. Pre-1.0, only the
-  current version is accepted; a document declaring any other is rejected with
-  `UnsupportedSchemaVersion`. A Rust producer's embedded metadata records the
+  current version is accepted. A document declaring any other is rejected with
+  `UnsupportedSchemaVersion`, or with a parse error if it uses keys the current
+  schema doesn't have. A Rust producer's embedded metadata records the
   schema version and the ABI revision, and the CLI refuses to read a library
   built with another of either.
 - **The C ABI revision** (`6`) is what a library's `{p}_abi_version()` function
@@ -39,7 +40,9 @@ Keep the CLI and the `weaveffi` crate on the same version, and change them toget
    Before 1.0, any minor release may break your build.
 2. Install the new CLI, set the same version of `weaveffi` in `Cargo.toml`, and
    update the version anywhere CI pins it.
-3. If you have an IDL, set `version:` to the new schema version in every file.
+3. If you have an IDL, set `version:` to the new schema version in every file. Then
+   run `weaveffi validate`, and change any keys it rejects to match the [IDL
+   schema](/reference/idl/).
 4. Run `weaveffi generate`, and review the diff.
 5. If you wrote the producer by hand and the ABI revision changed, update its
    [runtime functions](/reference/abi/#runtime-surface) to match the new header.

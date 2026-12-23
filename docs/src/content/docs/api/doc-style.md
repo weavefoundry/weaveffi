@@ -25,8 +25,8 @@ doc lints pass in CI.
 
 ## Grammar and punctuation
 
-Prose in doc comments and Markdown follows the *Chicago Manual of Style*
-(17th edition), matching the repository's `AGENTS.md`. Highlights:
+Prose in doc comments and Markdown follows the *Chicago Manual of Style*,
+as the repository's `AGENTS.md` asks. Highlights:
 
 - **No em dashes (`U+2014`).** Use commas, parentheses, semicolons, colons, or
   separate sentences instead.

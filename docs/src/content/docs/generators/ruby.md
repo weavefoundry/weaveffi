@@ -440,7 +440,8 @@ and `x64-mingw-ucrt`. The gems install with `gem install` and publish with
 - If a process makes an async call and then forks, async calls in the child can wait
   forever. That happens in Puma when you set `preload_app!` and the app makes an async
   call as it loads, so make the first one in the worker (see
-  [Tokio](/guides/async/#tokio)).
+  [Tokio](/guides/async/#tokio)). A child with only one thread raises `fatal` ("No live
+  threads left. Deadlock?") instead.
 - A callback that blocks waiting for the thread that made the triggering
   call deadlocks.
 - A deprecated callable warns on every call in the `:deprecated` warning

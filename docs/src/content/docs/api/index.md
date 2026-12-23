@@ -26,6 +26,3 @@ locally with:
 ```bash
 cargo doc --workspace --all-features --no-deps --open
 ```
-
-Every public item in the library crates is documented, enforced by
-`#![deny(missing_docs)]` and the Clippy doc lints.

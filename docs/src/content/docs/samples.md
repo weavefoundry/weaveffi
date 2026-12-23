@@ -22,7 +22,8 @@ functions, and IDL documents a test validates. The **samples** in
 Three Rust producers: a minimal one, a wire-format oracle, and a
 feature-complete one. Each is a workspace crate built with the `leak-check`
 feature on, has unit tests, and is consumed by the conformance harness in
-all eleven languages, one consumer per sample per language.
+all eleven languages, one consumer per sample per language (WebAssembly runs the
+Node.js ones).
 
 ```bash
 weaveffi generate samples/kvstore -o bindings

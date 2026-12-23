@@ -25,7 +25,8 @@ their own.
 
 With version 2 of the
 [bash-completion](https://github.com/scop/bash-completion) package installed
-(on macOS, Homebrew's `bash-completion@2`), write the script to your user
+(on macOS, Homebrew's `bash-completion@2` and `bash`, because it needs Bash 4.2 or
+later and macOS comes with 3.2), write the script to your user
 completions directory, where it's loaded the first time you complete
 `weaveffi`:
 

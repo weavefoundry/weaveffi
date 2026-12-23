@@ -98,7 +98,7 @@ agreeing on the layout.
 ### Poll-based async (exploring)
 
 Async functions complete through a callback the producer fires on its own
-thread, and each binding hops back to its scheduler. A poll-based protocol,
+thread, and most bindings hop back to their language's scheduler. A poll-based protocol,
 where the consumer's runtime drives the future and the producer only wakes
 it, would fit event-loop runtimes better and avoid that hop. It would be an
 option next to the completion-callback ABI, not a replacement.
@@ -106,8 +106,8 @@ option next to the completion-callback ABI, not a replacement.
 ### Per-language support packages (exploring)
 
 Every package inlines its helpers (the value-buffer codec, error types, and
-object base), which keeps consumers free of dependencies but means a codec fix
-ships as a regeneration. Opt-in shared support packages per ecosystem are under
+object base), so consumers never install a WeaveFFI package, but a codec fix
+reaches them only when you regenerate. Opt-in shared support packages per ecosystem are under
 consideration; inlining would stay the default.
 
 ## Testing

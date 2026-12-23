@@ -25,6 +25,23 @@ and cxx.
 > (WeaveFFI C ABI revision 6, schema `0.13.0`). If something here is out of
 > date or unfair to a project, please open a PR.
 
+## When to choose something else
+
+- **You only need Kotlin, Swift, and Python and want maximum maturity, or
+  you need async callbacks**: use UniFFI.
+- **You only need a C header for a Rust crate**: use cbindgen.
+- **You ship to exactly one of Swift, Node.js, Python, or the browser**: use
+  swift-bridge, napi-rs, PyO3 with maturin, or wasm-bindgen respectively.
+- **You need Rust and C++ calling each other in one codebase**: use cxx.
+- **You need only C#, or only Java and C++**: interoptopus or flapigen may
+  be enough.
+- **You're wrapping a large existing C++ codebase from Rust**: use autocxx (or
+  cxx plus bindgen directly).
+- **Your target language is Lua, Tcl, R, Octave, Perl, or PHP**: use SWIG.
+- **You want a Rust-only bridge crate with borrowed-reference semantics and a
+  polished C++ backend**: use Diplomat (`#[diplomat::bridge]`, from the
+  `rust-diplomat/diplomat` repository).
+
 ## WeaveFFI vs. UniFFI and other tools
 
 WeaveFFI's distinguishing bet is *one language-neutral IDL, one C ABI, eleven
@@ -188,7 +205,7 @@ WeaveFFI is the right pick when you want:
    Node.js, a call from another thread waits for the event loop. WebAssembly
    has only one thread.
 5. **Standalone, publishable consumer packages.** Generated packages are
-   self-contained; `weaveffi build` cross-compiles the producer per platform
+   self-contained; `weaveffi build` cross-compiles a Rust producer per platform
    and `weaveffi package` bundles it into wheels, npm tarballs, gems, an
    XCFramework SwiftPM package, a NuGet package, and Gradle, pub, Go, and
    C/C++ distributions. There's no "install WeaveFFI" step on the consumer
@@ -202,9 +219,9 @@ WeaveFFI is the right pick when you want:
    its `AbortSignal`, cancels the native call.
 7. **A CI-first CLI.** `validate`, `generate --check`, `extract`, `schema`,
    `build`, and `package` are designed to drop into pipelines, and every
-   generator's output is byte-for-byte deterministic. Generated consumers refuse
-   to load a producer built for a different ABI revision or from a changed API
-   definition. The check is per declaration, so adding one never breaks a
+   generator's output is byte-for-byte deterministic. Generated consumers refuse a
+   library with a different ABI revision or a changed declaration (in C, only if you
+   call the check function). The check is per declaration, so adding one never breaks a
    deployed binding.
 
 ## Other tools
@@ -228,23 +245,6 @@ WeaveFFI is the right pick when you want:
   `unique_ptr` without a hand-written C layer in between. If both sides are
   your own Rust and C++, it gives stronger guarantees than WeaveFFI's C++
   target, which wraps a C ABI.
-
-## When to choose something else
-
-- **You only need Kotlin, Swift, and Python and want maximum maturity, or
-  you need async callbacks**: use UniFFI.
-- **You only need a C header for a Rust crate**: use cbindgen.
-- **You ship to exactly one of Swift, Node.js, Python, or the browser**: use
-  swift-bridge, napi-rs, PyO3 with maturin, or wasm-bindgen respectively.
-- **You need Rust and C++ calling each other in one codebase**: use cxx.
-- **You need only C#, or only Java and C++**: interoptopus or flapigen may
-  be enough.
-- **You're wrapping a large existing C++ codebase from Rust**: use autocxx (or
-  cxx plus bindgen directly).
-- **Your target language is Lua, Tcl, R, Octave, Perl, or PHP**: use SWIG.
-- **You want a Rust-only bridge crate with borrowed-reference semantics and a
-  polished C++ backend**: use Diplomat (`#[diplomat::bridge]`, from the
-  `rust-diplomat/diplomat` repository).
 
 ## Migrating to or from WeaveFFI
 
