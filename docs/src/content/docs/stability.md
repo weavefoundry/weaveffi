@@ -1,6 +1,6 @@
 ---
 title: "Stability and Versioning"
-description: "Versioning policy for crate versions, IDL schema versions, C ABI revisions, target tiers, determinism, and CI workflows."
+description: "How to upgrade WeaveFFI, what changed in 0.26, what the crate, IDL schema, and C ABI versions mean, and what 1.0 will promise."
 ---
 
 WeaveFFI will follow [Semantic Versioning](https://semver.org/) (SemVer) from
@@ -35,23 +35,65 @@ between minor releases. This page says what the version numbers mean, what
 
 Keep the CLI and the `weaveffi` crate on the same version, and change them together:
 
-1. Read the
-   [changelog](https://github.com/weavefoundry/weaveffi/blob/main/CHANGELOG.md).
-   Before 1.0, any minor release may break your build.
+1. Read what changed. Before 1.0, any minor release may break your build. For 0.26, see
+   [the list below](#what-changed-in-026). For later releases, start with the
+   [changelog](https://github.com/weavefoundry/weaveffi/blob/main/CHANGELOG.md), which
+   links to the pull request for each change.
 2. Install the new CLI, set the same version of `weaveffi` in `Cargo.toml`, and
    update the version anywhere CI pins it.
-3. If you have an IDL, set `version:` to the new schema version in every file. Then
-   run `weaveffi validate`, and change any keys it rejects to match the [IDL
-   schema](/reference/idl/).
-4. Run `weaveffi generate`, and review the diff. If a Rust producer no longer compiles,
-   update its attributes to match [the macro guide](/guides/producer-macro/).
-5. If you wrote the producer by hand and the ABI revision changed, update its
-   [runtime functions](/reference/abi/#runtime-surface) to match the new header.
-6. Rebuild and publish every package together. When the ABI revision changes, new
-   bindings refuse an old library, and old bindings refuse a new one.
+3. If you have an IDL, set `version:` to the new schema version in every file.
+4. Run `weaveffi validate`, and fix what it reports until it passes. It reads
+   [`weaveffi.toml`](/guides/config/) first, and then your [IDL](/reference/idl/) or your
+   crate's [attributes](/guides/producer-macro/). Expect one error at a time.
+5. If the output directory contains `.weaveffi-cache/`, which 0.25 and earlier wrote,
+   delete the whole output directory. Otherwise, old files stay behind and break the
+   Node.js and Kotlin packages ([issue 181](https://github.com/weavefoundry/weaveffi/issues/181)).
+6. Run `weaveffi generate`, and review the diff. Every file changes, because each one names
+   the WeaveFFI version.
+7. If you wrote the producer by hand and the ABI revision changed, update it to match the
+   new header: the [runtime functions](/reference/abi/#runtime-surface), the contract, and
+   the names and signatures of your own functions. [Writing a Producer in C or
+   C++](/guides/c-producer/) shows each part.
+8. Rebuild and publish every package together. When the ABI revision changes, new
+   bindings refuse an old library, and old bindings refuse a new one. Names in the
+   bindings may change too, so check whether your users have to edit their code.
 
 Packages you've already published keep working if they contain their library, as
 most do.
+
+### What changed in 0.26
+
+| In 0.25 | In 0.26 |
+|---|---|
+| **IDL** | |
+| `modules:` | Removed: put every declaration at the top level |
+| `structs:`, `callback_interfaces:` | `records:`, `callbacks:` |
+| `errors:` with one domain | A list of domains |
+| `throws: true` | `throws:` with the domain's name, or `any` |
+| An IDL in TOML | YAML or JSON |
+| **Rust** | |
+| `#[weaveffi::module]` | Removed: delete it |
+| Methods in any `impl` of an interface | Add `#[weaveffi::export]` to every such `impl` |
+| `#[weaveffi::cancellable]` | Removed: the `CancelToken` parameter is enough |
+| `#[weaveffi::throws]` on a callback method | [Return the domain as the error](/guides/producer-macro/#callback-errors) |
+| Your own `Display` for an error enum | Delete it, or write `#[weaveffi::error(no_display)]` |
+| **`weaveffi.toml`** | |
+| `[build] release` | `[build] profile`, which is `"release"` or `"dev"` |
+| `[generators.wasm] emscripten` | Removed: delete it |
+| **CLI** | |
+| `weaveffi dev` | `weaveffi generate --dev` |
+| `weaveffi diff`, `weaveffi diff --check` | `weaveffi generate --diff`, `weaveffi generate --check` |
+| `weaveffi schema-version` | `weaveffi schema --version` |
+| `--release`, `--debug` | `--profile release`, `--profile dev` |
+
+**Tag every `impl` block.** If one block of an interface has the attribute and another
+doesn't, the second one's methods disappear from the bindings, and nothing warns you
+([issue 183](https://github.com/weavefoundry/weaveffi/issues/183)).
+
+C names no longer include the module: `kvstore_kv_Store_open` is now `kvstore_Store_open`.
+
+To upgrade from 0.24 or earlier, first apply the notes in [0.25's copy of this
+page](https://github.com/weavefoundry/weaveffi/blob/v0.25.0/docs/src/stability.md).
 
 ## What 1.0 will cover
 
@@ -62,8 +104,8 @@ After 1.0.0, these surfaces change incompatibly only in a major release:
 - **The IDL schema**: accepted keys, type syntax, and the exported JSON
   Schema.
 - **Generated code**: exported symbols, signatures, type names, and package
-  layouts. A patch release won't change generated bytes; a minor release may
-  add symbols but won't remove or rename any.
+  layouts. A patch release changes only comments and the WeaveFFI version that each file
+  names; a minor release may add symbols but won't remove or rename any.
 - **The C ABI revision** and the [contract](/reference/abi/) it names.
 - **The public Rust API** of the published crates (the `weaveffi` crate's
   hidden runtime module, which only macro expansions name, isn't part of
@@ -132,3 +174,6 @@ documentation of each release since 0.26 also stays published under
 `/dev/`. Use the version switcher in the top navigation bar to move between
 releases and `dev`; non-latest builds display a banner linking back to the
 latest release.
+
+For an older release, read `docs/src` at its tag on GitHub, such as
+[0.25.0](https://github.com/weavefoundry/weaveffi/tree/v0.25.0/docs/src).

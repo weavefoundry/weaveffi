@@ -597,7 +597,7 @@ Validation misses problems with these names, so check them yourself:
 
 | Code | Reported when |
 |------|---------------|
-| `UnsupportedSchemaVersion` | `version` isn't `0.13.0` |
+| `UnsupportedSchemaVersion` | `version` isn't `0.13.0` (see [Upgrade WeaveFFI](/stability/#upgrade-weaveffi)) |
 | `InvalidIdentifier` | a name isn't a valid identifier |
 | `ReservedKeyword` | a name is a reserved word, or an error domain is named `any` |
 | `DuplicateName` | two declarations of the library share a name |

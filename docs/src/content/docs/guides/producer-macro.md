@@ -392,6 +392,10 @@ object works too (the `kvstore` sample's `open_store`).
 
 ### Members that aren't exported
 
+Methods in an `impl` block without `#[weaveffi::export]` aren't exported. If another block
+of the interface has the attribute, nothing warns you ([issue
+183](https://github.com/weavefoundry/weaveffi/issues/183)).
+
 A private `fn`, or a `pub fn` marked `#[weaveffi(skip)]`, isn't exported, so a
 public helper whose signature can't cross the ABI (a guard, a closure, a
 borrowed iterator) stays usable from Rust:

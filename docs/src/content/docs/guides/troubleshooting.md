@@ -17,6 +17,13 @@ Cargo installs programs in `~/.cargo/bin`, which isn't on your `PATH`. Add it, a
 open a new terminal. If you haven't installed the CLI yet, see [Getting
 Started](/getting-started/).
 
+### "unknown field" or "unrecognized subcommand" after an upgrade
+
+A key, attribute, or command from an older WeaveFFI was renamed or removed. In Rust, the
+message is like "cannot find `module` in `weaveffi`" or "conflicting implementations of
+trait `std::fmt::Display`". [What changed in 0.26](/stability/#what-changed-in-026) lists
+the replacements.
+
 ## Loading the library
 
 :::tip[Did someone else build the library?]
