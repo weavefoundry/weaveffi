@@ -13,12 +13,14 @@ contract](/reference/abi/) explain the rules behind them.
 
 ### The bindings can't find the native library
 
-A generated package that loads the library at run time (Python, Node.js,
-Kotlin, .NET, Dart, and Ruby) looks for it in three places, in order: the path
-in the `{P}_LIBRARY` environment variable, a copy bundled inside the package,
-and the system loader's search path. (Kotlin loads through JNA, which searches
+A generated package that loads the library at run time (Python, Node.js, Kotlin,
+.NET, Dart, and Ruby) looks for it in three places, in order: the path in the
+`{P}_LIBRARY` environment variable, a copy bundled inside the package, and the
+system loader's search path. Kotlin loads through JNA, which searches
 `jna.library.path` before the copy bundled in the JAR, so a stale library there
-wins.) During development, either:
+wins.
+
+During development, either:
 
 - run `weaveffi generate --dev`, which copies the library it just built into
   each package that looks for a bundled copy and prints the variable to set for
@@ -40,11 +42,12 @@ through a protected binary (`/bin/sh`, `/usr/bin/env`, the system
 ### "... changed since these bindings were generated" or "... is missing from the library"
 
 Before the first call, every binding checks the contract of each declaration it
-was generated with, and this load error names the declaration that differs. (In
+was generated with, and this load error names the declaration that differs. In
 C, C++, Swift, and Go, which link the library, a missing declaration is an
-undefined-symbol error from the linker instead.) The library was built from a
-different API, or with different Cargo features, than the one the bindings were
-generated from:
+undefined-symbol error from the linker instead.
+
+The library was built from a different API, or with different Cargo features,
+than the one the bindings were generated from:
 
 1. Regenerate the bindings and rebuild the library with the same features.
    Put the features you ship in `[build] features` so `generate`, `build`,
@@ -78,12 +81,13 @@ expansion names a type that call defines, so add it once at the crate root
 
 ### "... has no WeaveFFI metadata"
 
-The library describes no declaration of the crate, usually because no item
-is tagged with a WeaveFFI attribute. (When the message adds "it has
-metadata for ...", the library holds only another WeaveFFI crate's API,
-such as a dependency's.) Tag the items to export with `#[weaveffi::export]`
-and the other attributes, call `weaveffi::export_runtime!()` once at the
-crate root, and build again.
+The library describes no declaration of the crate, usually because no item is
+tagged with a WeaveFFI attribute. When the message adds "it has metadata for
+...", the library holds only another WeaveFFI crate's API, such as a
+dependency's.
+
+Tag the items to export with `#[weaveffi::export]` and the other attributes,
+call `weaveffi::export_runtime!()` once at the crate root, and build again.
 
 ### `symbol ... is already defined` or "duplicate name ..."
 
@@ -91,10 +95,9 @@ A library is one namespace: neither Rust modules nor [imported IDL
 files](/reference/idl/#multi-file-idls) scope exported names. Two exported
 records, enums, error domains, interfaces, callback interfaces, or free
 functions with the same name fail the build of a Rust producer with `symbol ...
-is already defined`, and the validator reports the same clash in an IDL, even
-across imported files, as a duplicate name (`DuplicateName`). Rename one of
-them. `cargo check` doesn't generate symbols, so only a full build reports the
-clash.
+is already defined`. In an IDL, even across imported files, the validator
+reports the same clash as `DuplicateName`. Rename one of them. `cargo check`
+doesn't generate symbols, so only a full build reports the clash.
 
 ### "`[package] c_prefix` and `[package] library` apply only to IDL inputs"
 
@@ -161,13 +164,12 @@ Rust function that returns that error to its own caller reports it as `-1`,
 with the same message. Usually the consumer's implementation failed, and the
 message is the consumer's. Two messages mean something else:
 
-- **`callback called off its thread`.** Dart can run a callback that returns
-  a value only on its isolate's thread, so the Dart binding marks its
-  vtables [thread-affine](/guides/errors-and-memory/#thread-affine-callbacks),
-  and the runtime refuses such a call from any thread but the one that
-  passed the callback in. Call value-returning methods of a Dart callback
-  on that thread, or make them return nothing (`void` methods may run on
-  any thread).
+- **`callback called off its thread`.** Dart can run a callback that returns a
+  value only on its isolate's thread, so the Dart binding marks its vtables
+  [thread-affine](/guides/errors-and-memory/#thread-affine-callbacks). The
+  runtime then refuses such a call from any thread but the one that passed the
+  callback in. Call value-returning methods of a Dart callback on that thread,
+  or make them return nothing (`void` methods may run on any thread).
 - **"the binding doesn't implement callback method ..."** The consumer's
   bindings were generated before the method was added to the callback
   interface. Regenerate them.
@@ -182,12 +184,12 @@ the lock, then call out.
 ### A binding traps on a call that declares no errors
 
 A call without `throws` that fails anyway (a panic is `-2`, an argument the
-producer couldn't convert is `-3`) is a producer bug, so the binding raises an
-unchecked error, or stops with `fatalError` in Swift and panics in Go, naming
-the code and the producer's message (see [the trap
+producer couldn't convert is `-3`) is a producer bug. The binding raises an
+unchecked error that names the code and the producer's message; Swift stops with
+`fatalError`, and Go panics (see [the trap
 policy](/guides/errors-and-memory/#the-trap-policy)). Fix the bug the message
-describes. A function that can legitimately fail should return a `Result` so
-its failures are catchable.
+describes. A function that can legitimately fail should return a `Result` so its
+failures are catchable.
 
 ## Async calls
 

@@ -177,11 +177,11 @@ validation rejects it (`SymbolCollision`).
 
 ## Target names
 
-A target is named after what its consumer identifies with: the language when
-the output is idiomatic to one language (`swift`, `python`, `kotlin`), and
-the runtime when several languages consume it equally or two targets share a
-language (`dotnet` serves C#, F#, and Visual Basic; `node` and `wasm` both
-emit JavaScript). A deployment platform is never a target name: `kotlin`
-covers Android and the desktop JVM. The same token names the `--target`
+A target is named after what its consumer identifies with. That's the language
+when the output is idiomatic to one language (`swift`, `python`, `kotlin`). It's
+the runtime when several languages consume the output equally or two targets
+share a language: `dotnet` serves C#, F#, and Visual Basic, and `node` and
+`wasm` both emit JavaScript. A deployment platform is never a target name:
+`kotlin` covers Android and the desktop JVM. The same token names the `--target`
 value, the `[generators.<target>]` table, the output directory, and the page
 under [Generators](/generators/).

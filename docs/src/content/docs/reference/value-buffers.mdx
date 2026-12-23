@@ -71,9 +71,9 @@ lists of rich enums need no special cases. A map's encoding never repeats a
 key, so no entry can silently disappear between the two sides. `[u8]` is
 another spelling of `bytes`, and the two encode identically.
 
-Example: a `Point { x: f64, y: f64 }` with `x = 1.5`, `y = -2.0` is 16
-bytes, `00 00 00 00 00 00 F8 3F 00 00 00 00 00 00 00 C0`; a `[string]` of
-`["hi"]` is `01 00 00 00 02 00 00 00 68 69`.
+Example: a `Point { x: f64, y: f64 }` with `x = 1.5`, `y = -2.0` is 16 bytes,
+`00 00 00 00 00 00 F8 3F 00 00 00 00 00 00 00 C0`. A `[string]` of `["hi"]` is
+`01 00 00 00 02 00 00 00 68 69`.
 
 <ValueBufferDiagram />
 

@@ -293,13 +293,13 @@ typedef struct kvstore_error {
 } kvstore_error;
 ```
 
-The call **overwrites** the slot without reading it: on success it stores a
-cleared error, and on failure it stores the code, message, and payload and
-returns a zero value (`0`, `false`, `NULL`, the empty run, an absent
-optional) that must not be used or freed. So the caller may pass
-uninitialized memory, and after reading a failure it releases the message
-and payload with `{p}_error_clear(&err)`. A struct reused for many calls must
-be cleared after each failure, or the message leaks.
+The call **overwrites** the slot without reading it. On success it stores a
+cleared error. On failure it stores the code, message, and payload, and returns
+a zero value (`0`, `false`, `NULL`, the empty run, an absent optional) that must
+not be used or freed. So the caller may pass uninitialized memory, and after
+reading a failure it releases the message and payload with
+`{p}_error_clear(&err)`. A struct reused for many calls must be cleared after
+each failure, or the message leaks.
 
 The message is `message_len` bytes of UTF-8 at `message_ptr`, with no NUL
 terminator, so print it with a length (`%.*s`) or copy it. An empty message

@@ -574,11 +574,10 @@ Each rejection is a compile error on the offending item.
 | `#[weaveffi::custom]` without `repr`, `lift`, or `lower` | all three are required |
 | `#[weaveffi::custom]` on an alias of a type that already crosses (`type UserId = u64`) | wrap the type in a newtype instead |
 
-The rest of the [IDL's rules](/reference/idl/#validation) (error code
-names unique across domains, map key types, objects in error payloads,
-reserved names, and so on) are checked by the CLI's validator when it reads
-the API, which every command does; run `weaveffi validate` or `weaveffi
-generate --check` in CI.
+The rest of the [IDL's rules](/reference/idl/#validation) (error code names
+unique across domains, map key types, objects in error payloads, reserved names,
+and so on) are checked by the CLI's validator whenever a command reads the API.
+Run `weaveffi validate` or `weaveffi generate --check` in CI.
 
 ## See also
 

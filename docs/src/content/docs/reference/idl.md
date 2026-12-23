@@ -206,10 +206,10 @@ previous variant's value plus one (`0` for the first), as in Rust and C, so
 
 When no variant has `fields`, the enum is **C-style**: it crosses as an
 `int32_t` and may be a map key. When any variant has `fields`, the enum is
-**rich** (a sum type): it crosses as a value buffer holding the variant's
-`value` as a tag followed by its fields, and bindings map it to a Swift enum
-with associated values, a sealed class hierarchy, a tagged union, and so on. A
-rich enum may also have variants without fields.
+**rich** (a sum type). It crosses as a value buffer: the variant's `value` as a
+tag, then its fields. Bindings map it to a Swift enum with associated values, a
+sealed class hierarchy, a tagged union, and so on. A rich enum may also have
+variants without fields.
 
 ```yaml
 {{#include ../../../examples/idl/contacts.yml:enums}}
@@ -495,11 +495,11 @@ targets leave out the docs of parameters, fields, or error domains. An absent
 ## Validation
 
 `weaveffi validate` (and every generating command) runs every rule and reports
-every violation in one pass, each with a message, a suggestion, and a source
-span in the file that declares the offending item when one can be found. (C
-symbol collisions are checked once every other rule passes.) `--format json`
-emits the same diagnostics, each with a `code` field naming the error alongside
-its own fields; `--warn` adds advisory warnings.
+every violation in one pass. Each comes with a message, a suggestion, and, where
+possible, the place in the file that declares the item. C symbol collisions are
+checked once every other rule passes. `--format json` emits the same
+diagnostics, each with a `code` field naming the error alongside its own fields;
+`--warn` adds advisory warnings.
 
 The rules in brief:
 
@@ -521,9 +521,9 @@ The rules in brief:
 - Codes are positive and their values unique within a domain.
 - **No two declarations lower to the same C identifier** (`SymbolCollision`).
   Every symbol is the prefix plus the declaration's name (`Owner_member` for a
-  member), so a free function `Book_get` collides with a `get` method on
-  `Book`, a function named `Book_clone` with `Book`'s implicit `_clone`, and a
-  function named `foo_callback` with the completion type of an async `foo`.
+  member), so names can collide. A free function `Book_get` collides with a
+  `get` method on `Book`, `Book_clone` with `Book`'s implicit `_clone`, and
+  `foo_callback` with the completion type of an async `foo`.
 - **No declaration lowers to a reserved C identifier** (`SymbolCollision`
   too). The runtime reserves its own symbols and `{p}_contract_*`. The C
   value-buffer helpers reserve `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`,

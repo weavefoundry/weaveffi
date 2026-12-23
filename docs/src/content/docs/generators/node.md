@@ -238,7 +238,7 @@ its element size.
 Value buffers are encoded and decoded by one pair of functions per type. A
 record's or rich enum's are named after it (`$w$Entry`, `$r$Entry`), and a
 composite's after its shape (`$w_list_opt_Entry` writes `[Entry?]`). Each
-declaration is bound under its public name plus `$` (`Gadget$`) and exported
+declaration is bound under its public name plus `$` (`Store$`) and exported
 under the public name, so no declaration can shadow a global the generated code
 uses, such as `Map` or `TypeError`.
 

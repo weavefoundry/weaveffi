@@ -165,11 +165,11 @@ WeaveFFI is the right pick when you want:
    anything that exposes a C ABI: Rust (with WeaveFFI's attributes
    generating the ABI for you), C, C++, Zig, and so on. UniFFI, Diplomat,
    swift-bridge, napi-rs, and wasm-bindgen assume Rust; autocxx assumes C++.
-3. **Objects that behave the same everywhere.** Reference-counted interfaces
-   with deterministic release (`close()`, `Dispose()`, `deinit`, RAII) and a
-   garbage-collector backstop on every managed target, and the ability to put
-   an object inside a record, a list, a map, an optional, an iterator, or an
-   async result on all eleven targets, from one declaration.
+3. **Objects that behave the same everywhere.** Interfaces are reference
+   counted, with deterministic release (`close()`, `Dispose()`, `deinit`, RAII)
+   and a garbage-collector backstop on every managed target. On all eleven
+   targets, an object can go inside a record, a list, a map, an optional, an
+   iterator, or an async result.
 4. **Callback interfaces without hand-written trampolines.** Declare the
    methods once and each target gets a protocol, interface, or abstract class
    to implement; the producer receives an `Arc<dyn Trait>` it can retain and
@@ -186,16 +186,16 @@ WeaveFFI is the right pick when you want:
 6. **Idiomatic per-target output, not a lowest-common-denominator API.** Async
    functions become `async/await` in Swift, `Promise`s in Node and Wasm,
    `suspend fun` in Kotlin, `async def` in Python, `Task<T>` in C#, and
-   `Future<T>` in Dart, all from the same `async: true` flag; Rust producers
-   can plug their own executor with `weaveffi::set_spawner`. When the function
-   is declared cancellable, cancelling the awaiting task or coroutine, or
-   aborting its `AbortSignal`, cancels the native call.
+   `Future<T>` in Dart, all from the same `async: true` flag. Rust producers can
+   plug their own executor with `weaveffi::set_spawner`. When the function is
+   declared cancellable, cancelling the awaiting task or coroutine, or aborting
+   its `AbortSignal`, cancels the native call.
 7. **A CI-first CLI.** `validate`, `generate --check`, `extract`, `schema`,
-   `build`, and `package` are designed to drop into pipelines, every
-   generator's output is byte-for-byte deterministic, and generated
-   consumers refuse to load a producer built for a different ABI revision
-   or from a different API definition (a contract function per
-   declaration, so adding a declaration never breaks a deployed binding).
+   `build`, and `package` are designed to drop into pipelines, and every
+   generator's output is byte-for-byte deterministic. Generated consumers refuse
+   to load a producer built for a different ABI revision or from a changed API
+   definition. The check is per declaration, so adding one never breaks a
+   deployed binding.
 
 ## Other tools
 

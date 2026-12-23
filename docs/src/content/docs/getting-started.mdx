@@ -156,12 +156,12 @@ error 1: division by zero
 Hello, C!
 ```
 
-The check at the top of `main` is the one every other generated binding makes
-for you before the first call: `mathlib_abi_version()` must equal the header's
-`MATHLIB_ABI_VERSION`, and `mathlib_contract_check()` returns the name of the
-first declaration the library has changed since the header was generated, or
-`NULL`. [Errors and Memory](/guides/errors-and-memory/) states every ownership
-rule the generated bindings follow for you.
+Every other generated binding makes the check at the top of `main` for you,
+before the first call. `mathlib_abi_version()` must equal the header's
+`MATHLIB_ABI_VERSION`. `mathlib_contract_check()` returns the name of the first
+declaration the library has changed since the header was generated, or `NULL`.
+[Errors and Memory](/guides/errors-and-memory/) states every ownership rule the
+generated bindings follow for you.
 
 ## Call it from Python
 

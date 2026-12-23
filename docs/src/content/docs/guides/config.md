@@ -183,7 +183,7 @@ be loaded. `--warn` adds advisory warnings, which never change the exit status.
   feature that `generate` didn't have (or the reverse) gives bindings that
   don't match them. Put shipped features in `[build] features` so every command
   sees the same set.
-- **Name overrides don't rename the library.** The targets that load the
-  library at run time also accept a full path in an environment variable named
-  after the prefix (`KVSTORE_LIBRARY`); the targets that link it (C, C++,
-  Swift, and Go) find it when they're built (see each target's page).
+- **Name overrides don't rename the library.** The targets that load the library
+  at run time also accept a full path in an environment variable named after the
+  prefix (`KVSTORE_LIBRARY`). The targets that link it (C, C++, Swift, and Go)
+  find it when they're built (see each target's page).

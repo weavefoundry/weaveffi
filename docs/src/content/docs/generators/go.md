@@ -365,13 +365,12 @@ for concurrent use.
   optional scalar is a `*T`. An object argument (`home` above) is a new
   wrapper that owns its own reference: keep it, return it, or `Close` it.
 - **Returns.** A method may return any type but an iterator or a callback
-  interface. A scalar returns by value and an optional scalar as its C
-  struct; a string, `[]byte`, typed array, or buffered value is copied
-  into a run allocated with the library's allocator, which the library
-  adopts; an object returns a fresh reference to the wrapper's object (the
-  wrapper stays yours). Returning nil for a required object, or a value the
-  library can't read (text that isn't UTF-8, an undeclared enum value),
-  fails the call in progress.
+  interface. A scalar returns by value and an optional scalar as its C struct. A
+  string, `[]byte`, typed array, or buffered value is copied into a run
+  allocated with the library's allocator, which the library adopts. An object
+  returns a fresh reference to the wrapper's object, and the wrapper stays
+  yours. Returning nil for a required object, or a value the library can't read
+  (text that isn't UTF-8, an undeclared enum value), fails the call in progress.
 - **Errors.** A method that declares `throws` returns `(T, error)` or `error`.
   Returning one of its domain's code types (for example
   `&kvstore.RejectedError{Key: k, Reason: "no secrets"}`) reports that code and
