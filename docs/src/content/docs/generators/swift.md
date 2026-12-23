@@ -162,6 +162,7 @@ lowerCamelCase (`expiresAt`, `.keyNotFound`), and every argument is labeled.
 These names gain a trailing `_` ([reserved member
 names](/reference/naming/#identifiers-in-generated-code)):
 
+- a Swift keyword (`class_`);
 - an interface member spelled like one the class declares (`ptr`, `clonePtr`,
   `wvRead`, `wvWrite`);
 - an error field named `message`, as in
@@ -270,6 +271,10 @@ There's no `close()`: release happens when the last Swift reference goes away.
 Swift keeps every argument and the receiver alive for the whole call, so a
 wrapper can't be freed mid-call.
 
+A callback implementation that holds the object retaining it forms a cycle that's
+never released: a listener that holds its store, for example. Hold the object with
+a `weak` reference, or unsubscribe the callback when you're done.
+
 Writing an object into a value buffer, or returning it from a callback method,
 clones its reference, and reading one adopts the reference into a new wrapper.
 Two wrappers can therefore share one native object. They're `==` exactly when
@@ -328,15 +333,18 @@ it stops the process with `fatalError` when the library reports a failure,
 naming the function, the code, and the message:
 
 ```text
-Kvstore.count() failed with code -2: <the producer's panic message>
+Kvstore.count() failed with code -2: producer panicked: <the panic message>
 ```
 
 ## Async and cancellation
 
 An async function becomes an `async` function, which resumes when the library
-completes the call, from any thread. It's marked `throws` only when the IDL
-function declares errors or is cancellable; otherwise a failure follows the
-trap policy (`versionOf(key:) async -> UInt32?`).
+completes the call, from any thread. It's marked `throws` when the IDL function
+declares errors or is cancellable.
+
+A cancellable function that declares no errors, such as `compact`, throws only
+`CancellationError`. Any other failure stops the process, as it does for every
+function that declares no errors, so a `catch` around the call doesn't see it.
 
 Cancelling the calling task cancels a cancellable function's native call. The
 call then throws `CancellationError`, even when the task was cancelled before

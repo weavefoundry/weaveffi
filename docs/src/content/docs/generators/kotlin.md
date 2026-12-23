@@ -15,6 +15,11 @@ functions `suspend` functions, and callback interfaces Kotlin `interface`s. The
 free functions are members of one `object` named after the library. They're
 `@JvmStatic`, so Java calls them as static methods.
 
+Java can't call everything, though. Kotlin mangles the name of any function that
+takes or returns an unsigned integer (`count` compiles to `count-s-VKNKU`), and of
+the getter of an unsigned field. `suspend` functions are awkward from Java too.
+Wrap those in a Kotlin function of your own.
+
 Kotlin is a [Tier 1](/stability/#target-tiers) target: it tracks every
 ABI revision as it lands and runs the full conformance suite in CI.
 
@@ -113,7 +118,12 @@ with an `UnsatisfiedLinkError` that names the problem:
 ```text
 `Store.put` is missing from the kvstore library (/path/to/libkvstore.dylib)
 `Store.put` changed since these bindings were generated (/path/to/libkvstore.dylib)
+/path/to/libkvstore.dylib implements C ABI revision 5, but these bindings need revision 6
+/path/to/other.dylib isn't a kvstore library: it doesn't export kvstore_abi_version
 ```
+
+If the library can't be found or opened at all, the message starts with `can't
+load the kvstore library`.
 
 Declarations the library has and the bindings don't are fine, so a library that
 adds functions, error codes, or callback methods keeps working with older
@@ -226,7 +236,9 @@ distinct composite type in `Codecs.kt`, named after the type's shape
 Records compare by content, even with bytes in them. Because a `ByteArray`'s
 own `equals` is identity, a `data class` with a `ByteArray` field (or one
 inside a list, map, or optional) overrides `equals`, `hashCode`, and `toString`
-to use the array's content.
+to use the array's content. Object fields are the exception: they compare by
+wrapper, so two records that hold the same `Store` through different wrappers
+aren't equal.
 
 ## Objects and lifetime
 
@@ -252,10 +264,15 @@ class Store private constructor(pointer: Pointer) : AutoCloseable {
     }
 ```
 
+A constructor named `new` is called like a Kotlin constructor, `Store()`. (Java
+calls `Store.invoke()`.) Other constructors and statics are functions on the
+companion object: `Store.open(path)`, `Store.defaultCapacity()`.
+
 `close()` (or `use { }`) releases the reference. Closing twice is safe, and
 using a closed wrapper throws `IllegalStateException`. A wrapper you never
 close is released by a daemon thread after it's garbage collected, on every
-Android API level.
+Android API level. That can't happen while a callback implementation that the
+object retains holds the wrapper, so close it yourself in that case.
 
 Every call borrows the receiver and every object argument for its whole
 duration, so the object is never freed under native code: a `close()` during a
@@ -306,7 +323,7 @@ bug in the library, and the binding raises the unchecked
 `NativeBugException` (an `IllegalStateException`) instead, following the
 [trap policy](/guides/errors-and-memory/#the-trap-policy). Its `code`
 and message name the runtime code and the producer's message, as in
-`native call failed with code -2: {the panic message}`.
+`native call failed with code -2: producer panicked: {the panic message}`.
 
 A malformed value buffer or an undeclared enum value read from the producer
 raises `NativeBugException` with code `-3` as well.
@@ -401,9 +418,11 @@ for (key in store.keys("user.")) {
 store.keys("user.").use { keys -> println(keys.first()) }  // stops early
 ```
 
-It can be iterated once, and each `hasNext()` pulls at most one element. The
-native iterator is released when the sequence is exhausted, on `close()`, or
-after garbage collection. A `NativeSequence` isn't thread-safe: iterate it from
+It can be iterated once (a second time throws `IllegalStateException`), and each
+`hasNext()` pulls at most one element. If the library fails partway through,
+`hasNext()` throws the error. The native iterator is released when the sequence
+is exhausted, on `close()`, or after garbage collection. A closed sequence yields
+nothing more, without an error. A `NativeSequence` isn't thread-safe: iterate it from
 one thread at a time.
 
 ## Packaging
