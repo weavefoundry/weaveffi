@@ -1,6 +1,6 @@
-//! Keep the version numbers the docs site hard-codes in sync with the
-//! workspace: crate dependency snippets and the IDL schema version in
-//! examples and playground presets.
+//! Keep the version numbers in the docs site current: crate dependency
+//! snippets use a placeholder that the site's build replaces with the workspace
+//! version, and examples and playground presets declare the IDL schema version.
 
 use std::path::{Path, PathBuf};
 
@@ -33,15 +33,9 @@ fn doc_pages() -> Vec<(PathBuf, String)> {
     pages
 }
 
-/// The workspace version as `major.minor`, the form the docs pin.
-fn workspace_minor() -> String {
-    let mut parts = env!("CARGO_PKG_VERSION").split('.');
-    format!(
-        "{}.{}",
-        parts.next().expect("major"),
-        parts.next().expect("minor")
-    )
-}
+/// What `docs/scripts/ec-anchor-include.mjs` replaces with the workspace
+/// version, so release PRs, which don't edit the docs, still pass.
+const VERSION_PLACEHOLDER: &str = "{{version}}";
 
 /// The version a `Cargo.toml` dependency line pins for a `weaveffi` crate,
 /// or `None` when the line declares no such dependency or pins no version
@@ -72,8 +66,7 @@ fn cargo_add_versions(line: &str) -> impl Iterator<Item = &str> {
 }
 
 #[test]
-fn docs_crate_versions_match_workspace() {
-    let expected = workspace_minor();
+fn docs_crate_versions_use_the_placeholder() {
     let mut checked = 0usize;
     for (path, text) in doc_pages() {
         for (idx, line) in text.lines().enumerate() {
@@ -84,9 +77,9 @@ fn docs_crate_versions_match_workspace() {
                 checked += 1;
                 assert_eq!(
                     version,
-                    expected,
-                    "{}:{}: a weaveffi crate pins \"{version}\", but the workspace is at \
-                     \"{expected}\": {}",
+                    VERSION_PLACEHOLDER,
+                    "{}:{}: a weaveffi crate pins \"{version}\"; write \
+                     \"{VERSION_PLACEHOLDER}\", which the docs build replaces: {}",
                     path.display(),
                     idx + 1,
                     line.trim()

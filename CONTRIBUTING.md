@@ -148,7 +148,8 @@ with every registered target and compiles the C header for each.
   [Astro Starlight](https://starlight.astro.build/). Follow `AGENTS.md` for
   style. `scripts/check-links.sh` type-checks Astro components, expands
   `{{#include}}` examples, and validates every internal link and heading
-  anchor; CI runs it on every PR.
+  anchor; CI runs it on every PR. In a code block, write a WeaveFFI crate's
+  version as `{{version}}`; the build fills in the workspace version.
 - **API docs** come from Rust doc comments. Every public item in the library
   crates has one, enforced by `#![deny(missing_docs)]` and the Clippy doc
   lints (`missing_errors_doc`, `missing_panics_doc`, `missing_safety_doc`,
@@ -369,7 +370,7 @@ fix/android-load-crash
   (`scripts/package-smoke.sh`) on Linux and macOS.
 - **Quality** (`quality.yml`): `cargo deny`, `cargo audit`, `cargo machete`,
   coverage with `cargo llvm-cov`, and the docs link check.
-- **Docs** (`docs.yml`): builds and deploys the Starlight docs site (with the playground) and rustdoc, under `/dev/` from `main` and under `/v<major>.<minor>/` (and the site root) from a release tag.
+- **Docs** (`docs.yml`): builds and deploys the Starlight docs site (with the playground) and rustdoc, under `/dev/` from `main` and under `/v<major>.<minor>/` (and, for the newest release, the site root) from a release tag.
 - **Bench** (`bench.yml`): a weekly sampled benchmark run, uploaded as an
   artifact. Pull requests run each benchmark once in `ci.yml`.
 - **Fuzz** (`fuzz.yml`): a daily 60-second run of every fuzz target from a

@@ -92,30 +92,30 @@ function rewriteVersionedLinks(dir) {
   return updated;
 }
 
-/**
- * Fail the build when an `{{#include ...}}` directive reached the HTML, which
- * happens when one sits outside a fenced code block, where the Expressive Code
- * plugin in `ec-anchor-include.mjs` doesn't see it.
- */
-function findUnexpandedIncludes(dir) {
-  const found = [];
-  const walk = (cur) => {
-    for (const entry of fs.readdirSync(cur, { withFileTypes: true })) {
-      const full = path.join(cur, entry.name);
-      if (entry.isDirectory()) {
-        walk(full);
-      } else if (entry.name.endsWith('.html') && fs.readFileSync(full, 'utf8').includes('{{#include')) {
-        found.push(path.relative(dir, full));
-      }
-    }
-  };
-  walk(dir);
-  return found;
+/** The built pages whose HTML matches `test`, relative to the output directory. */
+function findPages(test) {
+  return fs
+    .readdirSync(DIST_DIR, { recursive: true })
+    .filter((file) => file.endsWith('.html'))
+    .filter((file) => test(fs.readFileSync(path.join(DIST_DIR, file), 'utf8')));
 }
 
-const unexpanded = findUnexpandedIncludes(DIST_DIR);
+// Fail when a directive that `ec-anchor-include.mjs` expands reached the HTML,
+// which happens to one outside a fenced code block.
+const unexpanded = findPages((html) => html.includes('{{#include') || html.includes('{{version}}'));
 if (unexpanded.length > 0) {
-  console.error(`postbuild: unexpanded {{#include}} directives in ${unexpanded.join(', ')}`);
+  console.error(`postbuild: unexpanded {{...}} directives in ${unexpanded.join(', ')}`);
+  process.exit(1);
+}
+
+// When a Markdown page has an error (a missing include, for example), Astro
+// logs it, publishes the page empty, and still exits 0. The 404 page has only a
+// banner.
+const empty = findPages((html) =>
+  /class="sl-markdown-content"[^>]*>\s*<\/div>/.test(html),
+).filter((file) => file !== '404.html');
+if (empty.length > 0) {
+  console.error(`postbuild: pages without content (see the errors above): ${empty.join(', ')}`);
   process.exit(1);
 }
 

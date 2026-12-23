@@ -9,7 +9,7 @@ the full signatures; this page says which items you'll reach for.
 
 ```toml
 [dependencies]
-weaveffi = "0.26"
+weaveffi = "{{version}}"
 ```
 
 ## The `weaveffi` crate

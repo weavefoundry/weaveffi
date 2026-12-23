@@ -182,7 +182,7 @@ dependency on `tokio`, as the macro tour does for `tokio::time::sleep`:
 
 ```toml
 [dependencies]
-weaveffi = "0.26"
+weaveffi = "{{version}}"
 tokio = { version = "1", features = ["time"] }
 ```
 
@@ -196,7 +196,7 @@ the future with a minimal blocking executor and exits when the call completes:
 
 ```toml
 [dependencies]
-weaveffi = { version = "0.26", default-features = false }
+weaveffi = { version = "{{version}}", default-features = false }
 ```
 
 A future woken from another thread resumes on its own thread. Use this for

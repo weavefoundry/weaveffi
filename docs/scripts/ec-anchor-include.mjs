@@ -6,6 +6,15 @@ import { definePlugin } from '@astrojs/starlight/expressive-code';
 const DOCS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = path.resolve(DOCS_DIR, '..');
 
+// The workspace version as `major.minor`, the form dependency snippets pin.
+const WORKSPACE_MINOR = (() => {
+  const manifest = fs.readFileSync(path.join(REPO_ROOT, 'Cargo.toml'), 'utf8');
+  const match = manifest.match(/\[workspace\.package\][^[]*?^version\s*=\s*"(\d+\.\d+)\./m);
+  if (!match) throw new Error('ec-anchor-include: found no workspace version in Cargo.toml');
+  return match[1];
+})();
+const VERSION_TOKEN = '{{version}}';
+
 const INCLUDE_RE = /^[ \t]*\{\{#include[ \t]+([^}\s]+)\}\}[ \t]*$/;
 const ANCHOR_START_RE = /ANCHOR:\s*([A-Za-z0-9_-]+)/;
 const ANCHOR_END_RE = /ANCHOR_END:\s*([A-Za-z0-9_-]+)/;
@@ -92,7 +101,8 @@ function readIncludedLines(spec) {
 
 /**
  * Expressive Code plugin that expands `{{#include path[:anchor]}}` lines from
- * compile-tested repository files at build time.
+ * compile-tested repository files at build time, and `{{version}}` to the
+ * workspace version, so a release doesn't have to edit the docs.
  */
 export function pluginAnchorInclude() {
   return definePlugin({
@@ -100,6 +110,10 @@ export function pluginAnchorInclude() {
     hooks: {
       preprocessCode({ codeBlock }) {
         const lines = codeBlock.getLines();
+        for (const line of lines) {
+          const at = line.text.indexOf(VERSION_TOKEN);
+          if (at >= 0) line.editText(at, at + VERSION_TOKEN.length, WORKSPACE_MINOR);
+        }
         for (let i = lines.length - 1; i >= 0; i--) {
           const match = lines[i].text.match(INCLUDE_RE);
           if (!match) continue;

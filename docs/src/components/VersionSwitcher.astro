@@ -40,11 +40,16 @@ const currentLabel =
     const target = `${targetBase}${rel}`;
     let destination = targetBase;
     if (rel) {
-      try {
-        const res = await fetch(target, { method: 'HEAD' });
-        if (res.ok) destination = `${target}${window.location.hash}`;
-      } catch {
-        // Fall back to the version's home page.
+      // Versions through v0.26 serve `/page.html`, which answers at `/page` only.
+      for (const url of [target, target.replace(/\/$/, '')]) {
+        try {
+          const res = await fetch(url, { method: 'HEAD' });
+          if (!res.ok) continue;
+          destination = `${url}${window.location.hash}`;
+          break;
+        } catch {
+          // Try the next address, then the version's home page.
+        }
       }
     }
     window.location.href = destination;

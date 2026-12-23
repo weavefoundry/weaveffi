@@ -654,6 +654,11 @@ functions:
     let renderToken = 0;
     // The text a preset or a conversion last put in the editor.
     let loadedSource = '';
+    // Whether the editor has an undo history to keep.
+    let edited = false;
+    let activePreset = presetEl.value;
+    // The controls that went with each text, so Undo brings those back too.
+    const settings = new Map<string, { preset: string; pkg: string; format: Format }>();
     // The text a YAML-to-JSON conversion started from, so converting the
     // untouched JSON back restores the original YAML and its comments.
     let lastConversion: { yaml: string; json: string } | null = null;
@@ -718,7 +723,8 @@ functions:
         })
         .join('\n');
       if (totalDelta === 0) return;
-      editRange(blockStart, blockEnd, shifted, Math.max(blockStart, start + firstDelta), end + totalDelta);
+      const selStart = Math.max(blockStart, start + firstDelta);
+      editRange(blockStart, blockEnd, shifted, selStart, Math.max(selStart, end + totalDelta));
     }
 
     function jumpTo(line: number, column: number | null) {
@@ -913,23 +919,32 @@ functions:
 
     function loadPreset(key: string) {
       const preset = PRESETS[key] ?? PRESETS.calculator;
+      rememberSettings();
+      activePreset = key;
       pkgEl.value = preset.pkg;
       setFormat(preset.format);
       lastConversion = null;
       setSource(preset.code);
+      rememberSettings();
       runCompile(false);
+    }
+
+    function rememberSettings() {
+      settings.set(editorEl.value, { preset: activePreset, pkg: pkgEl.value, format });
     }
 
     // Replace the whole document. If the visitor edited it, Undo brings their
     // text back.
     function setSource(text: string) {
-      if (editorEl.value === loadedSource) {
+      if (!edited && editorEl.value === loadedSource) {
         editorEl.value = text;
       } else {
         const focused = document.activeElement as HTMLElement | null;
         editorEl.focus({ preventScroll: true });
         editRange(0, editorEl.value.length, text, 0, 0);
-        focused?.focus({ preventScroll: true });
+        // Safari doesn't focus a button that's clicked.
+        if (focused && focused !== document.body) focused.focus({ preventScroll: true });
+        else editorEl.blur();
       }
       loadedSource = text;
       editorEl.scrollTop = 0;
@@ -948,6 +963,7 @@ functions:
           format,
           target: activeTarget,
           source: editorEl.value,
+          edited,
           loadedSource,
         };
         sessionStorage.setItem(stateKey, JSON.stringify(state));
@@ -960,11 +976,17 @@ functions:
       try {
         const state = JSON.parse(sessionStorage.getItem(stateKey) ?? 'null');
         if (typeof state?.source !== 'string' || !PRESETS[state.preset]) return false;
-        presetEl.value = state.preset;
+        // Don't bring back an untouched preset from before a schema change.
+        const schema = (text: string) => text.match(/version"?\s*:\s*"([^"]*)"/)?.[1];
+        if (state.edited === false && schema(state.source) !== schema(PRESETS[state.preset].code)) {
+          return false;
+        }
+        activePreset = presetEl.value = state.preset;
         pkgEl.value = String(state.pkg);
         setFormat(state.format === 'json' ? 'json' : 'yaml');
         editorEl.value = state.source;
         loadedSource = String(state.loadedSource);
+        edited = state.edited !== false;
         updateGutter();
         const tab = targetsEl.querySelector<HTMLButtonElement>(`[data-target="${CSS.escape(String(state.target))}"]`);
         if (tab) selectTarget(tab);
@@ -1015,7 +1037,15 @@ functions:
       }
     }
 
-    editorEl.addEventListener('input', () => {
+    editorEl.addEventListener('input', (e) => {
+      edited = true;
+      const undone = (e as InputEvent).inputType?.startsWith('history');
+      const was = undone ? settings.get(editorEl.value) : undefined;
+      if (was) {
+        activePreset = presetEl.value = was.preset;
+        pkgEl.value = was.pkg;
+        setFormat(was.format);
+      }
       updateGutter();
       scheduleCompile();
     });
@@ -1088,8 +1118,10 @@ functions:
         announce(reason);
         return;
       }
+      rememberSettings();
       setFormat(next);
       if (converted !== null) setSource(converted);
+      rememberSettings();
       runCompile(true);
     });
 

@@ -179,7 +179,7 @@ fn main() -> miette::Result<()> {
 
 ```toml
 [build-dependencies]
-weaveffi-cli = "0.26"
+weaveffi-cli = "{{version}}"
 miette = "7"
 ```
 

@@ -22,7 +22,7 @@ consumer does.
 
 ```toml
 [dependencies]
-weaveffi = "0.26"
+weaveffi = "{{version}}"
 ```
 
 The crate needs no `crate-type`: the CLI builds the C dynamic library itself
@@ -532,7 +532,7 @@ count that isn't.
 
 ```toml
 [dependencies]
-weaveffi = { version = "0.26", features = ["leak-check"] }
+weaveffi = { version = "{{version}}", features = ["leak-check"] }
 ```
 
 ## What the macros reject

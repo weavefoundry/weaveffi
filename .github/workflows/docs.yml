@@ -5,11 +5,11 @@ name: docs
 #
 #   * a push to `main` deploys under `/dev/`;
 #   * a release (`v{major}.{minor}.{patch}`) deploys under
-#     `/v{major}.{minor}/` and as the site root (`/`).
+#     `/v{major}.{minor}/` and, when it's the newest one, as the site root (`/`).
 #
-# Every deploy keeps the files already on the branch, so each release's
-# docs stay published at its own path, and every deploy regenerates
-# `/versions.json`, which the header version switcher reads.
+# A deploy replaces only its own directory (the root deploy adds files and
+# removes none), so each release's docs stay published at its own path. Every
+# deploy regenerates `/versions.json`, which the header version switcher reads.
 on:
   push:
     branches: [main]
@@ -21,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to publish again (for example v0.26.0); empty publishes main
+        description: Release tag to publish again (v0.27.0 or later; earlier ones predate this site); empty publishes main
         required: false
 
 permissions:
@@ -63,15 +63,21 @@ jobs:
               echo "label=dev"
               echo "title=WeaveFFI (dev)"
               echo "release=false"
+              echo "root=false"
             } >> "$GITHUB_OUTPUT"
           elif [[ "$tag" =~ ^v([0-9]+)\.([0-9]+)\.[0-9]+$ ]]; then
             minor="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+            # Publishing an older release again must not replace the site root.
+            tags="$(git ls-remote --tags --refs "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" 'v*')"
+            newest="$(sed 's|.*/||' <<< "$tags" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)"
+            if [ "$tag" = "$newest" ]; then root=true; else root=false; fi
             {
               echo "ref=refs/tags/$tag"
               echo "dir=$minor"
               echo "label=$minor"
               echo "title=WeaveFFI $minor"
               echo "release=true"
+              echo "root=$root"
             } >> "$GITHUB_OUTPUT"
           else
             echo "::error::$tag isn't a release tag (v{major}.{minor}.{patch})"
@@ -118,6 +124,7 @@ jobs:
           LABEL: ${{ steps.version.outputs.label }}
           TITLE: ${{ steps.version.outputs.title }}
           RELEASE: ${{ steps.version.outputs.release }}
+          ROOT: ${{ steps.version.outputs.root }}
         run: |
           assemble() {
             local base="$1"
@@ -141,7 +148,9 @@ jobs:
 
           if [ "$RELEASE" = true ]; then
             assemble "/$DIR/" "site/versioned" "archived" "$LABEL" "$TITLE"
-            assemble "/" "site/root" "latest" "$LABEL" "WeaveFFI"
+            if [ "$ROOT" = true ]; then
+              assemble "/" "site/root" "latest" "$LABEL" "WeaveFFI"
+            fi
           else
             assemble "/$DIR/" "site/versioned" "dev" "dev" "$TITLE"
           fi
@@ -153,11 +162,8 @@ jobs:
           CURRENT_DIR: ${{ steps.version.outputs.dir }}
           RELEASE: ${{ steps.version.outputs.release }}
         run: |
-          git fetch --depth=1 origin gh-pages || true
-          existing=""
-          if git rev-parse --verify origin/gh-pages >/dev/null 2>&1; then
-            existing="$(git ls-tree --name-only origin/gh-pages | grep -E '^v[0-9]+\.[0-9]+$' || true)"
-          fi
+          git fetch --depth=1 origin gh-pages
+          existing="$(git ls-tree --name-only FETCH_HEAD | grep -E '^v[0-9]+\.[0-9]+$' || true)"
           if [ "$RELEASE" = true ]; then
             existing="$existing $CURRENT_DIR"
           fi
@@ -187,12 +193,13 @@ jobs:
           publish_branch: gh-pages
           publish_dir: site/versioned
           destination_dir: ${{ steps.version.outputs.dir }}
-          keep_files: true
+          # Clears only `destination_dir`, so old pages and assets don't pile up.
+          keep_files: false
           cname: weaveffi.com
           commit_message: "docs: deploy ${{ steps.version.outputs.dir }}"
 
       - name: Deploy as the site root
-        if: steps.version.outputs.release == 'true'
+        if: steps.version.outputs.root == 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
