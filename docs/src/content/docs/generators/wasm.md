@@ -255,4 +255,6 @@ the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
 - A doc comment that contains `*/`, as in the path `**/*.log`, ends the comment early,
   so `index.d.ts` doesn't parse ([issue
   141](https://github.com/weavefoundry/weaveffi/issues/141)). Reword the comment.
+- A map from the library loses its entry for the key `__proto__` ([issue
+  117](https://github.com/weavefoundry/weaveffi/issues/117)).
 - Only `wasm32-unknown-unknown` builds are supported.

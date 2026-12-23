@@ -517,7 +517,7 @@ failure, with `From<weaveffi::ForeignError>`.
 
 A typed error's message may still have its placeholders (`more than {limit} words`),
 because most bindings send the code's default `message` as written ([issue
-145](https://github.com/weavefoundry/weaveffi/issues/145)). A producer that reports
+77](https://github.com/weavefoundry/weaveffi/issues/77)). A producer that reports
 the error to its own caller should write the message again from the decoded fields, as
 the Rust runtime does.
 
