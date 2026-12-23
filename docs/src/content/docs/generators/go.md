@@ -407,9 +407,13 @@ for concurrent use.
   Returning one of its domain's code types (for example
   `&kvstore.RejectedError{Key: k, Reason: "no secrets"}`), or an error that
   wraps one, reports that code and its payload fields, so the original caller
-  can receive exactly that error. Any other error reports code `-1` with its
+  can receive exactly that error. Don't build an `*Unknown{Domain}` yourself: its code is
+  0, which reports a success ([issue
+  155](https://github.com/weavefoundry/weaveffi/issues/155)). Any other error reports code `-1` with its
   text. A panic in any method is recovered and reported as `-4` with the panic's
-  text; nothing unwinds into the library. What the caller finally sees is the
+  text; nothing unwinds into the library. Don't call `runtime.Goexit` in a method, or
+  `t.Fatal` and `t.FailNow`, which use it: that skips the library's cleanup, and stops the
+  process if the library called from its own thread. In a test, use `t.Error`. What the caller finally sees is the
   producer's choice: a Rust producer renders a typed error's message from its
   fields, and the kvstore sample turns any other failure of a `Policy`,
   `Loader`, or `Scorer` into `KvError.CallbackFailed`, and unsubscribes a failed

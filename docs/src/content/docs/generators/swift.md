@@ -311,8 +311,8 @@ completes the call, from any thread. It's marked `throws` when the IDL function
 declares errors or is cancellable.
 
 Cancelling the calling task cancels a cancellable function's native call. The
-call then throws `CancellationError`, even when the task was cancelled before
-the call started:
+call then throws `CancellationError`, unless it finished first. If the task was cancelled
+before the call started, the call always throws it:
 
 ```swift
 let task = Task { try await store.compact(pauseMs: 60_000) }
@@ -405,9 +405,10 @@ let entry = try store.getOrLoad(key: "settings", loader: FileLoader())
   `throws: KvError` may throw that enum, and the library receives its code,
   message, and fields; a Rust producer then renders the message from the
   fields. A thrown `.unknown` sends its own code, which the producer treats as
-  any other failure. Any other error, from any throwing requirement, reaches
-  the library as an untyped failure (`-1`) with the error's `errorDescription`
-  (or its `String(describing:)`).
+  any other failure. (Don't give it code 0, which reports a success ([issue
+  155](https://github.com/weavefoundry/weaveffi/issues/155)).)
+  Any other error, from any throwing requirement, reaches the library as an untyped
+  failure (`-1`) with the error's `errorDescription` (or its `String(describing:)`).
 
 Under the hood, the argument crosses as the `{p}_{Cb}` struct: a context that
 retains the implementation until the library calls the vtable's `free`

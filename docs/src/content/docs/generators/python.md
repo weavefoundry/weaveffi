@@ -178,7 +178,8 @@ presence flag and a value).
 `ctypes` silently truncates an out-of-range integer, so the bindings check
 every integer argument first: a value out of range raises `OverflowError`
 naming the parameter (`a: 2147483648 is out of range for i32`), and a
-non-integer raises `TypeError`.
+non-integer raises `TypeError`. A float too large for an `f32` becomes `inf`, except in a
+value buffer, where it raises `OverflowError`.
 
 An optional scalar (`i64?`, `bool?`, `Priority?`) never touches a value buffer:
 `None` passes an absent `_Opt{Prim}`, and a returned one becomes the value or
@@ -232,9 +233,18 @@ An interface wrapper holds one strong reference and releases it exactly once:
 from `close()`, at the end of a `with` block, or in `__del__` when it's garbage
 collected. `close()` is idempotent, and using a closed wrapper raises
 `ValueError`. When another thread calls `close()` during a call, the release
-waits until the call returns. If an object keeps a callback that holds the
-object's own wrapper, the two keep each other alive, so close that wrapper
-yourself.
+waits until the call returns.
+
+:::caution[Close an object that keeps a callback]
+Close it yourself instead of leaving it to garbage collection. If the callback holds the
+object's own wrapper, the two keep each other alive. If the callback holds the last reference to another object that has a callback, even
+`close()` hangs ([issue
+158](https://github.com/weavefoundry/weaveffi/issues/158)). Close the inner object first.
+:::
+
+Don't use `copy.copy` on a wrapper. Both copies own the same single reference, so when one
+is released, the other reads freed memory ([issue
+159](https://github.com/weavefoundry/weaveffi/issues/159)).
 
 Two wrappers compare equal, and hash alike, when they hold the same native
 object, so `store.share() == store`, and records that hold objects compare them
@@ -366,8 +376,9 @@ from a callback, use `loop.call_soon_threadsafe`.
   and buffered values as copies. An object argument is a new wrapper that owns
   its own reference.
 - **Returns.** A method may return any type but an iterator or a callback
-  interface. A number is checked for its type and range, so a wrong return is
-  reported as a failure rather than truncated. An enum is checked only as an
+  interface. A number is checked for its type, and an integer for its range,
+  so a wrong return is reported as a failure rather than truncated. An enum is
+  checked only as an
   `i32`; the producer rejects a value the enum doesn't declare. A `bool` goes
   by the value's truthiness, so a method that forgets to return means `False`.
   An optional scalar crosses as its `_Opt{Prim}`, and an object as a fresh
@@ -377,7 +388,10 @@ from a callback, use `loop.call_soon_threadsafe`.
 - **Errors.** Nothing unwinds through C. A method declared `throws: KvError`
   may raise that domain's codes, which reach the producer with their fields; a
   Rust producer decodes them into its typed error, so the original caller sees
-  the domain's own message, rendered from the fields. Any other exception, or a
+  the domain's own message, rendered from the fields. Give each field a value of its
+  declared type. A wrong one, such as `reason=None` for a string, can end the process or
+  make the call look successful ([issue
+  157](https://github.com/weavefoundry/weaveffi/issues/157)). Any other exception, or a
   return of the wrong type, reaches the producer as code -1 with the
   exception's message, or as -4 from a method that declares no errors. The kvstore
   sample turns a failed `Policy`, `Loader`, or `Scorer` into
@@ -441,8 +455,9 @@ The wheels install with `pip` and upload with `twine`. Android, iOS, and
   forever. That happens in Gunicorn when you pass `--preload` and the app makes an
   async call as it loads, so make the first one in the worker. With
   `multiprocessing`, use the `spawn` start method. (See [Tokio](/guides/async/#tokio).)
-- `bytes` values aren't type-checked. An integer becomes that many zero bytes,
-  because the bindings call `bytes(value)` ([issue
+- `bytes` and `bool` values aren't type-checked. An integer passed as `bytes` becomes that
+  many zero bytes, and any `bool` goes by its truthiness, so `"no"` is `True`. A `str`
+  passed as a list of strings becomes a list of its characters ([issue
   93](https://github.com/weavefoundry/weaveffi/issues/93)).
 - A typed-array parameter is copied into an `array.array` unless it already
   is one of the matching type code; a NumPy array is copied element by
@@ -453,6 +468,9 @@ The wheels install with `pip` and upload with `twine`. Android, iOS, and
   Don't name an enum `IntEnum`, either: the next C-style enum would extend it,
   and the import fails ([issue
   69](https://github.com/weavefoundry/weaveffi/issues/69)).
+- A function named after a builtin or module that the bindings use, such as `len` or
+  `platform`, replaces it and breaks other calls ([issue
+  160](https://github.com/weavefoundry/weaveffi/issues/160)).
 - A long-running callback stalls the producer thread that called it, and a
   callback that waits for the thread blocked in the calling Python code
   deadlocks.
