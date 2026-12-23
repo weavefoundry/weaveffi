@@ -106,6 +106,9 @@ cap how much they preallocate from it instead, so a hostile count fails when
 the elements run out; the C decoder rejects a count the remaining bytes can't
 hold.
 
+Decoders don't limit how deep a value nests, either, and a very deep one [can overflow
+the stack](/reference/idl/#type-positions).
+
 A malformed buffer is a contract violation between two sides generated from
 one definition, so it's never a domain error. The Rust runtime and most bindings
 report it as the marshalling code `-3`. Swift stops the process, Go panics (an async

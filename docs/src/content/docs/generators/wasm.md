@@ -152,7 +152,8 @@ single-threaded, so by default an async call runs to completion before its
   with `CancelledError` (code -5).
 - A call that waits for something only another thread or an event source could
   complete can never finish. It rejects with code -1
-  (`async function suspended with no executor on wasm32`).
+  (`async function suspended with no executor on wasm32`). One that awaits a Tokio
+  timer or socket panics instead, which [traps](#traps).
 
 ## Callback interfaces
 
@@ -237,4 +238,16 @@ the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
   struct copies (see [How values cross](#how-values-cross)), and throw a
   `RangeError`. Load the module again afterward, because later calls may fail or
   trap ([issue 115](https://github.com/weavefoundry/weaveffi/issues/115)).
+- A call that throws while it encodes its arguments leaks the object references it
+  had already encoded. Examples are a list with an open object and then a closed one,
+  and an out-of-range number after an object ([issue
+  139](https://github.com/weavefoundry/weaveffi/issues/139)).
+- Some names give `index.d.ts` errors, though the JavaScript still runs. They are types
+  named `Record`, `Promise`, `Symbol`, `NativeIterator`, or `IterableIterator` ([issue
+  69](https://github.com/weavefoundry/weaveffi/issues/69)), and a parameter named
+  `options` in a cancellable function ([issue
+  143](https://github.com/weavefoundry/weaveffi/issues/143)).
+- A doc comment that contains `*/`, as in the path `**/*.log`, ends the comment early,
+  so `index.d.ts` doesn't parse ([issue
+  141](https://github.com/weavefoundry/weaveffi/issues/141)). Reword the comment.
 - Only `wasm32-unknown-unknown` builds are supported.

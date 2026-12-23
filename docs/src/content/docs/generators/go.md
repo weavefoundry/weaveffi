@@ -513,6 +513,13 @@ every count is 0. Wrappers you don't close are released by cleanups, so run
   which library file loads beyond the platform loader's search path, and
   `Check` reports a mismatched library only after the program has linked
   and started.
-- The package declares the type `Error`, so an IDL type or error domain named
-  `Error` doesn't compile ([issue
-  69](https://github.com/weavefoundry/weaveffi/issues/69)).
+- A call that panics while it encodes its arguments leaks the object references it
+  had already encoded. An example is a list with an open object and then a closed one
+  ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)).
+- Some names don't compile:
+  - a type named `Error`, `Check`, `DebugLive`, `List`, `Map`, or `Optional`, or one
+    that matches another generated name, such as `NewStore` beside an interface
+    `Store` ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69));
+  - an error code named `Error` or `Exception`, and, in some functions, a parameter
+    named after something built into Go, such as `string`, `byte`, or `nil` ([issue
+    143](https://github.com/weavefoundry/weaveffi/issues/143)).

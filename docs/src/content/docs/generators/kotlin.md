@@ -452,6 +452,9 @@ only Gradle (`gradle assembleRelease` or `gradle jar`). See
   or returns an unsigned integer (`count` compiles to `count-s-VKNKU`), and of
   the getter of an unsigned field, and `suspend` functions are awkward from
   Java. Wrap those in a Kotlin function of your own.
+- A doc comment that contains `/*`, as in the path `logs/*.txt`, keeps the bindings
+  from compiling, because Kotlin's comments nest ([issue
+  141](https://github.com/weavefoundry/weaveffi/issues/141)). Reword the comment.
 - Gradle builds aren't exercised by the conformance suite, which compiles
   the same sources with `kotlinc` against the JNA jar.
 - Every call goes through JNA's reflective dispatch, which costs more per

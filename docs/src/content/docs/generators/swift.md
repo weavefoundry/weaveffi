@@ -515,8 +515,8 @@ See [Packaging](/guides/packaging/#swift-and-the-xcframework).
 - The runtime declares the public types `{Module}Library`,
   `{Module}RuntimeError`, and `NativeSequence`; an IDL type with one of those
   names doesn't compile. Neither does one named like a standard type the
-  generated code uses: `Error`, `Data`, `String`, `Optional`, `Hashable`,
-  `Sequence`, or `OpaquePointer` ([issue
+  generated code uses, such as `Error`, `Data`, `String`, `Array`, `Dictionary`,
+  `Optional`, `Bool`, `Int`, `Double`, `Hashable`, `Sendable`, or `Sequence` ([issue
   69](https://github.com/weavefoundry/weaveffi/issues/69)).
 - Qualifying a free function with the module name (`Kvstore.openStore`) works
   only while no type in scope shares the module's name.

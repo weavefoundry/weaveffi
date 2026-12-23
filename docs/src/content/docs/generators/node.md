@@ -505,6 +505,18 @@ the `weaveffi` crate's `leak-check` feature); otherwise every count is `0n`.
   130](https://github.com/weavefoundry/weaveffi/issues/130)).
 - A map from the library loses its entry for the key `__proto__` ([issue
   117](https://github.com/weavefoundry/weaveffi/issues/117)).
+- A call that throws while it encodes its arguments leaks the object references it
+  had already encoded. Examples are a list with an open object and then a closed one,
+  and an out-of-range number after an object ([issue
+  139](https://github.com/weavefoundry/weaveffi/issues/139)).
+- Some names give `index.d.ts` errors, though the JavaScript still runs. They are types
+  named `Record`, `Promise`, `Symbol`, `NativeIterator`, or `IterableIterator` ([issue
+  69](https://github.com/weavefoundry/weaveffi/issues/69)), and a parameter named
+  `options` in a cancellable function ([issue
+  143](https://github.com/weavefoundry/weaveffi/issues/143)).
+- A doc comment that contains `*/`, as in the path `**/*.log`, ends the comment early,
+  so `index.d.ts` doesn't parse ([issue
+  141](https://github.com/weavefoundry/weaveffi/issues/141)). Reword the comment.
 - A numeric list result is copied into a plain array. As an argument, the
   matching typed array is lent to the library without a copy, while a plain
   array is checked and copied first.

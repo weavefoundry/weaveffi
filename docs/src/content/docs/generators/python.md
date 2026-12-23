@@ -396,10 +396,11 @@ from a callback, use `loop.call_soon_threadsafe`.
   Rust producer decodes them into its typed error, so the original caller sees
   the domain's own message, rendered from the fields. Any other exception, or a
   return of the wrong type, reaches the producer as code -1 with the
-  exception's message, or as -4 from a method that declares no errors. The
-  kvstore sample turns a failed `Policy`, `Loader`, or `Scorer` into
-  `KvError.CallbackFailed`, and unsubscribes a failed `Listener` without a
-  message.
+  exception's message, or as -4 from a method that declares no errors. The same
+  goes for `sys.exit()` and Ctrl-C when they arrive while a callback runs, so they may
+  not stop the program. The kvstore sample turns a failed `Policy`, `Loader`, or
+  `Scorer` into `KvError.CallbackFailed`, and unsubscribes a failed `Listener` without
+  a message.
 
 Under the hood, passing an instance registers it in a handle table. The call
 passes the producer a `_{Name}Arg` struct holding the table key as `ctx`, and

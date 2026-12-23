@@ -183,6 +183,15 @@ through optionals, other records, or variants (`RecursiveType`). A list or map
 of it is fine, because those hold their elements indirectly. In a record
 `Node`, `next: "Node?"` is rejected and `children: "[Node]"` is accepted.
 
+:::caution[Limit how deep a value can nest]
+Reading a value like that uses stack space for each level, and nothing limits the
+levels. A value nested a thousand deep or more can overflow the stack, which in most
+languages kills the process, and sooner on a background thread than on the main one
+([issue 138](https://github.com/weavefoundry/weaveffi/issues/138)). If the data comes from
+outside your app, check its depth first, or use a flat list whose items refer to each
+other by index.
+:::
+
 ## Records
 
 A record is a value type with named fields, crossing the ABI by value as a
@@ -232,6 +241,12 @@ names are unique within the variant. Don't name a field `tag`: the Node.js,
 WebAssembly, and Ruby bindings use that name for the variant itself, so the field
 doesn't work there ([issue
 116](https://github.com/weavefoundry/weaveffi/issues/116)).
+
+Don't give a variant the name of a type that the enum holds, either. An enum `Event`
+whose variant `User` has the field `user: User` validates, but its C++, .NET, and Kotlin
+bindings don't compile ([issue
+140](https://github.com/weavefoundry/weaveffi/issues/140)). Call the variant `Joined`,
+say.
 
 **Records and enums are closed.** Unlike an [error domain](#error-domains), a
 record that gains a field, or an enum that gains a variant, doesn't match

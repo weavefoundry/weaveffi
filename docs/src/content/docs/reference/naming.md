@@ -159,8 +159,11 @@ Don't name any type just `Error`: it clashes with the root type or the language'
 own, and the C++, Go, and Swift bindings don't compile ([issue
 69](https://github.com/weavefoundry/weaveffi/issues/69)). [C++](/generators/cpp/#known-limitations),
 [Swift](/generators/swift/#known-limitations),
-[Python](/generators/python/#known-limitations), and
-[.NET](/generators/dotnet/#known-limitations) have more names to avoid.
+[Go](/generators/go/#known-limitations),
+[.NET](/generators/dotnet/#known-limitations),
+[Python](/generators/python/#known-limitations),
+[Dart](/generators/dart/#known-limitations), and
+[Node.js](/generators/node/#known-limitations) have more names to avoid.
 
 ### Reserved words
 

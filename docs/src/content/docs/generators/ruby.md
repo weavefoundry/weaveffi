@@ -485,3 +485,7 @@ and `x64-mingw-ucrt`. The gems install with `gem install` and publish with
 - A deprecated callable warns on every call in the `:deprecated` warning
   category, which Ruby hides by default; enable it with
   `Warning[:deprecated] = true` (or `ruby -W:deprecated`).
+- A callback leaks if the object you gave it to is garbage collected instead of
+  closed ([issue 113](https://github.com/weavefoundry/weaveffi/issues/113)), or if you
+  leave it with `throw` or kill its thread ([issue
+  114](https://github.com/weavefoundry/weaveffi/issues/114)).

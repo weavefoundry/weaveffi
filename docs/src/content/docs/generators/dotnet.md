@@ -508,18 +508,21 @@ the package is skipped with a warning. See [Packaging](/guides/packaging/).
 ## Known limitations
 
 - Only one `DllImportResolver` can exist per assembly. If you compile the
-  generated sources into an assembly that already has one, the
-  `{P}_LIBRARY` override and the implicit load-time check are skipped;
-  call `{Namespace}Library.Check()` yourself.
+  generated sources into an assembly that already has one, yours chooses the
+  library, and the `{P}_LIBRARY` override and the load-time check are skipped.
+  `{Namespace}Library.Check()` doesn't help, because it finds and checks a library
+  of its own ([issue
+  142](https://github.com/weavefoundry/weaveffi/issues/142)). Keep the generated
+  sources in a separate assembly.
 - Object references cloned into a value buffer leak if encoding a later
-  field throws before the call (for example a disposed wrapper in the same
-  list).
+  field throws before the call, as with a disposed wrapper in the same
+  list ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)).
 - C# can name an undeclared enum value (`(Color)3`); the producer rejects
   it as a marshalling failure (-3), also inside an optional (`Color?`).
 - A type named like a .NET type the bindings use doesn't compile. The likeliest names
   are `Task`, `Exception`, `Environment`, `Encoding`, `Math`, and `Array`; [issue
-  69](https://github.com/weavefoundry/weaveffi/issues/69) lists the others.
-- An error code named `ErrorCode` doesn't compile, and one named `Message` or
+  69](https://github.com/weavefoundry/weaveffi/issues/69) lists more.
+- An error code named `ErrorCode` or `Exception` doesn't compile, and one named `Message` or
   `Code` hides that property of the domain's exception ([issue
   95](https://github.com/weavefoundry/weaveffi/issues/95)).
 - A record's hash code of a list or map field uses its count, so records

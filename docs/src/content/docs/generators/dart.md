@@ -473,5 +473,15 @@ For iOS and Android, add the library to the Flutter app's native build yourself
   experimental in the Dart SDK and needs a VM flag from Dart 3.14 (see
   [Configuration](#configuration)). Two bugs can also crash a program that uses
   callbacks (see [Callback crashes](#callback-crashes)).
+- A call that throws while it encodes its arguments leaks the object references it
+  had already encoded. An example is a list with a live object and then a disposed one
+  ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)).
+- An integer that's out of range wraps around instead of throwing ([issue
+  96](https://github.com/weavefoundry/weaveffi/issues/96)).
+- Some names don't compile: a type that matches an enum's variant class, such as
+  `ShapeCircle` beside an enum `Shape` with a variant `Circle` ([issue
+  69](https://github.com/weavefoundry/weaveffi/issues/69)), and an error code that matches
+  its domain, such as `Io` in `IoError` ([issue
+  143](https://github.com/weavefoundry/weaveffi/issues/143)).
 - Library loading uses `DynamicLibrary`; Flutter's native-assets build hooks
   aren't generated.
