@@ -11,7 +11,7 @@ You can write the library in two ways:
 
 - **In Rust.** Tag the items you export with `#[weaveffi::export]` and its siblings. To
   bind a crate you've already published, [wrap it in a small binding
-  crate](docs/src/content/docs/guides/producer-macro.md#export-an-existing-crate).
+  crate](docs/src/content/docs/guides/existing-crate.md).
 - **In C, C++, Zig, or anything else that exports C functions.** Describe the API in a
   YAML or JSON interface definition (IDL), and implement the generated C header. To bind
   a library you already have, write wrappers that call it, because WeaveFFI doesn't read

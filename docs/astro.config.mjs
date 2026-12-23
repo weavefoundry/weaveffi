@@ -150,6 +150,7 @@ export default defineConfig({
           label: 'Guides',
           items: [
             { label: 'The Rust Producer Macros', slug: 'guides/producer-macro' },
+            { label: 'Export an Existing Crate', slug: 'guides/existing-crate' },
             { label: 'Writing a Producer in C or C++', slug: 'guides/c-producer' },
             { label: 'Errors and Memory', slug: 'guides/errors-and-memory' },
             { label: 'Async and Cancellation', slug: 'guides/async' },
