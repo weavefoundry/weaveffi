@@ -249,7 +249,8 @@ fault, the message names it (`{param}: {message}`). The usual causes are:
   error it returned, unless the value was inside an optional, a list, a map, a
   record, or a rich enum. Then it says only
   `malformed WeaveFFI value buffer: a custom type rejected its value` ([issue
-  104](https://github.com/weavefoundry/weaveffi/issues/104)).
+  104](https://github.com/weavefoundry/weaveffi/issues/104)). To keep your message there,
+  take the plain type, such as `Option<String>`, and convert it in the function.
 - **Iterators.** An iterator's `_next` was called while another `_next` on
   the same iterator was in progress.
 

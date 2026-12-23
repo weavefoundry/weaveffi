@@ -479,11 +479,14 @@ uses, such as `Map` or `TypeError`.
   map, a key that starts with one can replace another entry ([issue
   153](https://github.com/weavefoundry/weaveffi/issues/153)).
 - A map from the library loses its entry for the key `__proto__` ([issue
-  117](https://github.com/weavefoundry/weaveffi/issues/117)).
+  117](https://github.com/weavefoundry/weaveffi/issues/117)). If users can choose the
+  keys, return a list of records instead.
 - The package doesn't support Electron yet. It reads strings, bytes, records,
   lists, and errors through external buffers, which Electron forbids, so calls
   that return them throw ([issue
-  130](https://github.com/weavefoundry/weaveffi/issues/130)).
+  130](https://github.com/weavefoundry/weaveffi/issues/130)). If your
+  library builds for WebAssembly, try [that package](/generators/wasm/), which doesn't use
+  external buffers.
 - An interface or error domain named `CancelledError`, or a domain named `Cancelled`,
   keeps the package from loading, because the package already exports `CancelledError`
   ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).

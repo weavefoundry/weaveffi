@@ -425,7 +425,8 @@ for Android, iOS, or `wasm32`, so it skips those builds. See
 - `bytes` and `bool` values aren't type-checked. An integer passed as `bytes` becomes that
   many zero bytes, and any `bool` goes by its truthiness, so `"no"` is `True`. A `str`
   passed as a list of strings becomes a list of its characters ([issue
-  93](https://github.com/weavefoundry/weaveffi/issues/93)).
+  93](https://github.com/weavefoundry/weaveffi/issues/93)). A type checker such as mypy
+  reports the first two mistakes, but not the last.
 - A function named after a builtin or module that the bindings use, such as `len` or
   `platform`, replaces it and breaks other calls ([issue
   160](https://github.com/weavefoundry/weaveffi/issues/160)).

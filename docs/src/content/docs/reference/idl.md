@@ -502,6 +502,10 @@ The rules:
   - A syntax error in an imported file shows the right line under the root document's
     name ([issue 147](https://github.com/weavefoundry/weaveffi/issues/147)).
 
+  For the last two, run `weaveffi validate` on the imported file itself, which gives the
+  right file and line. Ignore an "unknown type reference" error for a type that another
+  file declares. A name that two files share shows up only in the root document's check.
+
 ## Names
 
 **A library is one namespace.** Record, enum, error domain, interface,
