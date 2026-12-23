@@ -255,7 +255,8 @@ The docs site lives at <https://weaveffi.com/> (sources in [`docs/`](docs/)),
 including an [interactive Wasm playground](https://weaveffi.com/playground/),
 with each release's docs under `/v{major}.{minor}/` and the development
 head under `/dev/`: [Getting Started](docs/src/content/docs/getting-started.mdx), [the
-producer macros](docs/src/content/docs/guides/producer-macro.md), [errors and
+producer macros](docs/src/content/docs/guides/producer-macro.md), [producers in
+C](docs/src/content/docs/guides/c-producer.md), [errors and
 memory](docs/src/content/docs/guides/errors-and-memory.md), [async and
 cancellation](docs/src/content/docs/guides/async.mdx), the [CLI
 reference](docs/src/content/docs/reference/cli.md), the [IDL

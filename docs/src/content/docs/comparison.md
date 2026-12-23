@@ -239,10 +239,10 @@ WeaveFFI is the right pick when you want:
 
 WeaveFFI's IDL is intentionally close to UniFFI's UDL surface area (records,
 enums, interfaces, callback interfaces, error enums, `async`), which makes
-hand-porting straightforward in either direction. There's no automatic UDL
-to WeaveFFI converter today. Going the other way, `weaveffi extract` prints
-the IDL a Rust producer's built library embeds, which is the
-starting point for reimplementing a Rust producer in another language. See
-[Library Mode](/guides/extract/) for details, and the
-[C ABI contract](/reference/abi/) if you're bringing a non-Rust producer to
-the generated header.
+hand-porting straightforward in either direction. There's no automatic UDL to
+WeaveFFI converter today. Going the other way, `weaveffi extract` prints the IDL
+a Rust producer's built library embeds, which is the starting point for
+reimplementing a Rust producer in another language. See [Library
+Mode](/guides/extract/) for details, and [Writing a Producer in
+C](/guides/c-producer/) if you're bringing a non-Rust producer to the generated
+header.
