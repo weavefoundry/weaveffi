@@ -40,12 +40,13 @@ Start with safe Rust (no `unsafe` glue) or a language-neutral YAML or JSON IDL. 
 {{#include examples/getting-started/src/lib.rs:lib}}
 ```
 
-Install the CLI with Cargo, or with `brew install weavefoundry/tap/weaveffi`.
-`init` writes a `weaveffi.toml` that points at this crate. `generate` builds the
-library, reads the API embedded in it, and writes the bindings:
+Install the CLI with Cargo, or with `brew install weavefoundry/tap/weaveffi`, and add the
+`weaveffi` crate to yours. `init` writes a `weaveffi.toml` that points at your crate.
+`generate` builds the library, reads the API embedded in it, and writes the bindings:
 
 ```bash
 cargo install weaveffi-cli
+cargo add weaveffi
 weaveffi init
 weaveffi generate
 ```

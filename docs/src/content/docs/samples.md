@@ -25,6 +25,8 @@ feature on, has unit tests, and is consumed by the conformance harness in
 all eleven languages, one consumer per sample per language (WebAssembly runs the
 Node.js ones).
 
+To generate a sample's bindings, run this at the root of a clone of the repository:
+
 ```bash
 weaveffi generate samples/kvstore -o bindings
 ```

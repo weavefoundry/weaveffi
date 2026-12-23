@@ -83,6 +83,10 @@ The file that the bindings loaded isn't this API's library. Check that
 `{P}_LIBRARY` names the right file. If you generated from an IDL, also check that
 `[package] c_prefix` matches the prefix of the library's symbols.
 
+In Dart, the message is "the native library ... isn't loaded", even if the variable is set
+and names the wrong library ([issue
+165](https://github.com/weavefoundry/weaveffi/issues/165)).
+
 ### "version `GLIBC_2.x' not found"
 
 The library was linked on a newer Linux distribution than this one. Build it on
