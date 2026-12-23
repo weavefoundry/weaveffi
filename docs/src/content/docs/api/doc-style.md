@@ -166,7 +166,7 @@ Open every crate's `lib.rs` with a `//!` summary, and every module with a
 
 Crate-level docs are enforced separately by
 `RUSTDOCFLAGS="-D rustdoc::missing_crate_level_docs"` in CI, so a crate
-without a `//!` header fails the `rustdoc` job.
+without a `//!` header fails the **Format, clippy, and rustdoc** job.
 
 ### Private items
 
@@ -239,7 +239,7 @@ Lint everything, including the doc lints:
 cargo clippy --workspace --all-targets -- -D warnings
 ```
 
-Build the API docs the way the rustdoc job does:
+Build the API docs the way CI does:
 
 ```bash
 RUSTDOCFLAGS="-D warnings -D rustdoc::all -D rustdoc::missing_crate_level_docs" \

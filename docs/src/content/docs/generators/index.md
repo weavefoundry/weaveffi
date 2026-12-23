@@ -163,5 +163,6 @@ ONLY=c,go-kvstore SKIP_GEN=1 bash conformance/run.sh
 `SKIP` excludes lanes, `SKIP_GEN=1` reuses previously generated bindings,
 and `LANE_TIMEOUT` sets the per-lane limit in seconds (default 300). A
 missing toolchain skips its language with a note locally and fails it when
-`CI=true`. CI runs every language on Linux and macOS, and the Python, .NET,
+`CI=true`. The WebAssembly lanes fail without the `wasm32-unknown-unknown` Rust
+target. CI runs every language on Linux and macOS, and the Python, .NET,
 and Node.js lanes on Windows too.

@@ -49,7 +49,10 @@ The `justfile` wraps the commands CI runs:
 | `just docs` | Builds the playground and the Starlight docs site |
 
 Run `just check` and `just test` before every push. Changes to a generator
-should also pass that target's fixture check and conformance lanes.
+should also pass that target's fixture check and conformance lanes. Some code
+is shared, so check every target it reaches: `targets/js/` renders both Node.js
+and WebAssembly, `cabi.rs` renders the C header that C, C++, Swift, and Go ship,
+and `codegen/` can affect them all.
 
 ### Snapshot tests
 
@@ -61,8 +64,9 @@ manifests, and READMEs, listed per target by `Target::fixed_files`) aren't
 snapshotted, and a target's copy of the C header is asserted byte-equal to
 the C target's own header instead. The other fixtures are covered by the
 fixture compile checks, the determinism test, and targeted assertions in
-each target's `tests.rs` (which should test only target-specific naming,
-escaping, and configuration, not what the snapshot already pins). When
+each target's unit tests (`tests.rs`, or `mod.rs` for C), which should test only
+target-specific naming, escaping, and configuration, not what the snapshot
+already pins. When
 output changes on purpose, write the new output to `.snap.new` files, then review
 it (`a` accepts, `r` rejects, and `s` skips):
 
@@ -72,9 +76,24 @@ cargo insta test --workspace
 cargo insta review
 ```
 
+To check one target quickly, name it:
+
+```bash
+cargo insta test -p weaveffi-cli --test snapshots -- python
+```
+
 Review every diff. Commit accepted `.snap` files in the same commit as the
 code that produced them, and never commit `.snap.new` files; CI rejects
 pending snapshots.
+
+### The JSON Schema
+
+CI also checks that `weaveffi.schema.json` matches the IR. After changing the IR,
+regenerate it:
+
+```bash
+cargo test -p weaveffi-model --test regen_schema -- --ignored
+```
 
 ### Fixture compile checks
 
@@ -95,7 +114,7 @@ and otherwise look for a `python3.N` on PATH or Homebrew's Ruby (see
 `codec`, and `kvstore`; see [Samples](docs/src/content/docs/samples.md)) with leak counters
 on, generates bindings, and runs real consumers in every language against
 them: one lane per sample per language, named `<lang>-<sample>`, with its
-consumer in `conformance/<lang>/`. Each consumer must exit 0 with every leak
+consumer in `conformance/<lang>/` (WebAssembly runs the Node.js ones). Each consumer must exit 0 with every leak
 counter at zero. A new feature belongs in `samples/kvstore` (or in
 `samples/codec`'s vector table, for a new wire shape), with assertions in
 every language's consumer.
@@ -112,7 +131,9 @@ cargo xtask conformance --skip wasm --no-gen
 `--lane-timeout` (or `LANE_TIMEOUT`) sets the per-lane limit in seconds
 (default 300), and `ONLY`, `SKIP`, and `SKIP_GEN` in the environment work as
 the flags do. A missing toolchain skips its language with a note locally and
-fails it when `CI=true`.
+fails it when `CI=true`. The WebAssembly lanes also need the
+`wasm32-unknown-unknown` Rust target (`rustup target add
+wasm32-unknown-unknown`), and fail without it.
 
 `cargo xtask skew` checks bindings against a library of a different version:
 bindings older than the library load it, a changed declaration is reported
@@ -151,16 +172,16 @@ from the bindings stored on the model, dispatching each value on its
 `Crossing` from `codegen/values.rs`, and using the shared emitters in
 `codegen/`), register
 it with one entry in `REGISTRY` in `crates/weaveffi-cli/src/targets/mod.rs`
-(which also adds it to `--target`, the config tables, and the snapshot
-tests), add `scripts/fixtures/<lang>.sh` and `conformance/<lang>/` and list
-the target in the CI matrices and in `TARGETS` and `LANGS` in
-`xtask/src/main.rs` (a test checks that every list matches the registry),
-and document it, with its tier, under `docs/src/content/docs/generators/`.
+(which also adds it to `--target`, the config tables, and the determinism
+tests), update the other lists of targets that the checklist names, add
+`scripts/fixtures/<lang>.sh` and `conformance/<lang>/` and list the target in the
+CI matrices and in `TARGETS` and `LANGS` in `xtask/src/main.rs` (a test checks
+these against the registry), and document it, with its tier, under `docs/src/content/docs/generators/`.
 
 ## Fuzzing
 
-Fuzz harnesses for the parsers, the validator, and the runtime's
-value-buffer decoders live in `crates/weaveffi-fuzz` and are
+Fuzz harnesses for the parsers, the validator, the library-metadata decoder, and
+the runtime's value-buffer decoders live in `crates/weaveffi-fuzz` and are
 driven by [`cargo-fuzz`](https://github.com/rust-fuzz/cargo-fuzz) +
 `libFuzzer`. They require nightly Rust because the libFuzzer sanitizer flags
 are unstable.
@@ -215,9 +236,9 @@ When libFuzzer finds an input that panics or aborts it writes the bytes to
    ```
 
 3. Convert the minimized input into a regression test in `weaveffi-model`
-   (which owns the parsers and the validator) or `weaveffi` (which owns the
-   value-buffer decoders) **before** fixing the bug, so the failure is
-   locked in and can't regress.
+   (which owns the parsers, the validator, and the metadata decoder) or
+   `weaveffi` (which owns the value-buffer decoders) **before** fixing the bug,
+   so the failure is locked in and can't regress.
 
 ## Commit conventions
 
@@ -235,7 +256,8 @@ Use the form:
 
 Subject rules:
 
-- Imperative mood, no trailing period, 72 characters or fewer
+- Imperative mood, starting with a lowercase letter, no trailing period, 72
+  characters or fewer
 - UTF-8 allowed; avoid emoji in the subject
 
 Accepted types:
@@ -295,8 +317,8 @@ BREAKING CHANGE: JS bindings now return Promises instead of using callbacks; upd
   `packaging/homebrew/weaveffi.rb.in`), and pushes the formula to
   [weavefoundry/homebrew-tap](https://github.com/weavefoundry/homebrew-tap)
   with the `HOMEBREW_TAP_TOKEN` organization secret.
-- The bump follows release-plz's Conventional Commits rules for `0.x`
-  versions: breaking changes bump the minor version. Only `feat`, `fix`,
+- While the version is `0.x`, breaking changes and `feat` commits bump the minor
+  version, and `fix`, `perf`, and `revert` commits bump the patch version. Only `feat`, `fix`,
   `perf`, and `revert` commits appear in the changelog.
 - Don't bump versions or edit `CHANGELOG.md` by hand.
 
@@ -338,7 +360,8 @@ fix/android-load-crash
   `weaveffi-model` without its IDL features; the test suite with snapshot
   checks on Linux, macOS, and Windows; `weaveffi generate --check` on
   every sample, the JSON Schema drift check, and a `wasm32` build of every sample
-  whose embedded metadata must match the native build's; the fixture compile
+  whose embedded metadata must match the native build's, along with a build of the
+  docs playground; the fixture compile
   check per target; the conformance harness per language on Linux and macOS
   (and, for Python, .NET, and Node.js, on Windows); the version-skew check;
   an MSRV build; Miri over the runtime's unit tests; an Android job that
