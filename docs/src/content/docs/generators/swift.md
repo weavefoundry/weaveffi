@@ -252,46 +252,14 @@ releases it, a constructor named `new` becomes `init`, and other constructors
 and statics become `static func`s:
 
 ```swift
-public final class Gadget: WvObject, Hashable, @unchecked Sendable {
-    let ptr: OpaquePointer
+public final class Store: WvObject, Hashable, @unchecked Sendable {
+    public init() { ... }
+    public static func open(path: String) throws -> Store { ... }
 
-    init(ptr: OpaquePointer) {
-        self.ptr = ptr
-    }
+    public func get(key: String) throws -> Entry { ... }
+    // ...
 
-    deinit {
-        kitchen_sink_Gadget_destroy(ptr)
-    }
-
-    func clonePtr() -> OpaquePointer {
-        wvNonNull(kitchen_sink_Gadget_clone(ptr))
-    }
-
-    /// Whether two wrappers hold the same native object.
-    public static func == (lhs: Gadget, rhs: Gadget) -> Bool {
-        lhs.ptr == rhs.ptr
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(ptr)
-    }
-
-    /// Create a gadget with the given id
-    public init(id: Int64) {
-        wvLoad()
-        var err = WvError()
-        let rv = kitchen_sink_Gadget_new(id, &err)
-        wvTrap(&err)
-        self.ptr = wvNonNull(rv)
-    }
-
-    /// Render the gadget as a human-readable string
-    public func describe() -> String {
-        var err = WvError()
-        let rv = kitchen_sink_Gadget_describe(self.ptr, &err)
-        wvTrap(&err)
-        return wvTakeString(rv)
-    }
+    deinit { kvstore_Store_destroy(ptr) }
 }
 ```
 
@@ -382,31 +350,9 @@ do {
 ```
 
 Under the hood, the wrapper creates a native cancel token, passes it to the
-native call, and cancels it from `withTaskCancellationHandler`:
-
-```swift
-public func doCancellable(input: String) async throws -> String {
-    wvLoad()
-    let token = WvCancelToken()
-    return try await withTaskCancellationHandler {
-        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<String, Error>) in
-            let context = Unmanaged.passRetained(WvContinuation(continuation)).toOpaque()
-            wvWithUTF8(input) { input_run in
-                kitchen_sink_do_cancellable(input_run, token.raw, { context, err, result in
-                    let cont = Unmanaged<WvContinuation<String, Error>>.fromOpaque(context!).takeRetainedValue().value
-                    if let err = err {
-                        cont.resume(throwing: wvTakeCancellation(err))
-                        return
-                    }
-                    cont.resume(returning: wvTakeString(result))
-                }, context)
-            }
-        }
-    } onCancel: {
-        token.cancel()
-    }
-}
-```
+native call, and cancels it from the `onCancel` handler of
+`withTaskCancellationHandler`. A checked continuation resumes the task from the
+completion.
 
 ## Callback interfaces
 
