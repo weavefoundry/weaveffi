@@ -82,8 +82,8 @@ target/weaveffi/
 Every platform is checked before anything compiles. One this machine can't
 build is skipped with a warning naming the fix: its rustup target or the NDK is
 missing, or the host is the wrong one (Apple platforms need macOS, Windows
-needs Windows, and Linux needs Linux). The run fails only when no requested
-platform can be built.
+needs Windows, and Linux needs Linux). A skipped platform fails the run only when
+there's no other to build.
 
 `build` and `package` follow one policy for a missing external tool (the NDK,
 Xcode, or the .NET SDK): they warn, skip the artifact that needs it, finish

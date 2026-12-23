@@ -257,9 +257,10 @@ from your own `{p}_alloc`, so you free it the same way.
 
 ## Build it
 
-Name the library after your IDL file, so `notebook.yml` gives `libnotebook`. If your
-`weaveffi.toml` sets `library` or `name` under [`[package]`](/guides/config/#package),
-use that instead:
+Name the library after your IDL file in snake_case, so `notebook.yml` gives
+`libnotebook`, and `word-list.yml` would give `libword_list`. If your `weaveffi.toml`
+sets `library` under [`[package]`](/guides/config/#package), use that instead, or else
+its `name` in snake_case:
 
 ```bash
 cc -shared -fPIC -I bindings/c notebook.c -lpthread -o libnotebook.so

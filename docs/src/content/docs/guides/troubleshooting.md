@@ -46,7 +46,8 @@ good copy elsewhere. Otherwise, it looks in these places, in order:
 - **Python, Node.js, and Ruby:** inside the package, then the system loader's search
   path.
 - **.NET:** next to your app, then the search path.
-- **Dart:** inside the package if `weaveffi package` wrote it, then the search path.
+- **Dart:** if `weaveffi package` wrote the package, inside it and then in
+  `native/<platform>/` under the current directory. After that, the search path.
 - **Kotlin on a desktop JVM:** `jna.library.path`, the search path, then the copy in
   the JAR. A stale library in either of the first two wins.
 

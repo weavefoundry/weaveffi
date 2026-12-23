@@ -158,8 +158,9 @@ neither do the code classes that Kotlin, .NET, and Ruby nest in their domain
 Don't name any type just `Error`: it clashes with the root type or the language's
 own, and the C++, Go, and Swift bindings don't compile ([issue
 69](https://github.com/weavefoundry/weaveffi/issues/69)). [C++](/generators/cpp/#known-limitations),
-[Swift](/generators/swift/#known-limitations), and
-[Python](/generators/python/#known-limitations) reserve a few more names.
+[Swift](/generators/swift/#known-limitations),
+[Python](/generators/python/#known-limitations), and
+[.NET](/generators/dotnet/#known-limitations) have more names to avoid.
 
 ### Reserved words
 
@@ -179,7 +180,8 @@ language:
   `Store.open` is `OpenStore`. In Node.js and WebAssembly, it's a function
   named `init` (`init_`), a name the WebAssembly package exports itself. In Go,
   .NET, and C++, it's also a name the bindings define themselves, such as `Check` or
-  `detail`; each language page lists its own.
+  `detail`; each language page lists its own. In Kotlin and Ruby, it's also one that
+  every object has a method for (`toString_`, `freeze_`).
 
 In C, members are prefixed symbols, but a member named `clone` or `destroy`
 lowers to the same symbol as the interface's own `_clone` or `_destroy`, so

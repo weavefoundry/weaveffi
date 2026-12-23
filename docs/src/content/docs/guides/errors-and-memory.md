@@ -448,8 +448,8 @@ and the bindings don't are fine.
 
 C, C++, Swift, and Go link the library, so a *missing* declaration never reaches
 the check. The linker or the system's loader reports an undefined symbol instead.
-A program that's already built stops at startup or, on some Linux systems, when it
-first calls the missing function.
+A program that's already built stops at startup or, on some Linux systems, the first
+time it needs a missing function.
 
 ### When a callback fails
 

@@ -11,9 +11,12 @@ admin = []
 
 [dependencies]
 weaveffi = { path = "../../crates/weaveffi" }
-# `time` for `tokio::time::sleep` in an async export; `rt-multi-thread` for the
-# `set_spawner` example.
-tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "time"] }
+# For `tokio::time::sleep` in an async export.
+tokio = { version = "1", default-features = false, features = ["time"] }
+
+# For the `set_spawner` example. This feature doesn't compile for wasm32.
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread"] }
 
 [lints]
 workspace = true

@@ -52,7 +52,8 @@ depends mostly on what you pass:
   struct.
 - **Strings and bytes** pass as a borrowed pointer and length, so the producer
   copies only what it keeps. Kotlin, Ruby, Dart, and WebAssembly first copy them
-  into memory the library can read.
+  into memory the library can read. Python, .NET, and Node.js convert each string to
+  a new UTF-8 buffer, but don't copy bytes.
 - **Numeric lists** pass the same way, as typed arrays the producer reads in
   place: a `&[f64]` parameter borrows memory the binding passes without copying it.
   Kotlin, Ruby, Dart, and WebAssembly first copy their own array into that memory,

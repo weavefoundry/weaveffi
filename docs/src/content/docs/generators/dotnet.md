@@ -516,6 +516,9 @@ the package is skipped with a warning. See [Packaging](/guides/packaging/).
   list).
 - C# can name an undeclared enum value (`(Color)3`); the producer rejects
   it as a marshalling failure (-3), also inside an optional (`Color?`).
+- A type named like a .NET type the bindings use doesn't compile. The likeliest names
+  are `Task`, `Exception`, `Environment`, `Encoding`, `Math`, and `Array`; [issue
+  69](https://github.com/weavefoundry/weaveffi/issues/69) lists the others.
 - An error code named `ErrorCode` doesn't compile, and one named `Message` or
   `Code` hides that property of the domain's exception ([issue
   95](https://github.com/weavefoundry/weaveffi/issues/95)).

@@ -118,8 +118,15 @@ Only tagged items are exported; private helpers, `use` items, and state are
 left alone. Each attribute expands on its own, and every value is marshalled
 through its type's traits, so a type is resolved by rustc wherever it's
 declared: in another module, behind a type alias, or (for a custom type) in
-another crate. The exceptions are `weaveffi::Iter<T>`, `CancelToken`, and `Arc<dyn
-Trait>`, which the macros recognize as written, so don't hide those behind an alias.
+another crate.
+
+Some types the macros recognize only as written, so don't hide them behind an alias:
+
+- `weaveffi::Iter<T>`, `CancelToken`, and `Arc<dyn Trait>`;
+- a borrowed parameter (`&T` or `Option<&T>`);
+- what a constructor returns (`Self`, `Arc<Self>`, the type's name, or a `Result` of
+  one). With an alias such as `BookResult<Self>`, it's exported as a static, without a
+  warning ([issue 137](https://github.com/weavefoundry/weaveffi/issues/137)).
 
 ## Types
 

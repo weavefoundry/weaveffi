@@ -522,5 +522,5 @@ See [Packaging](/guides/packaging/#swift-and-the-xcframework).
   only while no type in scope shares the module's name.
 - The manifest stays at `swift-tools-version:5.9` for Xcode 15 users, so
   SwiftPM compiles the package in the Swift 5 language mode even under a
-  Swift 6 toolchain. Raising the tools version makes callbacks crash ([issue
+  Swift 6 toolchain. Raising it to 6.0 or later makes callbacks crash ([issue
   132](https://github.com/weavefoundry/weaveffi/issues/132)).

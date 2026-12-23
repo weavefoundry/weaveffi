@@ -8,7 +8,7 @@
 // ANCHOR: prelude
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use weaveffi::{CancelToken, ForeignError};
@@ -397,8 +397,14 @@ pub async fn greet_later(name: String, delay: Timeout, _cancel: CancelToken) -> 
 /// Start the library's async runtime. Call this before any async function.
 #[weaveffi::export]
 pub fn start() {
+    #[cfg(not(target_arch = "wasm32"))]
+    start_runtime();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn start_runtime() {
     // A static, because dropping the runtime would cancel every call.
-    static RUNTIME: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
+    static RUNTIME: std::sync::OnceLock<tokio::runtime::Runtime> = std::sync::OnceLock::new();
     RUNTIME.get_or_init(|| {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
