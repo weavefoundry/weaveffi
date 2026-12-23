@@ -174,7 +174,7 @@ install the package into a virtual environment:
 ```bash
 weaveffi generate --dev
 python3 -m venv .venv && source .venv/bin/activate
-pip install ./bindings/python
+pip install -e ./bindings/python
 ```
 
 (On Windows, activate the environment with `.venv\Scripts\Activate.ps1`.)
@@ -193,13 +193,9 @@ except mathlib.MathError as e:
     print(e)                      # (1) division by zero
 ```
 
-The installed package has its own copy of the library. After you change the
-crate, even just a function's body, refresh both copies:
-
-```bash
-weaveffi generate --dev
-pip install ./bindings/python
-```
+After each change to the crate, run `weaveffi generate --dev` again. You don't need to
+reinstall the package, because `-e` makes Python load it from `bindings/python`. Without
+`-e`, Python keeps using the old copy of the library.
 
 If you commit the bindings, ignore the copied library and pip's build output:
 

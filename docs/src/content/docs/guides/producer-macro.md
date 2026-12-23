@@ -280,7 +280,8 @@ bindings raise the package's root error. The untyped errors are
 `Box<dyn std::error::Error>` (with or without `+ Send + Sync`),
 `weaveffi::ForeignError`, and, with the `weaveffi` crate's `anyhow` feature,
 `anyhow::Error`. Every `std::error::Error` converts into `weaveffi::Error`
-with `?`, which is the easy way to return any other error type.
+with `?`, which is the easy way to return any other error type. To make one from a
+message, write `weaveffi::Error::msg("...")`.
 
 A function that returns a plain `T` can't fail. A panic in producer code is
 caught at the boundary and reported as code `-2`, which bindings treat as a
@@ -654,9 +655,12 @@ Android discards. The hook runs on the thread that panicked. If that isn't the
 JavaScript thread, a sink written in Node.js [waits for the event
 loop](/generators/node/#threading), and can deadlock.
 
+The hook replaces Rust's own, so `RUST_BACKTRACE=1` no longer prints a stack trace. To
+keep one, add `std::backtrace::Backtrace::capture()` to the message.
+
 To read crash reports from native code, set `debug = "line-tables-only"` and
 `split-debuginfo = "packed"` in the profile you ship. On macOS, keep
-`lib{library}.dylib.dSYM` from `target/<triple>/release/` for each release,
+`lib{library}.dylib.dSYM` from `target/<triple>/release/deps/` for each release,
 because `weaveffi build` doesn't copy it. On Linux and Android, the line tables stay
 in the library itself, so leave out `strip = true` or keep an unstripped copy.
 

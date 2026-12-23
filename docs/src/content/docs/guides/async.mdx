@@ -164,6 +164,24 @@ it at its next suspension point, and RAII guards run as usual. Poll
 as a thread it spawned (the `kvstore` sample's `Store::compact` stops its
 background pause that way).
 
+Work that you pass to `spawn_blocking` is another example, so move the token into the
+closure:
+
+```rust
+#[weaveffi::export]
+pub async fn import_rows(total: u32, cancel: CancelToken) -> Result<u32, weaveffi::Error> {
+    let work = tokio::task::spawn_blocking(move || {
+        let mut done = 0;
+        while done < total && !cancel.is_cancelled() {
+            // Import one row here.
+            done += 1;
+        }
+        done
+    });
+    Ok(work.await?)
+}
+```
+
 A future that never suspends can't be interrupted, so a long synchronous loop
 should yield, or check `is_cancelled()` itself. Otherwise it runs to completion,
 and the call completes with its result. Some bindings return that result, but

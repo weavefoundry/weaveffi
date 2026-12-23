@@ -109,9 +109,13 @@ appears in a C symbol or a binding's API.
 
 Yes. Every symbol, type, macro, package, and environment variable is named
 after the library's own prefix and name (`kvstore_error`,
-`KVSTORE_LIBRARY`), and none after WeaveFFI, so two libraries never
-collide, whether linked statically or loaded dynamically. Each carries its
-own copy of the small runtime.
+`KVSTORE_LIBRARY`), and none after WeaveFFI, so their names never collide. Each
+carries its own copy of the small runtime.
+
+If you link both statically, as packaged Swift libraries are, build them with the same
+Rust version. Otherwise the app can fail to link with
+`duplicate symbol '_rust_eh_personality'` ([issue
+184](https://github.com/weavefoundry/weaveffi/issues/184)).
 
 ## What happens if the bindings and the library drift apart?
 

@@ -86,7 +86,8 @@ validation reports `SlotCollision`.
 There are no default values or overloads. A `T?` parameter can be empty, but the
 caller usually has to pass null for it. Only Ruby and plain JavaScript (not
 TypeScript) let the caller leave out optional parameters at the end of the list.
-For a function with many options, take a record, or add a second function with
+For a function with many options, take a record (or an interface with setters, if the
+options [may grow](/guides/packaging/#installed-packages)), or add a second function with
 fewer parameters.
 
 ## Types

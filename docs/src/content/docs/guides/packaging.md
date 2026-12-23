@@ -225,6 +225,16 @@ rustflags = ["-C", "target-feature=+crt-static"]
 
 Cargo ignores this setting when `RUSTFLAGS` is set.
 
+### Other libraries that yours needs
+
+`package` bundles only your own library. If yours links another shared library, such as
+Homebrew's OpenSSL, the package works on your computer but fails to load on one without
+it, and `package` doesn't warn you. Link that library statically instead. Many crates have
+a Cargo feature for it, such as `bundled` or `vendored`.
+
+To see what your library needs, run `otool -L` (macOS), `ldd` (Linux), or
+`dumpbin /dependents` (Windows) on the file in `target/weaveffi/<platform>/`.
+
 ## Swift and the XCFramework
 
 `package` combines the Apple static libraries into `C{Module}.xcframework`,
@@ -234,8 +244,10 @@ architectures within a slice. This step runs `xcodebuild`, so it needs macOS
 with Xcode; elsewhere the Swift package is skipped.
 
 The packaged `Package.swift` declares the C module as a
-`.binaryTarget(url:checksum:)`, so apps link the library with no flags. The URL
-comes from the Swift target's configuration (see [Swift](/generators/swift/)).
+`.binaryTarget(url:checksum:)`, so apps link the library with no flags. (If
+yours uses a system library that Foundation doesn't, such as SQLite, tell your users to
+link that one.) The URL comes from the Swift target's configuration (see
+[Swift](/generators/swift/)).
 To publish, upload the archive to that URL and commit the package to the
 repository consumers depend on.
 
@@ -296,10 +308,12 @@ The check can't catch one mistake: swapping two parameters or fields of the same
 type. The signature stays the same, so the bindings load, but they pass the values
 in the wrong order.
 
-To extend a record or an enum without breaking existing bindings, add a new type
-and a new function that uses it. To rename the crate, keep the old library name in
-`[lib] name` in `Cargo.toml`, and the old package name in `[package] name` in
-`weaveffi.toml`.
+To extend a record or an enum without breaking existing bindings, add a new type and a
+new function that uses it. If you expect a record of options to grow, make it an
+[interface](/guides/producer-macro/#interfaces) with a setter for each option instead,
+because you can add a setter later without breaking anything. To rename the crate, keep
+the old library name in `[lib] name` in `Cargo.toml`, and the old package name in
+`[package] name` in `weaveffi.toml`.
 
 ### Apps that update
 
@@ -310,6 +324,8 @@ the app's code:
 - Renaming a field changes a name that the app uses. So does renaming a
   parameter, in Swift and wherever the app passes arguments by name.
 - An app that implements a callback interface has to add the new method.
+- Adding a field to a record breaks code that creates one. Even an optional field has no
+  default in most languages.
 - A new error code breaks a Swift `switch` over the domain that has no `default`.
 
 ### Check for breaking changes before a release

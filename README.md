@@ -121,7 +121,7 @@ environment with `.venv\Scripts\Activate.ps1`):
 ```bash
 weaveffi generate --dev
 python3 -m venv .venv && source .venv/bin/activate
-pip install ./bindings/python
+pip install -e ./bindings/python
 ```
 
 ```python
