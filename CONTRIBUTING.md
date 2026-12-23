@@ -57,6 +57,12 @@ is shared, so check every target it reaches: `targets/js/` renders both Node.js
 and WebAssembly, `cabi.rs` renders the C header that C, C++, Swift, and Go ship,
 and `codegen/` can affect them all.
 
+To try a change by hand, use `cargo run --` in place of `weaveffi`:
+
+```bash
+cargo run -- generate samples/kvstore -o bindings
+```
+
 ### Snapshot tests
 
 Snapshot tests (`crates/weaveffi-cli/tests/snapshots.rs`) render every
@@ -74,7 +80,6 @@ output changes on purpose, write the new output to `.snap.new` files, then revie
 it (`a` accepts, `r` rejects, and `s` skips):
 
 ```bash
-cargo install cargo-insta --locked
 cargo insta test --workspace
 cargo insta review
 ```
@@ -87,12 +92,14 @@ cargo insta test -p weaveffi-cli --test snapshots -- python
 
 Review every diff. Commit accepted `.snap` files in the same commit as the
 code that produced them, and never commit `.snap.new` files; CI rejects
-pending snapshots.
+pending snapshots. If you rename or remove a generated file, delete its old snapshot
+yourself, because CI doesn't notice one that no test uses.
 
 ### The JSON Schema
 
-CI also checks that `weaveffi.schema.json` matches the IR. After changing the IR,
-regenerate it:
+CI also checks that `weaveffi.schema.json` matches the IR, but `just check` and
+`just test` don't. After changing `crates/weaveffi-model/src/ir.rs`, even just a doc
+comment, regenerate it:
 
 ```bash
 cargo test -p weaveffi-model --test regen_schema -- --ignored
@@ -117,7 +124,9 @@ A new IDL feature touches every layer, in this order:
    the snapshots.
 6. Use it in `samples/kvstore`, and assert it in every language's consumer.
 7. Document it in the [IDL reference](docs/src/content/docs/reference/idl.md) and the
-   [producer macro guide](docs/src/content/docs/guides/producer-macro.md).
+   [producer macro guide](docs/src/content/docs/guides/producer-macro.md). If it changes
+   the C ABI, update the [ABI contract](docs/src/content/docs/reference/abi.md) too, and
+   for a new revision, everything that names the old one (`git grep -i "revision 6"`).
 
 ### Fixing a bug the docs mention
 
@@ -184,7 +193,8 @@ with every registered target and compiles the C header for each.
   style. `scripts/check-links.sh` type-checks Astro components, expands
   `{{#include}}` examples, and validates every internal link and heading
   anchor; CI runs it on every PR. In a code block, write a WeaveFFI crate's
-  version as `{{version}}`; the build fills in the workspace version.
+  version as `{{version}}`; the build fills in the workspace version. Add a new page to
+  the sidebar in `docs/astro.config.mjs`; the build doesn't notice if it's missing.
 - **API docs** come from Rust doc comments. Every public item in the library
   crates has one, enforced by `#![deny(missing_docs)]` and the Clippy doc
   lints (`missing_errors_doc`, `missing_panics_doc`, `missing_safety_doc`,
