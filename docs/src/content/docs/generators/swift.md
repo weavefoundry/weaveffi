@@ -11,7 +11,8 @@ protocols. Async functions are `async` with task cancellation, and `iter<T>`
 returns are lazy `Sequence`s.
 
 Swift is a [Tier 1](/stability/#target-tiers) target: it tracks every
-ABI revision as it lands and runs the full conformance suite in CI.
+ABI revision as it lands and runs the full conformance suite in CI, on macOS and
+Linux.
 
 On this page, `{p}` is the library's C symbol prefix (`kvstore`) and `{P}` is
 the same prefix uppercased (`KVSTORE`). The [generator

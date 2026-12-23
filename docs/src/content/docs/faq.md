@@ -28,10 +28,13 @@ with `std::optional`, `std::vector`, `std::future`, exceptions, and a
 
 To *expose* an existing C or C++ library, describe the surface in an IDL and
 implement the generated C header with wrappers that call your library.
-[Writing a Producer in C or C++](/guides/c-producer/) shows how. WeaveFFI doesn't
-parse C or C++ headers. For automatic wrapping of C++ headers, look at
-[autocxx](https://github.com/Choochmeque/autocxx) or
-[SWIG](https://www.swig.org/).
+[Writing a Producer in C or C++](/guides/c-producer/) shows how. You don't need Rust for
+this if you install the CLI from a [GitHub
+release](https://github.com/weavefoundry/weaveffi/releases).
+
+WeaveFFI doesn't parse C or C++ headers. To generate wrappers from C++ headers, look at
+[SWIG](https://www.swig.org/), or at
+[autocxx](https://github.com/Choochmeque/autocxx) if the caller is Rust.
 
 ## Does it support generics?
 
@@ -76,6 +79,8 @@ In Rust, take large arguments as `&[u8]`, `&str`, or `&[f64]`. A `Vec<u8>`, `Str
 The runtime itself is a small module inside the `weaveffi` crate. The
 `leak-check` counters cost an atomic update per counted operation and are off
 by default.
+
+WeaveFFI has no benchmarks of calls yet, only of the generator, so time your own.
 
 ## How are errors propagated?
 
@@ -222,3 +227,11 @@ cancellation error. See [Async and Cancellation](/guides/async/).
 
 MIT OR Apache-2.0, at your option. Generated code carries no license header
 of its own and is yours to license as you like.
+
+A Rust library also contains the `weaveffi` crate and, by default, Tokio (MIT), which
+keep their own licenses. Some packages also have a dependency:
+
+- **Node.js:** koffi (MIT).
+- **Kotlin:** JNA (Apache-2.0 or LGPL-2.1-or-later) and, for async functions,
+  kotlinx.coroutines (Apache-2.0).
+- **Ruby and Dart:** each language's own package named `ffi` (BSD-3-Clause).

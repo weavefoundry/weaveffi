@@ -187,7 +187,8 @@ directory that holds the library, and leaves out the rest without a warning, eve
 There's no ID for 32-bit Android, Windows on ARM64, Mac Catalyst, watchOS, tvOS, visionOS,
 or a Linux distribution that uses musl, such as Alpine. For one of those, build the
 library yourself and put it where the target's bindings look for it, which its page under
-[Generators](/generators/) describes. WeaveFFI doesn't test these platforms.
+[Generators](/generators/) describes. WeaveFFI doesn't test these platforms, and it runs
+no tests on iOS or Android either.
 
 `--platforms` rejects a name that isn't in the table above, and `--binaries` ignores a
 directory with such a name, without a warning ([issue

@@ -31,7 +31,7 @@ import PipelineDiagram from '../../components/diagrams/PipelineDiagram.astro';
 
 ## Define once, call idiomatically everywhere
 
-Start with safe Rust (no `unsafe` glue) or a language-neutral YAML or JSON IDL. Every package is named after your library, never after WeaveFFI, so multiple WeaveFFI libraries coexist cleanly in one process.
+Start with safe Rust (no `unsafe` glue) or a language-neutral YAML or JSON IDL. Every package is named after your library, never after WeaveFFI, so the names of two WeaveFFI libraries never clash.
 
 <Tabs>
   <TabItem label="Rust Producer (src/lib.rs)">
@@ -357,6 +357,8 @@ call a library from any language that speaks C.
 ## Eleven targets, one conformance gate
 
 Every target passes the same end-to-end conformance suite against three [sample producers](/samples/) (`calculator`, `codec`, and `kvstore`), with every leak counter (objects, callbacks, iterators, cancel tokens, and buffers) at zero on exit. The [capability matrix](/generators/) compares all eleven.
+
+WeaveFFI is pre-1.0, and any minor release may change the IDL schema and the C ABI. See [Stability](/stability/), and [when to choose something else](/comparison/#when-to-choose-something-else).
 
 <div class="wf-tier not-content">
   <h3 class="wf-tier__title">Tier 1 <span class="wf-tier__note">gets ABI work first, and is what 1.0 will freeze first</span></h3>

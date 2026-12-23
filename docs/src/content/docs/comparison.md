@@ -37,7 +37,11 @@ and cxx.
   be enough.
 - **You're wrapping a large existing C++ codebase from Rust**: use autocxx (or
   cxx plus bindgen directly).
-- **Your target language is Lua, Tcl, R, Octave, Perl, or PHP**: use SWIG.
+- **You want bindings generated from C or C++ headers, or your target is Lua, Tcl,
+  R, Octave, Perl, or PHP**: use SWIG.
+- **You have a C++ library and ship only to Python**: use
+  [pybind11](https://github.com/pybind/pybind11) or
+  [nanobind](https://github.com/wjakob/nanobind).
 - **You want a Rust-only bridge crate with borrowed-reference semantics and a
   polished C++ backend**: use Diplomat (`#[diplomat::bridge]`, from the
   `rust-diplomat/diplomat` repository).
@@ -59,7 +63,8 @@ generators*:
   `weaveffi package` turns the builds into installable artifacts for every
   ecosystem.
 - **Your names.** Every symbol and package is named after the library, never
-  after WeaveFFI, so several WeaveFFI-built libraries coexist in one process.
+  after WeaveFFI, so several WeaveFFI-built libraries can share a process.
+  ([Static ones need care](/faq/#can-two-weaveffi-libraries-live-in-one-process).)
 
 The honest flip side is that WeaveFFI is pre-1.0 and its type system is
 deliberately smaller than UniFFI's: no user-defined generics or trait
@@ -80,7 +85,7 @@ builtin representation), and no async callback methods. The
 | Objects with methods               | ✓ reference counted, shareable, nestable | ✓ (`Arc<T>`) | ✓ (opaques, borrowed or owned) | manual | ✓ (opaque types) | ✓ (`#[napi]` classes) | ✓ (classes) | ✓ (classes) | ✓ (C++ classes) |
 | Callback interfaces                | ✓ (vtable; synchronous, any return, `throws`, optional, failures as `Result`; in Dart, only with SDK 3.10 through 3.13) | ✓ (foreign traits; any return, `throws`, async) | partial (experimental; not Dart or JS; input-only) | manual fn pointers | partial (Rust can call methods on Swift classes, sync or async; `FnOnce` closures from Rust to Swift) | ✓ (`ThreadsafeFunction`) | ✓ (closures) | partial (directors, on most targets) | partial (closures as `std::function`, experimental subclassing) |
 | Typed error domains                | ✓ (any number per library, open to new codes, payload fields; `throws` a domain or an untyped `any`) | ✓ (error enums) | ✓ (`Result`) | manual | ✓ (`Result`) | partial (JS `Error` with custom codes) | ✓ (`Result<T, E>`, any `E` that converts to `JsValue`) | partial (C++ exceptions via specifications or `%catches`) | ✓ (`throws!` returns `Result`) |
-| Async functions                    | ✓ (callback ABI, pluggable spawner, native cancellation on every target but Wasm) | ✓ (poll-based, foreign executors) | ✗ | manual | ✓ (both directions) | ✓ (Tokio or a custom runtime) | ✓ (`Promise`) | ✗ | ✗ |
+| Async functions                    | ✓ (callback ABI, pluggable spawner, native cancellation on every target but Wasm) | ✓ (poll-based, foreign executors; no built-in cancellation) | ✗ | manual | ✓ (both directions) | ✓ (Tokio or a custom runtime) | ✓ (`Promise`) | ✗ | ✗ |
 | Iterators                          | ✓ (`iter<T>`, lazy on every target) | ✗ (materialize or use a trait) | partial (native iterators on most backends) | manual | ✗ | ✓ (sync and async, experimental) | partial (Rust consumes JS iterators; exporting one is by hand) | partial | ✓ (C++ ranges via `iterable!`) |
 | Generics / trait objects           | ✗ (fixed set of built-in shapes) | partial (traits, no generics) | partial (traits on some backends) | partial (generic types; no generic functions or trait objects) | partial | ✗ | partial (imported JS types only) | ✓ (templates via `%template`) | partial (template instantiations via `concrete!`) |
 | Multi-file / multi-crate definitions | partial (an IDL split across files with `imports:`, or one crate's modules; no types shared between libraries) | ✓ (external types across crates) | ✓ (one bridge crate, many modules) | n/a | partial (many bridge modules, types shared with `already_declared`) | n/a | n/a | ✓ (`%include`) | ✓ |
@@ -112,6 +117,8 @@ is ahead of WeaveFFI today.
     synchronous.
   - **Consumer-side custom types.** They can map to a type in each language;
     WeaveFFI's are converted only on the producer side.
+  - **Zero-copy bytes in Kotlin.** A synchronous function's `&[u8]` argument borrows
+    a direct `ByteBuffer`; WeaveFFI copies it.
   - **External types across crates.** A WeaveFFI library is one namespace: one
     IDL, possibly split across files, or one Rust producer crate.
   - **More companion tools.** `cargo-swift` builds the XCFramework and SwiftPM
@@ -173,7 +180,8 @@ is ahead of WeaveFFI today.
 - **Not every target is equally mature.** C, C++, Swift, Kotlin, Python,
   Node.js, and .NET are Tier 1; Go, Ruby, Dart, and WebAssembly are Tier 2
   and may lag Tier 1 on new ABI work (see
-  [Target tiers](/stability/#target-tiers)).
+  [Target tiers](/stability/#target-tiers)). CI runs the Swift and Kotlin tests on
+  desktop systems, not on iOS or Android.
 
 ## When to choose WeaveFFI
 
@@ -232,8 +240,8 @@ WeaveFFI is the right pick when you want:
   are written in Rust, though experimental plugins can load .NET code into a Rust
   app. It covers fewer languages than WeaveFFI, and C# is its focus.
 - [**flapigen**](https://github.com/Dushistov/flapigen-rs) (formerly rust_swig) generates Java (JNI) and C++ bindings
-  from a declarative `foreign_class!` description in the producer's build
-  script. It's a good fit when exactly those two consumers matter.
+  from a declarative `foreign_class!` description that the producer's build
+  script processes. It's a good fit when exactly those two consumers matter.
 - [**PyO3**](https://github.com/PyO3/pyo3) with [**maturin**](https://github.com/PyO3/maturin) builds a native
   CPython extension module from Rust: Python classes, exceptions, iterators,
   and async integration (through `pyo3-async-runtimes`), with direct access to
@@ -264,6 +272,8 @@ WeaveFFI converter today. A Rust crate that uses UniFFI's macros maps like this:
 | `#[uniffi::constructor]` | nothing: a function that returns `Self` is a constructor |
 | a callback interface or foreign trait | `#[weaveffi::callback_interface]`, whose methods all return a `Result` |
 | `uniffi::custom_type!` | `#[weaveffi::custom]` |
+| a trait that Rust implements | an [interface](/guides/producer-macro/#interfaces) that holds it |
+| types from another UniFFI crate | none: a library is one crate |
 | default arguments | none |
 | `Duration` and `SystemTime` | a [custom type](/guides/producer-macro/#types-that-dont-cross) |
 

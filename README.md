@@ -23,7 +23,8 @@ What you get, in every language:
   error enum, or a Go error type the consumer can match on, and a domain
   can gain codes without breaking deployed bindings.
 - **Async with cancellation.** `async` functions become `Promise`s,
-  coroutines, `Task`s, futures, or awaitables. Cancelling a call to a
+  coroutines, `Task`s, futures, or awaitables. (In Go and Ruby, the call blocks
+  instead.) Cancelling a call to a
   function declared cancellable (with an `AbortSignal`, a `CancellationToken`, a
   `context.Context`, or task cancellation) cancels the native work.
 - **Callbacks.** A callback interface becomes a protocol, interface, or
@@ -166,8 +167,8 @@ MATHLIB_API mathlib_run mathlib_greet(mathlib_run name, mathlib_error* out_err);
 MATHLIB_API void mathlib_run_free(mathlib_run run);
 ```
 
-Every symbol and type carries the library's own prefix (`mathlib_`), so any
-number of WeaveFFI-built libraries can link into one process. Every value is
+Every symbol and type carries the library's own prefix (`mathlib_`), so the
+names of two WeaveFFI-built libraries never clash. Every value is
 one C value; enums and error codes are `int32_t` typedefs, never `typedef
 enum`, so their size is fixed on every compiler.
 
@@ -192,7 +193,7 @@ Started](docs/src/content/docs/getting-started.mdx).
 | Go | 2 | Go module (cgo) | `Close()` | blocking call | `context.Context` | interface |
 | Ruby | 2 | gem | `close` | blocking call | cancel token | duck-typed object |
 | Dart | 2 | pub package | `dispose()` + finalizer | `Future` | cancel token | abstract class |
-| WebAssembly | 2 | npm package (ESM) | `close()`, `Symbol.dispose` | `Promise` | `AbortSignal` | object |
+| WebAssembly | 2 | npm package (ESM) | `close()`, `Symbol.dispose` | `Promise` | `AbortSignal`, only before the call starts | object |
 
 No target needs compiled glue: each binds the C ABI through its language's
 own FFI. Tier 1 targets get new ABI work first; Tier 2 targets may lag
@@ -221,7 +222,7 @@ brew install weavefoundry/tap/weaveffi
 
 Prebuilt archives for Linux (x64, arm64), macOS (x64, arm64), and Windows
 (x64) are attached to every [GitHub
-release](https://github.com/weavefoundry/weaveffi/releases). Releases after 0.26.0
+release](https://github.com/weavefoundry/weaveffi/releases) since 0.25. Releases after 0.26.0
 also include `SHA256SUMS`. The Homebrew formula lives in WeaveFoundry's
 [tap](https://github.com/weavefoundry/homebrew-tap), which every release
 updates, and installs the shell completions too.
@@ -301,13 +302,16 @@ compiles and tests.
 ## Status
 
 WeaveFFI is pre-1.0: the IDL schema is `0.13.0` and the C ABI is revision 6,
-and either may still change in a minor release. Revision 6 is designed to be
+and either may change in a minor release. Both changed in every release from 0.23
+to 0.26. Revision 6 is designed to be
 extended additively (new declarations, new callback methods, and new error
 codes don't need a new revision), and every binding checks the revision and
 each declaration's contract before the first call (in C, you call the check
 yourself). See [Stability and
 Versioning](docs/src/content/docs/stability.md) for the policy and the
-[Roadmap](docs/src/content/docs/roadmap.md) for what's next.
+[Roadmap](docs/src/content/docs/roadmap.md) for what's next. Some open bugs can
+crash a program or read freed memory, so read the known limitations of each
+language you ship.
 
 The targets come in two tiers that pass the same conformance gate:
 
@@ -315,7 +319,8 @@ The targets come in two tiers that pass the same conformance gate:
   new ABI and IDL features first, and their output is held to the strictest
   review.
 - **Tier 2**: Go, Ruby, Dart, and WebAssembly. These are fully supported and
-  conformance-tested, but may lag Tier 1 on new ABI work.
+  conformance-tested, but may lag Tier 1 on new ABI work. Dart's callbacks [can
+  crash the process](docs/src/content/docs/generators/dart.md#callback-crashes).
 
 Every pull request runs formatting, clippy, and rustdoc checks; the test
 suite and snapshot corpus on Linux, macOS, and Windows; a compile check of
@@ -323,7 +328,8 @@ every snapshot fixture with each language's own toolchain; and an end-to-end
 conformance harness that builds real producers and runs generated consumers
 in all eleven languages on Linux and macOS (and the Python, .NET, and Node.js
 lanes on Windows), asserting that every native object, callback, iterator,
-token, and allocation is released by the end of each run.
+token, and allocation is released by the end of each run. No test runs on iOS or
+Android; for Android, CI only cross-compiles a library.
 
 ## Contributing
 

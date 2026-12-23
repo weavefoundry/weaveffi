@@ -22,6 +22,9 @@ build the notebook, copy
 [`notebook.c`](https://github.com/weavefoundry/weaveffi/blob/main/examples/idl/notebook/notebook.c)
 instead of joining them.
 
+Each library also needs about 80 lines of runtime functions, which [you can
+copy](#the-runtime-surface).
+
 If you already have a library, WeaveFFI doesn't read its headers or bind its
 functions as they are. Describe the API you want in an IDL, implement each
 function in the generated header as a short wrapper that calls your library, and

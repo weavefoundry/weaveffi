@@ -17,7 +17,8 @@ free functions are members of one `object` named after the library. They're
 limitations](#known-limitations) for the exceptions).
 
 Kotlin is a [Tier 1](/stability/#target-tiers) target: it tracks every
-ABI revision as it lands and runs the full conformance suite in CI.
+ABI revision as it lands and runs the full conformance suite in CI, on a desktop
+JVM.
 
 On this page, `{p}` is the library's C symbol prefix (`kvstore`) and `{P}` is
 the same prefix uppercased (`KVSTORE`). The [generator

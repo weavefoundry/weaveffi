@@ -5,7 +5,8 @@ description: "How to upgrade WeaveFFI, what changed in 0.26, what the crate, IDL
 
 WeaveFFI will follow [Semantic Versioning](https://semver.org/) (SemVer) from
 1.0.0. Until then it's in active pre-1.0 development and any surface may change
-between minor releases. This page says what the version numbers mean, what
+between minor releases. Every release from 0.23 to 0.26 changed both the IDL schema and
+the C ABI. This page says what the version numbers mean, what
 1.0 will promise, and how to keep a downstream project steady today.
 
 ## Three version numbers
