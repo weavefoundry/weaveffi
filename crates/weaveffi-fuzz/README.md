@@ -22,7 +22,8 @@ Seed inputs for each target live in `fuzz/seeds/<target>/` and are committed
 to git. `seed_corpus.py <target> <dir>` copies them into a corpus directory
 and adds inputs derived from the snapshot fixtures in
 `crates/weaveffi-cli/tests/fixtures/` (as YAML and JSON documents, and
-every type string they use); it needs `pip install pyyaml`. The
+every type string they use). It needs PyYAML, so run `pip install pyyaml` in a
+virtual environment, because many systems refuse it elsewhere. The
 nightly CI run starts from that corpus. `corpus/`, `artifacts/`, and
 `coverage/` are generated at runtime and gitignored.
 

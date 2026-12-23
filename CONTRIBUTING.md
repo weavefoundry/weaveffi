@@ -21,7 +21,8 @@ cd weaveffi
 cargo build --workspace
 ```
 
-4. Run all tests (without `just`, run `cargo insta test --workspace --check`):
+4. Run all tests (without `just`, run `cargo insta test --workspace --check`). Like the
+   build, the first run can take several minutes:
 
 ```bash
 just test
@@ -143,11 +144,14 @@ Snapshots prove the text didn't change, not that it compiles.
 type-checks it with the target language's toolchain (through
 `scripts/fixtures/<target>.sh`). Run it for any target whose output you
 change; CI runs one job per target. A missing tool (including `mypy` 1.x for
-Python) is reported as a skip locally and fails the check when `CI=true`. The Python
-and Ruby checks (and conformance lanes) need Python 3.10 and Ruby 3.2 or
-newer: they use the `python3` and `ruby` on PATH when those are new enough,
-and otherwise look for a `python3.N` on PATH or Homebrew's Ruby (see
-`scripts/toolchains.sh`).
+Python) is reported as a skip locally and fails the check when `CI=true`.
+
+To see which tools a language needs, look for `require` in
+`scripts/fixtures/<target>.sh`, and for `require_tools` in `conformance/<lang>/run.sh`.
+Some scripts also download a library the first time. The Python and Ruby checks (and
+conformance lanes) need Python 3.10 and Ruby 3.2 or newer: they use the `python3` and
+`ruby` on PATH when those are new enough, and otherwise look for a `python3.N` on PATH or
+Homebrew's Ruby (see `scripts/toolchains.sh`).
 
 ### Conformance
 
@@ -161,13 +165,14 @@ C++ code in the docs. Each consumer must exit 0 with every leak counter at zero.
 `samples/codec`'s vector table, for a new wire shape), with assertions in
 every language's consumer.
 
-Run one language, run a language and a single lane, or skip lanes and reuse the
-generated bindings:
+Run one language, run a language and a single lane, skip a language, or reuse the
+bindings that the last run generated (only for the languages that it covered):
 
 ```bash
 cargo xtask conformance --only python
 cargo xtask conformance --only c,go-kvstore
-cargo xtask conformance --skip wasm --no-gen
+cargo xtask conformance --skip wasm
+cargo xtask conformance --only go-kvstore --no-gen
 ```
 
 `--lane-timeout` (or `LANE_TIMEOUT`) sets the per-lane limit in seconds
@@ -175,7 +180,9 @@ cargo xtask conformance --skip wasm --no-gen
 the flags do. A missing toolchain skips its language with a note locally and
 fails it when `CI=true`. The WebAssembly lanes also need the
 `wasm32-unknown-unknown` Rust target (`rustup target add
-wasm32-unknown-unknown`), and fail without it.
+wasm32-unknown-unknown`), and fail without it. The `cpp-kvstore` lane doesn't
+compile with Apple clang 21 ([issue
+144](https://github.com/weavefoundry/weaveffi/issues/144)).
 
 `cargo xtask skew` checks the C bindings against a library of a different version:
 bindings older than the library load it, a changed declaration is reported
@@ -229,7 +236,8 @@ cargo install cargo-fuzz --locked
 ```
 
 Seed a target's corpus from its committed seeds and the snapshot fixtures
-(needs `pip install pyyaml`), then run it for 60 seconds (swap the target
+(this needs PyYAML: run `pip install pyyaml` in a virtual environment, because
+many systems refuse it elsewhere), then run it for 60 seconds (swap the target
 name for any of `fuzz_parse_yaml`, `fuzz_parse_json`, `fuzz_parse_type_ref`,
 `fuzz_validate`, `fuzz_value_buffer`, `fuzz_meta_frames`):
 

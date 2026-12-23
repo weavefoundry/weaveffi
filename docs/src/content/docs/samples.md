@@ -9,6 +9,9 @@ functions, and IDL documents a test validates. The **samples** in
 `samples/` are the producers the
 [conformance harness](/architecture/#conformance-lanes) runs in every language.
 
+If you're new to WeaveFFI, start with `examples/getting-started`, then read
+[`calculator`](#calculator), the smallest sample.
+
 ## Examples
 
 | Example | What it is | Tested by |
