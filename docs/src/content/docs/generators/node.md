@@ -106,9 +106,10 @@ and koffi as external, and ship `node_modules` with your program.
 on. Run `npm ci` in the image, or on the system and processor you deploy to, instead
 of copying `node_modules` from your computer.
 
-**Electron.** The system can't open a library inside an `asar` archive. Unpack the
-platform package, set `{P}_LIBRARY` to the library's path under
-`app.asar.unpacked`, and then load the package with `import()`.
+**Electron.** The package doesn't support Electron yet. It reads strings, bytes,
+records, lists, and errors through external buffers, which Electron forbids, so
+calls that return them throw ([issue
+130](https://github.com/weavefoundry/weaveffi/issues/130)).
 
 ## Load-time checks
 
@@ -501,6 +502,8 @@ the `weaveffi` crate's `leak-check` feature); otherwise every count is `0n`.
 - A synchronous call can deadlock with a callback from another thread (see
   [Threading](#threading)).
 - The package runs only on platforms koffi supports.
+- The package doesn't support Electron ([issue
+  130](https://github.com/weavefoundry/weaveffi/issues/130)).
 - A map from the library loses its entry for the key `__proto__` ([issue
   117](https://github.com/weavefoundry/weaveffi/issues/117)).
 - A numeric list result is copied into a plain array. As an argument, the

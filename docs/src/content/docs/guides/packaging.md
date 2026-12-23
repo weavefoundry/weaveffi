@@ -192,9 +192,9 @@ repository consumers depend on.
 
 - **iOS and Swift.** The XCFramework holds static libraries, which become part of
   the app, so there's no framework to embed or sign.
-- **macOS apps in other languages.** The packaged `.dylib` has only the ad hoc
-  signature the linker gives it, which an app with the hardened runtime refuses to
-  load. Whoever ships the app signs the library with the app's own Developer ID
+- **macOS apps in other languages.** The packaged `.dylib` is unsigned for Intel, and
+  has only the linker's ad hoc signature for Apple silicon. An app with the hardened
+  runtime refuses to load either. Whoever ships the app signs the library with the app's own Developer ID
   before notarization.
 - **Windows.** The DLL is unsigned. To sign it, run `weaveffi build`, sign the file
   in `target/weaveffi/windows-x64/`, and then run `weaveffi package --binaries
@@ -268,17 +268,18 @@ weaveffi package --config beta.toml --target python,ruby
   have a field for it, but it doesn't add your `LICENSE` file ([issue
   129](https://github.com/weavefoundry/weaveffi/issues/129)), and each README is a
   short generated one. For a target packaged as a directory, copy your own files in
-  before you publish. Do it after every `package`, which replaces the directory.
+  before you publish. Do it after every `package`, which replaces the directory. For
+  .NET, also add the file to the `.csproj` and run `dotnet pack` again.
   pub.dev requires a `LICENSE` file in every package.
 - **Go.** The module path (`[generators.go] name`) must be the repository's, and
   from version 2 it must end in `/v2`, `/v3`, and so on. Publish by tagging the
   commit with the version, such as `v1.2.0`.
 - **npm.** npm publishes a scoped package as private unless you pass
   `--access public`. Pass it for each platform package too.
-- **Maven Central.** The generated publication has only the coordinates and
-  dependencies. Central also requires a name, a description, a URL, a license, a
-  developer, and a source repository, along with sources and Javadoc JARs and a
-  signature for every file. Add them to the packaged `build.gradle.kts`. See
+- **Maven Central.** The generated publication has only the coordinates, the
+  dependencies, and a sources JAR. Central also requires a name, a description, a
+  URL, a license, a developer, and a source repository, along with a Javadoc JAR and
+  a signature for every file. Add them to the packaged `build.gradle.kts`. See
   [Central's requirements](https://central.sonatype.org/publish/requirements/).
 - **NuGet.** `package` runs `dotnet pack`, so the .NET SDK must be
   installed; without it, the `.nupkg` is

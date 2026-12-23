@@ -600,7 +600,8 @@ declarations loads fine.
 
 WeaveFFI prints nothing itself. Output from the `log` and `tracing` crates goes
 nowhere until something installs a logger, so export a function that does. To
-hand messages to the app, take a callback interface:
+hand messages to the app, take a callback interface. This example sends panics,
+and your own `log::Log` implementation can use the same sink:
 
 ```rust
 /// Where the library sends its messages.
@@ -620,14 +621,15 @@ pub fn set_log_sink(sink: Arc<dyn LogSink>) {
 
 The panic hook matters because the error a consumer catches has the panic's
 message but not its location. Rust prints the location to standard error, which
-Android discards. The hook can run on any thread, so check the [limits on
-callbacks](/guides/errors-and-memory/#thread-affine-callbacks) in the languages
-you ship.
+Android discards. The hook runs on the thread that panicked. If that isn't the
+JavaScript thread, a sink written in Node.js [waits for the event
+loop](/generators/node/#threading), and can deadlock.
 
 To read crash reports from native code, set `debug = "line-tables-only"` and
 `split-debuginfo = "packed"` in the profile you ship. On macOS, keep
 `lib{library}.dylib.dSYM` from `target/<triple>/release/` for each release,
-because `weaveffi build` doesn't copy it.
+because `weaveffi build` doesn't copy it. On Linux and Android, the line tables stay
+in the library itself, so leave out `strip = true` or keep an unstripped copy.
 
 ## Leak checks
 

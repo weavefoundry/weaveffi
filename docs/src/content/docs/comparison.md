@@ -261,7 +261,7 @@ WeaveFFI converter today. A Rust crate that uses UniFFI's macros maps like this:
 | `#[uniffi::constructor]` | nothing: a function that returns `Self` is a constructor |
 | a callback interface or foreign trait | `#[weaveffi::callback_interface]`, whose methods all return a `Result` |
 | `uniffi::custom_type!` | `#[weaveffi::custom]` |
-| default arguments | none: the caller passes every argument |
+| default arguments | none |
 | `Duration` and `SystemTime` | a [custom type](/guides/producer-macro/#types-that-dont-cross) |
 
 The generated names and package layouts differ, so the app code that calls the

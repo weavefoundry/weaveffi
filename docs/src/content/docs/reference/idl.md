@@ -78,9 +78,10 @@ their sections.
 | `cancellable` | bool | Accept a cancel token; requires `async: true` |
 | `deprecated` | string | Deprecation message propagated to every binding |
 
-There are no default values or overloads. A `T?` parameter can be empty, but in
-every language except Ruby the caller still has to pass null for it. For a function
-with many options, take a record, or add a second function with fewer parameters.
+There are no default values or overloads. A `T?` parameter can be empty, but the
+caller usually has to pass null for it. Only Ruby and plain JavaScript (not
+TypeScript) let the caller leave out optional parameters at the end of the list. For
+a function with many options, take a record, or add a second function with fewer parameters.
 
 A Param has a required `name` and `type` and an optional `doc`. A parameter
 may not be named `self`, `ctx`, `out_err`, `callback`, `context`, or
