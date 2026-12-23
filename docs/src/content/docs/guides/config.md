@@ -163,7 +163,10 @@ with the output directory:
 - Only the selected targets are cleaned, so after you drop a target from
   `targets`, delete its directory and its record yourself
   ([issue 91](https://github.com/weavefoundry/weaveffi/issues/91)).
-- Files you added under the output directory (a `node_modules/`, a build
+- Don't edit a generated file, its README included. When the file is rewritten or
+  deleted, your changes are lost without a warning, and so is a file of your own if a
+  target generates one at the same path.
+- Other files you added under the output directory (a `node_modules/`, a build
   directory) are never touched, and a record entry outside its target's own
   directory is ignored.
 
@@ -187,6 +190,10 @@ the directory is up to date and `1` otherwise. `weaveffi generate --diff`
 prints the same changes as a unified diff, also without writing (it exits `0`;
 add `--check` to exit `1` on changes). `--dry-run` and `--dev` can't be
 combined with either.
+
+If Git converts line endings when it checks files out (`core.autocrlf`, common on
+Windows), `--check` reports the converted files as modified. To turn that off for the
+bindings, add `bindings/** -text` to `.gitattributes`.
 
 `weaveffi validate --format json` prints one JSON object with the result,
 counts, and any errors. Each error has a `code` from the [error

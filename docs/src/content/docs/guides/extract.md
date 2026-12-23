@@ -102,6 +102,10 @@ packages at the library the API was read from (the one it just built, or
 copies don't follow later builds. Each target's page says where its package
 looks for the library.
 
+With `--library`, the file must have the library's own name, such as `libkvstore.dylib`.
+The copy keeps the name it's given, and the bindings don't look for any other ([issue
+151](https://github.com/weavefoundry/weaveffi/issues/151)).
+
 ## Generating from a build script
 
 The CLI is also a library. `weaveffi_cli::project::Project` locates a

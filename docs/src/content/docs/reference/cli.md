@@ -47,7 +47,9 @@ Three groups of arguments appear on several subcommands:
 Create a starter `weaveffi.toml` (and, outside a Rust crate, a starter IDL
 file). Inside a Cargo crate, it sets `[project] input` to `"."` and lists
 what the crate still needs: the `weaveffi` dependency, an exported item, or
-a `weaveffi::export_runtime!()` call. It never edits `Cargo.toml` or source
+a `weaveffi::export_runtime!()` call. (With that call and nothing exported, it says the
+crate is ready, which is wrong; see [issue
+150](https://github.com/weavefoundry/weaveffi/issues/150).) It never edits `Cargo.toml` or source
 files. Run it in the directory that holds the crate's own `Cargo.toml`: in a
 workspace root or a subdirectory such as `src/`, it starts an IDL project
 instead.
@@ -150,7 +152,7 @@ weaveffi package [INPUT] [OPTIONS]
 | `-t, --target <TARGETS>` | `[project] targets`, else every target | Comma-separated targets to package |
 | `-o, --out <DIR>` | `[package] dist`, else `dist` next to `weaveffi.toml` (or in the current directory without one) | Dist directory for the artifacts |
 | `--binaries <DIR>` | run `build` | Package existing builds laid out as `<dir>/<platform>/` instead of compiling |
-| `--platforms <LIST>` | `[build] platforms`, else the host; with `--binaries`, every platform directory present | Comma-separated platform IDs, as for `build` |
+| `--platforms <LIST>` | `[build] platforms`, else the host; with `--binaries`, every platform directory that holds the library | Comma-separated platform IDs, as for `build` |
 | `--profile <NAME>` | `[build] profile`, else `release` | Cargo profile |
 | `--manifest-path <PATH>` | `[build] manifest`, else the input's crate (for an IDL, the `Cargo.toml` next to `weaveffi.toml`, or next to the IDL without one) | Producer crate's `Cargo.toml` |
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |

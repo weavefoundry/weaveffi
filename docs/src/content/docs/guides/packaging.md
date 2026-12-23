@@ -62,7 +62,9 @@ target needs compiled glue of its own.
 | `wasm32` | the `.wasm` module, linked with `--export-table --growable-table` |
 
 For Apple platforms, it sets `MACOSX_DEPLOYMENT_TARGET` and
-`IPHONEOS_DEPLOYMENT_TARGET` from `[build]`. For Android, it finds the NDK
+`IPHONEOS_DEPLOYMENT_TARGET` from `[build]`. (`package` puts the macOS one in the
+wheel's name without checking the library. If you build the library another way, compile
+it with the same `MACOSX_DEPLOYMENT_TARGET`.) For Android, it finds the NDK
 (`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest `ndk/<version>` of the
 Android SDK) and points Cargo's linker and the `cc` crate at the NDK's clang
 for the configured API level.
@@ -77,6 +79,10 @@ target/weaveffi/
   wasm32/        kvstore.wasm
 ```
 
+Building a platform replaces its directory. Crates in one workspace share the target
+directory, so package one producer before you build the next, or give each its own
+`CARGO_TARGET_DIR` ([issue 149](https://github.com/weavefoundry/weaveffi/issues/149)).
+
 ### Skipped platforms and tools
 
 Every platform is checked before anything compiles. One this machine can't
@@ -88,7 +94,8 @@ there's no other to build.
 `build` and `package` follow one policy for a missing external tool (the NDK,
 Xcode, or the .NET SDK): they warn, skip the artifact that needs it, finish
 everything else, and list every skipped artifact at the end. The run still exits
-`0`; pass `--strict` to exit `1` when anything was skipped (as CI should).
+`0` if it produced anything; pass `--strict` to exit `1` when anything was skipped (as
+CI should).
 
 They don't check for a C compiler or linker first. Without one, the build fails,
 and the run stops there with exit code `1`. Building `linux-arm64` on an x64 host
@@ -126,13 +133,21 @@ time.
 
 A target skips platforms its ecosystem has no slot for (a wheel has no Android
 tag, NuGet no `wasm32` runtime), and a target with nothing to ship is named in
-a note.
+a note. `--strict` doesn't count either as skipped.
 
 ## Platforms
 
 `--platforms` takes a comma-separated list of platform IDs; without it,
 `build` and `package` use `[build] platforms`, else the host. With
-`--binaries`, the default is every platform directory present.
+`--binaries`, the default is every platform directory that holds the library, and
+`[build] platforms` isn't used.
+
+:::caution[Name the platforms you ship]
+With `--binaries`, a platform whose library is missing is left out without a warning,
+even with `--strict` ([issue
+148](https://github.com/weavefoundry/weaveffi/issues/148)). Pass `--platforms` with every
+platform you ship, and a missing one is an error.
+:::
 
 | Platform ID | Rust target | Shipped by |
 |-------------|-------------|------------|
@@ -267,7 +282,9 @@ instead), then regenerate, build, and package.
   129](https://github.com/weavefoundry/weaveffi/issues/129)), and each README is a
   short generated one. For a target packaged as a directory, copy your own files in
   before you publish. Do it after every `package`, which replaces the directory. For
-  .NET, also add the file to the `.csproj` and run `dotnet pack` again.
+  .NET, also add the file to the `.csproj`, and then run
+  `dotnet pack -p:PackageOutputPath=..` in the project's directory. Without that option,
+  the new package goes to `bin/Release/`, and the one beside the project stays as it was.
   pub.dev requires a `LICENSE` file in every package.
 - **npm.** npm publishes a scoped package as private unless you pass
   `--access public`. Pass it for each platform package too.
@@ -297,6 +314,9 @@ Build each platform on a runner that can, upload `target/weaveffi/`, then
 package once:
 
 ```yaml
+env:
+  WEAVEFFI_VERSION: "{{version}}"   # the version of `weaveffi` in Cargo.toml
+
 jobs:
   build:
     strategy:
@@ -318,7 +338,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.targets }}
-      - run: cargo install weaveffi-cli
+      - run: cargo install weaveffi-cli --locked --version "=${{ env.WEAVEFFI_VERSION }}"
       - run: weaveffi build --platforms ${{ matrix.platforms }} --strict
       - uses: actions/upload-artifact@v7
         with:
@@ -335,13 +355,15 @@ jobs:
           pattern: weaveffi-*
           path: prebuilt
           merge-multiple: true
-      - run: cargo install weaveffi-cli
-      - run: weaveffi package --binaries prebuilt --strict
+      - run: cargo install weaveffi-cli --locked --version "=${{ env.WEAVEFFI_VERSION }}"
+      - run: >-
+          weaveffi package --binaries prebuilt --strict
+          --platforms darwin-arm64,darwin-x64,ios-arm64,ios-sim-arm64,linux-x64,linux-arm64,windows-x64,android-arm64,android-x64,wasm32
 ```
 
 The Linux runner finds the NDK through `ANDROID_NDK_HOME` (or the SDK
-preinstalled on GitHub's images). A platform you can't build can be dropped
-from the matrix; every target packages whatever subset is present.
+preinstalled on GitHub's images). If you can't build a platform, drop it from
+both the matrix and the last command's `--platforms`.
 
 GitHub's newest Ubuntu image has a recent glibc, so the libraries it links may
 not load on older distributions (see [Platforms](#platforms)). To support those,
