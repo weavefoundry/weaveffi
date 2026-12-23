@@ -99,6 +99,17 @@ store.close();
 If no candidate loads, the import throws an `Error` that lists the paths it
 tried and names the environment variable.
 
+**Bundlers.** The package looks for its native library on disk, so mark the package
+and koffi as external, and ship `node_modules` with your program.
+
+**Docker and serverless.** npm installs the library only for the platform it runs
+on. Run `npm ci` in the image, or on the system and processor you deploy to, instead
+of copying `node_modules` from your computer.
+
+**Electron.** The system can't open a library inside an `asar` archive. Unpack the
+platform package, set `{P}_LIBRARY` to the library's path under
+`app.asar.unpacked`, and then load the package with `import()`.
+
 ## Load-time checks
 
 Before any other call, the import checks that the library implements C ABI

@@ -41,7 +41,10 @@ own `crate-type` doesn't matter. It produces only the producer's library: no
 target needs compiled glue of its own.
 
 - **Profile.** `release`, unless `--profile` (or `[build] profile`) names
-  another.
+  another. Don't set `panic = "abort"` in the profile you ship: it makes a panic
+  end the consumer's process instead of [failing the
+  call](/guides/errors-and-memory/#panics). To make the library smaller, set
+  `opt-level = "z"`, `lto = true`, `codegen-units = 1`, and `strip = true`.
 - **Cargo features.** The project's: `-F`/`--features`, `--all-features`,
   `--no-default-features`, or the `[build]` keys.
 - **API.** Read from the first library built (see [Library
@@ -140,8 +143,8 @@ a note.
 
 **Platforms without an ID.** `--platforms` rejects any other name, and
 `--binaries` ignores a directory with any other name. In particular, there's
-no ID for 32-bit Android, Windows on ARM64, or a Linux distribution that uses
-musl, such as Alpine. For one of those, build the library yourself and put it
+no ID for 32-bit Android, Windows on ARM64, Mac Catalyst, watchOS, tvOS,
+visionOS, or a Linux distribution that uses musl, such as Alpine. For one of those, build the library yourself and put it
 where the target's bindings look for it, which its page under
 [Generators](/generators/) describes. WeaveFFI doesn't test these platforms.
 
@@ -182,6 +185,19 @@ The packaged `Package.swift` declares the C module as a
 comes from the Swift target's configuration (see [Swift](/generators/swift/)).
 To publish, upload the archive to that URL and commit the package to the
 repository consumers depend on.
+
+## Code signing
+
+`weaveffi package` doesn't sign anything.
+
+- **iOS and Swift.** The XCFramework holds static libraries, which become part of
+  the app, so there's no framework to embed or sign.
+- **macOS apps in other languages.** The packaged `.dylib` has only the ad hoc
+  signature the linker gives it. Whoever ships the app signs the library with the
+  app's own Developer ID before notarization.
+- **Windows.** The DLL is unsigned. To sign it, run `weaveffi build`, sign the file
+  in `target/weaveffi/windows-x64/`, and then run `weaveffi package --binaries
+  target/weaveffi`.
 
 ## Change a published API
 
@@ -234,10 +250,33 @@ apply. Some changes that the table allows still affect the app's code:
 Set the new version in `[package] version` (a Rust producer can use the crate's
 instead), then regenerate, build, and package.
 
+**Prereleases.** npm, NuGet, and pub.dev accept a version such as `1.0.0-beta.1`,
+but `pip` and `gem` can't install the packages WeaveFFI writes with it ([issue
+127](https://github.com/weavefoundry/weaveffi/issues/127)). Package those two with
+a second configuration file whose `[package] version` is `1.0.0b1`:
+
+```bash
+weaveffi package --config beta.toml --target python,ruby
+```
+
 ## What still needs the ecosystem's tools
 
 - **Publishing.** There's no `weaveffi publish`; run each ecosystem's own
   upload command on the artifacts.
+- **License and README.** `package` puts the license's name in the manifests that
+  have a field for it, but it doesn't add your `LICENSE` file ([issue
+  129](https://github.com/weavefoundry/weaveffi/issues/129)), and each README is a
+  short generated one. For a target packaged as a directory, copy your own files in
+  before you publish. Do it after every `package`, which replaces the directory.
+  pub.dev rejects a package without a `LICENSE`.
+- **Go.** The module path (`[generators.go] name`) must be the repository's, and
+  from version 2 it must end in `/v2`, `/v3`, and so on. Publish by tagging the
+  commit with the version, such as `v1.2.0`.
+- **npm.** The first publish of a scoped package needs `--access public`, for each
+  platform package too.
+- **Maven Central.** The generated publication has only the coordinates and
+  dependencies. Central requires more, including a license, a developer, a source
+  repository, and signatures. Add them to the packaged `build.gradle.kts`.
 - **NuGet.** `package` runs `dotnet pack`, so the .NET SDK must be
   installed; without it, the `.nupkg` is
   [skipped](#skipped-platforms-and-tools).

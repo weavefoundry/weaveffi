@@ -35,6 +35,48 @@ with `cargo rustc --lib --crate-type cdylib`, and `weaveffi build` adds the
 `staticlib` an Apple build needs. Add `crate-type = ["cdylib", "rlib"]` only
 if you also want a plain `cargo build` to produce the dynamic library.
 
+### Export an existing crate
+
+You can add the attributes to a crate you already have, or leave it alone and
+write a small binding crate that depends on it. A binding crate keeps the
+exported types out of your Rust API, and it's the only choice when the types
+belong to someone else. Either way, all the exports go in one crate.
+
+- **Functions.** Write a short exported function that calls the original.
+- **Structs that hold data.** Declare a record with the same fields, and make the
+  original a [custom type](#custom-types) that crosses as that record. Your
+  exported functions can then take and return the original, and consumers see
+  the record:
+
+  ```rust
+  #[weaveffi::record]
+  pub struct PointRecord {
+      pub x: f64,
+      pub y: f64,
+  }
+
+  #[weaveffi::custom(
+      repr = PointRecord,
+      lift = |p: PointRecord| Ok::<_, String>(geometry::Point { x: p.x, y: p.y }),
+      lower = |p: &geometry::Point| PointRecord { x: p.x, y: p.y }
+  )]
+  pub type Point = geometry::Point;
+
+  /// The point halfway between two others.
+  #[weaveffi::export]
+  pub fn midpoint(a: Point, b: Point) -> Point {
+      geometry::midpoint(&a, &b)
+  }
+  ```
+
+- **Structs with methods.** Wrap the original in an [interface](#interfaces), such
+  as `pub struct Canvas(Mutex<geometry::Canvas>)`, and export the methods you
+  want. The `Mutex` lets an exported `&self` method call one that takes
+  `&mut self`.
+
+Any `#[no_mangle] extern "C"` functions you wrote by hand keep working beside the
+exports, but they aren't in the generated header or bindings.
+
 ### The prefix
 
 Every C symbol starts with the crate's library name (`[lib] name`, else the
@@ -169,8 +211,27 @@ directly, the message quotes the rejected value:
 A type without a WeaveFFI crossing (`u128`, a raw pointer, a `Box<T>`, a
 struct without an attribute) fails to compile, with a trait error naming the
 type or, for the shapes the attributes recognize, a message saying what to
-use instead. For integers wider than 64 bits, declare a custom type with a
-`String` repr.
+use instead. This is what to use for common ones:
+
+| You have | Use |
+|---|---|
+| a returned `&str`, `Cow<str>`, or `Arc<str>` | `String` |
+| a returned `&T` of an interface | `Arc<T>`, with the object stored as an `Arc` |
+| `&[&str]` | `&[String]` |
+| an explicit lifetime (`fn f<'a>`) | an elided one (`&str`) |
+| a record that borrows | a record that owns its fields |
+| a generic parameter or `impl Trait` | one concrete type |
+| a closure | a [callback interface](#callback-interfaces) with one method |
+| a returned `impl Iterator` | [`weaveffi::Iter<T>`](#iterators) |
+| a tuple | a record |
+| `HashSet<T>` | `Vec<T>`, or a custom type with that repr |
+| `PathBuf` | `String`, or a custom type with that repr |
+| `SystemTime`, or a date from another crate | a custom type with an `i64` repr, such as milliseconds since 1970 |
+| `[u8; 32]` | a newtype struct declared as a custom type with a `Vec::<u8>` repr |
+| `u128` | a custom type with a `String` repr |
+
+[Custom types](#custom-types) explains the repr, and has a caution about lists
+and optionals of a type whose repr is a number.
 
 ## Functions
 
@@ -534,6 +595,39 @@ the one the API is read from and each platform's in `weaveffi build`. So
 only a library built with it: against one without it, the contract check
 fails with "`Book.purge` is missing from the library". A library with extra
 declarations loads fine.
+
+## Logs and crash reports
+
+WeaveFFI prints nothing itself. Output from the `log` and `tracing` crates goes
+nowhere until something installs a logger, so export a function that does. To
+hand messages to the app, take a callback interface:
+
+```rust
+/// Where the library sends its messages.
+#[weaveffi::callback_interface]
+pub trait LogSink: Send + Sync {
+    fn log(&self, message: String) -> Result<(), weaveffi::Error>;
+}
+
+/// Send panics to `sink`, with the file and line where they happened.
+#[weaveffi::export]
+pub fn set_log_sink(sink: Arc<dyn LogSink>) {
+    std::panic::set_hook(Box::new(move |info| {
+        let _ = sink.log(info.to_string());
+    }));
+}
+```
+
+The panic hook matters because the error a consumer catches has the panic's
+message but not its location. Rust prints the location to standard error, which
+Android discards. The hook can run on any thread, so check the [limits on
+callbacks](/guides/errors-and-memory/#thread-affine-callbacks) in the languages
+you ship.
+
+To read crash reports from native code, set `debug = "line-tables-only"` and
+`split-debuginfo = "packed"` in the profile you ship. On macOS, keep
+`lib{library}.dylib.dSYM` from `target/<triple>/release/` for each release,
+because `weaveffi build` doesn't copy it.
 
 ## Leak checks
 

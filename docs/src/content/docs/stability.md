@@ -30,6 +30,25 @@ between minor releases. This page says what the version numbers mean, what
   own library's API, see [Change a published
   API](/guides/packaging/#change-a-published-api).
 
+## Upgrade WeaveFFI
+
+Keep the CLI and the `weaveffi` crate on the same version, and change them together:
+
+1. Read the
+   [changelog](https://github.com/weavefoundry/weaveffi/blob/main/CHANGELOG.md).
+   Before 1.0, any minor release may break your build.
+2. Install the new CLI, set the same version of `weaveffi` in `Cargo.toml`, and
+   update the version anywhere CI pins it.
+3. If you have an IDL, set `version:` to the new schema version in every file.
+4. Run `weaveffi generate`, and review the diff.
+5. If you wrote the producer by hand and the ABI revision changed, update its
+   [runtime functions](/reference/abi/#runtime-surface) to match the new header.
+6. Rebuild and publish every package together. When the ABI revision changes, new
+   bindings refuse an old library, and old bindings refuse a new one.
+
+Packages you've already published keep working if they contain their library, as
+most do.
+
 ## What 1.0 will cover
 
 After 1.0.0, these surfaces change incompatibly only in a major release:

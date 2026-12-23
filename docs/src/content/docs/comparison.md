@@ -248,7 +248,26 @@ WeaveFFI is the right pick when you want:
 WeaveFFI's IDL is intentionally close to UniFFI's UDL surface area (records,
 enums, interfaces, callback interfaces, error enums, `async`), which makes
 hand-porting straightforward in either direction. There's no automatic UDL to
-WeaveFFI converter today. Going the other way, `weaveffi extract` prints the IDL
+WeaveFFI converter today. A Rust crate that uses UniFFI's macros maps like this:
+
+| UniFFI | WeaveFFI |
+|---|---|
+| `uniffi::setup_scaffolding!()` | `weaveffi::export_runtime!()` |
+| `#[uniffi::export]` | `#[weaveffi::export]` |
+| `#[derive(uniffi::Record)]` | `#[weaveffi::record]` |
+| `#[derive(uniffi::Enum)]` | `#[weaveffi::enumeration]`, with named fields only |
+| `#[derive(uniffi::Error)]` | `#[weaveffi::error]`, with a positive number for every variant |
+| `#[derive(uniffi::Object)]` | `#[weaveffi::interface]` |
+| `#[uniffi::constructor]` | nothing: a function that returns `Self` is a constructor |
+| a callback interface or foreign trait | `#[weaveffi::callback_interface]`, whose methods all return a `Result` |
+| `uniffi::custom_type!` | `#[weaveffi::custom]` |
+| default arguments | none: the caller passes every argument |
+| `Duration` and `SystemTime` | a [custom type](/guides/producer-macro/#types-that-dont-cross) |
+
+The generated names and package layouts differ, so the app code that calls the
+library changes too.
+
+Going the other way, `weaveffi extract` prints the IDL
 a Rust producer's built library embeds, which is the starting point for
 reimplementing a Rust producer in another language. See
 [Library Mode](/guides/extract/) for details, and

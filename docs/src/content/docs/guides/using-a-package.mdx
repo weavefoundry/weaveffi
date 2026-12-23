@@ -242,6 +242,14 @@ library's documentation says otherwise. There are a few limits:
 - In C and C++, don't release an object, or assign to its variable, while another
   thread is using it.
 
+**An ordinary call runs on the thread that makes it**, which waits until the call
+returns. A slow call on your main thread freezes the UI, and one in a JavaScript or
+`asyncio` event loop holds up everything else there. If the library has an async
+version, use that. Otherwise, make the call on another thread: use
+`asyncio.to_thread` in Python, `Dispatchers.IO` in Kotlin, `Task.Run` in .NET, or a
+detached task in Swift. In Dart, Node.js, and WebAssembly, create the object inside
+the isolate or worker that uses it.
+
 **Results of async calls arrive where you'd expect** in most languages: in your
 event loop, coroutine, or task. In Go and Ruby, an async function blocks the
 goroutine or thread that called it, and in C++, `get()` on the `std::future` you
@@ -281,6 +289,17 @@ of yours. From another thread, the library gets an error and your code doesn't
 run. Callbacks in Dart [can also crash your
 app](/generators/dart/#callback-crashes).
 
+## Test your app
+
+Your tests can call the real library, because the package's desktop libraries run
+on your computer and in CI. To replace it with a fake, define your own interface or
+protocol with the methods you use, and write one implementation that calls the
+package. In Swift, Kotlin, .NET, and Dart, you can't subclass the package's
+classes.
+
+Tests can create the package's records and errors directly. In Python, Node.js, and
+Ruby, importing the package loads the library, so even those tests need it.
+
 ## When the library won't load
 
 Python, Node.js, Ruby, and WebAssembly load the library when you import the
@@ -314,7 +333,8 @@ of the message often says which.
    doesn't contain it, so copy the file along with the program. The
    [Go](/generators/go/#packaging), [C and
    C++](/generators/cpp/#ship-the-library-with-your-program), and
-   [Dart](/generators/dart/#packaging) pages say where it goes.
+   [Dart](/generators/dart/#packaging) pages say where it goes. If you distribute
+   a signed macOS app, sign the package's `.dylib` along with it.
 
 ### "version `GLIBC_2.x' not found"
 

@@ -502,6 +502,9 @@ report panics through the completion callback. On `wasm32` a panic aborts
 instead: the call fails with `-2`, and the instance can't be used again (see
 [Traps](/generators/wasm/#traps)).
 
+Catching a panic needs the default `panic = "unwind"`. With `panic = "abort"` in
+the Cargo profile, a panic ends the consumer's process.
+
 ## Leak checks
 
 `{p}_debug_live(kind)` reports how many resources are live, so a test

@@ -117,6 +117,9 @@ export declare function init(
 ): Promise<void>;
 ```
 
+Vite includes the `.wasm` file without any configuration. If you bundle a Node.js
+program into one file, copy the `.wasm` next to it, or pass its bytes to `init()`.
+
 You can call `init()` more than once: later calls return the same promise, and
 a failed load can be retried.
 

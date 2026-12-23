@@ -14,6 +14,10 @@ language's own way: by cancelling the awaiting task or coroutine, or through an
 
 ## Declaring async functions
 
+Make a function async when it waits for I/O or could take long enough for a user to
+notice. An ordinary function holds the consumer's thread until it returns, and in an
+app that's often the UI thread.
+
 In Rust, write an `async fn` (a free function, method, or static). A final
 `weaveffi::CancelToken` parameter makes it cancellable. From the
 [macro tour](/guides/producer-macro/):
@@ -36,7 +40,11 @@ every parameter type. It has a few limits:
   async function or static that returns the interface. In Rust, an `async fn`
   in an exported `impl` that returns `Self` (or the interface) is exported as
   such a static, and a free `async fn` returning the object works too.
-- **Async functions can't return iterators** (`AsyncIteratorReturn`).
+- **Async functions can't return iterators** (`AsyncIteratorReturn`). To deliver
+  values over time, return an object with an async method that gives one value per
+  call, such as `pub async fn next(self: Arc<Self>) -> Option<Event>`. The consumer
+  awaits it in a loop until it gets null. To report progress, take a callback
+  interface.
 - **`cancellable` needs `async`** (`CancellableNotAsync`).
 - **A Rust `async fn` can't borrow an optional parameter** (`Option<&T>`); take
   `Option<T>`.
@@ -186,6 +194,12 @@ tokio = { version = "1", features = ["time"] }
 
 Wrap synchronous I/O or a long computation inside a future in
 `tokio::task::spawn_blocking`. Otherwise it holds a runtime thread.
+
+**Forking.** A forked process doesn't get the runtime's threads. If a process makes
+an async call and then forks, async calls in the child never finish. In a server that
+forks its workers, such as Gunicorn with `--preload` or Puma with `preload_app!`,
+make the first async call after the fork, or don't preload the app. With Python's
+`multiprocessing`, use the `spawn` start method.
 
 ### A thread per call
 
