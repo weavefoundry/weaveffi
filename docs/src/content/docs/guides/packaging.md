@@ -45,18 +45,18 @@ remove old versions from `dist/`.
 `weaveffi build` finds the producer crate with `cargo metadata` (the project's
 crate, `[build] manifest`, or `--manifest-path`) and runs `cargo rustc --lib`
 once per platform with the artifact kinds that platform needs, so the crate's
-own `crate-type` doesn't matter. It produces only the producer's library: no
-target needs compiled glue of its own.
+own `crate-type` doesn't matter.
 
 - **Profile.** `release`, unless `--profile` (or `[build] profile`) names
   another. Don't set `panic = "abort"` in the profile you ship: it makes a panic
   end the consumer's process instead of [failing the
-  call](/guides/errors-and-memory/#panics). To reduce the binary size, set
-  `opt-level = "z"`, `lto = true`, `codegen-units = 1`, and `strip = true`.
-  (On Linux and Android, stripping also removes what you need to [read crash
-  reports](/guides/producer-macro/#logs-and-crash-reports).)
-  For a Swift package, use `lto = "thin"` instead, or an app with two such packages [may
-  not link](/faq/#can-two-weaveffi-libraries-live-in-one-process).
+  call](/guides/errors-and-memory/#panics).
+- **Size.** For a smaller library, set `opt-level = "z"`, `lto = true`,
+  `codegen-units = 1`, and `strip = true` in that profile, with two exceptions:
+  - For a Swift package, use `lto = "thin"`, or an app with two such packages [may not
+    link](/faq/#can-two-weaveffi-libraries-live-in-one-process).
+  - On Linux and Android, leave out `strip` if you want to [read crash
+    reports](/guides/producer-macro/#logs-and-crash-reports).
 - **Cargo features.** The project's: `-F`/`--features`, `--all-features`,
   `--no-default-features`, or the `[build]` keys.
 - **API.** Read from the first library built (see [Library

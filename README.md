@@ -2,15 +2,18 @@
 
 [![CI](https://github.com/weavefoundry/weaveffi/actions/workflows/ci.yml/badge.svg)](https://github.com/weavefoundry/weaveffi/actions/workflows/ci.yml) [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue)](LICENSE-MIT) [![crates.io](https://img.shields.io/crates/v/weaveffi-cli.svg)](https://crates.io/crates/weaveffi-cli) [![Schema](https://img.shields.io/badge/schema-0.13.0-orange)](./weaveffi.schema.json) [![C ABI](https://img.shields.io/badge/C%20ABI-6-orange)](docs/src/content/docs/reference/abi.md)
 
-WeaveFFI generates idiomatic, type-safe bindings for eleven languages (C, C++,
-Swift, Kotlin, Node.js, WebAssembly, Python, .NET, Dart, Go, and Ruby) for a
-native library. Write the library in Rust and tag the items you export with
-`#[weaveffi::export]` and its siblings, or describe it in a YAML or JSON interface definition (IDL) and
-implement the generated C header in C, C++, Zig, or anything else that exports C
-functions. (WeaveFFI doesn't read existing C headers; to bind a library you
-already have, implement the generated header with wrappers that call it.) Either
-way, every language talks to the same stable C ABI, and every package is named
-after your library, not after WeaveFFI.
+WeaveFFI generates idiomatic, type-safe bindings to a native library for eleven
+languages: C, C++, Swift, Kotlin, Node.js, WebAssembly, Python, .NET, Dart, Go, and
+Ruby. Every language talks to the same C ABI, and every package is named after your
+library, not after WeaveFFI.
+
+You can write the library in two ways:
+
+- **In Rust.** Tag the items you export with `#[weaveffi::export]` and its siblings.
+- **In C, C++, Zig, or anything else that exports C functions.** Describe the API in a
+  YAML or JSON interface definition (IDL), and implement the generated C header. To bind
+  a library you already have, write wrappers that call it, because WeaveFFI doesn't read
+  existing C headers.
 
 What you get, in every language:
 
@@ -29,11 +32,10 @@ What you get, in every language:
   `context.Context`, or task cancellation) cancels the native work.
 - **Callbacks.** A callback interface becomes a protocol, interface, or
   abstract class the consumer implements and the library calls from any
-  thread. (Dart has [limits](docs/src/content/docs/generators/dart.md#callback-interfaces):
-  callbacks need Dart 3.10 through 3.13, a method that returns a value runs only
-  on the thread that passed it in, and two bugs can crash a program that uses
-  them. In Node.js, a call from another thread waits for the event loop, and
-  WebAssembly has only one thread.)
+  thread. (Node.js, Dart, and WebAssembly [have
+  limits](docs/src/content/docs/generators/index.md#capability-matrix). In Dart, callbacks
+  need a version before 3.14, and [can crash the
+  process](docs/src/content/docs/generators/dart.md#callback-crashes).)
 - **Load-time safety.** Each generated package except C's checks the library's ABI
   revision and the contract of every declaration before the first call, so
   a stale binding fails with an error naming the declaration that changed
@@ -232,7 +234,7 @@ updates, and installs the shell completions too.
 | Command | What it does |
 |---|---|
 | `weaveffi init [dir]` | Write `weaveffi.toml` (and a starter IDL outside a Rust crate) |
-| `weaveffi generate [input]` | Generate bindings from a Rust producer crate (built first; `--library <path>` reads an existing build) or an IDL; `--target c,swift` to subset, `--dry-run` to list files, `--check` to exit 1 when anything would change (for CI), `--diff` to print the changes, `--dev` to point the bindings at the producer's library. Only changed files are rewritten, and files a previous run produced that are no longer generated are removed |
+| `weaveffi generate [input]` | Generate bindings from a Rust crate (built first) or an IDL; `--target c,swift` to subset, `--check` to exit 1 when anything would change (for CI), `--dev` to point the bindings at the library it built |
 | `weaveffi validate [input]` | Validate without generating; `--warn` for lints, `--format json` |
 | `weaveffi build [input]` | Cross-compile the Rust producer per platform (`--platforms`) into `target/weaveffi/<platform>/` |
 | `weaveffi package [input]` | Build, then write installable artifacts per target to `dist/`: wheels, npm tarballs, gems, an `XCFramework` SwiftPM package, a `.nupkg`, and more |
@@ -240,14 +242,10 @@ updates, and installs the shell completions too.
 | `weaveffi schema` | Print the JSON Schema of the IDL (`--version` prints its version) |
 | `weaveffi completions <shell>` | Print shell completions |
 
-Commands that build a Rust producer take `--profile <name>` (`dev` for
-`generate`, `validate`, and `extract`; `release`, or `[build] profile`, for
-`build` and `package`) and the Cargo feature flags `-F`/`--features`,
-`--all-features`, and `--no-default-features`, which reach every build,
-including the one the API is read from. `build` and `package` skip, with a
-warning, a platform this machine can't build and an artifact whose tool (the
-NDK, Xcode, or the .NET SDK) is missing. They fail if nothing could be built, if
-a build fails (as it does without a C compiler), or with `--strict`.
+Commands that build a Rust producer take `--profile <name>` and Cargo's feature flags.
+`build` and `package` skip, with a warning, what this machine can't build; pass `--strict`
+to fail instead, as CI should. The [CLI reference](docs/src/content/docs/reference/cli.md)
+has every flag.
 
 With a `[project]` table in `weaveffi.toml`, every command works without
 arguments from anywhere in the project:
@@ -303,11 +301,7 @@ compiles and tests.
 
 WeaveFFI is pre-1.0: the IDL schema is `0.13.0` and the C ABI is revision 6,
 and either may change in a minor release. Both changed in every release from 0.23
-to 0.26. Revision 6 is designed to be
-extended additively (new declarations, new callback methods, and new error
-codes don't need a new revision), and every binding checks the revision and
-each declaration's contract before the first call (in C, you call the check
-yourself). See [Stability and
+to 0.26. Revision 6 is designed to be extended without a new revision. See [Stability and
 Versioning](docs/src/content/docs/stability.md) for the policy and the
 [Roadmap](docs/src/content/docs/roadmap.md) for what's next. Some open bugs can
 crash a program or read freed memory, so read the known limitations of each
@@ -319,17 +313,12 @@ The targets come in two tiers that pass the same conformance gate:
   new ABI and IDL features first, and their output is held to the strictest
   review.
 - **Tier 2**: Go, Ruby, Dart, and WebAssembly. These are fully supported and
-  conformance-tested, but may lag Tier 1 on new ABI work. Dart's callbacks [can
-  crash the process](docs/src/content/docs/generators/dart.md#callback-crashes).
+  conformance-tested, but may lag Tier 1 on new ABI work.
 
-Every pull request runs formatting, clippy, and rustdoc checks; the test
-suite and snapshot corpus on Linux, macOS, and Windows; a compile check of
-every snapshot fixture with each language's own toolchain; and an end-to-end
-conformance harness that builds real producers and runs generated consumers
-in all eleven languages on Linux and macOS (and the Python, .NET, and Node.js
-lanes on Windows), asserting that every native object, callback, iterator,
-token, and allocation is released by the end of each run. No test runs on iOS or
-Android; for Android, CI only cross-compiles a library.
+For every pull request, CI builds real libraries and calls them from all eleven languages
+on Linux and macOS (and from Python, .NET, and Node.js on Windows), and checks that
+nothing leaks. No test runs on iOS or Android; for Android, CI only cross-compiles a
+library.
 
 ## Contributing
 

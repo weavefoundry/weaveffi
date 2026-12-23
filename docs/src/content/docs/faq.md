@@ -133,14 +133,10 @@ it, the first call stops a Swift process or panics in Go, and in C nothing is
 checked. [Errors and Memory](/guides/errors-and-memory/#load-time-checks) has the
 details.
 
-The hashes cover declaration names, types, and flags, but not parameter or
-field names, documentation, or the order of the declarations. (The order of
-parameters, fields, enum variants, and callback methods does count.) So editing doc comments or
-renaming a parameter never breaks a deployed binding, and neither does adding a
-function, method, type, or error code, or appending a callback method to its
-interface. In CI, `weaveffi generate --check` catches stale committed bindings
-before they ship. [Change a published
-API](/guides/packaging/#change-a-published-api) lists which changes are safe.
+Adding a function, a method, a type, or an error code never breaks a deployed binding, and
+neither does editing doc comments. [Change a published
+API](/guides/packaging/#change-a-published-api) lists which changes are safe. In CI,
+`weaveffi generate --check` catches stale committed bindings before they ship.
 
 ## Does the CLI parse my Rust source?
 

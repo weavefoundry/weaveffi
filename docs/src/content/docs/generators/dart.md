@@ -443,16 +443,13 @@ For iOS and Android, add the library to the Flutter app's native build yourself
   153](https://github.com/weavefoundry/weaveffi/issues/153)).
 - A callback that throws its domain's class with code 0 is reported as a success ([issue
   155](https://github.com/weavefoundry/weaveffi/issues/155)).
-- A value-returning callback method can only run on the isolate's thread,
-  during a call from Dart. A producer that calls one from its own threads
-  (a worker thread, an async executor) gets a -4 failure instead of a
-  result (see [Threading](#threading)).
 - The producer runs an implementation's value-returning methods only on the OS thread that
-  passed it. The main isolate of a Dart program, and Flutter's root isolate, stay on one
-  thread, but the VM may move another isolate (one started with `Isolate.spawn` or
-  `Isolate.run`) to a different thread between event-loop turns. In such an isolate, pass an implementation and use it within one
-  synchronous stretch of code, or expect its value-returning methods to fail
-  with -4 after an `await`.
+  passed it, and gets a -4 failure from any other (see [Threading](#threading)). The main
+  isolate of a Dart program, and Flutter's root isolate, stay on one thread, but the VM
+  may move another isolate (one started with `Isolate.spawn` or `Isolate.run`) to a
+  different thread between event-loop turns. In such an isolate, pass an implementation
+  and use it within one synchronous stretch of code, or expect its value-returning methods
+  to fail with -4 after an `await`.
 - A wrapper can't be sent to another isolate. Create the object in the isolate
   that uses it.
 - A call that throws while it encodes its arguments leaks the object references it

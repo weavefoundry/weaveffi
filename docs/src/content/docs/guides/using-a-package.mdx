@@ -158,12 +158,12 @@ Before you call anything else, await the package's `init()`.
 </Tabs>
 
 A package contains the library only for the platforms its author built. If yours
-is missing, ask the author to add it. You might find out from the installer (pip
-says that the wheel "is not a supported wheel on this platform") or, in Go, C,
-and C++, from a build that can't find the library.
+is missing, ask the author to add it. You might find out this way:
 
-On Linux, pip also says so when the distribution's glibc is older than the one the
-package needs, or when it uses musl instead, as Alpine does.
+- **Python.** pip says that the wheel "is not a supported wheel on this platform". On
+  Linux, it also says that when your distribution's glibc is older than the one the
+  package needs, or when it uses musl instead, as Alpine does.
+- **Go, C, and C++.** The build can't find the library.
 
 ## Learn your language's conventions
 
@@ -237,11 +237,10 @@ In three languages, your app can't always carry on:
 - **WebAssembly.** The message is `the native library trapped` instead, and every
   later call fails too. Reload the page or restart the process.
 
-A function that declares errors reports a panic as the type in the last column of
-the table above. In Python, Kotlin, .NET, and Dart, a function that declares none
-reports it as a separate type, which catching the table's type misses:
-`InternalError` in Python, `NativeBugException` in Kotlin and .NET, and
-`NativeError` in Dart.
+To catch a panic from a function that declares errors, use the type in the last column of
+[the table above](#learn-your-languages-conventions). Python, Kotlin, .NET, and Dart have
+a separate type for a function that declares none: `InternalError` in Python,
+`NativeBugException` in Kotlin and .NET, and `NativeError` in Dart.
 
 ## Use it from several threads
 

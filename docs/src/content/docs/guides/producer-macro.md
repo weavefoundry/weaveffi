@@ -5,13 +5,10 @@ description: "Reference for WeaveFFI's Rust producer attributes, supported types
 
 A Rust producer is an ordinary library crate. You tag the items you want to
 export with WeaveFFI's attributes, wherever they are in the crate, and call
-`weaveffi::export_runtime!()` once at the crate root. Each attribute emits
-its item's `extern "C"` functions, marshalling every value through the
-audited runtime inside the `weaveffi` crate, so the crate contains no
-`unsafe` glue. Each also embeds a description of its item in the compiled
-library, and the CLI reads the API from there (`weaveffi generate` builds the
-crate first), so the generated bindings describe exactly what the library
-was compiled with.
+`weaveffi::export_runtime!()` once at the crate root. The attributes write the
+`extern "C"` functions, so your crate contains no `unsafe` glue. They also embed a
+description of the API in the compiled library. `weaveffi generate` builds the crate
+and reads it, so the bindings describe exactly what the library was compiled with.
 
 Every example on this page is a region of
 [`examples/macro-tour`](https://github.com/weavefoundry/weaveffi/tree/main/examples/macro-tour),
@@ -65,10 +62,8 @@ Call `export_runtime!()` exactly once, at the crate root:
 It takes no arguments and exports the [runtime
 surface](/reference/abi/#runtime-surface) under the crate's prefix
 (`abi_version`, the error helpers, `alloc`, `run_free`, the cancel token
-functions, and `debug_live`). It also defines the crate's hidden tag type,
-`crate::__weaveffi::Tag`, which every attribute's expansion names, so a crate
-that forgets the call fails to compile at its first exported item with "could not
-find `__weaveffi` in the crate root".
+functions, and `debug_live`). A crate that forgets the call fails to compile at its
+first exported item with "could not find `__weaveffi` in the crate root".
 
 ### One namespace
 
@@ -77,10 +72,8 @@ declaration in any module or file joins the library's one namespace, so every
 exported record, enum, error domain, interface, callback interface, and free
 function needs a name unique across the crate.
 
-Two items with the same name export the same symbols for their
-[contract](/reference/abi/#the-contract) and
-[metadata](/guides/extract/#how-the-api-is-embedded), so the
-build fails with a `symbol ... is already defined` error on the second one.
+If two items have the same name, the build fails with a `symbol ... is already
+defined` error on the second one.
 (`cargo check` doesn't generate symbols, so it doesn't catch this.)
 
 ## The attributes
@@ -104,10 +97,8 @@ comments flow into the IDL and every binding, and
 language's deprecation marker.
 
 Only tagged items are exported; private helpers, `use` items, and state are
-left alone. Each attribute expands on its own, and every value is marshalled
-through its type's traits, so a type is resolved by rustc wherever it's
-declared: in another module, behind a type alias, or (for a custom type) in
-another crate.
+left alone. A type that they use can be declared in another module, behind a type alias,
+or (for a custom type) in another crate.
 
 Some types the macros recognize only as written, so don't hide them behind an alias:
 

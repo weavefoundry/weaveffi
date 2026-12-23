@@ -435,6 +435,3 @@ only Gradle (`gradle assembleRelease` or `gradle jar`). The AAR includes the R8
 - Every call goes through JNA's reflective dispatch, which costs more per
   call than a hand-written JNI binding. A typed-array argument is copied
   twice (the `List` into a primitive array, then into native memory).
-- Kotlin's type system can't express a callback return the producer would
-  reject (a null object for a non-optional `I`, or a malformed record), so
-  those `-3` paths aren't reachable from Kotlin.

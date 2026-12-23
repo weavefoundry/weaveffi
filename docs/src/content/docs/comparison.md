@@ -159,14 +159,16 @@ is ahead of WeaveFFI today.
   [community fork](https://github.com/Choochmeque/autocxx). WeaveFFI doesn't
   parse C++; you describe the surface you want to expose and implement the
   generated header.
-- **WeaveFFI's Wasm target is single-threaded.** The default
+### WeaveFFI's own limits
+
+- **The Wasm target is single-threaded.** The default
   `wasm32-unknown-unknown` build has no threads, so async functions are
   polled inline until they finish. A future that waits on something outside the
   call fails with `-1`, there's little for an `AbortSignal` to cancel, and
   callback-interface methods fire only while a call into the module is on the
   stack. wasm-bindgen's `wasm-bindgen-futures` integrates
   with the JS event loop natively.
-- **WeaveFFI's Dart callbacks don't work on current Dart.** Since Dart 3.14, a
+- **Dart callbacks don't work on current Dart.** Since Dart 3.14, a
   library that declares a callback interface needs an experimental VM flag, so
   its Dart consumers have to stay on 3.13 or earlier. Even there, some ordinary
   uses [crash the process](/generators/dart/#callback-crashes), and a callback that
@@ -207,11 +209,8 @@ WeaveFFI is the right pick when you want:
    call from any thread. Methods can return strings, records, and objects. A
    consumer-side exception reaches the producer as a typed domain error (when
    the method throws one) or through `From<ForeignError>`, which it can
-   propagate to the original caller with `?`. Three targets have limits. In
-   Dart, a method that returns a value runs only on its isolate's thread, and
-   an exception from one that returns nothing doesn't reach the producer. In
-   Node.js, a call from another thread waits for the event loop. WebAssembly
-   has only one thread.
+   propagate to the original caller with `?`. Node.js, Dart, and WebAssembly
+   [have limits](/generators/#capability-matrix).
 5. **Standalone, publishable consumer packages.** Generated packages are
    self-contained; `weaveffi build` cross-compiles a Rust producer per platform
    and `weaveffi package` bundles it into wheels, npm tarballs, gems, an

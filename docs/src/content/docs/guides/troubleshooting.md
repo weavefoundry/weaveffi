@@ -55,7 +55,7 @@ During development, either:
 - set the `{P}_LIBRARY` environment variable to the library's full path, such as
   `KVSTORE_LIBRARY=$PWD/target/debug/libkvstore.dylib`. In PowerShell, write
   `$Env:KVSTORE_LIBRARY = "$PWD\target\debug\kvstore.dll"`. Programs in C, C++, Swift, and
-  Go don't read it; see the end of this section.
+  Go don't read it; see [the next section](#c-c-swift-and-go-cant-find-the-library).
 
 The packages `weaveffi package` writes bundle the library, so an installed package
 usually needs neither. Dart is the exception: a compiled program or a mobile Flutter
@@ -73,24 +73,29 @@ good copy elsewhere. Otherwise, it looks in these places, in order:
 - **Kotlin on a desktop JVM:** `jna.library.path`, the search path, then the copy in
   the JAR. A stale library in either of the first two wins.
 
-**C, C++, Swift, and Go** link the library when they're built, so they need it on
-the linker's and the loader's search paths. On Windows, the loader looks beside the
-program and on `PATH`. On macOS, System Integrity Protection
-strips `DYLD_LIBRARY_PATH` from any process started through a protected binary
-(`/bin/sh`, `/usr/bin/env`, the system `python3`), so prefer an rpath set at link
-time (`-Wl,-rpath,/path/to/lib`) over that variable.
+### C, C++, Swift, and Go can't find the library
 
-A linker that can't find the library says `library 'kvstore' not found` (macOS),
-`cannot find -lkvstore` (Linux), or `cannot open input file 'kvstore.lib'` (Windows).
+These languages link the library when they're built, and load it when the program starts.
+
+**When you build,** a linker that can't find the library says
+`library 'kvstore' not found` (macOS), `cannot find -lkvstore` (Linux), or
+`cannot open input file 'kvstore.lib'` (Windows).
 Pass the library's directory as `-L/path/to/lib`. In Go, put that in `CGO_LDFLAGS`; in
 Swift, run `swift build -Xlinker -L/path/to/lib`. With MSVC, link the import library,
 `kvstore.dll.lib`.
+
+**When the program starts,** the system's loader needs to find the library too. On
+Windows, it looks beside the program and on `PATH`. On macOS and Linux, set an rpath at
+link time (`-Wl,-rpath,/path/to/lib`). On macOS, `DYLD_LIBRARY_PATH` is less reliable,
+because System Integrity Protection strips it from any process started through a protected
+binary (`/bin/sh`, `/usr/bin/env`, the system `python3`).
 
 On macOS, an rpath applies only to a library whose install name starts with
 `@rpath`, as the output of `weaveffi build` does. The library in `target/debug`
 records Cargo's own absolute path, so a program linked against it, or against a
 copy of it, loads that file unless `DYLD_LIBRARY_PATH` names a directory with another
-copy. Link against the output of `weaveffi build` instead. `otool -D` prints a library's install name.
+copy. Link against the output of `weaveffi build` instead. `otool -D` prints a library's
+install name.
 
 ### "the library doesn't export ..._abi_version"
 
@@ -131,13 +136,9 @@ that differs. To fix it:
 3. Run `weaveffi generate --check` in CI so committed bindings can't drift
    from the producer.
 
-A library with declarations the bindings don't know about loads fine.
-
-Before the first call, every binding except C's compares the library with the
-declarations it was generated from. In Swift a mismatch stops the process, and in Go it
-panics, unless you call the [check
-function](/guides/errors-and-memory/#load-time-checks) first. A C program calls
-[`{p}_contract_check()`](/generators/c/) itself.
+A library with declarations the bindings don't know about loads fine. [Load-time
+checks](/guides/errors-and-memory/#load-time-checks) says how to catch this error in each
+language. In Swift and Go, it ends the program unless you call the check function first.
 
 In C, C++, Swift, and Go, which link the library, a missing declaration is an error from
 the linker (`Undefined symbols for architecture arm64`, `undefined reference`, or
@@ -145,12 +146,18 @@ the linker (`Undefined symbols for architecture arm64`, `undefined reference`, o
 `undefined symbol`) instead. The symbol may end in a hash, such as
 `kvstore_contract_dc5ad183936cb6fc`. The comment beside it in the bindings' `kvstore.h`
 names the declaration, here `Store.get`. If the linker reports every symbol, the link
-command doesn't name the library.
+command probably doesn't name the library, or names it before your source files, or the
+library is for another processor.
 
 ### The library implements a different C ABI revision
 
-The load error reports two revision numbers, the bindings' and the library's. The words
-depend on the language:
+The bindings came from one WeaveFFI version's CLI and the library from another
+version's `weaveffi` crate, often because a stale copy of the library was found
+first. Use the same WeaveFFI version for both (compare the `weaveffi`
+dependency in `Cargo.toml` with `weaveffi --version`), rebuild the library,
+regenerate the bindings, and check which copy of the library they load.
+
+The error gives both revision numbers, the bindings' and the library's:
 
 - **Python, Ruby, and .NET:** `ABI mismatch: these bindings expect revision 6`, and then
   the revision that the library reports.
@@ -159,13 +166,9 @@ depend on the language:
 - **Kotlin and Swift:** `implements C ABI revision 5, but these bindings need revision 6`.
 - **Go:** `the linked library implements C ABI revision 5, but these bindings were
   generated for revision 6`.
+- **Dart:** `these bindings expect C ABI revision 6, but the loaded library implements
+  revision 5`.
 - **C++:** `C ABI revision mismatch (header 6, library 5)`.
-
-The bindings came from one WeaveFFI version's CLI and the library from another
-version's `weaveffi` crate, often because a stale copy of the library was found
-first. Use the same WeaveFFI version for both (compare the `weaveffi`
-dependency in `Cargo.toml` with `weaveffi --version`), rebuild the library,
-regenerate the bindings, and check which copy of the library they load.
 
 ## Building a Rust producer
 
@@ -363,7 +366,7 @@ consumer's garbage collector or finalizers to run, and read
 
 | `kind` | Counts | Common cause when non-zero |
 |--------|--------|----------------------------|
-| `0` | objects | a wrapper never closed or disposed, an object a C consumer never passed to `_destroy`, or an object-carrying value buffer freed without being decoded |
+| `0` | object references, one per pointer the consumer holds | a wrapper never closed or disposed, an object a C consumer never passed to `_destroy`, or an object-carrying value buffer freed without being decoded |
 | `1` | callbacks | the producer still holds a callback (for example, a listener subscribed to an object that's still alive) |
 | `2` | iterators | an iteration abandoned early without destroying the iterator |
 | `3` | cancel tokens | a C consumer that never called `{p}_cancel_token_destroy`, or a cancellable call still in flight |

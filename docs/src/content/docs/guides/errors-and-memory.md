@@ -482,23 +482,10 @@ impersonate a domain error.
 ### How the producer sees it
 
 The producer decides what the failure means for the call in progress. Nothing
-unwinds and nothing is deferred. In a Rust producer every callback trait method
-returns `Result<T, E>`, where `E` is [an error domain or an untyped
-error](/guides/producer-macro/#callback-interfaces) that converts from
-`weaveffi::ForeignError`, and the failure arrives as an `Err`:
-
-- When `E` is the method's domain, a typed code arrives as its variant, with
-  the message re-rendered from its fields by the domain's `Display`.
-- Any other failure is converted from a `ForeignError`.
-
-A producer function propagates the failure with `?` into its own error type,
-and that type decides what the original caller sees:
-
-- Mapping `ForeignError` into a variant of the function's domain (the [macro
-  tour](/guides/producer-macro/#callback-interfaces)'s
-  `BookError::ListenerFailed`) keeps the call typed.
-- Returning `ForeignError` itself makes the function `throws: any`, so the
-  caller sees `-1` with the consumer's message.
+unwinds and nothing is deferred. In a Rust producer, the callback's method returns an
+`Err`, and [Callback errors](/guides/producer-macro/#callback-errors) says how to handle
+it. If a function returns the `ForeignError` itself, its own caller sees `-1` with the
+consumer's message.
 
 ### Panics
 
@@ -515,21 +502,10 @@ the Cargo profile, a panic ends the consumer's process.
 ## Leak checks
 
 `{p}_debug_live(kind)` reports how many resources are live, so a test
-harness can assert that a consumer released everything:
-
-| `kind` | Counts |
-|--------|--------|
-| `0` | object references: one per pointer the consumer holds, so a `_clone` counts too |
-| `1` | foreign callbacks |
-| `2` | iterators |
-| `3` | cancel-token references, the consumer's and those of calls in flight |
-| `4` | runs: returned runs, error messages and payloads not yet cleared, and `{p}_alloc` runs not yet freed or adopted |
-| `-1` | nothing; returns `1` when the producer counts at all and `0` when it doesn't |
-
-Kind `-1` lets a harness tell "nothing is live" from "nothing is counted." A
-Rust producer counts only with the `weaveffi` crate's `leak-check` feature;
-without it every kind returns `0`. A consumer that keeps a failed error around
-without clearing it shows up as a live run.
+harness can assert that a consumer released everything. A Rust producer counts only with
+the `weaveffi` crate's `leak-check` feature; without it every kind returns `0`. [Finding
+leaks](/guides/troubleshooting/#finding-leaks) lists the kinds and the usual cause of each
+leak.
 
 ## Thread safety
 

@@ -65,19 +65,10 @@ cargo run -- generate samples/kvstore -o bindings
 
 ### Snapshot tests
 
-Snapshot tests (`crates/weaveffi-cli/tests/snapshots.rs`) render every
-registered target for every fixture in `crates/weaveffi-cli/tests/fixtures/`
-and pin the exact output for the `kitchen_sink` fixture, file by file, using
-[`cargo-insta`](https://insta.rs/). Fixed files (runtimes, package
-manifests, and READMEs, listed per target by `Target::fixed_files`) aren't
-snapshotted, and a target's copy of the C header is asserted byte-equal to
-the C target's own header instead. The other fixtures are covered by the
-fixture compile checks, the determinism test, and targeted assertions in
-each target's unit tests (`tests.rs`, or `mod.rs` for C), which should test only
-target-specific naming, escaping, and configuration, not what the snapshot
-already pins. When
-output changes on purpose, write the new output to `.snap.new` files, then review
-it (`a` accepts, `r` rejects, and `s` skips):
+Snapshot tests (`crates/weaveffi-cli/tests/snapshots.rs`) pin the exact output of every
+target for the `kitchen_sink` fixture, file by file, using
+[`cargo-insta`](https://insta.rs/). When output changes on purpose, write the new output
+to `.snap.new` files, then review it (`a` accepts, `r` rejects, and `s` skips):
 
 ```bash
 cargo insta test --workspace
@@ -94,6 +85,13 @@ Review every diff. Commit accepted `.snap` files in the same commit as the
 code that produced them, and never commit `.snap.new` files; CI rejects
 pending snapshots. If you rename or remove a generated file, delete its old snapshot
 yourself, because CI doesn't notice one that no test uses.
+
+Snapshots leave out each target's fixed files (runtimes, package manifests, and READMEs,
+listed by `Target::fixed_files`) and its copy of the C header, which must equal the C
+target's own. The other fixtures have no snapshots, but the [fixture compile
+checks](#fixture-compile-checks) cover them. In a target's unit tests (`tests.rs`, or
+`mod.rs` for C), test its naming, escaping, and configuration, not what the snapshot
+already pins.
 
 ### The JSON Schema
 
@@ -213,17 +211,7 @@ in preview.
 ## Adding a new generator
 
 Read the [architecture guide](docs/src/content/docs/architecture.mdx) first; its "Adding a
-generator" section is the checklist. In short: add
-`crates/weaveffi-cli/src/targets/<lang>/` implementing `Target` (rendering
-from the bindings stored on the model, dispatching each value on its
-`Crossing` from `codegen/values.rs`, and using the shared emitters in
-`codegen/`), register
-it with one entry in `REGISTRY` in `crates/weaveffi-cli/src/targets/mod.rs`
-(which also adds it to `--target`, the config tables, and the determinism
-tests), update the other lists of targets that the checklist names, add
-`scripts/fixtures/<lang>.sh` and `conformance/<lang>/` and list the target in the
-CI matrices and in `TARGETS` and `LANGS` in `xtask/src/main.rs` (a test checks
-these against the registry), and document it, with its tier, under `docs/src/content/docs/generators/`.
+generator" section is the checklist.
 
 ## Fuzzing
 
@@ -376,12 +364,13 @@ feat!: switch JS generator from callbacks to Promises
 - The release also publishes the docs. Don't push to `main` until they're up, because a
   push can cancel a docs run that's still waiting.
 
-If a release stops partway:
+### If a release stops partway
 
 - **A crate didn't publish:** rerun the failed job, which skips the crates that did. If
   the fix needs a commit, merge it from a branch whose name starts with `release-plz-`.
-  Other merges don't publish.
-- **Every crate is published, but there's no GitHub release:** a rerun may not make one.
+  Other merges don't publish. Don't merge anything else first, because release-plz takes
+  that pull request for its own, and can overwrite or close it.
+- **Every crate is published, but there's no GitHub release:** a rerun doesn't make one.
   Run `gh release create v{version} --target <commit> --title v{version} --notes "<notes>"`
   with the release commit and its changelog entry.
 - **The binaries or the Homebrew formula failed:** rerun the failed jobs. After 30 days,
@@ -408,19 +397,6 @@ If a release stops partway:
   - `perf/<short-desc>`
   - `build/<short-desc>`
 
-Examples:
-
-```text
-feat/struct-codegen
-fix/swift-string-ownership
-docs/contributing-guidelines
-ci/add-wasm-workflow
-build/update-clap
-refactor/extract-template-engine
-test/calculator-fixtures
-fix/android-load-crash
-```
-
 ## CI
 
 - **CI** (`ci.yml`): formatting, clippy, rustdoc, and a build of
@@ -436,7 +412,9 @@ fix/android-load-crash
   (`scripts/package-smoke.sh`) on Linux and macOS.
 - **Quality** (`quality.yml`): `cargo deny`, `cargo audit`, `cargo machete`,
   coverage with `cargo llvm-cov`, and the docs link check.
-- **Docs** (`docs.yml`): builds and deploys the Starlight docs site (with the playground) and rustdoc, under `/dev/` from `main` and under `/v<major>.<minor>/` (and, for the newest release, the site root) from a release tag. A docs change reaches the site root with the next release.
+- **Docs** (`docs.yml`): builds and deploys the docs site and rustdoc. A push to `main`
+  updates `/dev/`. A release updates `/v<major>.<minor>/` and, if it's the newest, the
+  site root, so a docs change reaches the root with the next release.
 - **Bench** (`bench.yml`): a weekly sampled benchmark run, uploaded as an
   artifact. Pull requests run each benchmark once in `ci.yml`.
 - **Fuzz** (`fuzz.yml`): a daily 60-second run of every fuzz target from a

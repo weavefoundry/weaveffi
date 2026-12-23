@@ -491,10 +491,6 @@ every count is 0. Wrappers you don't close are released by cleanups, so run
 - A call that panics while it encodes its arguments leaks the object references it
   had already encoded. An example is a list with an open object and then a closed one
   ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)).
-- The library is bound at link time, so there's no run-time override of
-  which library file loads beyond the platform loader's search path, and
-  `Check` reports a mismatched library only after the program has linked
-  and started.
 - Some names don't compile:
   - a type named `Error`, `Check`, `DebugLive`, `List`, `Map`, or `Optional`, or one
     that matches another generated name, such as `NewStore` beside an interface

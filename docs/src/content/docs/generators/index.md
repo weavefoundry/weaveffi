@@ -7,15 +7,14 @@ WeaveFFI ships eleven generators, one per target. Open your language's page from
 [capability matrix](#capability-matrix) for its setup, type mapping, errors, and known
 limits.
 
-Every generator implements the whole IDL (schema 0.13.0) on C ABI revision 6: records,
-C-style and rich enums, reference-counted objects in every position, callback interfaces,
-optionals, lists, maps, open error domains and `throws: any`, async functions with
-cancellation, and lazy iterators. Each one writes a tree under `{target}/` in the output
-directory that builds with the language's normal tooling, takes its names from the
-library's [identity](/reference/naming/#identity), and checks the library against the
-bindings: the ABI revision, and the [contract](/reference/abi/#the-contract) of every
-declaration. (The matrix says how each target reports a mismatch, and [Terms](#terms)
-explains the names in braces.)
+Every generator implements the whole IDL (schema 0.13.0) on C ABI revision 6. Each one
+writes a tree under `{target}/` in the output directory that builds with the language's
+normal tooling, and takes its names from the library's
+[identity](/reference/naming/#identity). ([Terms](#terms) explains the names in braces.)
+
+The bindings also check the library against the declarations they were generated from: the
+ABI revision, and the [contract](/reference/abi/#the-contract) of every declaration. The
+matrix says how each target reports a mismatch.
 
 A target reaches the native library, `{library}`, in one of two ways:
 
@@ -81,13 +80,10 @@ Notes that apply across targets:
   - WebAssembly has only one thread, so a callback runs only during a call into the
     module.
 - **Failed callbacks.** An implementation that raises a code of the method's own
-  domain reports it with its fields. Any other failure is untyped: `-1` with its
-  message, or `-4` from a method that declares no errors. (In Go, a panic is
-  always `-4`; in Dart, a void method's exception never reaches the library.)
-  Whichever code the binding set, a Rust producer receives an untyped failure as
-  a `ForeignError` with code `-4` (`-3` for a returned value it can't accept).
-  It reports the failure to its own caller as one of its domain's codes, or as
-  `-1` from a `throws: any` function.
+  domain reports it with its fields. Any other failure is untyped, and the library
+  decides what it means for the call in progress. (In Dart, a void method's exception
+  never reaches the library.) See [When a callback
+  fails](/guides/errors-and-memory/#when-a-callback-fails).
 - **Async.** A cancelled call raises a cancellation error. Go
   and Ruby block the calling goroutine or thread while the native work runs
   elsewhere. See [Async and Cancellation](/guides/async/).

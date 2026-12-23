@@ -85,7 +85,7 @@ export default defineConfig({
       disable404Route: true,
       title: siteTitle,
       description:
-        'Generate idiomatic, type-safe bindings for eleven languages from one API definition over a stable C ABI.',
+        'Generate idiomatic, type-safe bindings for eleven languages from one API definition over a shared C ABI.',
       favicon: '/favicon.svg',
       logo: {
         src: './src/assets/logo.svg',

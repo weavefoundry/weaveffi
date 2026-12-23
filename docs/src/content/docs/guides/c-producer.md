@@ -9,6 +9,13 @@ or anything else, you write an [IDL](/reference/idl/), generate a header from
 it, and implement what the header declares. This guide covers the parts that
 take care: who owns each value, and what the consumer is promised.
 
+If you already have a library, WeaveFFI doesn't read its headers or bind its
+functions as they are. Describe the API you want in an IDL, implement each
+function in the generated header as a short wrapper that calls your library, and
+compile the wrappers and the library into one shared library. For C++, read
+about the rules here, then see
+[Wrapping a C++ library](#wrapping-a-c-library).
+
 [Getting Started](/getting-started/#implementing-an-idl-in-c) walks through the
 smallest C producer, from the IDL to a call from Python. Start there if you
 haven't built one.
@@ -24,13 +31,6 @@ instead of joining them.
 
 Each library also needs about 80 lines of runtime functions, which [you can
 copy](#the-runtime-surface).
-
-If you already have a library, WeaveFFI doesn't read its headers or bind its
-functions as they are. Describe the API you want in an IDL, implement each
-function in the generated header as a short wrapper that calls your library, and
-compile the wrappers and the library into one shared library. For C++, read
-about the rules here, then see
-[Wrapping a C++ library](#wrapping-a-c-library).
 
 ## The API
 
