@@ -366,12 +366,12 @@ thread-safe; `ctypes` acquires the GIL first.
 - **Returns.** A method may return any type but an iterator or a callback
   interface. A number is checked for its type and range, so a wrong return is
   reported as a failure rather than truncated. An enum is checked only as an
-  `i32`; the producer rejects a value the enum doesn't declare. A `bool` goes by the
-  value's truthiness, so a method that forgets to return means `False`. An
-  optional scalar crosses as its `_Opt{Prim}`, and an object as a fresh strong
-  reference the producer adopts (`None` is allowed only for `I?`). A `str`,
-  `bytes`, typed array, or buffered value is copied into a run allocated with
-  `{p}_alloc`, which the producer adopts.
+  `i32`; the producer rejects a value the enum doesn't declare. A `bool` goes
+  by the value's truthiness, so a method that forgets to return means `False`.
+  An optional scalar crosses as its `_Opt{Prim}`, and an object as a fresh
+  strong reference the producer adopts (`None` is allowed only for `I?`). A
+  `str`, `bytes`, typed array, or buffered value is copied into a run allocated
+  with `{p}_alloc`, which the producer adopts.
 - **Errors.** Nothing unwinds through C. A method declared `throws: KvError`
   may raise that domain's codes, which reach the producer with their fields; a
   Rust producer decodes them into its typed error, so the original caller sees
