@@ -28,8 +28,10 @@ and need no compiler (Go is the exception, because cgo needs one). Send them to
 :::note[Is your library in C or C++?]
 `weaveffi build`, and `package` without `--binaries`, compile only Rust crates. Build each
 platform with your own tools, put each library where [`build` would](#build), such as
-`prebuilt/linux-x64/libkvstore.so`, and run `weaveffi package --binaries prebuilt`. From
-[Package](#package) on, most of this page applies to you too.
+`prebuilt/linux-x64/libkvstore.so`, and run `weaveffi package --binaries prebuilt`. If you
+have no `weaveffi.toml`, name the IDL too, as in
+`weaveffi package kvstore.yml --binaries prebuilt`. From [Package](#package) on, most of
+this page applies to you too.
 :::
 
 :::caution[Start a release from empty directories]

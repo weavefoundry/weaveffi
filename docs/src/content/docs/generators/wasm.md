@@ -79,12 +79,16 @@ Configuration](/guides/config/#generatorstarget)):
 The package adds JavaScript functions to the module's function table (for async
 completions and callback methods), so the module needs an exported, growable
 table. `weaveffi build` passes the linker flags for that itself. If you run Cargo
-yourself, pass them too:
+yourself, pass them too, and ask for a `cdylib`, because a plain `cargo build` writes no
+`.wasm` file unless the crate sets that `crate-type`:
 
 ```bash
 RUSTFLAGS="-C link-arg=--export-table -C link-arg=--growable-table" \
-  cargo build --release --target wasm32-unknown-unknown
+  cargo rustc --lib --crate-type cdylib --release \
+  --target wasm32-unknown-unknown
 ```
+
+The module is `target/wasm32-unknown-unknown/release/{library}.wasm`.
 
 Without those flags, `init()` and simple calls work, but the first callback or
 async call fails with `failed to grow table` or a message that the module doesn't
@@ -95,10 +99,10 @@ export `__indirect_function_table`.
 If someone gave you a package, see [Using a
 Package](/guides/using-a-package/#install-it) for how to install it.
 
-Install the generated directory like any other package (`npm install ./wasm`)
-and put the module next to its `index.js`. Then await `init()`, which loads the
-module. Until its promise resolves, every other call throws `kvstore: call init()
-before using the bindings`:
+Install the generated directory like any other package
+(`npm install ./bindings/wasm`) and put the module next to its `index.js`. Then await
+`init()`, which loads the module. Until its promise resolves, every other call throws
+`kvstore: call init() before using the bindings`:
 
 ```js
 import { init, Store } from 'kvstore';

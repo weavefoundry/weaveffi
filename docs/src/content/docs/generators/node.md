@@ -76,7 +76,7 @@ and npm fetches koffi (which ships prebuilt binaries for every platform it
 supports):
 
 ```bash
-npm install ./node
+npm install ./bindings/node
 ```
 
 Importing the package loads the library. If the `{P}_LIBRARY` environment
