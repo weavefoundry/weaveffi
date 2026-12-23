@@ -500,10 +500,13 @@ The rules:
   `drawing.yml` imported it too) is read once. An import chain that leads
   back to a file already in the chain is an error (`import cycle`).
 - Names are unique across all the files, exactly as in one document.
-- A diagnostic points into the file that declares the offending item, except
-  that a symbol collision, or a name that two imported files both declare, has
-  no location yet ([issue
-  122](https://github.com/weavefoundry/weaveffi/issues/122)).
+- A diagnostic points into the file that declares the offending item, with a few
+  exceptions. A symbol collision has no location. When a name declared in an imported
+  file is a duplicate, invalid, or reserved, the location is missing or points to
+  another use of the name in the root document ([issue
+  122](https://github.com/weavefoundry/weaveffi/issues/122)). A syntax error in an
+  imported file shows the right line, but the root document's name ([issue
+  147](https://github.com/weavefoundry/weaveffi/issues/147)).
 - `weaveffi generate`, `validate`, and `generate --check` read the root
   document with every file it imports, so the bindings, the contract, and
   the drift check cover the whole API.
@@ -547,8 +550,8 @@ every violation in one pass, with two exceptions: a document with an unsupported
 `version` reports only `UnsupportedSchemaVersion`, and C symbol collisions are
 checked once every other rule passes. Each violation comes with a message, a
 suggestion, and, where possible, the place in the file that declares the item.
-`--format json` emits the same diagnostics, each with a `code` field naming the
-error alongside its own fields; `--warn` adds advisory warnings.
+`--format json` emits the same diagnostics without the place in the file, each with a
+`code` field naming the error alongside its own fields; `--warn` adds advisory warnings.
 
 The rules in brief:
 
@@ -635,8 +638,7 @@ For example, a free function that collides with a method:
 
 A file that can't be read, has no IDL extension, fails to parse, closes an
 import cycle, or is an import with an unsupported schema version is reported
-before validation, with the file's name. `--format json` gives these the code
-`LoadError`.
+before validation. `--format json` gives these the code `LoadError`.
 
 ### Warnings
 

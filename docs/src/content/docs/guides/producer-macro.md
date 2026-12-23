@@ -158,6 +158,13 @@ argument for the call. A `&[T]` of a typed-array element reads the caller's
 array in place, except `&[usize]` and `&[isize]`, which are converted into a
 copy.
 
+:::caution[Don't keep a borrowed argument]
+`&'static str` and `&'static self` compile, but the reference is valid only for the
+call or, for `self`, while the object is alive. Code that keeps one reads freed memory
+([issue 146](https://github.com/weavefoundry/weaveffi/issues/146)). To keep a value, take a
+`String`, or `self: Arc<Self>`.
+:::
+
 ### Rejected arguments
 
 An argument that fails a check in the table fails the call with `-3` and a
@@ -178,6 +185,7 @@ use instead. This is what to use for common ones:
 |---|---|
 | a returned `&str`, `Cow<str>`, or `Arc<str>` | `String` |
 | a returned `&T` of an interface | `Arc<T>`, with the object stored as an `Arc` |
+| a returned `Option<T>` or `Vec<T>` of an interface | `Option<Arc<T>>` or `Vec<Arc<T>>` |
 | `&[&str]` | `&[String]` |
 | an explicit lifetime (`fn f<'a>`) | an elided one (`&str`) |
 | a record that borrows | a record that owns its fields |
@@ -459,8 +467,9 @@ exported because their `impl` block has no attribute:
 
 The rules:
 
-- The trait isn't generic, and has at least one method. The receiver is `&self`,
-  and methods are synchronous. Declare it `Send + Sync`, so your crate can keep an
+- The trait isn't generic, has at least one method, and has no associated types or
+  constants. It can't require a trait that the generated implementation lacks, such as
+  `Debug`. The receiver is `&self`, and methods are synchronous. Declare it `Send + Sync`, so your crate can keep an
   implementation and call it from any thread; the macro doesn't check.
 - Parameters may be any value type, borrowed (`&str`, `&Contact`) or owned.
   Strings, bytes, typed arrays, and buffered values are lent to the consumer
@@ -468,8 +477,10 @@ The rules:
   consumer, so it's spelled `Arc<T>` (or `Option<Arc<T>>`). `&mut`
   parameters are rejected.
 - Every method returns `Result<T, E>`, because the consumer's implementation
-  can fail, and `E` must implement `From<weaveffi::ForeignError>`. `T` is
-  `()` or any value type, including an object (`Arc<T>`, or
+  can fail. `E` is a `#[weaveffi::error]` domain that implements
+  `From<weaveffi::ForeignError>`, or an untyped error: `weaveffi::ForeignError`,
+  `weaveffi::Error`, `Box<dyn std::error::Error>` (with or without `Send + Sync`), or
+  `anyhow::Error`. `T` is `()` or any value type, including an object (`Arc<T>`, or
   `Option<Arc<T>>` when the consumer may return none). A plain `T` is a
   compile error, and so is an alias such as `std::io::Result<T>` (which an exported
   function may return). The consumer allocates a returned run with
@@ -487,7 +498,7 @@ The error type decides what the method throws:
   included, and it arrives as that typed variant, its message rendered by your
   `Display` from the fields. Any other consumer failure (an untyped exception,
   a code `E` doesn't declare) reaches `E` through `From<ForeignError>`.
-- When `E` is anything else (`ForeignError` itself, as in `on_change`), the
+- When `E` is an untyped error (`ForeignError` itself, as in `on_change`), the
   method is `throws: any`, and every consumer failure goes through
   `From<ForeignError>`.
 
@@ -675,6 +686,7 @@ Each rejection is a compile error on the offending item.
 
 | Source | Why |
 |--------|-----|
+| `#![forbid(unsafe_code)]` in the crate | the generated functions need unsafe code; `#![deny(unsafe_code)]` works, and still covers your own |
 | a crate without `weaveffi::export_runtime!()` | every expansion names the crate's tag type, which the call defines |
 | a generic function, `impl` block, or type | each exported item has one C shape |
 | `#[weaveffi::export]` on a trait `impl`, or on anything but a `fn` or an `impl` | export an interface's inherent `impl` block |
@@ -688,7 +700,7 @@ Each rejection is a compile error on the offending item.
 |--------|-----|
 | a parameter that isn't a plain name (a pattern) | each parameter becomes one named C slot |
 | a method parameter named `this`, or some parameters named `a0`, `a1`, and so on | the names clash with the macro's own ([issue 135](https://github.com/weavefoundry/weaveffi/issues/135)); rename the parameter |
-| a function or method with a raw name (`r#match`) | it doesn't link ([issue 136](https://github.com/weavefoundry/weaveffi/issues/136)); use another name |
+| a function, method, type, variant, callback method, or error field with a raw name (`r#match`) | it fails to link or to validate, or the bindings don't compile ([issue 136](https://github.com/weavefoundry/weaveffi/issues/136)); use another name |
 | `&mut T`, `*const T`, `*mut T` parameters | take `&T` or a value and return the result; declare a pointee as an interface |
 | `Box<dyn Trait>` | callbacks are shared: take `Arc<dyn Trait>` |
 | a `CancelToken` that isn't the last parameter of an `async fn` | cancellation belongs to async calls |
@@ -700,7 +712,7 @@ Each rejection is a compile error on the offending item.
 |--------|-----|
 | an interface method on `self` or `&mut self` | use `&self` or `self: Arc<Self>` with interior mutability |
 | an interface that isn't `Send + Sync` | objects are shared across threads; the compiler names the field's type |
-| a callback method that's `async`, takes `&mut` parameters, or returns a plain `T` | return `Result<T, E>` with `E: From<weaveffi::ForeignError>` |
+| a callback method that's `async`, takes `&mut` parameters, or returns a plain `T` | return `Result<T, E>`, where `E` is one of the [errors a callback may use](#callback-interfaces) |
 | a callback trait without methods | its vtable needs at least one entry |
 
 ### Records, enums, errors, and custom types
