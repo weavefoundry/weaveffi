@@ -1,7 +1,5 @@
----
-title: "Samples and Examples"
-description: "Tour of the tested documentation examples and the calculator, codec, and kvstore conformance samples."
----
+--- title: "Samples and Examples" description: "Tour of the tested documentation
+examples and the calculator, codec, and kvstore conformance samples." ---
 
 The repository has two sets of producers. The **examples** in `examples/`
 are the code these docs show: small crates whose tests call their C
@@ -15,7 +13,7 @@ functions, and IDL documents a test validates. The **samples** in
 |---------|------------|-----------|
 | [`examples/getting-started`](https://github.com/weavefoundry/weaveffi/tree/main/examples/getting-started) | The [Getting Started](/getting-started/) producer (`add`, `div` with a typed error, `greet`) and its C consumer, `main.c` | `cargo test -p mathlib`: the C functions through an `extern "C"` block, and a check that the README's quickstart repeats the crate's source |
 | [`examples/macro-tour`](https://github.com/weavefoundry/weaveffi/tree/main/examples/macro-tour) | One of each producer attribute, for [the producer macro guide](/guides/producer-macro/): functions, typed and untyped errors, records and enums, custom types, an interface with an iterator, a callback interface, and async calls with cancellation | `cargo test -p macro-tour` (and `--features admin`): the C functions the attributes generate, including a callback interface implemented with a hand-built vtable and a cancelled async call |
-| [`examples/idl`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl) | The IDL documents the [IDL reference](/reference/idl/) includes (`contacts.yml`, the multi-file `drawing/`, and the rejected documents), and the `greeter` project with its C producer, `greeter.c` | `cargo test -p idl-examples`: every document validates, and every rejected one fails with the code it's named after |
+| [`examples/idl`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl) | The IDL documents the [IDL reference](/reference/idl/) includes (`contacts.yml`, the multi-file `drawing/`, and the rejected documents), and two projects with producers written in C: `greeter` for [Getting Started](/getting-started/#implementing-an-idl-in-c) and `notebook` for [the C producer guide](/guides/c-producer/) | `cargo test -p idl-examples`: every document validates, and every rejected one fails with the code it's named after. The `c-examples` conformance lane builds and calls both C producers |
 
 ## Samples
 

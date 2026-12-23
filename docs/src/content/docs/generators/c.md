@@ -1,7 +1,6 @@
----
-title: "C"
-description: "Call a WeaveFFI library from C: the generated header and value-buffer helpers, linking, load-time checks, ownership, errors, async calls, and callbacks."
----
+--- title: "C" description: "Call a WeaveFFI library from C: the generated
+header and value-buffer helpers, linking, load-time checks, ownership, errors,
+async calls, and callbacks." ---
 
 The C target emits the canonical header for a library's [C
 ABI](/reference/abi/) (revision 6). Every other target binds to the symbols it
@@ -95,10 +94,13 @@ the `c/` directory and link the producer's library:
 cc -std=c11 -I bindings/c app.c -L target/release -lkvstore -o app
 ```
 
-The program links the library when it's built, and the platform's dynamic
-loader finds it when the program starts (through an rpath, `LD_LIBRARY_PATH`,
-`DYLD_LIBRARY_PATH`, or `PATH`). The `{P}_LIBRARY` variable that other targets
-honor doesn't apply; a C program that wants it calls `dlopen` itself.
+The program links the library when it's built, and the platform's dynamic loader
+finds it when the program starts (through an rpath, `LD_LIBRARY_PATH`,
+`DYLD_LIBRARY_PATH`, or `PATH`). On macOS the program records the library's own
+install name, so build a hand-written producer with `-install_name
+@rpath/lib{library}.dylib` if you want an rpath to find it. The `{P}_LIBRARY`
+variable that other targets honor doesn't apply; a C program that wants it calls
+`dlopen` itself.
 
 Every C identifier starts with the prefix (`kvstore_`, or `KVSTORE_` for
 macros), so any number of WeaveFFI libraries link into one program without
@@ -551,9 +553,9 @@ See [Packaging](/guides/packaging/).
 ## Leak counters
 
 `{p}_debug_live(kind)` reads the library's live-resource counters, for tests
-that check a consumer releases everything: live objects (0), callbacks (1),
-iterators (2), cancel tokens (3), and runs (4). Kind -1 returns 1 when the
-library counts at all (a Rust producer needs the `weaveffi` crate's
+that check a consumer releases everything: object references (0), callbacks
+(1), iterators (2), cancel-token references (3), and runs (4). Kind -1 returns 1
+when the library counts at all (a Rust producer needs the `weaveffi` crate's
 `leak-check` feature); otherwise every kind returns 0. See [Leak
 checks](/guides/errors-and-memory/#leak-checks).
 
@@ -592,12 +594,10 @@ producer owns every run it hands out and adopts every run a consumer allocates,
 so `{p}_run_free`, `{p}_error_clear`, `{p}_error_free`, and the adoption of a
 callback's returned run must all use the allocator `{p}_alloc` uses.
 
-When the API includes callbacks, honor `{P}_VTABLE_THREAD_AFFINE` and accept
-short vtables (see [Callback interfaces](#callback-interfaces)).
-
-See [Getting Started](/getting-started/#implementing-an-idl-in-c) and
-[`conformance/c/producer.c`](https://github.com/weavefoundry/weaveffi/blob/main/conformance/c/producer.c)
-for a complete working example.
+[Getting Started](/getting-started/#implementing-an-idl-in-c) builds a small
+producer from start to finish. [Writing a Producer in C](/guides/c-producer/)
+covers the rest: decoding and returning records, reference-counted objects,
+callbacks, iterators, and async functions, with a tested example of each.
 
 ## Known limitations
 

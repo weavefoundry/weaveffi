@@ -1,7 +1,6 @@
----
-title: "C ABI Contract"
-description: "Normative specification for WeaveFFI C ABI revision 6: C types, signatures, contract hashes, runtime symbols, ownership, callbacks, and async."
----
+--- title: "C ABI Contract" description: "Normative specification for WeaveFFI C
+ABI revision 6: C types, signatures, contract hashes, runtime symbols,
+ownership, callbacks, and async." ---
 
 This page is the normative description of the WeaveFFI C ABI, **revision 6**.
 The producer macros implement it, the C generator renders it as a header,
@@ -126,6 +125,10 @@ the same identifier, or one falls in a reserved family: `{p}_contract_*`, and
 the buffer header's `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`, and
 `{p}_bytes_*`. The buffer header names its optional, list, and map codecs
 `{p}_buf_{stem}` (`{p}_buf_list_i32`), and those exact names are reserved too.
+Validation misses a few of the header's names ([issue
+84](https://github.com/weavefoundry/weaveffi/issues/84)): don't name a function
+`str`, `bytes`, `reader`, or `writer`, or end its name with a type's name and
+`_take`.
 [Validation](/reference/idl/#validation) lists every reserved name.
 
 ## Load-time checks
@@ -321,13 +324,13 @@ alignment 8, so it can be read in place as any element type.
 
 ### Leak counters
 
-`{p}_debug_live(kind)` reports live resources for leak checks: `0` objects,
-`1` foreign callbacks, `2` iterators, `3` cancel tokens, `4` runs (returned
-and allocated ones not yet freed or adopted). Kind `-1` returns `1` when the
-producer counts at all and `0` when it doesn't, so a harness can tell
-"nothing is live" from "nothing is counted"; an unknown kind returns `0`. A
-Rust producer counts only with the `leak-check` feature; without it every
-kind but `-1` returns `0`.
+`{p}_debug_live(kind)` reports live resources for leak checks: `0` object
+references, `1` foreign callbacks, `2` iterators, `3` cancel-token references,
+`4` runs (returned and allocated ones not yet freed or adopted). Kind `-1`
+returns `1` when the producer counts at all and `0` when it doesn't, so a
+harness can tell "nothing is live" from "nothing is counted"; an unknown kind
+returns `0`. A Rust producer counts only with the `leak-check` feature; without
+it every kind, `-1` included, returns `0`.
 
 ## Errors
 
@@ -368,7 +371,8 @@ What a callable may report depends on its `throws`:
 
 - **No `throws`.** Only runtime codes. A non-zero code is a producer bug or a
   failed callback; consumers trap on it rather than report a typed error (see
-  [Errors and Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel)).
+  [Errors and
+  Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel)).
 - **`throws: {Domain}`.** The domain's positive codes plus runtime codes.
   **Domains are open**: a consumer that receives a positive code it wasn't
   generated with (the producer gained a code since) maps it to the domain's
@@ -587,5 +591,8 @@ messages and payloads of its errors, `{p}_alloc`, `{p}_run_free`,
 returned. The producer also honors `{P}_VTABLE_THREAD_AFFINE` and accepts
 [short vtables](#open-vtables). When building the library, define
 `{P}_BUILD` so the header's `{P}_API` macro exports symbols on Windows.
-[`conformance/c/producer.c`](https://github.com/weavefoundry/weaveffi/blob/main/conformance/c/producer.c)
-is a complete example.
+
+Where this page says that the runtime guarantees something, such as an async
+call that completes exactly once, a hand-written producer makes that guarantee
+itself. [Writing a Producer in C](/guides/c-producer/) shows how, with a tested
+example of every feature.

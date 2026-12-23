@@ -9,7 +9,12 @@ use weaveffi_model::pkg::Identity;
 use weaveffi_model::validate::{validate, ValidationDiagnostics};
 
 /// The documents that must validate (each with the files it imports).
-const ACCEPTED: &[&str] = &["contacts.yml", "drawing/drawing.yml", "greeter/greeter.yml"];
+const ACCEPTED: &[&str] = &[
+    "contacts.yml",
+    "drawing/drawing.yml",
+    "greeter/greeter.yml",
+    "notebook/notebook.yml",
+];
 
 /// Files only ever read as another document's import.
 const IMPORTED: &[&str] = &["drawing/shapes.yml", "drawing/units.yml"];

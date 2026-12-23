@@ -1,6 +1,5 @@
----
-title: "Getting Started"
-description: "Build a Rust or C producer library, generate bindings, call it from C and Python, and package it for distribution."
+--- title: "Getting Started" description: "Build a Rust or C producer library,
+generate bindings, call it from C and Python, and package it for distribution."
 ---
 
 import { Tabs, TabItem } from '@astrojs/starlight/components';
@@ -92,7 +91,8 @@ objects, callbacks, iterators, async functions, and custom types.
 
 ## Configure and generate
 
-Run `weaveffi init` in the crate. It writes a `weaveffi.toml` whose
+Run `weaveffi init` in the directory that holds the crate's `Cargo.toml`. It
+writes a `weaveffi.toml` whose
 `[project]` table points at the crate itself, then lists anything the crate
 still needs (the `weaveffi` dependency, an exported item, the
 `export_runtime!` call):
@@ -125,9 +125,9 @@ IDL (see [Library Mode](/guides/extract/)).
 
 The output has one directory per target: the C target writes
 `bindings/c/mathlib.h`, and the Python target writes an installable package
-named `mathlib`. Run `weaveffi generate` again after any change: it rewrites
-only the files whose contents changed, and removes files a previous run wrote
-that it no longer produces. It tracks them in the generation records under
+named `mathlib`. Run `weaveffi generate` again after you change the API: it
+rewrites only the files whose contents changed, and removes files a previous run
+wrote that it no longer produces. It tracks them in the generation records under
 `bindings/.weaveffi/`, so commit those with the bindings.
 
 ## Call it from C
@@ -187,6 +187,23 @@ try:
     mathlib.div(1, 0)
 except mathlib.MathError as e:
     print(e)                      # (1) division by zero
+```
+
+The installed package has its own copy of the library. After you change the
+crate, even just a function's body, refresh both copies:
+
+```bash
+weaveffi generate --dev
+pip install ./bindings/python
+```
+
+If you commit the bindings, ignore the copied library and pip's build output:
+
+```text title=".gitignore"
+/bindings/python/build/
+/bindings/python/*.egg-info/
+/bindings/python/mathlib/libmathlib.*
+/bindings/python/mathlib/mathlib.dll
 ```
 
 On import the package checks the library's ABI revision and every declaration's
@@ -262,11 +279,6 @@ allocator for every run it hands out (8-aligned, and released by
 {{#include ../../examples/idl/greeter/greeter.c:runtime}}
 ```
 
-The [C ABI contract](/reference/abi/#producers-in-other-languages) lists what a
-hand-written producer owes its consumers, including the rule for [thread-affine
-callbacks](/guides/errors-and-memory/#thread-affine-callbacks) once the API has
-callback interfaces.
-
 Build it as `libgreeter.so` (`libgreeter.dylib` on macOS, `greeter.dll` on
 Windows; the commands below use the Linux name). Because the file defines
 `GREETER_BUILD` before it includes the header, the header's `GREETER_API`
@@ -275,6 +287,9 @@ exports the symbols on Windows too:
 ```bash
 cc -shared -fPIC -I bindings/c greeter.c -o libgreeter.so
 ```
+
+On macOS, add `-install_name @rpath/libgreeter.dylib` if a C, C++, Swift, or Go
+program will link the library.
 
 Then run `weaveffi generate` for the other targets; they load it exactly as
 they load a Rust producer. From Python, for example (in the virtual
@@ -285,6 +300,9 @@ weaveffi generate --target python
 pip install ./bindings/python
 GREETER_LIBRARY=$PWD/libgreeter.so python3 -c "import greeter; print(greeter.add(2, 3))"   # 5
 ```
+
+[Writing a Producer in C](/guides/c-producer/) continues from here with records,
+typed errors, objects, callbacks, iterators, and async functions.
 
 ## Next steps
 

@@ -1,7 +1,6 @@
----
-title: "IDL Schema"
-description: "The YAML and JSON format of a WeaveFFI IDL, schema 0.13.0: every key, type, and naming rule, multi-file imports, and each validation error."
----
+--- title: "IDL Schema" description: "The YAML and JSON format of a WeaveFFI
+IDL, schema 0.13.0: every key, type, and naming rule, multi-file imports, and
+each validation error." ---
 
 An IDL (interface definition language) document describes one library's API:
 its records, enums, error domains, interfaces, callback interfaces, and
@@ -249,9 +248,9 @@ fail with `throws`:
   library's base error type. A Rust producer's `Result<T, E>` is
   `throws: any` when `E` is an untyped error (`weaveffi::Error`, `String`,
   `std::io::Error`, ...).
-- **No `throws`** (`Book.count` below) means a plain signature that can't
-  report an error; a failure there is a producer bug and traps (see
-  [Errors and Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel)).
+- **No `throws`** (`Book.count` below) means a plain signature that can't report
+  an error; a failure there is a producer bug and traps (see [Errors and
+  Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel)).
 
 A `throws` that names something other than an error domain is rejected:
 
@@ -356,6 +355,10 @@ Methods are restricted:
   (`IteratorInInvalidPosition`) or a callback interface
   (`CallbackInterfaceInInvalidPosition`); an object parameter moves one
   reference to the consumer.
+
+Don't name a method `free`, `size`, or `flags`. Validation accepts those names,
+but the vtable's own fields already use them ([issue
+85](https://github.com/weavefoundry/weaveffi/issues/85)).
 
 A method may declare `throws` like any callable. With `throws: BookError`,
 the consumer's implementation may fail with one of the domain's codes and
@@ -510,7 +513,8 @@ The rules in brief:
   every other name is unique in its scope (see [Names](#names)).
 - Records, enums, interfaces, and callback interfaces aren't empty, and no
   record or rich enum contains itself by value.
-- Types resolve and appear only in the [positions that allow them](#type-positions).
+- Types resolve and appear only in the [positions that allow
+  them](#type-positions).
 - `throws` names an error domain (or is `any`); `cancellable` needs
   `async`.
 - Codes are positive and their values unique within a domain.
@@ -524,7 +528,10 @@ The rules in brief:
   value-buffer helpers reserve `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`,
   `{p}_bytes_*`, and the `{p}_buf_*` codec names, plus `_read`, `_write`,
   `_decode`, and `_free` after a record's or rich enum's symbol and `_Tag`
-  after a rich enum's.
+  after a rich enum's. Validation misses `str`, `bytes`, `reader`, and `writer`
+  as whole names, and `_take` after a type's symbol; a function with one of
+  those names breaks the C helpers ([issue
+  84](https://github.com/weavefoundry/weaveffi/issues/84)).
 - **No parameter is named after a slot the C ABI adds** (`self`, `ctx`,
   `out_err`, `callback`, `context`, `cancel_token`).
 

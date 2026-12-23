@@ -6,7 +6,8 @@
 
 int main(void) {
     /* Refuse a library built from different source than the header. */
-    if (mathlib_abi_version() != MATHLIB_ABI_VERSION || mathlib_contract_check() != NULL) {
+    if (mathlib_abi_version() != MATHLIB_ABI_VERSION ||
+        mathlib_contract_check() != NULL) {
         fprintf(stderr, "mathlib.h doesn't match the loaded library\n");
         return 1;
     }
@@ -16,7 +17,8 @@ int main(void) {
 
     mathlib_div(1, 0, &err);
     if (err.code == mathlib_MathError_DivisionByZero) {
-        printf("error %d: %.*s\n", err.code, (int)err.message_len, (const char*)err.message_ptr);
+        printf("error %d: %.*s\n", err.code, (int)err.message_len,
+               (const char*)err.message_ptr);
         mathlib_error_clear(&err);
     }
 

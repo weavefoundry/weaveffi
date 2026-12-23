@@ -1,7 +1,6 @@
----
-title: "Generators"
-description: "Compare WeaveFFI's eleven language targets: how each reaches the C ABI, finds the library, reports a mismatch, and is tested."
----
+--- title: "Generators" description: "Compare WeaveFFI's eleven language
+targets: how each reaches the C ABI, finds the library, reports a mismatch, and
+is tested." ---
 
 WeaveFFI ships eleven generators, one per target. Every one implements the
 whole IDL (schema 0.13.0) on C ABI revision 6: records, C-style and rich enums,
@@ -148,8 +147,9 @@ generated package, asserts concrete results, and checks that every
 - **kvstore**: every feature, including callbacks implemented in the
   consumer's language, cancellation, and iterators.
 
-The C lanes also implement a producer by hand (`c-producer-exports`) and
-check that it exports every symbol the header requires.
+The C lanes also implement a producer by hand (`c-producer-exports`) and check
+that it exports every symbol the header requires. The `c-examples` lane builds
+and calls the two [C producers these docs show](/samples/#examples).
 
 ```bash
 bash conformance/run.sh                        # every lane

@@ -73,9 +73,30 @@ c_producer_exports() {
             LD_LIBRARY_PATH="$OUT:${LD_LIBRARY_PATH:-}" "$OUT/c_producer_check"
 }
 
+# The C producers the docs show (examples/idl/greeter and
+# examples/idl/notebook): generate each one's headers from its IDL, build it
+# with its check program under the address and undefined-behavior sanitizers,
+# and run it. The greeter also builds as the shared library Getting Started
+# describes.
+c_examples() {
+    local name dir
+    for name in greeter notebook; do
+        dir="$OUT/c_example_$name"
+        cargo run -q --bin weaveffi -- generate "examples/idl/$name/$name.yml" \
+            --target c --out "$dir" --quiet || return 1
+        clang -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -I "$dir/c" "examples/idl/$name/$name.c" "examples/idl/$name/check.c" \
+            -lpthread -o "$dir/check" \
+            && "$dir/check" || return 1
+    done
+    clang -shared -fPIC -I "$OUT/c_example_greeter/c" examples/idl/greeter/greeter.c \
+        -o "$OUT/c_example_greeter/libgreeter.$EXT"
+}
+
 lane c-calculator c_calculator
 lane c-codec c_codec
 lane c-kvstore c_kvstore
 lane c-producer-exports c_producer_exports
+lane c-examples c_examples
 
 finish_lanes
