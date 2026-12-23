@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/weavefoundry/weaveffi/security/policy
     about: Please report vulnerabilities privately according to SECURITY.md.
   - name: Documentation
-    url: https://weavefoundry.github.io/weaveffi/
+    url: https://weaveffi.com/
     about: Check the user guide and API reference before opening a question.
