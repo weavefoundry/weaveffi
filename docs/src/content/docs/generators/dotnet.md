@@ -387,7 +387,9 @@ public interface IScorer
 ```
 
 Pass an instance where the API expects one. An optional callback parameter
-(`ILoader? loader`) takes `null` for none. The producer may call methods from
+(`ILoader? loader`) takes `null` for none. A required one doesn't reject `null`: the
+call succeeds, and the producer's later calls to it fail ([issue
+156](https://github.com/weavefoundry/weaveffi/issues/156)). The producer may call methods from
 any thread, so an implementation must be thread-safe, and must post to your
 `SynchronizationContext` or dispatcher before it touches a UI.
 
@@ -496,7 +498,10 @@ the package is skipped with a warning. See [Packaging](/guides/packaging/).
   sources in a separate assembly.
 - Object references cloned into a value buffer leak if encoding a later
   field throws before the call, as with a disposed wrapper in the same
-  list ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)).
+  list ([issue 139](https://github.com/weavefoundry/weaveffi/issues/139)). They
+  also leak when the producer rejects an undeclared enum value that comes before the
+  object ([issue
+  154](https://github.com/weavefoundry/weaveffi/issues/154)).
 - C# can name an undeclared enum value (`(Color)3`); the producer rejects
   it as a marshalling failure (-3), also inside an optional (`Color?`).
 - A type named like a .NET type the bindings use doesn't compile. The likeliest names

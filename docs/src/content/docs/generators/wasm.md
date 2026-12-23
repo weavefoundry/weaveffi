@@ -238,10 +238,16 @@ the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
   struct copies (see [How values cross](#how-values-cross)), and throw a
   `RangeError`. Load the module again afterward, because later calls may fail or
   trap ([issue 115](https://github.com/weavefoundry/weaveffi/issues/115)).
+- A string from the library loses a leading U+FEFF (a byte order mark), with no error. In a
+  map, a key that starts with one can replace another entry ([issue
+  153](https://github.com/weavefoundry/weaveffi/issues/153)).
 - A call that throws while it encodes its arguments leaks the object references it
   had already encoded. Examples are a list with an open object and then a closed one,
   and an out-of-range number after an object ([issue
-  139](https://github.com/weavefoundry/weaveffi/issues/139)).
+  139](https://github.com/weavefoundry/weaveffi/issues/139)). The library leaks them too when it
+  rejects an undeclared enum value that comes before an object in the same argument
+  ([issue
+  154](https://github.com/weavefoundry/weaveffi/issues/154)).
 - Some names give `index.d.ts` errors, though the JavaScript still runs:
   - a type named `Record`, `Promise`, `Symbol`, `NativeIterator`, or
     `IterableIterator`, or an error domain named `Error` ([issue

@@ -179,7 +179,9 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 Arguments are checked before the native call: a value of the wrong type throws
 a `TypeError`, and an integer that's fractional or out of its type's range
 throws a `RangeError`. That holds for an argument, an element of a list, a
-field of a record, and a callback's return value. An async function reports a bad
+field of a record, and a callback's return value, but not for a map's keys,
+which are converted from property names. For a `bool` key, any name but `true` becomes
+`false`, and for an integer key, an empty name becomes `0`. An async function reports a bad
 argument by rejecting. The library itself checks that an enum value is declared,
 and fails the call with code -3 if it isn't.
 
@@ -257,7 +259,7 @@ message?)`, or `new InvalidPathError(message?)` for a code without fields. The
 message defaults to the IDL's, but placeholders in it (`{key}`) aren't filled
 in; only the producer does that ([issue
 77](https://github.com/weavefoundry/weaveffi/issues/77)). A field named
-`message` or `code` replaces the error's own property of that name ([issue
+`message`, `code`, `name`, or `stack` replaces the error's own property of that name ([issue
 70](https://github.com/weavefoundry/weaveffi/issues/70)). If a code's class
 would have the same name as another export, the domain's name goes in front
 (`KvKvError` for a code `Kv` of `KvError`).
@@ -490,12 +492,18 @@ uses, such as `Map` or `TypeError`.
   lists, and errors through external buffers, which Electron forbids, so calls
   that return them throw ([issue
   130](https://github.com/weavefoundry/weaveffi/issues/130)).
+- A string from the library loses a leading U+FEFF (a byte order mark), with no error. In a
+  map, a key that starts with one can replace another entry ([issue
+  153](https://github.com/weavefoundry/weaveffi/issues/153)).
 - A map from the library loses its entry for the key `__proto__` ([issue
   117](https://github.com/weavefoundry/weaveffi/issues/117)).
 - A call that throws while it encodes its arguments leaks the object references it
   had already encoded. Examples are a list with an open object and then a closed one,
   and an out-of-range number after an object ([issue
-  139](https://github.com/weavefoundry/weaveffi/issues/139)).
+  139](https://github.com/weavefoundry/weaveffi/issues/139)). The library leaks them too when it
+  rejects an undeclared enum value that comes before an object in the same argument
+  ([issue
+  154](https://github.com/weavefoundry/weaveffi/issues/154)).
 - Some names give `index.d.ts` errors, though the JavaScript still runs:
   - a type named `Record`, `Promise`, `Symbol`, `NativeIterator`, or
     `IterableIterator`, or an error domain named `Error` ([issue

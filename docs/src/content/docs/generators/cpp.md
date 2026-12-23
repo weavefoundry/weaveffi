@@ -181,7 +181,8 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
   `u8`, such as `[i32]` or `[f64]`), and a value buffer cross as a run. A
   string, bytes, or typed-array argument lends its own storage, so nothing is
   copied. A string crosses as UTF-8 without a terminator, so interior NULs
-  survive. A returned run is copied into a `std::string` or `std::vector` and
+  survive. The bindings don't check the encoding; the producer rejects a string that
+  isn't valid UTF-8 with code -3. A returned run is copied into a `std::string` or `std::vector` and
   released with `{p}_run_free`.
 - An optional scalar, `bool`, or C-style enum (`i64?`, `Mode?`) crosses as
   its `{p}_opt_*` struct of a presence flag and a value, never through
@@ -271,7 +272,7 @@ The C++ object model makes lifetimes the caller's responsibility: a wrapper
 must outlive the calls made through it, and destroying a wrapper on one
 thread while another thread calls through it is a data race, as for any C++
 object. A moved-from wrapper holds null, and calling a method on it throws an
-`Error` with code -3.
+`Error` with code -3. Passed as an optional argument, it counts as none.
 
 If an object keeps a callback that holds a copy of the same object, neither is
 ever released. Remove the callback when you're done with it, as in
@@ -313,8 +314,9 @@ Runtime codes and the wrapper's own checks follow these rules:
 
 Wrappers are never `noexcept`.
 
-Error messages cross the ABI as a pointer and a length, so they keep any byte
-the producer sent; an empty message is `""`. The wrapper releases a failed
+Error messages cross the ABI as a pointer and a length, but `what()` returns a C
+string, so a message that contains a NUL looks cut off there. An empty message is
+`""`. The wrapper releases a failed
 call's message and payload once it has built the exception.
 
 ```cpp
@@ -489,6 +491,8 @@ library into `{library}::cpp`. The packaged build ignores `{P}_LIBRARY`. See
   no lambda overload.
 - Exceptions not derived from `std::exception` are reported to the
   producer with a generic message.
+- A callback that throws its domain's class with code 0 is reported as a success ([issue
+  155](https://github.com/weavefoundry/weaveffi/issues/155)).
 - Some names don't compile:
   - a type named like one the header declares or uses: `Error`, `LoadError`,
     `InternalError`, `Cancelled`, `Range`, `CancelToken`, `Handle`, `Callbacks`,
