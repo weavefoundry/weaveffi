@@ -189,8 +189,8 @@ holds a file open.
 library keeps the callback, so if the callback also refers to the object, neither
 is ever released. In Dart, remove the callback before you call `dispose()`, because an
 object that's left holding one [can crash your app](/generators/dart/#callback-crashes).
-In Ruby, leaving the object leaks the callback. In Swift and C++, which release objects
-automatically, remove the callback when you're done with it.
+In Ruby, remove it before you call `close`, or the callback can leak. In Swift and C++,
+which release objects automatically, remove the callback when you're done with it.
 
 ## Catch errors
 

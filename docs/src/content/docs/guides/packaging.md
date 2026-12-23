@@ -342,10 +342,16 @@ instead), regenerate, build, and package.
   in every package. Each README is a short generated one. For a target packaged as a
   directory, copy your own files in before you publish. Do it after every `package`,
   which replaces the directory.
-- **License and README for .NET.** After you copy your files in, also add the
-  `LICENSE` to the `.csproj`, and then run `dotnet pack -p:PackageOutputPath=..` in
-  the project's directory. Without that option, the new package goes to
-  `bin/Release/`, and the one beside the project stays as it was.
+- **License and README for .NET.** After you copy your files in, also add this line to an
+  `<ItemGroup>` in the `.csproj`, because NuGet leaves the license out without it:
+
+  ```xml
+  <None Include="LICENSE" Pack="true" PackagePath="/" />
+  ```
+
+  Then run `dotnet pack -p:PackageOutputPath=..` in the project's directory. Without that
+  option, the new package goes to `bin/Release/`, and the one beside the project stays as
+  it was.
 - **npm.** npm publishes a scoped package as private unless you pass
   `--access public`. Pass it for each platform package too.
 - **Go.** The module path (`[generators.go] name`) must be the repository's, and
@@ -362,14 +368,15 @@ instead), regenerate, build, and package.
   `1.0.0-beta.1`, but `pip` and `gem` can't install the packages WeaveFFI writes
   with it ([issue 127](https://github.com/weavefoundry/weaveffi/issues/127)).
   npm 11 and later also need a tag, such as `npm publish --tag beta`. For Python and
-  Ruby, use a second configuration file whose `[package] version` is `1.0.0b1`:
+  Ruby, copy `weaveffi.toml` to a second file, and change its `[package] version` to
+  `1.0.0b1`. Keep everything else, because the CLI reads only the file you name:
 
   ```bash
   weaveffi package --config beta.toml --target python,ruby
   ```
 
-  For C++, use one with a plain number, such as `1.0.0`, because CMake accepts no other
-  form.
+  For C++, do the same with a plain number, such as `1.0.0`, because CMake accepts no
+  other form.
 
 ## CI recipe
 

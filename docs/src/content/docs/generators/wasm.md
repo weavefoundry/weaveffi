@@ -233,8 +233,10 @@ the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
 - Calls nested more than a few hundred deep (callbacks that call back into the
   module) overflow the JavaScript stack or the transport's own 16 KiB stack of
   struct copies (see [How values cross](#how-values-cross)), and throw a
-  `RangeError`. Load the module again afterward, because later calls may fail or
-  trap ([issue 115](https://github.com/weavefoundry/weaveffi/issues/115)).
+  `RangeError`. Load the module again afterward in a new process or page, because later
+  calls may fail or trap ([issue
+  115](https://github.com/weavefoundry/weaveffi/issues/115)). Calling `init()` again
+  doesn't help, because it returns the module that's already loaded.
 - An async call can't be cancelled once it starts, and one that waits on
   another thread or an external event fails with code -1 (see [Async and
   cancellation](#async-and-cancellation)).

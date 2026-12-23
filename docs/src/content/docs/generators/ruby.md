@@ -223,9 +223,12 @@ Each interface becomes a wrapper class that holds one strong reference in an
 - `close` releases the reference now and is idempotent; otherwise the GC
   finalizer releases it. The object itself lives until its last reference goes,
   whether that's another wrapper, a record field, or the library.
-- Always close an object that you gave a callback to. If it's garbage collected
-  instead, the callback leaks, and Ruby can print `Exception in finalizer` ([issue
-  113](https://github.com/weavefoundry/weaveffi/issues/113)).
+- Before you close an object that you gave a callback to, remove the callback
+  (`store.set_policy(nil)` or `store.unsubscribe(id)`). If the garbage collector
+  releases the object instead, the callback leaks, and Ruby can print `Exception in
+  finalizer` ([issue 113](https://github.com/weavefoundry/weaveffi/issues/113)).
+  Calling `close` alone isn't always enough, because an object passed to a callback,
+  such as `home` in a `Policy`, keeps the store alive too.
 - `closed?` says whether the wrapper was closed. Using a closed wrapper raises
   `Error` ("Kvstore::Store used after close").
 - Two open wrappers of the same native object are `==` (and `eql?`, with
