@@ -20,9 +20,10 @@ Each generator:
 - writes a tree under `{out}/{target}/` that builds with the language's normal
   tooling.
 
-No target needs compiled glue of its own: each binds the C ABI through its
-language's own foreign-function interface, so `weaveffi build` compiles only
-the producer's library.
+No target needs a compiled glue library of its own: each binds the C ABI through
+its language's own foreign-function interface, so `weaveffi build` compiles only
+the producer's library. (Go's bindings include a short cgo preamble, which `go
+build` compiles.)
 
 - C, C++, Swift, and Go **link** the library when the consumer builds. They
   call its functions directly, so a missing declaration fails to link.
@@ -99,9 +100,11 @@ Notes that apply across targets:
   domain's base error with its code and message.
 - **Untyped errors.** A `throws: any` callable raises the target's root error
   type (in Swift, `{Module}RuntimeError`) with code `-1`.
-- **Failed callbacks.** A failed callback reaches the producer as `-4`, but a
-  Rust producer reports it to the caller as one of its own domain's codes, or
-  as `-1` from a `throws: any` function.
+- **Failed callbacks.** A callback's failure is either a code of the method's own
+  domain or untyped. A Rust producer receives an untyped one as a `ForeignError`
+  with code `-4` (`-3` for a returned value it can't accept), whichever code the
+  binding set. It reports the failure to its own caller as one of its domain's
+  codes, or as `-1` from a `throws: any` function.
 - **Traps.** A non-zero code from a callable that declares no errors is a
   [trap](/guides/errors-and-memory/#the-trap-policy).
 - **Callbacks.** The producer may call a callback method from any thread

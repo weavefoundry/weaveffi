@@ -161,7 +161,7 @@ The crate re-exports the attributes and the few runtime types a producer names
 - reference-counted objects, iterators, and cancel tokens;
 - callback vtables (open, with the thread-affinity check) and foreign errors;
 - the async spawner: Tokio with the default `tokio` feature, else a thread per
-  call;
+  call (on `wasm32`, which has no threads, calls are polled inline);
 - metadata and contract hashing, and leak counters (the `leak-check` feature).
 
 ### Unsafe code
@@ -198,12 +198,14 @@ needs no `unsafe` of its own.
   read and lint as normal code.
 - **No generated glue.** Every target binds the C ABI with its language's own
   foreign-function interface (Node.js through koffi, Kotlin through JNA, and so
-  on), so no target emits C code of its own to compile.
+  on), so no target emits a separate C library to build. Go's files do hold a short
+  cgo preamble (callback vtables and their declarations), which `go build`
+  compiles with the system's C compiler.
 - **Determinism.** No hash-map iteration reaches output; output is
   byte-identical across runs and platforms.
 - **No branding.** Nothing generated is named after WeaveFFI except the
-  generated-file header and runtime-version comments, and the Swift runtime's
-  file name (`WeaveFFIRuntime.swift`).
+  generated-file header and runtime-version comments, the `.weaveffi/` record
+  directory, and the Swift runtime's file name (`WeaveFFIRuntime.swift`).
 
 ## The model
 

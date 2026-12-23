@@ -106,8 +106,11 @@ and `string` for characters). A reference to a name nothing declares is
 `UnknownTypeRef`.
 
 The parser reads outside in: `[Contact?]` is a list of optional contacts and
-`[Contact]?` an optional list. Composites nest to any depth. Quote anything
-YAML would otherwise interpret (`"[i32]"`, `"{string:i32}"`).
+`[Contact]?` an optional list. Composites nest to any depth. Don't make an
+optional of an optional, though: `T??` passes validation, but the Dart and .NET
+bindings for it don't compile ([issue
+120](https://github.com/weavefoundry/weaveffi/issues/120)). Quote anything YAML
+would otherwise interpret (`"[i32]"`, `"{string:i32}"`).
 
 How a type is spelled never depends on how it crosses the ABI. As a parameter
 or return, every value is
@@ -202,7 +205,9 @@ An enum is a fixed set of variants.
 
 A variant's `value` is its `i32` discriminant. A variant without one gets the
 previous variant's value plus one (`0` for the first), as in Rust and C, so
-`Kind` below is `Personal = 0`, `Work = 10`, `Other = 11`.
+`Kind` below is `Personal = 0`, `Work = 10`, `Other = 11`. After 2147483647, the
+largest `i32`, it wraps to -2147483648 instead of failing ([issue
+73](https://github.com/weavefoundry/weaveffi/issues/73)).
 
 When no variant has `fields`, the enum is **C-style**: it crosses as an
 `int32_t` and may be a map key. When any variant has `fields`, the enum is
@@ -237,7 +242,7 @@ library may declare any number of domains.
 |-------|------|---------|
 | `name` | string (required) | Domain type name (`BookError`) |
 | `doc` | string | Documentation |
-| `codes` | array of Code (required) | The codes |
+| `codes` | array of Code (required) | The codes; declare at least one ([validation doesn't check yet](https://github.com/weavefoundry/weaveffi/issues/121), but the C header won't compile) |
 
 Each code has a required `name` (PascalCase by convention), positive `code`,
 and default `message`, plus an optional `doc` and optional `fields`: a
@@ -464,8 +469,11 @@ The rules:
 - Imports are recursive, and a file reached twice (as `units.yml` would be if
   `drawing.yml` imported it too) is read once. An import chain that leads
   back to a file already in the chain is an error (`import cycle`).
-- Names are unique across all the files, exactly as in one document, and a
-  diagnostic points into the file that declares the offending item.
+- Names are unique across all the files, exactly as in one document. A
+  diagnostic points into the file that declares the offending item, except that
+  a symbol collision, or a name that two imported files both declare, has no
+  location yet ([issue
+  122](https://github.com/weavefoundry/weaveffi/issues/122)).
 - `weaveffi generate`, `validate`, and `generate --check` read the root
   document with every file it imports, so the bindings, the contract, and
   the drift check cover the whole API.
@@ -539,7 +547,9 @@ The rules in brief:
   value-buffer helpers reserve `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`,
   `{p}_bytes_*`, and the `{p}_buf_*` codec names, plus `_read`, `_write`,
   `_decode`, and `_free` after a record's or rich enum's symbol and `_Tag`
-  after a rich enum's. Validation misses `str`, `bytes`, `reader`, and `writer`
+  after a rich enum's. An error code with fields reserves
+  `{p}_{Domain}_{Code}_payload` and the same four suffixes after it.
+  Validation misses `str`, `bytes`, `reader`, and `writer`
   as whole names, and `_take` after a type's symbol; a function with one of
   those names breaks the C helpers ([issue
   84](https://github.com/weavefoundry/weaveffi/issues/84)).

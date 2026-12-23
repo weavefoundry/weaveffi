@@ -45,7 +45,9 @@ there.
 All multi-byte values are little-endian, packed back to back with no padding
 or alignment. Lengths and counts are `u32`, so a string or `bytes` value holds
 at most 2<sup>32</sup>&nbsp;&minus;&nbsp;1 bytes, and a list or map that many
-entries; an encoder refuses to write more rather than truncate.
+entries. An encoder refuses to write more rather than truncate, except that
+Dart doesn't check, nor do Node.js and WebAssembly for `bytes` ([issue
+125](https://github.com/weavefoundry/weaveffi/issues/125)).
 
 | IDL type | Encoding |
 |----------|----------|
@@ -54,7 +56,7 @@ entries; an encoder refuses to write more rather than truncate.
 | `i16`, `u16` | 2 bytes |
 | `i32`, `u32` | 4 bytes |
 | `i64`, `u64` | 8 bytes |
-| `f32`, `f64` | 4 or 8 bytes of IEEE 754 bits (NaN payloads, infinities, and `-0` round-trip) |
+| `f32`, `f64` | 4 or 8 bytes of IEEE 754 bits (infinities and `-0` round-trip; a NaN stays a NaN, but Ruby and Node.js may change its payload) |
 | C-style enum | `i32` value |
 | interface | `u64` object token |
 | `string` | `u32` byte length, then UTF-8 bytes (no terminator) |
@@ -174,8 +176,13 @@ lists, and maps:
 - **C++, Swift, and .NET** use generic code.
 - **Ruby** interprets a schema.
 
-Lists of bytes and of fixed-width numbers (every integer
-and float type, but not `bool`, whose bytes must be validated) encode and
-decode with a single copy where the platform is little-endian. The conformance
+The Rust runtime encodes and decodes a list of fixed-width numbers (every integer
+and float type, but not `bool`, whose bytes must be validated) with a single
+copy where the platform is little-endian, and Python packs one in a single call.
+The other bindings go through a list in a buffer one element at a time. For a
+large array, use a parameter or return of its own rather than a record field: it
+then crosses as a [typed array](/generators/#terms), without a value buffer.
+
+The conformance
 lane of the [`codec` sample](/samples/#codec) checks every binding's codec
 against the Rust runtime's, in both directions.

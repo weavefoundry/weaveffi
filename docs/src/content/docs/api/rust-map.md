@@ -28,7 +28,7 @@ weaveffi = "{{version}}"
 | `CancelToken` | A cancellable `async fn`'s last parameter; `is_cancelled()` for cooperative cleanup. |
 | `ForeignError` | A consumer callback's failure (`code`, `message`), which every callback method's error type converts from. As an exported function's error type it's `throws: any`. |
 | `Error` | An untyped error (`throws: any`) that any `std::error::Error` converts into with `?`; `Error::msg` makes one from any `Display`. |
-| `set_spawner`, `Spawner`, `BoxFuture` | Install the executor async functions run on, overriding the default (Tokio, or a thread per call without the `tokio` feature). |
+| `set_spawner`, `Spawner`, `BoxFuture` | Install the executor async functions run on, overriding the default (Tokio, a thread per call without the `tokio` feature, or inline polling on `wasm32`). A second `set_spawner` call returns an error. |
 
 The features are `tokio` (default: async exports run on Tokio),
 `leak-check` (live-resource counters for `{p}_debug_live`), and `anyhow`
