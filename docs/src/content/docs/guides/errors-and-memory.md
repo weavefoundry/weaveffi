@@ -518,13 +518,14 @@ without clearing it shows up as a live run.
 
 ## Thread safety
 
-Every `#[weaveffi::interface]` type is `Send + Sync` (the macro asserts it),
-so a macro-built producer may be called from any thread, and the bindings add
-no thread restriction of their own. An async completion may arrive on any
-producer thread, and each binding resumes the caller on the language's own
-scheduler. A callback method runs on whichever thread the producer calls it from,
-except in JavaScript, which has one thread, and in Dart, whose binding marks its
-vtables [thread-affine](#thread-affine-callbacks). A hand-written producer with
+Every `#[weaveffi::interface]` type is `Send + Sync` (the macro asserts it), so
+a macro-built producer may be called from any thread, and the bindings add no
+thread restriction of their own. An async completion may arrive on any producer
+thread, and each binding [passes the result to its
+caller](/guides/async/#the-completion-contract) in the language's usual way. A
+callback method runs on whichever thread the producer calls it from, except in
+JavaScript, which has one thread, and in Dart, whose binding marks its vtables
+[thread-affine](#thread-affine-callbacks). A hand-written producer with
 thread-affine state should document it, and must honor the vtable flag.
 
 ## Pitfalls

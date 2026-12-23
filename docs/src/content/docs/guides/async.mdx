@@ -82,7 +82,9 @@ language [makes them itself](/guides/c-producer/#async-functions):
    `callback` discards the result.
 2. **From any thread.** It runs on whatever thread completes the future: an
    executor thread, a Tokio worker, or (on `wasm32`) the caller's own stack.
-   Each binding hops back to its own scheduler before touching consumer state.
+   Each binding hands the result back in its language's own way: it resumes a
+   coroutine, task, or event loop, fulfills a C++ future, or wakes the blocked
+   goroutine or Ruby thread. In C, your callback runs on that thread itself.
 3. **Inputs taken at launch.** The launcher copies runs and retains objects and
    `self` before it returns, so the consumer may release its arguments as soon
    as the launcher returns.
