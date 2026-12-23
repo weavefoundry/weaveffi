@@ -218,6 +218,11 @@ variants without fields.
 Variant names and values are unique within an enum, and a variant's field
 names are unique within the variant.
 
+**Records and enums are closed.** Unlike an [error domain](#error-domains), a
+record that gains a field, or an enum that gains a variant, doesn't match
+bindings generated before the change, and they refuse to load (see [Change a
+published API](/guides/packaging/#change-a-published-api)).
+
 ## Error domains
 
 An error domain is a named set of stable codes that callables report. Each

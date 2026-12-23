@@ -153,7 +153,7 @@ repository consumers depend on.
 
 ## Change a published API
 
-Two things can break when you release a new version of your library.
+A new version of your library is backward compatible if it breaks neither of these.
 
 **An installed package that meets the new library.** Most packages contain their
 library, so the two always match. They can differ when the library is installed

@@ -267,6 +267,9 @@ A record or rich enum crosses as a value buffer. A C-style enum crosses as its
   (tuple variants are rejected).
 - **Recursion.** A record or rich enum may contain itself, or a type that
   contains it, through a `Vec` or map, as in `children: Vec<Node>`.
+- **Closed types.** Adding a field or a variant later breaks deployed bindings,
+  although adding an error code doesn't (see [Change a published
+  API](/guides/packaging/#change-a-published-api)).
 - **Generics.** Records, enums, error domains, interfaces, and callback
   interfaces can't be generic.
 

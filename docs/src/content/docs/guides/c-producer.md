@@ -240,8 +240,8 @@ from your own `{p}_alloc`, so you free it the same way.
 
 ## Wrapping a C++ library
 
-The header also compiles as C++, so you can implement it with the classes you
-already have. This section uses a second example,
+To expose an existing C++ library, implement the header with the classes you
+already have; it compiles as C++ too. This section uses a second example,
 [`examples/idl/wordlist`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl/wordlist),
 which exposes this class:
 
