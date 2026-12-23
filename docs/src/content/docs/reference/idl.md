@@ -336,8 +336,10 @@ declare. Part of what `Book` above becomes, with the prefix `contacts`:
 ```c
 typedef struct contacts_Book contacts_Book;
 contacts_Book* contacts_Book_new(uint32_t capacity, contacts_error* out_err);
-contacts_run contacts_Book_get(const contacts_Book* self, uint64_t id, contacts_error* out_err);
-contacts_Book* contacts_Book_merged_with(const contacts_Book* self, const contacts_Book* other,
+contacts_run contacts_Book_get(const contacts_Book* self, uint64_t id,
+                               contacts_error* out_err);
+contacts_Book* contacts_Book_merged_with(const contacts_Book* self,
+                                         const contacts_Book* other,
                                          contacts_error* out_err);
 contacts_Book* contacts_Book_clone(const contacts_Book* self);
 void contacts_Book_destroy(contacts_Book* self);
@@ -404,7 +406,10 @@ starts with a header (the vtable's `size`, its `flags`, and the `free`
 release hook) followed by one entry per method in declaration order:
 
 ```c
-typedef struct contacts_Listener { void* ctx; const contacts_Listener_vtable* vtable; } contacts_Listener;
+typedef struct contacts_Listener {
+    void* ctx;
+    const contacts_Listener_vtable* vtable;
+} contacts_Listener;
 struct contacts_Listener_vtable {
     uint32_t size;
     uint32_t flags;

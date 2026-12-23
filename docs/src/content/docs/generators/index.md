@@ -32,7 +32,8 @@ the producer's library. (Go's bindings include a short cgo preamble, which
 
 ## Terms
 
-The generator pages share these terms:
+Generated code on these pages is wrapped to fit, so the line breaks in your files
+differ. The generator pages share these terms:
 
 - **Producer** and **consumer**: the producer is the native library, usually a
   Rust crate. The consumer is the code that calls it, through generated

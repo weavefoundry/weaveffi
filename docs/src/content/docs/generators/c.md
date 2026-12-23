@@ -140,7 +140,8 @@ canonical signature. The header declares every contract function, with its path
 and signature in a comment:
 
 ```c
-KVSTORE_API uint64_t kvstore_contract_dc5ad183936cb6fc(void); /* Store.get: method get(string) -> Entry throws KvError */
+/* Store.get: method get(string) -> Entry throws KvError */
+KVSTORE_API uint64_t kvstore_contract_dc5ad183936cb6fc(void);
 ```
 
 It also defines `static inline const char* {p}_contract_check(void)`, which
@@ -197,7 +198,8 @@ An optional scalar or C-style enum crosses by value as a `{p}_opt_{prim}`
 struct, with no allocation and nothing to free:
 
 ```c
-KITCHEN_SINK_API kitchen_sink_opt_i32 kitchen_sink_opt_i32_id(kitchen_sink_opt_i32 x, kitchen_sink_error* out_err);
+KITCHEN_SINK_API kitchen_sink_opt_i32 kitchen_sink_opt_i32_id(
+    kitchen_sink_opt_i32 x, kitchen_sink_error* out_err);
 
 kitchen_sink_error err;
 kitchen_sink_opt_i32 arg = {true, 42};
@@ -214,7 +216,8 @@ Every run the producer returns is 8-aligned, so you can read it in place
 without copying and release it with `{p}_run_free`:
 
 ```c
-KITCHEN_SINK_API kitchen_sink_run kitchen_sink_scale_i32(kitchen_sink_run xs, int32_t factor, kitchen_sink_error* out_err);
+KITCHEN_SINK_API kitchen_sink_run kitchen_sink_scale_i32(
+    kitchen_sink_run xs, int32_t factor, kitchen_sink_error* out_err);
 
 kitchen_sink_error err;
 const int32_t xs[] = {1, 2, 3};
@@ -281,9 +284,12 @@ Each buffered type `T` (every record, rich enum, error payload struct, and
 `{p}_buf_*` composite codec) gets five `static inline` functions:
 
 ```c
-static inline void kitchen_sink_Item_write(kitchen_sink_writer* w, const kitchen_sink_Item* v);
-static inline void kitchen_sink_Item_read(kitchen_sink_reader* r, kitchen_sink_Item* out);
-static inline bool kitchen_sink_Item_decode(const uint8_t* ptr, size_t len, kitchen_sink_Item* out);
+static inline void kitchen_sink_Item_write(
+    kitchen_sink_writer* w, const kitchen_sink_Item* v);
+static inline void kitchen_sink_Item_read(
+    kitchen_sink_reader* r, kitchen_sink_Item* out);
+static inline bool kitchen_sink_Item_decode(
+    const uint8_t* ptr, size_t len, kitchen_sink_Item* out);
 static inline bool kitchen_sink_Item_take(kitchen_sink_run run, kitchen_sink_Item* out);
 static inline void kitchen_sink_Item_free(kitchen_sink_Item* v);
 ```
@@ -336,9 +342,12 @@ An interface lowers to an opaque struct pointer (`{p}_{I}*`) with reference
 counting owned by the producer:
 
 ```c
-KITCHEN_SINK_API kitchen_sink_Gadget* kitchen_sink_Gadget_new(int64_t id, kitchen_sink_error* out_err);
-KITCHEN_SINK_API kitchen_sink_run kitchen_sink_Gadget_describe(const kitchen_sink_Gadget* self, kitchen_sink_error* out_err);
-KITCHEN_SINK_API kitchen_sink_Gadget* kitchen_sink_Gadget_clone(const kitchen_sink_Gadget* self);
+KITCHEN_SINK_API kitchen_sink_Gadget* kitchen_sink_Gadget_new(
+    int64_t id, kitchen_sink_error* out_err);
+KITCHEN_SINK_API kitchen_sink_run kitchen_sink_Gadget_describe(
+    const kitchen_sink_Gadget* self, kitchen_sink_error* out_err);
+KITCHEN_SINK_API kitchen_sink_Gadget* kitchen_sink_Gadget_clone(
+    const kitchen_sink_Gadget* self);
 KITCHEN_SINK_API void kitchen_sink_Gadget_destroy(kitchen_sink_Gadget* self);
 ```
 
@@ -407,8 +416,13 @@ An async function lowers to a launcher with no `out_err` and a completion
 callback type `{symbol}_callback`:
 
 ```c
-typedef void (*kitchen_sink_do_cancellable_callback)(void* context, kitchen_sink_error* err, kitchen_sink_run result);
-KITCHEN_SINK_API void kitchen_sink_do_cancellable(kitchen_sink_run input, kitchen_sink_cancel_token* cancel_token, kitchen_sink_do_cancellable_callback callback, void* context);
+typedef void (*kitchen_sink_do_cancellable_callback)(
+    void* context, kitchen_sink_error* err, kitchen_sink_run result);
+KITCHEN_SINK_API void kitchen_sink_do_cancellable(
+    kitchen_sink_run input,
+    kitchen_sink_cancel_token* cancel_token,
+    kitchen_sink_do_cancellable_callback callback,
+    void* context);
 ```
 
 - `result` is the return's one C value (omitted for `void` functions). On
@@ -456,16 +470,21 @@ followed by one entry per method in declaration order:
 
 ```c
 typedef struct kitchen_sink_ReadyListener_vtable kitchen_sink_ReadyListener_vtable;
-typedef struct kitchen_sink_ReadyListener { void* ctx; const kitchen_sink_ReadyListener_vtable* vtable; } kitchen_sink_ReadyListener;
+typedef struct kitchen_sink_ReadyListener {
+    void* ctx;
+    const kitchen_sink_ReadyListener_vtable* vtable;
+} kitchen_sink_ReadyListener;
 
 struct kitchen_sink_ReadyListener_vtable {
     uint32_t size;
     uint32_t flags;
     void (*free)(void* ctx);
     /** Fires when an item is ready */
-    void (*on_ready)(void* ctx, int32_t code, kitchen_sink_run msg, kitchen_sink_error* out_err);
+    void (*on_ready)(void* ctx, int32_t code, kitchen_sink_run msg,
+                     kitchen_sink_error* out_err);
     /** Receives the item itself and says whether to keep listening */
-    bool (*on_item)(void* ctx, kitchen_sink_run item, kitchen_sink_Gadget* gadget, kitchen_sink_error* out_err);
+    bool (*on_item)(void* ctx, kitchen_sink_run item, kitchen_sink_Gadget* gadget,
+                    kitchen_sink_error* out_err);
     /**
      * A display label, failing with a kitchen error
      *
@@ -556,9 +575,14 @@ So `Store.keys` returns a `kvstore_Store_KeysIterator`, and the free function
 `stream_items` a `kitchen_sink_StreamItemsIterator`:
 
 ```c
-KITCHEN_SINK_API kitchen_sink_StreamItemsIterator* kitchen_sink_stream_items(kitchen_sink_error* out_err);
-KITCHEN_SINK_API int32_t kitchen_sink_StreamItemsIterator_next(kitchen_sink_StreamItemsIterator* iter, kitchen_sink_run* out_item, kitchen_sink_error* out_err);
-KITCHEN_SINK_API void kitchen_sink_StreamItemsIterator_destroy(kitchen_sink_StreamItemsIterator* iter);
+KITCHEN_SINK_API kitchen_sink_StreamItemsIterator* kitchen_sink_stream_items(
+    kitchen_sink_error* out_err);
+KITCHEN_SINK_API int32_t kitchen_sink_StreamItemsIterator_next(
+    kitchen_sink_StreamItemsIterator* iter,
+    kitchen_sink_run* out_item,
+    kitchen_sink_error* out_err);
+KITCHEN_SINK_API void kitchen_sink_StreamItemsIterator_destroy(
+    kitchen_sink_StreamItemsIterator* iter);
 ```
 
 `_next` writes one C value (`T`, `{p}_opt_{prim}`, `{p}_run`, or `{p}_{I}*`)
@@ -616,7 +640,8 @@ function. It then implements the API functions and the runtime surface:
 CALCULATOR_DEFINE_CONTRACT
 
 uint32_t calculator_abi_version(void) { return CALCULATOR_ABI_VERSION; }
-void calculator_error_set(calculator_error* err, int32_t code, const uint8_t* message_ptr, size_t message_len);
+void calculator_error_set(calculator_error* err, int32_t code,
+                          const uint8_t* message_ptr, size_t message_len);
 void calculator_error_set_payload(calculator_error* err, const uint8_t* ptr, size_t len);
 void calculator_error_clear(calculator_error* err);
 void calculator_error_free(calculator_error* err);

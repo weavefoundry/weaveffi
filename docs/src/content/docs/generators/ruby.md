@@ -391,7 +391,9 @@ class FileLoader
 
   def load(key)
     path = File.join('/data', key)
-    raise Kvstore::KvError::KeyNotFound.new("no file for #{key}", key: key) unless File.exist?(path)
+    unless File.exist?(path)
+      raise Kvstore::KvError::KeyNotFound.new("no file for #{key}", key: key)
+    end
 
     File.binread(path)
   end

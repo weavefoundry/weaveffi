@@ -57,7 +57,7 @@ go/
 ├── README.md
 ├── kvstore.h    # a copy of the C header
 ├── bindings.go  # the API: types, wrappers, trampolines, load-time checks
-├── runtime.go   # Check, errors, runs, optional scalars, objects, callbacks, iterators, async
+├── runtime.go   # Check, errors, runs, objects, callbacks, iterators, async
 └── codec.go     # the value-buffer writer and reader
 ```
 

@@ -64,7 +64,9 @@ weaveffi extract --library target/debug/libkvstore.dylib
 | `-f`, `--format` | `yaml` | `yaml` or `json` |
 | `--library` | build the crate | Read this library instead |
 | `--profile` | `dev` | The Cargo profile to build the crate with |
-| `-F`, `--features`; `--all-features`; `--no-default-features` | `[build]`'s | The Cargo features to build the crate with |
+| `-F`, `--features` | `[build] features` | The Cargo features to build the crate with |
+| `--all-features` | `[build] all_features` | Build with every Cargo feature |
+| `--no-default-features` | `[build] no_default_features` | Build without the default Cargo features |
 | `--config` | discovered | The `weaveffi.toml` to use |
 
 The document is validated before it's printed, so what `extract` prints always

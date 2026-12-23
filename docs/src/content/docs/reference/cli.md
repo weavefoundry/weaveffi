@@ -81,7 +81,9 @@ weaveffi generate [INPUT] [OPTIONS]
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |
 | `--library <PATH>` | build the crate | Read a Rust producer's API from an existing `cdylib`, `staticlib`, or `.wasm` |
 | `--profile <NAME>` | `dev` | Cargo profile for building a Rust producer |
-| `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features for building a Rust producer |
+| `-F, --features <FEATURES>` | `[build] features` | Comma-separated Cargo features to build with |
+| `--all-features` | `[build] all_features` | Build with every Cargo feature |
+| `--no-default-features` | `[build] no_default_features` | Build without the default Cargo features |
 | `--warn` | off | Also report advisory lints |
 | `--dry-run` | off | List every file the targets render, without writing (conflicts with `--check`, `--diff`, and `--dev`) |
 | `--check` | off | Write nothing; list the files that would change and exit `1` if any would (conflicts with `--dev`) |
@@ -102,7 +104,9 @@ weaveffi validate [INPUT] [OPTIONS]
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |
 | `--library <PATH>` | build the crate | Read a Rust producer's API from an existing `cdylib`, `staticlib`, or `.wasm` |
 | `--profile <NAME>` | `dev` | Cargo profile for building a Rust producer |
-| `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features for building a Rust producer |
+| `-F, --features <FEATURES>` | `[build] features` | Comma-separated Cargo features to build with |
+| `--all-features` | `[build] all_features` | Build with every Cargo feature |
+| `--no-default-features` | `[build] no_default_features` | Build without the default Cargo features |
 | `--warn` | off | Also report advisory lints (`Undocumented`, `DeepNesting`, `LargeEnumVariantCount`; see [Warnings](/reference/idl/#warnings)) |
 | `-f, --format <FORMAT>` | `human` | `human` or `json`: one JSON object on standard output with `ok` and either the declaration counts and warnings or the errors, even when the project can't be loaded |
 
@@ -124,7 +128,9 @@ weaveffi build [INPUT] [OPTIONS]
 | `--profile <NAME>` | `[build] profile`, else `release` | Cargo profile |
 | `--manifest-path <PATH>` | `[build] manifest`, else the input's crate (for an IDL, the `Cargo.toml` next to `weaveffi.toml`, or next to the IDL without one) | Producer crate's `Cargo.toml` |
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |
-| `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features |
+| `-F, --features <FEATURES>` | `[build] features` | Comma-separated Cargo features to build with |
+| `--all-features` | `[build] all_features` | Build with every Cargo feature |
+| `--no-default-features` | `[build] no_default_features` | Build without the default Cargo features |
 | `--warn` | off | Also report advisory lints |
 | `--strict` | off | Exit `1` if a platform is skipped because this machine can't build it (the wrong operating system, or a missing toolchain) |
 
@@ -148,7 +154,9 @@ weaveffi package [INPUT] [OPTIONS]
 | `--profile <NAME>` | `[build] profile`, else `release` | Cargo profile |
 | `--manifest-path <PATH>` | `[build] manifest`, else the input's crate (for an IDL, the `Cargo.toml` next to `weaveffi.toml`, or next to the IDL without one) | Producer crate's `Cargo.toml` |
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |
-| `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features |
+| `-F, --features <FEATURES>` | `[build] features` | Comma-separated Cargo features to build with |
+| `--all-features` | `[build] all_features` | Build with every Cargo feature |
+| `--no-default-features` | `[build] no_default_features` | Build without the default Cargo features |
 | `--warn` | off | Also report advisory lints |
 | `--strict` | off | Exit `1` if a platform or artifact is skipped because this machine can't build it (the wrong operating system, or a missing toolchain, Xcode, or .NET SDK) |
 
@@ -168,7 +176,9 @@ weaveffi extract [INPUT] [OPTIONS]
 | `--library <PATH>` | build the crate | Read an existing built library instead of compiling |
 | `--profile <NAME>` | `dev` | Cargo profile |
 | `--config <PATH>` | discovered | Path to `weaveffi.toml` |
-| `-F, --features`, `--all-features`, `--no-default-features` | `[build]` keys | Cargo features |
+| `-F, --features <FEATURES>` | `[build] features` | Comma-separated Cargo features to build with |
+| `--all-features` | `[build] all_features` | Build with every Cargo feature |
+| `--no-default-features` | `[build] no_default_features` | Build without the default Cargo features |
 
 ### `weaveffi schema`
 

@@ -161,7 +161,7 @@ exist in the library with the same canonical signature; see
 
 Every declaration has a **contract function**:
 
-```c
+```text
 uint64_t {p}_contract_{id:016x}(void);  /* returns the declaration's hash */
 ```
 
@@ -247,9 +247,14 @@ signature in a comment. It also has a checker for consumers and a macro that
 defines all of the functions for a hand-written producer:
 
 ```c
-KVSTORE_API uint64_t kvstore_contract_dc5ad183936cb6fc(void); /* Store.get: method get(string) -> Entry throws KvError */
-static inline const char* kvstore_contract_check(void);  /* the path of the first mismatch, or NULL */
-#define KVSTORE_DEFINE_CONTRACT ...                       /* defines every contract function */
+/* Store.get: method get(string) -> Entry throws KvError */
+KVSTORE_API uint64_t kvstore_contract_dc5ad183936cb6fc(void);
+
+/* The path of the first mismatch, or NULL. */
+static inline const char* kvstore_contract_check(void);
+
+/* Defines every contract function. */
+#define KVSTORE_DEFINE_CONTRACT ...
 ```
 
 ## Runtime surface
@@ -262,7 +267,8 @@ them for a Rust producer):
 uint32_t {p}_abi_version(void);
 
 typedef struct {p}_run { const uint8_t* ptr; size_t len; } {p}_run;
-typedef struct {p}_opt_i32 { bool has; int32_t value; } {p}_opt_i32;  /* and one per scalar */
+/* One of these per scalar. */
+typedef struct {p}_opt_i32 { bool has; int32_t value; } {p}_opt_i32;
 
 typedef struct {p}_error {
     int32_t code;                /* 0 ok; >0 domain code; <0 runtime code */
@@ -553,7 +559,8 @@ runtime's executors.
 
 ```c
 {Iter}* launcher([self,] <one slot per parameter>, {p}_error* out_err);
-int32_t {Iter}_next({Iter}* iter, T* out_item, {p}_error* out_err);  /* 1 item, 0 done or failed */
+/* Returns 1 with an item, or 0 when done or failed. */
+int32_t {Iter}_next({Iter}* iter, T* out_item, {p}_error* out_err);
 void {Iter}_destroy({Iter}* iter);
 ```
 

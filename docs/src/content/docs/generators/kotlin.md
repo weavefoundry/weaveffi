@@ -52,9 +52,9 @@ kotlin/
 └── src/main/kotlin/kvstore/
     ├── Kvstore.kt       # every public declaration and the Kvstore object
     ├── CLibrary.kt      # internal: the JNA binding, contract rows, vtables
-    ├── Runtime.kt       # FfiException, NativeBugException, NativeSequence, NativeLibrary, lifetime
+    ├── Runtime.kt       # exceptions, NativeSequence, NativeLibrary, lifetime
     ├── Abi.kt           # internal: the C structs JNA maps and the runtime surface
-    ├── Buffers.kt       # value-buffer reader and writer, content equality (when the API needs them)
+    ├── Buffers.kt       # value-buffer reader and writer (when the API needs them)
     ├── Codecs.kt        # one codec per composite type (when the API has any)
     └── Async.kt         # coroutine bridge (when the API has async)
 ```
@@ -183,9 +183,20 @@ per C function, named after its symbol and typed after the header:
 
 ```kotlin
 internal interface CLibrary : CRuntime {
-    fun kvstore_Store_put(self: Pointer?, key: Run.ByValue, value: Run.ByValue, kind: Int, ttl_seconds: OptI64.ByValue, out_err: NativeError?): Run.ByValue
+    fun kvstore_Store_put(
+        self: Pointer?,
+        key: Run.ByValue,
+        value: Run.ByValue,
+        kind: Int,
+        ttl_seconds: OptI64.ByValue,
+        out_err: NativeError?,
+    ): Run.ByValue
 
-    fun kvstore_Store_subscribe(self: Pointer?, listener: CallbackArg, out_err: NativeError?): Int
+    fun kvstore_Store_subscribe(
+        self: Pointer?,
+        listener: CallbackArg,
+        out_err: NativeError?,
+    ): Int
     ...
 }
 ```
@@ -249,13 +260,16 @@ An interface wrapper owns one strong reference:
 
 ```kotlin
 class Store private constructor(pointer: Pointer) : AutoCloseable {
-    internal val handle: NativeHandle = NativeCleaner.register(this, NativeHandle(pointer, Lib.c::kvstore_Store_destroy))
+    internal val handle: NativeHandle =
+        NativeCleaner.register(this, NativeHandle(pointer, Lib.c::kvstore_Store_destroy))
     ...
 
     /** The path the store was opened with. */
     fun path(): String {
         return handle.borrow { _self ->
-            take(callNative(0) { _err -> Lib.c.kvstore_Store_path(_self, _err) }) { _run -> _run.string() }
+            take(callNative(0) { _err -> Lib.c.kvstore_Store_path(_self, _err) }) { _run ->
+                _run.string()
+            }
         }
     }
 ```

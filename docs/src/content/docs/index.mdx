@@ -234,7 +234,8 @@ mathlib_run_free(text);
 
 (void)mathlib_div(1, 0, &err);
 if (err.code == mathlib_MathError_DivisionByZero) {
-    fprintf(stderr, "error %d: %.*s\n", err.code, (int)err.message_len, (const char*)err.message_ptr);
+    fprintf(stderr, "error %d: %.*s\n", err.code, (int)err.message_len,
+            (const char*)err.message_ptr);
     mathlib_error_clear(&err);
 }
 ```

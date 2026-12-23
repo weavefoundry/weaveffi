@@ -139,7 +139,8 @@ its path, with the signature as a comment:
 
 ```cpp
 inline const ContractRow contract_rows[] = {
-    {&kvstore_contract_dc5ad183936cb6fc, 0x1898683461a88009ull, "Store.get"}, // method get(string) -> Entry throws KvError
+    // method get(string) -> Entry throws KvError
+    {&kvstore_contract_dc5ad183936cb6fc, 0x1898683461a88009ull, "Store.get"},
     ...
 };
 ```
@@ -277,7 +278,9 @@ public:
 private:
     struct traits {
         using raw_type = kvstore_Store;
-        static raw_type* clone(const raw_type* raw) noexcept { return kvstore_Store_clone(raw); }
+        static raw_type* clone(const raw_type* raw) noexcept {
+            return kvstore_Store_clone(raw);
+        }
         static void destroy(raw_type* raw) noexcept { kvstore_Store_destroy(raw); }
     };
     detail::Handle<traits> raw_;
@@ -367,7 +370,8 @@ An async function returns `std::future<T>`, settled from a producer thread.
 A `cancellable` function also takes a trailing `const CancelToken&`:
 
 ```cpp
-std::future<uint32_t> compact(uint32_t pause_ms, const CancelToken& cancel_token = CancelToken::none()) const;
+std::future<uint32_t> compact(
+    uint32_t pause_ms, const CancelToken& cancel_token = CancelToken::none()) const;
 ```
 
 `CancelToken` is a move-only RAII wrapper over the native token. Pass one
@@ -403,7 +407,8 @@ class Policy {
 public:
     virtual ~Policy() = default;
 
-    virtual std::optional<int64_t> ttl_for(std::string_view key, std::optional<int64_t> requested) = 0;
+    virtual std::optional<int64_t> ttl_for(
+        std::string_view key, std::optional<int64_t> requested) = 0;
     virtual Entry admit(const Entry& entry) = 0;
     virtual Store route(std::string_view key, Store home) = 0;
 };
@@ -445,11 +450,14 @@ using namespace kvstore;
 
 class NoSecrets : public Policy {
 public:
-    std::optional<int64_t> ttl_for(std::string_view, std::optional<int64_t> requested) override {
+    std::optional<int64_t> ttl_for(
+        std::string_view, std::optional<int64_t> requested) override {
         return requested;
     }
     Entry admit(const Entry& entry) override {
-        if (entry.key == "secret") throw RejectedError("not stored", entry.key, "no secrets");
+        if (entry.key == "secret") {
+            throw RejectedError("not stored", entry.key, "no secrets");
+        }
         return entry;
     }
     Store route(std::string_view, Store home) override { return home; }

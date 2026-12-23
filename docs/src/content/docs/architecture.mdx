@@ -250,10 +250,12 @@ table, deserialized with `serde`):
 ```rust
 pub trait Target: Send + Sync {
     fn name(&self) -> &'static str;
-    fn render(&self, model: &Model) -> Vec<OutputFile>; // paths relative to {out}/{name}/
-    fn package(&self, model: &Model, ctx: &PackageContext<'_>) -> Result<Vec<Artifact>> { .. }
-    fn finish_package(&self, dist: &Utf8Path, artifacts: &[Artifact], ctx: &PackageContext<'_>)
-        -> Result<Vec<Utf8PathBuf>> { .. }
+    // Paths are relative to {out}/{name}/.
+    fn render(&self, model: &Model) -> Vec<OutputFile>;
+    fn package(&self, model: &Model, ctx: &PackageContext<'_>)
+        -> Result<Vec<Artifact>> { .. }
+    fn finish_package(&self, dist: &Utf8Path, artifacts: &[Artifact],
+        ctx: &PackageContext<'_>) -> Result<Vec<Utf8PathBuf>> { .. }
     fn dev_bundle_dir(&self, model: &Model) -> Option<Utf8PathBuf> { None }
     fn linkage(&self) -> Linkage { Linkage::Runtime }
     fn fixed_files(&self) -> &'static [&'static str] { &[] }

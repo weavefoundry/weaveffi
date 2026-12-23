@@ -91,11 +91,13 @@
   font-size: 0.875em;
 }
 
-/* Keep short inline code whole (scripts/inline-code.mjs picks it out). In a
+/* Keep short inline code, and each word of longer code, whole
+ * (scripts/inline-code.mjs picks them out). In a
  * heading it's large enough to overflow a phone, so it may still wrap there. So
  * may all of it when large text leaves little room. */
 @media (min-width: 18rem) {
-  .sl-markdown-content :not(h1, h2, h3, h4) > code.wf-nowrap {
+  .sl-markdown-content :not(h1, h2, h3, h4) > code.wf-nowrap,
+  .sl-markdown-content :not(h1, h2, h3, h4) > code > .wf-nowrap {
     white-space: nowrap;
   }
 }
@@ -109,6 +111,32 @@
  * keep their own `display: table`. */
 .sl-markdown-content .wf-table {
   overflow-x: auto;
+}
+
+/* Shade the edge that a table or a row of tabs scrolls past, because phones and
+ * macOS hide the scrollbar. The two gradients in the page's color scroll with
+ * the content and cover the shading at either end. */
+@media screen {
+  .sl-markdown-content :is(.wf-table, .tablist-wrapper) {
+    --wf-scroll-shadow: rgb(148 163 184 / 0.4);
+    background:
+      linear-gradient(to right, var(--sl-color-bg) 40%, transparent) left / 2.5rem 100% no-repeat
+        local,
+      linear-gradient(to left, var(--sl-color-bg) 40%, transparent) right / 2.5rem 100% no-repeat
+        local,
+      linear-gradient(to right, var(--wf-scroll-shadow), transparent) left / 0.9rem 100% no-repeat
+        scroll,
+      linear-gradient(to left, var(--wf-scroll-shadow), transparent) right / 0.9rem 100% no-repeat
+        scroll;
+  }
+
+  :root[data-theme='light'] .sl-markdown-content :is(.wf-table, .tablist-wrapper) {
+    --wf-scroll-shadow: rgb(15 23 42 / 0.18);
+  }
+}
+
+.sl-markdown-content [role='tab'] {
+  white-space: nowrap;
 }
 
 .sl-markdown-content .wf-table > table {
@@ -493,6 +521,7 @@
   font-size: var(--sl-text-xs);
   color: var(--wf-diagram-muted);
   background: var(--wf-diagram-bg);
+  text-wrap: balance;
 }
 
 .wf-seq__line {

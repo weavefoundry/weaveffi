@@ -76,7 +76,10 @@ repository, and tell the linker where `libkvstore` lives:
 ```swift
 dependencies: [.package(path: "bindings/swift")],
 targets: [
-    .executableTarget(name: "App", dependencies: [.product(name: "Kvstore", package: "swift")]),
+    .executableTarget(
+        name: "App",
+        dependencies: [.product(name: "Kvstore", package: "swift")]
+    ),
 ]
 ```
 
@@ -231,7 +234,9 @@ declared:
 ```swift
 extension Entry: WvCodable {
     static func wvRead(_ r: inout WvReader) -> Entry {
-        Entry(key: r.read(), value: r.read(), kind: r.read(), version: r.read(), expiresAt: r.read(), tags: r.read(), metadata: r.read())
+        Entry(
+            key: r.read(), value: r.read(), kind: r.read(), version: r.read(),
+            expiresAt: r.read(), tags: r.read(), metadata: r.read())
     }
 
     func wvWrite(_ w: inout WvWriter) {
@@ -454,7 +459,9 @@ enum WvLoaderVtable {
         free: { ctx in wvRelease(ctx, as: (any Loader).self) },
         // ...
         load: { ctx, a0, outErr in
-            wvInvoke(ctx, outErr, as: (any Loader).self, throwing: KvError.self, fallback: WvRun()) { wvImpl in
+            wvInvoke(
+                ctx, outErr, as: (any Loader).self, throwing: KvError.self, fallback: WvRun()
+            ) { wvImpl in
                 try wvHandOverBytes(wvImpl.load(key: wvBorrowString(a0)))
             }
         }

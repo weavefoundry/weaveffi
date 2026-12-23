@@ -49,7 +49,7 @@ For a package named `kvstore`:
 ```text
 dotnet/
 ├── Kvstore.cs      # generated API: types, wrappers, native imports, contract
-├── Runtime.cs      # fixed runtime: exceptions, loader, codec, async and iterator helpers
+├── Runtime.cs      # fixed runtime: exceptions, loader, codec, helpers
 ├── Kvstore.csproj  # SDK-style project with the NuGet metadata
 └── README.md
 ```
@@ -107,7 +107,8 @@ static partial void VerifyContracts(IntPtr library)
 {
     VerifyContract(library, new (string, ulong, string)[]
     {
-        ("kvstore_contract_2bef5883c0f5eed1", 0xe3faf8ccf74791cfUL, "Store.put"), // method put(string, bytes, EntryKind, i64?) -> Entry throws KvError
+        // method put(string, bytes, EntryKind, i64?) -> Entry throws KvError
+        ("kvstore_contract_2bef5883c0f5eed1", 0xe3faf8ccf74791cfUL, "Store.put"),
         // ... one row per declaration
     });
 }
@@ -223,8 +224,9 @@ expressions, deconstruction, and a `ToString` that lists its fields (bytes and
 collections print only their type names):
 
 ```csharp
-public sealed record Entry(string Key, byte[] Value, EntryKind Kind, uint Version, long? ExpiresAt,
-    IReadOnlyList<string> Tags, IReadOnlyDictionary<string, string> Metadata)
+public sealed record Entry(string Key, byte[] Value, EntryKind Kind, uint Version,
+    long? ExpiresAt, IReadOnlyList<string> Tags,
+    IReadOnlyDictionary<string, string> Metadata)
 ```
 
 A record with a byte array, list, or map field overrides `Equals` and
@@ -238,8 +240,12 @@ A rich enum is a closed hierarchy you can `switch` on:
 ```csharp
 switch (change)
 {
-    case Change.Put put: Console.WriteLine(put.Entry.Key); break;
-    case Change.Removed { Expired: true } removed: Console.WriteLine($"{removed.Key} expired"); break;
+    case Change.Put put:
+        Console.WriteLine(put.Entry.Key);
+        break;
+    case Change.Removed { Expired: true } removed:
+        Console.WriteLine($"{removed.Key} expired");
+        break;
 }
 ```
 
@@ -310,7 +316,8 @@ public class KvException : NativeException
 
         public string Key { get; }
 
-        public KeyNotFound(string key, string? message = null) : base(ErrorCode, message ?? $"key not found: {key}")
+        public KeyNotFound(string key, string? message = null)
+            : base(ErrorCode, message ?? $"key not found: {key}")
         {
             Key = key;
         }
@@ -327,7 +334,8 @@ try
 }
 catch (KvException.KeyNotFound e)
 {
-    Console.WriteLine($"{e.Code} {e.Key}: {e.Message}"); // 1001 nope: key not found: nope
+    // 1001 nope: key not found: nope
+    Console.WriteLine($"{e.Code} {e.Key}: {e.Message}");
 }
 ```
 

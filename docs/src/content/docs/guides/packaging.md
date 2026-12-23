@@ -260,7 +260,9 @@ jobs:
         include:
           - runner: macos-latest
             platforms: darwin-arm64,darwin-x64,ios-arm64,ios-sim-arm64
-            targets: aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-ios,aarch64-apple-ios-sim
+            targets: >-
+              aarch64-apple-darwin, x86_64-apple-darwin,
+              aarch64-apple-ios, aarch64-apple-ios-sim
           - runner: ubuntu-latest
             platforms: linux-x64,android-arm64,android-x64,wasm32
             targets: aarch64-linux-android,x86_64-linux-android,wasm32-unknown-unknown

@@ -111,7 +111,8 @@ canonical signature:
 
 ```js
 const $contract = [
-  ['kvstore_contract_dc5ad183936cb6fc', 0x1898683461a88009n, 'Store.get'], // method get(string) -> Entry throws KvError
+  // method get(string) -> Entry throws KvError
+  ['kvstore_contract_dc5ad183936cb6fc', 0x1898683461a88009n, 'Store.get'],
   // ...
 ];
 $verify($m, 'kvstore', 6, $contract);

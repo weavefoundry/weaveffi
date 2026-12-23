@@ -193,7 +193,10 @@ entry per method in declaration order. A null `vtable` is none (`Cb?`). From
 the [macro tour](/guides/producer-macro/#callback-interfaces):
 
 ```c
-typedef struct macro_tour_Listener { void* ctx; const macro_tour_Listener_vtable* vtable; } macro_tour_Listener;
+typedef struct macro_tour_Listener {
+    void* ctx;
+    const macro_tour_Listener_vtable* vtable;
+} macro_tour_Listener;
 struct macro_tour_Listener_vtable {
     uint32_t size;            /* sizeof the vtable, as the consumer compiled it */
     uint32_t flags;           /* 0, or MACRO_TOUR_VTABLE_THREAD_AFFINE */

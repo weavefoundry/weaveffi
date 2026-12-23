@@ -106,7 +106,8 @@ a comment:
 
 ```python
 _CONTRACT: list[tuple[str, int, str]] = [
-    ("kvstore_contract_c6c5d9ee1b7cfa9e", 0x36b344095a0f5bf9, "Store.rank"),  # method rank(Scorer) -> [string] throws KvError
+    # method rank(Scorer) -> [string] throws KvError
+    ("kvstore_contract_c6c5d9ee1b7cfa9e", 0x36b344095a0f5bf9, "Store.rank"),
     ...
 ]
 ```

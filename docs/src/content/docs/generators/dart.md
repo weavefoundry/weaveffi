@@ -232,7 +232,8 @@ and the code's documented message is the default for the optional trailing
 try {
   store.get('missing');
 } on KeyNotFoundException catch (e) {
-  print('${e.code}: ${e.message} (${e.key})');   // 1001: key not found: missing (missing)
+  // 1001: key not found: missing (missing)
+  print('${e.code}: ${e.message} (${e.key})');
 } on KvException catch (e) {
   // any other KvError code, including ones these bindings don't know
 }
