@@ -46,6 +46,8 @@ const LEGACY_REDIRECTS = [
   ['generators/ruby.html', 'generators/ruby/'],
   ['api/rust.html', 'api/rust-map/'],
   ['api/doc-style.html', 'api/doc-style/'],
+  // Rustdoc, which the docs workflow copies here, writes no index of its crates.
+  ['api/rust/index.html', 'api/rust/weaveffi/'],
 ];
 
 if (!fs.existsSync(DIST_DIR)) {
