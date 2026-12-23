@@ -144,9 +144,9 @@ with the output directory:
   current run no longer produces (a renamed type, a removed function) are
   deleted. Only the selected targets are cleaned, so after you drop a target
   from `targets`, delete its directory and its record yourself ([issue
-  91](https://github.com/weavefoundry/weaveffi/issues/91)). Files you added under the output directory (a `node_modules/`, a
-  build directory) are never touched, and a record entry outside its target's
-  own directory is ignored.
+  91](https://github.com/weavefoundry/weaveffi/issues/91)). Files you added
+  under the output directory (a `node_modules/`, a build directory) are never
+  touched, and a record entry outside its target's own directory is ignored.
 
 Commit the records with the generated bindings, so `generate --check` on a
 fresh checkout sees stale files too. `--dry-run` validates and lists every
