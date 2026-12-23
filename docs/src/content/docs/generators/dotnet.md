@@ -1,7 +1,6 @@
----
-title: ".NET"
-description: "Use the C# class library WeaveFFI generates for .NET 8 and later: loading, type mapping, disposal, typed exceptions, Tasks, callbacks, and NuGet packages."
----
+--- title: ".NET" description: "Use the C# class library WeaveFFI generates for
+.NET 8 and later: loading, type mapping, disposal, typed exceptions, Tasks,
+callbacks, and NuGet packages." ---
 
 The .NET target emits a standalone C# class library over the [C
 ABI](/reference/abi/) (revision 6). Records become C# records, interfaces
@@ -208,7 +207,8 @@ Returned strings, bytes, typed arrays, and buffers are copied and released with
 ### Records and rich enums
 
 A record is a positional record, so it has value equality, `with`
-expressions, deconstruction, and a readable `ToString`:
+expressions, deconstruction, and a `ToString` that lists its fields (bytes and
+collections print only their type names):
 
 ```csharp
 public sealed record Entry(string Key, byte[] Value, EntryKind Kind, uint Version, long? ExpiresAt,
@@ -443,6 +443,9 @@ the package is skipped with a warning. See [Packaging](/guides/packaging/).
   list).
 - C# can name an undeclared enum value (`(Color)3`); the producer rejects
   it as a marshalling failure (-3), also inside an optional (`Color?`).
+- An error code named `ErrorCode` doesn't compile, and one named `Message` or
+  `Code` hides that property of the domain's exception ([issue
+  95](https://github.com/weavefoundry/weaveffi/issues/95)).
 - A record's hash code of a list or map field uses its count, so records
   that differ only in collection contents share a hash (equality still
   tells them apart).

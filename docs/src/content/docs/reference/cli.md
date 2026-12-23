@@ -1,7 +1,6 @@
----
-title: "CLI Reference"
-description: "Every weaveffi subcommand, flag, default value, and exit code, from init and generate to build, package, and extract."
----
+--- title: "CLI Reference" description: "Every weaveffi subcommand, flag,
+default value, and exit code, from init and generate to build, package, and
+extract." ---
 
 Every WeaveFFI workflow runs through the `weaveffi` binary, which the
 `weaveffi-cli` crate installs. With a `[project] input` in
@@ -46,7 +45,9 @@ Create a starter `weaveffi.toml` (and, outside a Rust crate, a starter IDL
 file). Inside a Cargo crate, it sets `[project] input` to `"."` and lists
 what the crate still needs: the `weaveffi` dependency, an exported item, or
 a `weaveffi::export_runtime!()` call. It never edits `Cargo.toml` or source
-files.
+files. Run it in the directory that holds the crate's own `Cargo.toml`: in a
+workspace root or a subdirectory such as `src/`, it starts an IDL project
+instead.
 
 ```bash
 weaveffi init [DIR] [OPTIONS]
@@ -62,8 +63,8 @@ weaveffi init [DIR] [OPTIONS]
 
 Build a Rust producer (unless `--library` is given) or load an IDL, validate
 the API, and render bindings for every selected target. Only files whose
-contents changed are rewritten, and files a previous run wrote that the
-current run no longer produces are removed, using the generation records in
+contents changed are rewritten, and files a previous run wrote for a selected
+target that it no longer produces are removed, using the generation records in
 `{out}/.weaveffi/{target}.json`.
 
 ```bash
@@ -195,5 +196,5 @@ weaveffi completions <SHELL>
 | Code | Meaning |
 |------|---------|
 | `0` | Success, including advisory `--warn` diagnostics and skipped platforms or artifacts without `--strict` |
-| `1` | A validation error, generation drift under `--check`, a skipped platform or artifact under `--strict`, or any other failure (a build, I/O, or configuration error) |
+| `1` | A validation error, generation drift under `--check`, a skipped platform or artifact under `--strict`, an unknown platform ID, or any other failure (a build, I/O, or configuration error) |
 | `2` | Invalid usage, reported by the argument parser: an unknown flag or target, a missing or invalid value, or conflicting flags |

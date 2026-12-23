@@ -1,7 +1,6 @@
----
-title: "Async and Cancellation"
-description: "Declare async and cancellable functions, choose an executor (Tokio, thread-per-call, or custom spawner), and understand the completion contract."
----
+--- title: "Async and Cancellation" description: "Declare async and cancellable
+functions, choose an executor (Tokio, thread-per-call, or custom spawner), and
+understand the completion contract." ---
 
 import AsyncFlowDiagram from '../../../components/diagrams/AsyncFlowDiagram.astro';
 
@@ -181,10 +180,11 @@ the future with a minimal blocking executor and exits when the call completes:
 weaveffi = { version = "0.26", default-features = false }
 ```
 
-A future woken from another thread resumes on its own thread. There's no
-reactor, so a future that awaits Tokio's I/O or timers never wakes; use this
-for futures that wait only on channels, other threads, or nothing at all. A
-thread that can't start completes the call with `-1`.
+A future woken from another thread resumes on its own thread. Use this for
+futures that wait only on channels, other threads, or nothing at all. There's
+no Tokio reactor, so a future that awaits Tokio's I/O or timers panics, and the
+call completes with `-2`. A thread that can't start completes the call with
+`-1`.
 
 ### A custom spawner
 
@@ -211,10 +211,12 @@ On `wasm32` there are no threads (Tokio is never compiled in there, so the
 launcher returns:
 
 - A future that finishes after bounded work is fine.
-- A future that's still pending once nothing can wake it (it awaits a timer or
-  I/O) is dropped, and the call completes with `-1` and the message `async
-  function suspended with no executor on wasm32` rather than hanging the
-  module.
+- A future that's still pending once nothing can wake it is dropped, and the
+  call completes with `-1` and the message `async function suspended with no
+  executor on wasm32` rather than hanging the module.
+- A future that awaits a Tokio timer or socket panics, because there's no
+  reactor. On `wasm32` a panic [traps](/generators/wasm/#traps), and the module
+  can't be used again.
 
 A call usually completes before an `AbortSignal` can fire, so on this target
 cancellation mostly matters for a signal that's already aborted when the call
@@ -223,8 +225,8 @@ starts.
 ## Pitfalls
 
 - **Awaiting Tokio without the `tokio` feature.** The thread-per-call executor
-  has no reactor, so the future never wakes and the callback never fires; keep
-  the default feature or install a Tokio spawner.
+  has no reactor, so Tokio's timers and I/O panic and the call fails with `-2`;
+  keep the default feature or install a Tokio spawner.
 - **Blocking a Tokio worker.** A future that blocks (synchronous I/O, a long
   computation) holds a runtime thread; wrap the work in
   `tokio::task::spawn_blocking`.

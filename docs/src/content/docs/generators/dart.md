@@ -1,7 +1,6 @@
----
-title: "Dart"
-description: "Use the Dart package WeaveFFI generates in command-line and Flutter apps: loading, types, disposal, exceptions, Futures, callbacks, and threading rules."
----
+--- title: "Dart" description: "Use the Dart package WeaveFFI generates in
+command-line and Flutter apps: loading, types, disposal, exceptions, Futures,
+callbacks, and threading rules." ---
 
 The Dart target generates a standalone Dart package that calls the
 producer's [C ABI](/reference/abi/) (revision 6) through `dart:ffi`. It
@@ -171,9 +170,15 @@ parameter (or a callback's `bytes` return) takes any `List<int>`, so a list
 literal works too. Inside records and other value buffers, optionals and lists
 keep the value-buffer encoding.
 
+The bindings don't check that an `int` fits the IDL type. A value out of range
+wraps silently: `-1` passed as a `u32` arrives as 4294967295 ([issue
+96](https://github.com/weavefoundry/weaveffi/issues/96)). Check
+untrusted numbers before you pass them.
+
 Records and rich-enum variants implement `==`, `hashCode`, and `toString`:
-lists, maps, and byte arrays compare element by element, and interface wrappers
-by identity.
+lists, maps, and byte arrays compare element by element. Interface wrappers
+compare by Dart identity, so two wrappers of the same native object aren't
+equal.
 
 Each distinct optional, list, or map type that crosses inside a value buffer
 gets one private encoder and decoder, named after the type's shape
@@ -357,6 +362,8 @@ An `iter<T>` return is a lazy `Iterable<T>`: each step pulls one element from
 the native iterator, and iterating again starts a new one. The native
 iterator is destroyed when iteration finishes or fails, or by a finalizer
 when an iteration is abandoned (`first`, `take`, a `break`) and collected.
+Because the `Iterable` is lazy, a failure throws from the first step, not from
+the call that returned it.
 
 ```dart
 for (final key in store.keys('user.')) {
@@ -372,9 +379,13 @@ running platform's library (by `Abi.current()`) and looks for it in this order:
 
 1. the path in `{P}_LIBRARY`;
 2. inside the package itself, resolved with `Isolate.resolvePackageUriSync`;
-3. under the working directory, for a compiled app that copied `native/` next
-   to itself;
+3. under the current working directory;
 4. on the system search path.
+
+A compiled app (`dart compile exe`) has no package to look inside. Ship
+`native/` with it and start it from the directory that holds `native/`, or set
+`{P}_LIBRARY`. For iOS and Android, add the library to the Flutter app's native
+build yourself (see [the FAQ](/faq/#does-it-work-with-flutter)).
 
 See [Packaging](/guides/packaging/).
 

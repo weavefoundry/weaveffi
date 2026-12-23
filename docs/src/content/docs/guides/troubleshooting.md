@@ -1,7 +1,6 @@
----
-title: "Troubleshooting"
-description: "Diagnose common WeaveFFI problems: libraries that won't load or fail their contract check, build and validation errors, error codes, async hangs, and leaks."
----
+--- title: "Troubleshooting" description: "Diagnose common WeaveFFI problems:
+libraries that won't load or fail their contract check, build and validation
+errors, error codes, async hangs, and leaks." ---
 
 Each entry names a symptom (often the message you see), its cause, and the fix.
 In names such as `{P}_LIBRARY` and `{p}_run_free`, `{p}` stands for the
@@ -50,8 +49,10 @@ generated from:
    Put the features you ship in `[build] features` so `generate`, `build`,
    and `package` all use the same set (see
    [Project Configuration](/guides/config/#build)).
-2. Check that `{P}_LIBRARY` or `--library` doesn't point at a stale
-   copy, such as an old `target/release` build.
+2. Check that the bindings don't load a stale copy: one that `{P}_LIBRARY` or
+   `--library` names, such as an old `target/release` build, or one that an
+   earlier `weaveffi generate --dev` copied into the package. Plain `generate`
+   doesn't refresh that copy, so run it with `--dev` again.
 3. Run `weaveffi generate --check` in CI so committed bindings can't drift
    from the producer.
 
@@ -189,22 +190,24 @@ its failures are catchable.
 
 ## Async calls
 
-### An async call never completes
+### "there is no reactor running"
 
-With the `weaveffi` crate's default features off
-(`default-features = false`), each async call runs on a thread of its own
-with no reactor, so a future that awaits Tokio's timers or I/O never wakes.
-Keep the default `tokio` feature, or install a Tokio spawner with
-`weaveffi::set_spawner` (see
-[Async and Cancellation](/guides/async/#choosing-an-executor)).
+An async call fails with `-2` and this message when its future awaits Tokio's
+timers or I/O outside a Tokio runtime. That happens with the `weaveffi` crate's
+default features off (`default-features = false`), because each async call then
+runs on a plain thread of its own. Keep the default `tokio` feature, or install
+a Tokio spawner with `weaveffi::set_spawner` (see [Async and
+Cancellation](/guides/async/#choosing-an-executor)).
 
 ### "async function suspended with no executor on wasm32"
 
 On `wasm32` there are no threads, so the runtime polls the future inline
 before the launcher returns. A future that's still pending once nothing can
-wake it (it awaits a timer or I/O) is dropped, and the call fails with `-1`
-and this message instead of hanging the module. On `wasm32`, async exports
-must finish after bounded work.
+wake it is dropped, and the call fails with `-1` and this message instead of
+hanging the module. On `wasm32`, async exports must finish after bounded work.
+
+Awaiting a Tokio timer or socket there is worse: it panics, which
+[traps](/generators/wasm/#traps), and every later call into the module fails.
 
 ### Cancelling doesn't stop the work
 

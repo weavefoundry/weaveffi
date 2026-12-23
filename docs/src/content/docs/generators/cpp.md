@@ -1,7 +1,6 @@
----
-title: "C++"
-description: "Use the header-only C++17 wrapper WeaveFFI generates: CMake setup, RAII objects, exceptions, std::future async calls, callback classes, and ranges."
----
+--- title: "C++" description: "Use the header-only C++17 wrapper WeaveFFI
+generates: CMake setup, RAII objects, exceptions, std::future async calls,
+callback classes, and ranges." ---
 
 The C++ target emits a header-only C++17 library over the
 [C ABI](/reference/abi/). Records become aggregates with memberwise
@@ -186,6 +185,32 @@ initializer:
 Records and rich enums compare memberwise with `==` and `!=`. Floating-point
 members compare as IEEE values (a NaN member is unequal to itself), and
 interface members by identity.
+
+### Rich enums
+
+A rich enum is a struct with one nested type per variant and a `value` member, a
+`std::variant` of them. Test for one variant with `std::get_if`, or switch on
+`tag()`:
+
+```cpp
+kvstore::Change change{kvstore::Change::Removed{"user:1", true}};
+
+if (const auto* removed = std::get_if<kvstore::Change::Removed>(&change.value)) {
+    std::cout << removed->key << '\n';
+}
+
+switch (change.tag()) {
+    case kvstore::Change::Tag::Put:
+        std::cout << std::get<kvstore::Change::Put>(change.value).entry.key << '\n';
+        break;
+    case kvstore::Change::Tag::Removed:
+        std::cout << std::get<kvstore::Change::Removed>(change.value).key << '\n';
+        break;
+    case kvstore::Change::Tag::Cleared:
+        std::cout << std::get<kvstore::Change::Cleared>(change.value).count << '\n';
+        break;
+}
+```
 
 ## Objects and lifetime
 
@@ -426,3 +451,5 @@ library into `{library}::cpp`. The packaged build ignores `{P}_LIBRARY`. See
 - The header declares `Error`, `LoadError`, `InternalError`, `Range`, and
   `CancelToken` in the library's namespace, so an IDL type with one of those
   names, or one named `std`, doesn't compile ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
+- A rich enum with a variant named `value` or `tag` doesn't compile ([issue
+  86](https://github.com/weavefoundry/weaveffi/issues/86)).

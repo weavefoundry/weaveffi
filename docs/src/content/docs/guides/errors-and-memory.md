@@ -1,7 +1,6 @@
----
-title: "Errors and Memory"
-description: "Ownership rules, runs, objects, callback vtables, open error domains, the trap policy, and leak checking across the C ABI."
----
+--- title: "Errors and Memory" description: "Ownership rules, runs, objects,
+callback vtables, open error domains, the trap policy, and leak checking across
+the C ABI." ---
 
 This guide states who owns every value that crosses the C ABI and how failures
 travel back to the caller. The generated bindings follow these rules for you;
@@ -30,8 +29,8 @@ callback method's argument and return.
 
 ### Ownership by position
 
-Who owns a value depends on its family and its position. Direct and OptDirect values
-are always copied; for the rest:
+Who owns a value depends on its family and its position. Direct and OptDirect
+values are always copied; for the rest:
 
 | Position | Run | Object | Callback |
 |----------|-----|--------|----------|
@@ -256,8 +255,8 @@ the generated wrappers call for you:
 
 - `_next(iter, &item, &err)` writes one element and returns `1`, or returns `0`
   at the end. The consumer owns each element under the return rules above.
-  `_next` checks that the item pointer is non-null before it pulls an element, so a
-  bad call never loses one.
+  `_next` checks that the item pointer is non-null before it pulls an element,
+  so a bad call never loses one.
 - `_destroy(iter)` is called exactly once, on exhaustion or when the consumer
   abandons the iteration early.
 
@@ -501,10 +500,10 @@ harness can assert that a consumer released everything:
 
 | `kind` | Counts |
 |--------|--------|
-| `0` | objects |
+| `0` | object references: one per pointer the consumer holds, so a `_clone` counts too |
 | `1` | foreign callbacks |
 | `2` | iterators |
-| `3` | cancel tokens |
+| `3` | cancel-token references, the consumer's and those of calls in flight |
 | `4` | runs: returned runs, error messages and payloads not yet cleared, and `{p}_alloc` runs not yet freed or adopted |
 | `-1` | nothing; returns `1` when the producer counts at all and `0` when it doesn't |
 

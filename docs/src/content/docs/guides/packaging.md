@@ -1,7 +1,6 @@
----
-title: "Packaging"
-description: "Cross-compile a Rust producer per platform with weaveffi build and create publishable per-ecosystem artifacts with weaveffi package."
----
+--- title: "Packaging" description: "Cross-compile a Rust producer per platform
+with weaveffi build and create publishable per-ecosystem artifacts with weaveffi
+package." ---
 
 `weaveffi generate` emits binding source. Shipping it takes two more steps:
 `weaveffi build` cross-compiles the Rust producer once per platform, and
@@ -15,11 +14,19 @@ weaveffi build --platforms darwin-arm64,ios-arm64,ios-sim-arm64
 weaveffi package --binaries target/weaveffi --target python,node,swift
 ```
 
-`--binaries` hands `package` the libraries `build` just wrote; without it,
+`--binaries` hands `package` the libraries in that directory; without it,
 `package` runs its own build for the `[build] platforms` in `weaveffi.toml`
-(else this machine's platform). Both read `[project]`, `[package]`, and
+(else this machine's platform). Both commands read `[project]`, `[package]`, and
 `[build]` from `weaveffi.toml` (or take an explicit input), and every
 artifact loads the library named by the identity's `library` field.
+
+:::caution[Start a release from empty directories]
+Delete `target/weaveffi/` and `dist/` first. `package --binaries` ships every
+platform it finds, including one left over from an earlier build that no longer
+matches the bindings ([issue
+87](https://github.com/weavefoundry/weaveffi/issues/87)), and it doesn't
+remove old versions from `dist/`.
+:::
 
 ## Build
 

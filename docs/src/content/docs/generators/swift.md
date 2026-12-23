@@ -1,7 +1,6 @@
----
-title: "Swift"
-description: "Use the SwiftPM package WeaveFFI generates: linking, load-time checks, type mapping, ARC-managed objects, errors, async, callbacks, and XCFrameworks."
----
+--- title: "Swift" description: "Use the SwiftPM package WeaveFFI generates:
+linking, load-time checks, type mapping, ARC-managed objects, errors, async,
+callbacks, and XCFrameworks." ---
 
 The Swift target emits a standalone SwiftPM package that wraps the [C
 ABI](/reference/abi/) (revision 6) in idiomatic Swift. Records and rich enums
@@ -80,6 +79,11 @@ targets: [
 ```bash
 swift build -Xlinker -L/path/to/lib
 ```
+
+SwiftPM identifies a path dependency by its directory's name, which is why the
+example says `package: "swift"`. Two generated packages in one app need
+different names, so copy or link each `swift/` directory under a name of its
+own, such as `kvstore-swift`, and use that name for `path:` and `package:`.
 
 The program links the library when it's built, and the platform's dynamic
 loader finds it when the program starts (through its install name, an rpath,

@@ -1,7 +1,6 @@
----
-title: "Go"
-description: "Use the cgo module WeaveFFI generates for Go 1.24 and later: linking, load-time checks, type mapping, errors, contexts, callbacks, and iter.Seq iterators."
----
+--- title: "Go" description: "Use the cgo module WeaveFFI generates for Go 1.24
+and later: linking, load-time checks, type mapping, errors, contexts, callbacks,
+and iter.Seq iterators." ---
 
 The Go target emits a self-contained cgo module that binds the library's [C
 ABI](/reference/abi/) (revision 6). Records and rich enums are plain Go values,
@@ -106,6 +105,11 @@ building:
 ```bash
 export CGO_LDFLAGS="-L/path/to/lib -Wl,-rpath,/path/to/lib"
 ```
+
+On macOS, the rpath applies only to a library whose install name starts with
+`@rpath`, as `weaveffi build` and `weaveffi package` make it. A library from a
+plain `cargo build` records its own build path, and the program looks for it
+there.
 
 ## Load-time checks
 

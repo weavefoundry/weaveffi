@@ -1,7 +1,6 @@
----
-title: "The Rust Producer Macros"
-description: "Reference for WeaveFFI's Rust producer attributes, supported types, interfaces, callbacks, iterators, async functions, and leak checks."
----
+--- title: "The Rust Producer Macros" description: "Reference for WeaveFFI's
+Rust producer attributes, supported types, interfaces, callbacks, iterators,
+async functions, and leak checks." ---
 
 A Rust producer is an ordinary library crate. You tag the items you want to
 export with WeaveFFI's attributes, wherever they are in the crate, and call
@@ -512,10 +511,11 @@ declarations loads fine.
 
 ## Leak checks
 
-The `weaveffi` crate's `leak-check` feature counts live objects, foreign
-callbacks, iterators, cancel tokens, and runs (including error messages).
-`{p}_debug_live(kind)` reports them (`0` objects, `1` callbacks, `2` iterators,
-`3` tokens, `4` runs), and kind `-1` returns `1` to say the library counts.
+The `weaveffi` crate's `leak-check` feature counts object references, foreign
+callbacks, iterators, cancel-token references, and runs (including error
+messages). `{p}_debug_live(kind)` reports them (`0` objects, `1` callbacks, `2`
+iterators, `3` tokens, `4` runs), and kind `-1` returns `1` to say the library
+counts.
 Without the feature the symbol still exists and returns `0` for every kind.
 Every sample enables it, and every conformance consumer asserts that all five
 counts are zero at exit. [Finding

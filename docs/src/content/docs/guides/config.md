@@ -1,7 +1,6 @@
----
-title: "Project Configuration"
-description: "Configure project discovery, package identity, Cargo features, per-target options, generation records, and CI drift checks in weaveffi.toml."
----
+--- title: "Project Configuration" description: "Configure project discovery,
+package identity, Cargo features, per-target options, generation records, and CI
+drift checks in weaveffi.toml." ---
 
 A project's settings live in one `weaveffi.toml` at its root. The API
 definition (a Rust producer crate or an IDL) describes only the API; this
@@ -53,9 +52,9 @@ names a file explicitly. Without any file, every setting takes its default.
 
 Paths are relative to the directory holding `weaveffi.toml`. Command-line
 arguments (the input, `-o`/`--out`, `-t`/`--target`) override the table. A
-`targets` entry that isn't a target is an error, so a typo can't silently
-generate nothing. The [CLI Reference](/reference/cli/) lists every flag
-and the setting it overrides.
+`targets` entry that isn't a target fails `generate` and `package`, so a typo
+can't silently generate nothing. The [CLI Reference](/reference/cli/) lists
+every flag and the setting it overrides.
 
 ## `[package]`
 
@@ -142,7 +141,9 @@ with the output directory:
 - The CLI records the files each target produced in
   `{out}/.weaveffi/{target}.json`. Files the previous run recorded that the
   current run no longer produces (a renamed type, a removed function) are
-  deleted. Files you added under the output directory (a `node_modules/`, a
+  deleted. Only the selected targets are cleaned, so after you drop a target
+  from `targets`, delete its directory and its record yourself ([issue
+  91](https://github.com/weavefoundry/weaveffi/issues/91)). Files you added under the output directory (a `node_modules/`, a
   build directory) are never touched, and a record entry outside its target's
   own directory is ignored.
 

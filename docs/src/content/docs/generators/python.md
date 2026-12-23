@@ -1,7 +1,6 @@
----
-title: "Python"
-description: "Use the pure-Python ctypes package WeaveFFI generates: install, loading, type mapping, exceptions, asyncio, callbacks, iterators, and platform wheels."
----
+--- title: "Python" description: "Use the pure-Python ctypes package WeaveFFI
+generates: install, loading, type mapping, exceptions, asyncio, callbacks,
+iterators, and platform wheels." ---
 
 The Python target produces a pip-installable package of pure-Python `ctypes`
 bindings over the [C ABI](/reference/abi/) (revision 6). There's no compilation
@@ -46,7 +45,7 @@ python/
 ├── pyproject.toml   # PEP 621 metadata, built with setuptools
 ├── README.md
 └── kvstore/         # the import package, named after the C prefix
-    ├── __init__.py  # re-exports the module's __all__
+    ├── __init__.py  # re-exports the module's public names
     ├── kvstore.py   # runtime, prototypes, and wrappers
     └── py.typed     # PEP 561 marker
 ```
@@ -127,8 +126,8 @@ bindings.
 
 A library is one namespace, and so is its Python package: every type, error
 class, and free function is exported from the package itself. Types keep their
-IDL names, and functions are in snake case. `__all__` lists the public names,
-so `from kvstore import *` exports the API and none of the runtime's helpers.
+IDL names, and functions are in snake case. The package re-exports only the
+public names, none of the runtime's helpers.
 
 These names change to avoid a clash ([reserved member
 names](/reference/naming/#identifiers-in-generated-code)):
@@ -161,7 +160,7 @@ presence flag and a value).
 | `i8` to `u64` | `int` | `c_int8` to `c_uint64`, range-checked |
 | `f32`, `f64` | `float` | `c_float`, `c_double` |
 | `bool` | `bool` | `c_bool` |
-| C-style enum | `IntEnum` subclass | `c_int32` |
+| C-style enum | `IntEnum` subclass, with members spelled as in the IDL (`EntryKind.Volatile`) | `c_int32` |
 | `T?` of a scalar or C-style enum | `T \| None` | `_Opt{Prim}` (an enum's is `_OptI32`) |
 | `string` | `str` | `_Run` of UTF-8 |
 | `bytes` | `bytes` | `_Run` of the bytes |
@@ -356,11 +355,12 @@ thread-safe; `ctypes` acquires the GIL first.
   and buffered values as copies. An object argument is a new wrapper that owns
   its own reference.
 - **Returns.** A method may return any type but an iterator or a callback
-  interface. A number, `bool`, or enum is checked for its type and range, so a
-  wrong return is reported as a failure rather than truncated. An optional
-  scalar crosses as its `_Opt{Prim}`, and an object as a fresh strong reference
-  the producer adopts (`None` is allowed only for `I?`). A `str`, `bytes`,
-  typed array, or buffered value is copied into a run allocated with
+  interface. A number or enum is checked for its type and range, so a wrong
+  return is reported as a failure rather than truncated. A `bool` goes by the
+  value's truthiness, so a method that forgets to return means `False`. An
+  optional scalar crosses as its `_Opt{Prim}`, and an object as a fresh strong
+  reference the producer adopts (`None` is allowed only for `I?`). A `str`,
+  `bytes`, typed array, or buffered value is copied into a run allocated with
   `{p}_alloc`, which the producer adopts.
 - **Errors.** Nothing unwinds through C. A method declared `throws: KvError`
   may raise that domain's codes, which reach the producer with their fields; a
@@ -437,6 +437,9 @@ The wheels install with `pip` and upload with `twine`. Android, iOS, and
   statically and hides its symbols, with no libffi installed, raises `OSError`
   the first time an implementation of such an interface is passed. The closures
   are built for the 64-bit platforms wheels target.
+- `bytes` values aren't type-checked. An integer becomes that many zero bytes,
+  because the bindings call `bytes(value)` ([issue
+  93](https://github.com/weavefoundry/weaveffi/issues/93)).
 - A typed-array parameter is copied into an `array.array` unless it already
   is one of the matching type code; a NumPy array is copied element by
   element.
