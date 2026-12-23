@@ -344,7 +344,7 @@ binding that doesn't know a code discards its payload undecoded).
 | `0` | success |
 | `> 0` | a code of the [error domain](/reference/idl/#error-domains) the callable throws |
 | `-1` | untyped: the failure of a `throws: any` callable, an async call the executor couldn't start, or, on `wasm32`, an async function that suspended with no executor |
-| `-2` | the producer panicked; the message carries the panic text |
+| `-2` | the producer panicked; the message carries the panic text (except on `wasm32`) |
 | `-3` | marshalling failure: the runtime couldn't accept a value (see [the list below](#marshalling-failures)) |
 | `-4` | a consumer's callback-interface implementation failed, doesn't implement the method called, or was called off its thread; the message is the consumer's or names the method |
 | `-5` | cancelled: an async call's cancel token fired, or its executor dropped it (async completions only) |
@@ -392,8 +392,9 @@ way:
   [the trap policy](#the-trap-policy)). It never dresses the code up as a
   domain error.
 
-Under every strategy, `-5` on an async call surfaces as the language's own
-cancellation error (see [Async and Cancellation](/guides/async/)). The exception
+Under every strategy, `-5` on an async call surfaces as a cancellation error, the
+language's own or the package's (see [Async and
+Cancellation](/guides/async/#per-target-surface)). The exception
 is a Swift function that isn't marked `throws`: if the library drops its call, [the
 process stops](/generators/swift/#async-and-cancellation).
 

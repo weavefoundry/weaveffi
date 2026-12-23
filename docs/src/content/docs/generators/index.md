@@ -85,7 +85,7 @@ Notes that apply across targets:
   a `ForeignError` with code `-4` (`-3` for a returned value it can't accept).
   It reports the failure to its own caller as one of its domain's codes, or as
   `-1` from a `throws: any` function.
-- **Async.** A cancelled call raises the language's cancellation error. Go
+- **Async.** A cancelled call raises a cancellation error. Go
   and Ruby block the calling goroutine or thread while the native work runs
   elsewhere. See [Async and Cancellation](/guides/async/).
 

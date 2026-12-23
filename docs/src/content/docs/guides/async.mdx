@@ -184,14 +184,16 @@ Python and Kotlin still raise their cancellation error.
 | [Go](/generators/go/) | blocking call with a `context.Context` | the context's cancellation |
 | [Ruby](/generators/ruby/) | blocking call | a cancel-token keyword argument |
 
-A cancelled call raises the language's cancellation error. Go and Ruby block
-the calling goroutine or thread until the completion fires (the native work
+A cancelled call raises a cancellation error: the language's own in Swift, Kotlin,
+Python, .NET, and Go, and one the package defines in C++, Ruby, Dart, Node.js, and
+WebAssembly. Catching the package's root error catches the second kind too.
+
+Go and Ruby block the calling goroutine or thread until the completion fires (the native work
 still runs off-thread), so call them from a goroutine or `Thread` for
 concurrency. The exact types and signatures are on each language page.
 
-Most of these idioms can also cancel a wait for a function that *isn't*
-cancellable. The native call always runs to completion then, but the caller's
-wait depends on the language:
+Some of these idioms can also end the wait for a function that *isn't* cancellable. The
+native call always runs to completion, but the caller's wait depends on the language:
 
 - In Kotlin, Python, .NET, and Go, the wait ends at once with the usual
   cancellation error, and the call's result is dropped.
@@ -271,5 +273,7 @@ language [makes them itself](/guides/c-producer/#async-functions):
 5. **Dropped futures complete.** If the executor drops a future before it
    finishes (a runtime shutting down, say), the call completes with `-5`.
 6. **Spawn failures complete.** If the executor can't take the future (a custom
-   spawner panics, or the default executor can't start its threads), the call
-   completes with `-1` and a message saying why.
+   spawner panics, or the thread-per-call executor can't start a thread), the call
+   completes with `-1` and a message saying why. The exception is the default Tokio
+   runtime: if the system can't start its threads, the process aborts ([issue
+   164](https://github.com/weavefoundry/weaveffi/issues/164)).

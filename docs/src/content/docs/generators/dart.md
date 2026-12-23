@@ -477,8 +477,8 @@ For iOS and Android, add the library to the Flutter app's native build yourself
   155](https://github.com/weavefoundry/weaveffi/issues/155)).
 - Some names don't compile: a type that matches an enum's variant class, such as
   `ShapeCircle` beside an enum `Shape` with a variant `Circle` ([issue
-  69](https://github.com/weavefoundry/weaveffi/issues/69)), and an error code that matches
-  its domain, such as `Io` in `IoError` ([issue
+  69](https://github.com/weavefoundry/weaveffi/issues/69)); an error code that matches its
+  domain, such as `Io` in `IoError`; and a field named `override` ([issue
   143](https://github.com/weavefoundry/weaveffi/issues/143)).
 - Library loading uses `DynamicLibrary`; Flutter's native-assets build hooks
   aren't generated.

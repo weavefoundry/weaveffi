@@ -198,8 +198,8 @@ Consumers see their native async idiom. A function is cancellable when it takes
 a `weaveffi::CancelToken` parameter in Rust or sets `cancellable: true` in an
 IDL. Cancelling it through the consumer's own idiom (a Swift `Task`, a Kotlin
 coroutine, an `AbortSignal`, a `CancellationToken`, a Go `context`) cancels the
-native call: the runtime drops the future, and the call fails with the
-language's cancellation error. See [Async and Cancellation](/guides/async/).
+native call: the runtime drops the future, and the call fails with a
+cancellation error. See [Async and Cancellation](/guides/async/).
 
 ## What's the license?
 

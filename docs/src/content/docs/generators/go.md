@@ -499,6 +499,7 @@ every count is 0. Wrappers you don't close are released by cleanups, so run
   - a type named `Error`, `Check`, `DebugLive`, `List`, `Map`, or `Optional`, or one
     that matches another generated name, such as `NewStore` beside an interface
     `Store` ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69));
-  - an error code named `Error` or `Exception`, and, in some functions, a parameter
-    named after something built into Go, such as `string`, `byte`, or `nil` ([issue
+  - an error code named `Error` or `Exception`; a callback method's parameter named after
+    a C type, such as `long` or `double`; and, in some functions, a parameter named after
+    something built into Go, such as `string`, `byte`, or `nil` ([issue
     143](https://github.com/weavefoundry/weaveffi/issues/143)).

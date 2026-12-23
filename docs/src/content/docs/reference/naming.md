@@ -102,8 +102,8 @@ which two declarations produce the same identifier (`SymbolCollision`).
 
 That conversion isn't the one that [package names](#identity) use. It splits the name
 into words at each `_`, before a capital that follows a lowercase letter, and before the
-last capital of a run when a lowercase letter follows it, ignoring any digits in
-between. Then it uppercases each word's first letter and lowercases the rest, so
+last capital of a run when a lowercase letter comes right after it. A digit doesn't end a
+run or a word, so `scan_v2Beta` splits before `Beta`. Then it uppercases each word's first letter and lowercases the rest, so
 `get_HTTP_items` becomes `GetHttpItems`. The contract check doesn't cover this name, so
 if you write bindings by hand and get it wrong, you find out from a missing symbol.
 
@@ -125,8 +125,9 @@ convention:
 | Go, .NET | `GetStats` | `maxSize` | `CreatedAt` |
 
 **Types** (records, enums, interfaces, callback interfaces, error domains)
-keep their IDL names in every target, except where a language idiom adds a
-prefix or suffix (an `I` on a .NET interface, for example). **C-style enum
+keep their IDL names, except where a language idiom adds a prefix or suffix (an `I` on a
+.NET interface, for example). Go also capitalizes initialisms, in types as in every other
+name, so `HttpRequest` becomes `HTTPRequest`. **C-style enum
 variants** follow the target's enum idiom (`.volatile` in Swift, say).
 
 **Constructors.** A constructor named `new` becomes the language's
@@ -148,11 +149,11 @@ The root's name depends on the target:
 - Kotlin: `FfiException`.
 - .NET and Dart: `NativeException`. .NET puts the last segment of its namespace in
   front (`KvstoreNativeException`) when a type already has that name.
-- Node.js and WebAssembly: the package name in PascalCase plus `Error`
+- Node.js and WebAssembly: the package name in [PascalCase](#c-identifiers) plus `Error`
   (`KvstoreError`), or plus `LibraryError` when a declaration already has that
   name (`CodecLibraryError` beside the `codec` sample's `CodecError` domain).
 
-Domains and codes follow one rule in every target: convert the name to
+Domains and codes mostly follow one rule: convert the name to
 [PascalCase](#c-identifiers), strip one trailing `Exceptions`, `Exception`, `Errors`, or `Error`,
 then add the target's suffix. So `KvError` stays `KvError` (or becomes
 `KvException`), `KitchenErrors` becomes `KitchenError`, `Failure` becomes
@@ -160,7 +161,9 @@ then add the target's suffix. So `KvError` stays `KvError` (or becomes
 code names without a suffix (`KeyNotFound`, not `KeyNotFoundError`) and let the
 generator add it. Swift's enum cases take no suffix (`.keyNotFound`), and
 neither do the code classes that Kotlin, .NET, and Ruby nest in their domain
-(`KvException.KeyNotFound`).
+(`KvException.KeyNotFound`). Those four don't strip a suffix from a code, either. In
+Python, a code that would hide a builtin gets the domain's name in front, so `Timeout` in
+`KvError` becomes `KvTimeoutError`.
 
 Don't name any type just `Error`: it clashes with the root type or the language's
 own, and the C++, Go, and Swift bindings don't compile. If it's an error domain, .NET's
@@ -180,7 +183,9 @@ language:
 
 - **Keywords.** `default` becomes `default_`. Ruby, Node.js, and WebAssembly allow
   keywords as method names, so their members keep them (`entry.end`). .NET escapes
-  a keyword parameter instead (`@default`).
+  a keyword parameter instead (`@default`). A few keywords are missed and don't
+  compile, such as a callback parameter named `long` in Go ([issue
+  143](https://github.com/weavefoundry/weaveffi/issues/143)).
 - **Interface members** whose target spelling matches a member the generated
   object wrapper declares or inherits (its release method, say), so the
   wrapper keeps working. Each [language page](/generators/) lists its reserved
