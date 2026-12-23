@@ -45,11 +45,11 @@ explicitly. Without any file, every setting takes its default.
 
 :::caution[Start a relative input with `./`]
 From the project root, write `weaveffi generate ./idl/api.yml`, not
-`weaveffi generate idl/api.yml`. If a relative path is or contains a directory
-(`mycrate` or `idl/api.yml`) and doesn't start with `./`, the CLI doesn't look in the
-current directory: it ignores the `weaveffi.toml` there, without a warning, and uses
-the defaults ([issue 110](https://github.com/weavefoundry/weaveffi/issues/110)). An
-absolute path works too.
+`weaveffi generate idl/api.yml`. If a relative path starts with a directory's name
+(`mycrate` or `idl/api.yml`), the CLI looks for `weaveffi.toml` only in the directories
+that the path names. It ignores one in the current directory, without a warning, and
+uses the defaults if it finds no other ([issue
+110](https://github.com/weavefoundry/weaveffi/issues/110)). An absolute path works too.
 
 A path that starts with `./` is searched no higher than the current directory, so from
 a directory below the root, leave the input out or pass `--config`.

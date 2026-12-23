@@ -145,8 +145,7 @@ another ABI revision, the error gives both numbers: `kvstore: the linked library
 implements C ABI revision 5, but these bindings were generated for revision 6`.
 
 A library that lacks a declaration never reaches the check: it fails to link,
-or, for a shared library swapped in later, stops the program when it starts or, on some
-Linux systems, the first time it needs a missing function.
+or, for a shared library swapped in later, stops the program when it starts or, on some systems, the first time it needs a missing function.
 Declarations the library has and the bindings don't are fine, so a library that
 adds functions, error codes, or callback methods keeps working with older
 bindings.

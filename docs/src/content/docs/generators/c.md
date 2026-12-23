@@ -134,9 +134,8 @@ if (mismatch != NULL) {
 
 `{p}_contract_check()` returns the path of the first declaration that changed since
 the header was generated, or `NULL` when they all match. A library missing a
-declaration fails to link. If the library is replaced after the program is built, the
-program stops when it starts or, on some Linux systems, the first time it needs a missing
-function. A library with extra declarations passes, so adding a function, error code, or
+declaration fails to link. If you swap one in after the program is built, the program
+stops when it starts or, on some systems, the first time it needs a missing function. A library with extra declarations passes, so adding a function, error code, or
 appended callback method never breaks existing consumers.
 
 The C ABI Contract describes [the functions behind the

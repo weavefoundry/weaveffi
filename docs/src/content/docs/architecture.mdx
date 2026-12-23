@@ -192,7 +192,7 @@ needs no `unsafe` of its own.
   (`SymbolCollision`).
 - **One naming rule for error types.** `weaveffi_model::errors::type_name`
   turns a domain name into a target's type name (`KitchenErrors` plus
-  `Error` is `KitchenError`), and every target uses it. Most use it for codes too.
+  `Error` is `KitchenError`), and every target but C uses it. Most use it for codes too.
 - **Fixed runtime code is real source.** A target's codec, error base types,
   and loader live as source files under `targets/<t>/runtime/`, included with
   `include_str!` and filled in with `{{PLACEHOLDER}}` substitution, so they

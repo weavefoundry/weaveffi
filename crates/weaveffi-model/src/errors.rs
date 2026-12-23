@@ -10,9 +10,9 @@
 //!
 //! Backends pick the suffix that matches their ecosystem (`Error` or
 //! `Exception`) and case-convert each code's name through the helpers below.
-//! Every generator names domains through [`type_name`] (or
-//! [`exception_type_name`]), and codes through that or [`pascal`], never by
-//! hand.
+//! Every generator but C's, which keeps the IDL's names, names domains
+//! through [`type_name`] (or [`exception_type_name`]). Codes go through that
+//! or [`pascal`], except in Swift, whose enum cases are camelCase.
 
 use heck::ToUpperCamelCase;
 

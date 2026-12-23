@@ -216,7 +216,7 @@ pub fn interface(attr: TokenStream, item: TokenStream) -> TokenStream {
 ///
 /// /// Do the work, stopping if a report fails.
 /// #[weaveffi::export]
-/// pub fn run(progress: Arc<dyn Progress>) -> Result<(), weaveffi::Error> {
+/// pub fn work(progress: Arc<dyn Progress>) -> Result<(), weaveffi::Error> {
 ///     for percent in [50, 100] {
 ///         progress.on_progress(percent)?;
 ///     }
@@ -240,7 +240,8 @@ pub fn callback_interface(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// `E: Display`, converts on the way in, and `g: fn(&T) -> R` on the way out.
 ///
 /// A failed `f` fails the call with a marshalling error (`-3`). It carries
-/// `E`'s message, except inside an optional, a list, a map, or a record field.
+/// `E`'s message, except inside an optional, a list, a map, or a record or
+/// rich-enum field.
 ///
 /// Don't use `Option<T>` or `Vec<T>` directly as a parameter or return when
 /// `R` is a number, a `bool`, or a C-style enum: that can corrupt values or

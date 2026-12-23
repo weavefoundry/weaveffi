@@ -154,7 +154,7 @@ pub unsafe fn cancel_token_destroy(token: *mut FfiCancelToken) {
 /// the consumer destroys its reference. When the token fires, the runtime
 /// drops the producer's future at its next suspension point. Poll
 /// [`is_cancelled`](Self::is_cancelled) only for work that doesn't stop, such
-/// as a thread the function spawned or a long loop that never awaits.
+/// as a thread the function spawned or a long loop that never waits.
 ///
 /// # Examples
 ///
@@ -163,7 +163,7 @@ pub unsafe fn cancel_token_destroy(token: *mut FfiCancelToken) {
 /// pub async fn process(steps: u32, _cancel: weaveffi::CancelToken) -> u32 {
 ///     let mut done = 0;
 ///     while done < steps {
-///         do_step(done).await; // A cancelled call stops here.
+///         do_step(done).await; // If this waits, a cancelled call stops here.
 ///         done += 1;
 ///     }
 ///     done

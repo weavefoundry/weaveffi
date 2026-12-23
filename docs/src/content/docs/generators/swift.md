@@ -139,7 +139,7 @@ corrupt memory. `KvstoreLibrary.abiVersion` is the revision the bindings need.
 
 `check()` can't report a library that the dynamic loader can't find, because the
 process stops before `main` runs. It can't report one that lacks a declaration,
-either: the program stops when it starts or, on some Linux systems, the first time
+either: the program stops when it starts or, on some systems, the first time
 it needs a missing function.
 
 ## Naming
