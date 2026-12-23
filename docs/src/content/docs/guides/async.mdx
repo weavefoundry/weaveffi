@@ -69,7 +69,8 @@ callback.
 
 ## The completion contract
 
-The runtime guarantees these for every launch:
+The Rust runtime guarantees these for every launch. A producer in another
+language [makes them itself](/guides/c-producer/#async-functions):
 
 1. **Exactly once.** The callback fires exactly once, whatever the outcome (see
    the [error codes](/guides/errors-and-memory/#error-codes)): success, a domain
