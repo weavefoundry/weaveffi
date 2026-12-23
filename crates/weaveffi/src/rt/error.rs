@@ -389,7 +389,8 @@ untyped_error!(anyhow::Error);
 /// (code `-1`) with its `Display` text.
 ///
 /// Every `std::error::Error` converts into it with `?`, so a function can
-/// return `Result<T, weaveffi::Error>` and propagate any error type. (It
+/// return `Result<T, weaveffi::Error>` and propagate any of them. For
+/// anything else, such as a `String`, use `map_err(weaveffi::Error::msg)`. (It
 /// doesn't implement `std::error::Error` itself, which is what lets that
 /// conversion exist, as with `anyhow::Error`.)
 #[derive(Debug, Clone, PartialEq, Eq)]

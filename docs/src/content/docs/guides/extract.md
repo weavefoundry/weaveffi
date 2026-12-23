@@ -186,7 +186,7 @@ For every declaration (a function, an interface and each of its members, a
 record, an enum, an error domain, a callback interface) the attribute emits an
 exported static holding one **frame**: a little-endian `u32` length, then
 compact JSON. The JSON records the declaration (in the IDL's own shape), the
-source location of its attribute, the crate's prefix, the schema version, and
+source location of its name, the crate's prefix, the schema version, and
 the ABI revision.
 
 The static's name is the crate's uppercase prefix, then `_META_`,
@@ -214,7 +214,7 @@ Where the CLI finds the frames depends on the library:
 
 The CLI keeps the frames carrying the crate's own prefix, since a dependency
 that is itself a WeaveFFI producer embeds frames too. It assembles them into
-the API, ordering each kind of declaration by where its attribute is written
+the API, ordering each kind of declaration by where its name is written
 (file, line, then column), whatever order the linker laid the statics out in.
 
 A frame built by another WeaveFFI version (another schema version or ABI

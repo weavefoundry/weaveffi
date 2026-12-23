@@ -12,7 +12,7 @@
       "type": "string"
     },
     "doc": {
-      "description": "Documentation for the library as a whole, propagated to each package's top-level doc comment.",
+      "description": "Documentation for the library as a whole, which the Kotlin, Node.js, WebAssembly, and Dart output carries.",
       "type": [
         "string",
         "null"

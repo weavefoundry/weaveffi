@@ -25,7 +25,8 @@
 //! fails with [`FOREIGN_ERROR_CODE`] and [`OFF_THREAD_MESSAGE`] without
 //! calling the consumer.
 //!
-//! A callback method returns `Result<T, E>` with `E: From<ForeignError>`.
+//! A callback method returns `Result<T, E>`, where `E` is an error domain that
+//! implements `From<ForeignError>`, or an untyped error that does.
 //! A failure the consumer reports becomes the `Err`: a code of `E`'s own
 //! domain (with a payload that decodes) arrives typed, and every other
 //! failure is a [`ForeignError`] converted with `From`.

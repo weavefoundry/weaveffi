@@ -77,9 +77,48 @@ fn emit(
 /// `weaveffi::CancelToken`. Its future must be `Send`.
 ///
 /// In an `impl` block, a member with `&self` (or `self: Arc<Self>`) is a
-/// method, a synchronous one returning the type (`Self`, `Arc<Self>`, or a
-/// `Result` of either) a constructor, and any other a static (so an async
-/// factory is a static that returns the interface).
+/// method, a synchronous one returning the type (`Self`, `Arc<Self>`, the
+/// type by name, or a `Result` of one) a constructor, and any other a static
+/// (so an async factory is a static that returns the interface). A `pub fn`
+/// marked `#[weaveffi(skip)]` isn't exported.
+///
+/// # Examples
+///
+/// ```
+/// use std::sync::atomic::{AtomicI64, Ordering};
+///
+/// #[weaveffi::interface]
+/// pub struct Counter {
+///     value: AtomicI64,
+/// }
+///
+/// #[weaveffi::export]
+/// impl Counter {
+///     /// A constructor, because it returns the type.
+///     pub fn new(start: i64) -> Self {
+///         Self { value: AtomicI64::new(start) }
+///     }
+///
+///     /// A method.
+///     pub fn increment(&self) -> i64 {
+///         self.value.fetch_add(1, Ordering::SeqCst) + 1
+///     }
+///
+///     /// Not exported, so its types don't have to cross the ABI.
+///     #[weaveffi(skip)]
+///     pub fn raw(&self) -> &AtomicI64 {
+///         &self.value
+///     }
+/// }
+///
+/// /// A free function.
+/// #[weaveffi::export]
+/// pub fn add(a: i32, b: i32) -> i32 {
+///     a.wrapping_add(b)
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 #[proc_macro_attribute]
 pub fn export(attr: TokenStream, item: TokenStream) -> TokenStream {
     let copy = proc_macro2::TokenStream::from(item.clone());
@@ -87,8 +126,9 @@ pub fn export(attr: TokenStream, item: TokenStream) -> TokenStream {
     emit(function::expand(attr.into(), parsed), copy)
 }
 
-/// Declare a record: a struct with named fields that crosses the ABI by
-/// value (serialized in a value buffer).
+/// Declare a record: a struct with named fields that crosses by value.
+///
+/// Every field crosses, private ones included, serialized in a value buffer.
 #[proc_macro_attribute]
 pub fn record(attr: TokenStream, item: TokenStream) -> TokenStream {
     let copy = proc_macro2::TokenStream::from(item.clone());
@@ -96,10 +136,11 @@ pub fn record(attr: TokenStream, item: TokenStream) -> TokenStream {
     emit(types::record(attr.into(), parsed), copy)
 }
 
-/// Declare an enum: C-style (every variant a unit, crossing as an `int32_t`)
-/// or rich (variants with named fields, crossing as a value buffer). A
-/// variant's discriminant is its `= value`, or one more than the previous
-/// variant's.
+/// Declare an enum, C-style or with data-carrying variants.
+///
+/// A C-style enum (every variant a unit) crosses as an `int32_t`, and a rich
+/// one (variants with named fields) as a value buffer. A variant's
+/// discriminant is its `= value`, or one more than the previous variant's.
 #[proc_macro_attribute]
 pub fn enumeration(attr: TokenStream, item: TokenStream) -> TokenStream {
     let copy = proc_macro2::TokenStream::from(item.clone());
@@ -107,12 +148,35 @@ pub fn enumeration(attr: TokenStream, item: TokenStream) -> TokenStream {
     emit(types::enumeration(attr.into(), parsed), copy)
 }
 
-/// Declare an error domain from an enum whose variants have explicit
-/// positive values (the stable codes) and optional named fields (the
-/// code's payload). The macro generates `Display` (each variant's
+/// Declare an error domain: an enum of stable error codes.
+///
+/// Every variant has an explicit positive value (its code) and may have named
+/// fields (the code's payload). The macro generates `std::error::Error`, so
+/// derive `Debug`, and `Display`: each variant's
 /// `#[weaveffi(message = "...")]` template, which may name its fields in
-/// braces, else the first line of its docs) and `std::error::Error`, unless
-/// written `#[weaveffi::error(no_display)]`.
+/// braces, else the first line of its docs, else its name. To write both
+/// yourself, use `#[weaveffi::error(no_display)]`.
+///
+/// # Examples
+///
+/// ```
+/// #[weaveffi::error]
+/// #[derive(Debug)]
+/// #[repr(i32)] // Rust requires it when a variant has fields.
+/// pub enum StoreError {
+///     /// the store is closed
+///     Closed = 1,
+///     #[weaveffi(message = "no key named {key}")]
+///     KeyNotFound { key: String } = 2,
+/// }
+///
+/// # weaveffi::export_runtime!();
+/// # fn main() {
+/// assert_eq!(StoreError::Closed.to_string(), "the store is closed");
+/// let missing = StoreError::KeyNotFound { key: "a".into() };
+/// assert_eq!(missing.to_string(), "no key named a");
+/// # }
+/// ```
 #[proc_macro_attribute]
 pub fn error(attr: TokenStream, item: TokenStream) -> TokenStream {
     let copy = proc_macro2::TokenStream::from(item.clone());
@@ -129,12 +193,38 @@ pub fn interface(attr: TokenStream, item: TokenStream) -> TokenStream {
     emit(types::interface(attr.into(), parsed), copy)
 }
 
-/// Declare a callback interface: a `Send + Sync` trait whose `&self`
-/// methods the consumer implements. Producers accept one as
+/// Declare a callback interface: a trait the consumer implements.
+///
+/// Declare the trait `Send + Sync`, with `&self` methods, and accept it as
 /// `Arc<dyn Trait>` (or `Option<Arc<dyn Trait>>`). Every method returns
-/// `Result<T, E>` with `E: From<weaveffi::ForeignError>`; when `E` is a
-/// `#[weaveffi::error]` domain, the consumer's typed errors arrive as its
-/// variants.
+/// `Result<T, E>`, where `E` is a `#[weaveffi::error]` domain that implements
+/// `From<weaveffi::ForeignError>`, or an untyped error such as
+/// `weaveffi::ForeignError` or `weaveffi::Error`. A domain receives the
+/// consumer's typed errors as its variants, and any other failure through
+/// `From`.
+///
+/// # Examples
+///
+/// ```
+/// use std::sync::Arc;
+///
+/// #[weaveffi::callback_interface]
+/// pub trait Progress: Send + Sync {
+///     /// Report how much is done.
+///     fn on_progress(&self, percent: u32) -> Result<(), weaveffi::ForeignError>;
+/// }
+///
+/// /// Do the work, stopping if a report fails.
+/// #[weaveffi::export]
+/// pub fn run(progress: Arc<dyn Progress>) -> Result<(), weaveffi::Error> {
+///     for percent in [50, 100] {
+///         progress.on_progress(percent)?;
+///     }
+///     Ok(())
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 #[proc_macro_attribute]
 pub fn callback_interface(attr: TokenStream, item: TokenStream) -> TokenStream {
     let copy = proc_macro2::TokenStream::from(item.clone());
@@ -142,13 +232,47 @@ pub fn callback_interface(attr: TokenStream, item: TokenStream) -> TokenStream {
     emit(callback::expand(attr.into(), parsed), copy)
 }
 
-/// Declare a custom type,
-/// `#[weaveffi::custom(repr = R, lift = f, lower = g)] pub type Name = T;`
-/// (or on a struct): `T` crosses the ABI as `R` (bindings see `R`),
-/// converted with `f: fn(R) -> Result<T, E: Display>` on the way in (a
-/// failure is a marshalling error carrying the message) and
-/// `g: fn(&T) -> R` on the way out. `T` may be a foreign type, such as
-/// `uuid::Uuid`.
+/// Declare a type that crosses the ABI as another type.
+///
+/// Write `#[weaveffi::custom(repr = R, lift = f, lower = g)]` on a struct, or
+/// on an alias (`pub type Name = T;`), which may name a foreign type, such as
+/// `uuid::Uuid`. Bindings see `R`. `f: fn(R) -> Result<T, E>`, with
+/// `E: Display`, converts on the way in, and `g: fn(&T) -> R` on the way out.
+///
+/// A failed `f` fails the call with a marshalling error (`-3`). It carries
+/// `E`'s message, except inside an optional, a list, a map, or a record field.
+///
+/// Don't use `Option<T>` or `Vec<T>` directly as a parameter or return when
+/// `R` is a number, a `bool`, or a C-style enum: that can corrupt values or
+/// crash the process. See [custom
+/// types](https://weaveffi.com/guides/producer-macro/#custom-types).
+///
+/// # Examples
+///
+/// ```
+/// #[weaveffi::custom(repr = String, lift = parse_email, lower = email_text)]
+/// pub struct Email(String);
+///
+/// fn parse_email(text: String) -> Result<Email, String> {
+///     if text.contains('@') {
+///         Ok(Email(text))
+///     } else {
+///         Err(format!("{text:?} is not an email address"))
+///     }
+/// }
+///
+/// fn email_text(email: &Email) -> String {
+///     email.0.clone()
+/// }
+///
+/// /// The part after the `@`. Bindings pass a string.
+/// #[weaveffi::export]
+/// pub fn domain(email: Email) -> String {
+///     email.0.rsplit('@').next().unwrap_or_default().to_string()
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 #[proc_macro_attribute]
 pub fn custom(attr: TokenStream, item: TokenStream) -> TokenStream {
     let copy = proc_macro2::TokenStream::from(item.clone());
@@ -156,12 +280,13 @@ pub fn custom(attr: TokenStream, item: TokenStream) -> TokenStream {
     emit(types::custom(attr.into(), parsed), copy)
 }
 
-/// Emit the runtime symbols every WeaveFFI library exports, prefixed with
-/// the crate's name (`{prefix}_abi_version`, `{prefix}_error_set`,
+/// Emit the runtime symbols and the tag type every WeaveFFI library needs.
+///
+/// Invoke it exactly once, at the crate root. The symbols are prefixed with
+/// the crate's name: `{prefix}_abi_version`, `{prefix}_error_set`,
 /// `{prefix}_error_set_payload`, `{prefix}_error_clear`,
 /// `{prefix}_error_free`, `{prefix}_alloc`, `{prefix}_run_free`, the four
-/// `{prefix}_cancel_token_*` functions, and `{prefix}_debug_live`), and the
-/// crate's tag type. Invoke it exactly once, at the crate root.
+/// `{prefix}_cancel_token_*` functions, and `{prefix}_debug_live`.
 #[proc_macro]
 pub fn export_runtime(input: TokenStream) -> TokenStream {
     runtime::expand(input.into())

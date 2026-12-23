@@ -235,7 +235,7 @@ impl<'a> BufferReader<'a> {
     /// reading an interface value fails instead. Decoding through such a
     /// reader is sound for any input, which is how the runtime reads a
     /// callback's error payload (see
-    /// [`ErrorType::from_foreign`](crate::rt::ErrorType::from_foreign)).
+    /// [`ErrorType::from_code`](crate::rt::ErrorType::from_code)).
     #[must_use]
     pub fn token_free(data: &'a [u8]) -> Self {
         Self {

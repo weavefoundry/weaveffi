@@ -53,8 +53,8 @@ fn is_false(b: &bool) -> bool {
 pub struct Api {
     /// The IR schema version this document targets (`0.13.0`).
     pub version: String,
-    /// Documentation for the library as a whole, propagated to each
-    /// package's top-level doc comment.
+    /// Documentation for the library as a whole, which the Kotlin, Node.js,
+    /// WebAssembly, and Dart output carries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub doc: Option<String>,
     /// Other IDL files whose declarations join this library's namespace,

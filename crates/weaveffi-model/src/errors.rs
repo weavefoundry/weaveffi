@@ -10,8 +10,9 @@
 //!
 //! Backends pick the suffix that matches their ecosystem (`Error` or
 //! `Exception`) and case-convert each code's name through the helpers below.
-//! Every generator names domain and code types through [`type_name`] (or
-//! [`exception_type_name`]), never by hand.
+//! Every generator names domains through [`type_name`] (or
+//! [`exception_type_name`]), and codes through that or [`pascal`], never by
+//! hand.
 
 use heck::ToUpperCamelCase;
 

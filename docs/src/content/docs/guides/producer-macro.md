@@ -300,7 +300,7 @@ A record or rich enum crosses as a value buffer. A C-style enum crosses as its
   buffer encoding. Rust requires `#[repr(i32)]` on a rich enum that sets any of
   them.
 - **Fields.** A field may be any value type, including `usize`, `char`, a
-  custom type, and an object. A rich enum's variants use named fields or none
+  custom type, and an object. Private fields cross too. A rich enum's variants use named fields or none
   (tuple variants are rejected).
 - **Recursion.** A record or rich enum may contain itself, or a type that
   contains it, through a `Vec` or map, as in `children: Vec<Node>`.

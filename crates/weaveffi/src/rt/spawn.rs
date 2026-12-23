@@ -86,14 +86,40 @@ impl std::error::Error for SpawnerAlreadySet {}
 
 /// Install the process-wide executor exported `async fn`s run on.
 ///
-/// Call it once, before the first async export is launched (an initialization
-/// export or a library constructor is the natural place). Without it, async
-/// exports run on the default executor, which the crate's `tokio` feature
-/// chooses.
+/// Call it once, before the first async export is launched, from a function
+/// you export for consumers to call first. Keep the runtime behind `spawner`
+/// for as long as the library is loaded: if it's dropped, every async call
+/// completes as cancelled. Without a spawner, async exports run on the default
+/// executor, which the crate's `tokio` feature chooses.
 ///
 /// # Errors
 ///
 /// Returns an error if a spawner was installed already; the first one wins.
+///
+/// # Examples
+///
+/// ```
+/// use std::sync::OnceLock;
+/// use tokio::runtime::Runtime;
+///
+/// /// Start the runtime. Call this before any async function.
+/// #[weaveffi::export]
+/// pub fn start() {
+///     // A static, because dropping the runtime would cancel every call.
+///     static RUNTIME: OnceLock<Runtime> = OnceLock::new();
+///     RUNTIME.get_or_init(|| {
+///         let runtime = Runtime::new().expect("can't start the async runtime");
+///         let handle = runtime.handle().clone();
+///         weaveffi::set_spawner(move |future| {
+///             handle.spawn(future);
+///         })
+///         .expect("another spawner is installed");
+///         runtime
+///     });
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 pub fn set_spawner(spawner: impl Spawner) -> Result<(), SpawnerAlreadySet> {
     SPAWNER
         .set(Box::new(spawner))
@@ -308,9 +334,9 @@ impl<T, C: FnOnce(Result<T, FfiError>)> Drop for Guard<T, C> {
 /// * with `fut`'s result when it resolves;
 /// * with a [`PANIC_ERROR_CODE`](crate::rt::PANIC_ERROR_CODE) error when
 ///   polling it panics;
-/// * with [`CANCELLED_ERROR_CODE`](crate::rt::CANCELLED_ERROR_CODE) as soon
-///   as `cancel` fires, after dropping `fut`, or when the executor drops the
-///   task before it resolves;
+/// * with [`CANCELLED_ERROR_CODE`](crate::rt::CANCELLED_ERROR_CODE) the
+///   next time the task is polled after `cancel` fires, after dropping `fut`,
+///   or when the executor drops the task before it resolves;
 /// * with [`GENERIC_ERROR_CODE`] when the executor can't take the task (see
 ///   [`spawn`]).
 pub fn run_async<T, Fut, C>(fut: Fut, cancel: Option<CancelToken>, complete: C)

@@ -6,7 +6,8 @@
 //! the crate root. Every expansion emits the `extern "C"` functions the
 //! generated bindings call, marshalling each value through the audited
 //! runtime, so you never write `unsafe` glue. Every C symbol starts with the
-//! crate's name (`calculator_add` below).
+//! crate's name: in a crate named `calculator`, `add` below is
+//! `calculator_add`.
 //!
 //! Start with [Getting Started](https://weaveffi.com/getting-started/), which
 //! builds a library and calls it from C and Python. The [producer macro
@@ -35,8 +36,8 @@
 //!     a.checked_div(b).ok_or(MathError::DivisionByZero)
 //! }
 //!
-//! /// Parse an integer; any error converts into `weaveffi::Error`
-//! /// (`throws any`).
+//! /// Parse an integer; every `std::error::Error` converts into
+//! /// `weaveffi::Error` (`throws any`).
 //! #[weaveffi::export]
 //! pub fn parse(text: &str) -> Result<i64, weaveffi::Error> {
 //!     Ok(text.parse()?)
@@ -57,7 +58,7 @@
 //!
 //! * [`macro@export`]: export a free function, or every `pub fn` of an
 //!   `impl` block of an interface (constructors return `Self`; methods take
-//!   `&self`). An `async fn` is asynchronous; a `Result`-returning function
+//!   `&self`; `#[weaveffi(skip)]` leaves one out). An `async fn` is asynchronous; a `Result`-returning function
 //!   throws its error type, a [`macro@error`] domain or an untyped error
 //!   ([`Error`], `String`, `std::io::Error`, ...). An `async fn` whose last
 //!   parameter is a [`CancelToken`] is cancellable.

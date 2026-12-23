@@ -14,6 +14,17 @@ use crate::rt::types::FfiType;
 /// element per call, and the iterator is dropped when the consumer releases
 /// it, so the whole sequence is never in memory at once, as it is when a
 /// function returns a `Vec<T>`.
+///
+/// # Examples
+///
+/// ```
+/// #[weaveffi::export]
+/// pub fn countdown(n: u32) -> weaveffi::Iter<u32> {
+///     weaveffi::Iter::new((0..n).rev())
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 pub struct Iter<T> {
     inner: Box<dyn Iterator<Item = T> + Send>,
 }
