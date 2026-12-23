@@ -127,4 +127,11 @@ const currentLabel =
     outline: 2px solid var(--sl-color-accent);
     outline-offset: 1px;
   }
+
+  /* Forced colors drop the gradients that draw the arrow. */
+  @media (forced-colors: active) {
+    .wf-version-select {
+      appearance: auto;
+    }
+  }
 </style>

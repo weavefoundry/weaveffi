@@ -19,9 +19,23 @@ const weight = contributor
     : id.startsWith('generators/') || id === 'reference/completions'
       ? 0.7
       : 1;
+
+// Name each tab's panel after its tab. Print and browsers without JavaScript
+// show every panel, each under its name (see custom.css).
+const tabNames = new Map<string, string>();
+const html = (await Astro.slots.render('default'))
+  .replace(/role="tab" href="#([^"]+)"[^>]*>([^<]+)/g, (tab, panel, name) => {
+    tabNames.set(panel, name.trim().replaceAll('"', '&quot;'));
+    return tab;
+  })
+  .replace(/id="(tab-panel-[^"]+)"/g, (id, panel) => {
+    const name = tabNames.get(panel);
+    if (!name) throw new Error(`No tab names the panel ${panel}. Has Starlight's markup changed?`);
+    return `${id} data-label="${name}"`;
+  });
 ---
 
-<div data-pagefind-weight={weight}><Default><slot /></Default></div>
+<div data-pagefind-weight={weight}><Default><Fragment set:html={html} /></Default></div>
 
 <script>
   // A table that overflows its container (see scripts/table-scroll.mjs) becomes
@@ -100,5 +114,17 @@ const weight = contributor
       observer.disconnect();
       if (search.closest('dialog')?.open) input.focus();
     }).observe(search, { childList: true, subtree: true });
+  }
+
+  // The search box shows how many results it found; tell screen readers too.
+  if (search) {
+    const status = document.createElement('p');
+    status.className = 'sr-only';
+    status.setAttribute('role', 'status');
+    search.after(status);
+    new MutationObserver(() => {
+      const message = search.querySelector('.pagefind-ui__message')?.textContent ?? '';
+      if (status.textContent !== message) status.textContent = message;
+    }).observe(search, { childList: true, subtree: true, characterData: true });
   }
 </script>

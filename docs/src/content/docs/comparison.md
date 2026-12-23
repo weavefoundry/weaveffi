@@ -74,6 +74,10 @@ builtin representation), and no async callback methods. The
 
 ## At a glance
 
+Legend: ✓ = first-class support; *partial* = supported with caveats, on a
+subset of backends, or via extensions; ✗ = not supported; *manual* = you write
+it by hand; *n/a* = not applicable to that tool's scope.
+
 | Feature                            | **WeaveFFI** | **UniFFI** | **Diplomat** | **cbindgen + glue** | **swift-bridge** | **napi-rs** | **wasm-bindgen** | **SWIG** | **autocxx** |
 |------------------------------------|--------------|------------|--------------|---------------------|------------------|-------------|------------------|----------|-------------|
 | Producer language                  | Rust, C, C++, Zig (anything with a C ABI) | Rust | Rust | Rust | Rust | Rust | Rust | C / C++ | C++ (consumed from Rust) |
@@ -97,10 +101,6 @@ builtin representation), and no async callback methods. The
 | Generated-output drift check in CI | ✓ (`weaveffi generate --check`) | regenerate and diff | regenerate and diff | ✓ (`cbindgen --verify`) | build-time | build-time | build-time | regenerate and diff | build-time |
 | Maturity                           | pre-1.0      | pre-1.0; shipping in Firefox and other Mozilla products for years | shipping in ICU4X | 0.29.x, widely deployed | 0.1.x | 3.x, widely deployed | 0.2.x, ubiquitous | 30+ years | pre-1.0, community-maintained since 2026 |
 | License                            | MIT OR Apache-2.0 | MPL-2.0 | MIT OR Apache-2.0 | MPL-2.0 | MIT OR Apache-2.0 | MIT | MIT OR Apache-2.0 | GPL-3.0 (generated code exempt) | MIT OR Apache-2.0 |
-
-Legend: ✓ = first-class support; *partial* = supported with caveats, on a
-subset of backends, or via extensions; ✗ = not supported; *manual* = you write
-it by hand; *n/a* = not applicable to that tool's scope.
 
 ## Where competitors are stronger
 

@@ -107,6 +107,31 @@
   margin-top: 1.25rem;
 }
 
+/* Nobody can select a tab on paper or without JavaScript, so show every panel
+ * there, each under its tab's name (from MarkdownContent.astro). */
+@media print, (scripting: none) {
+  starlight-tabs {
+    break-inside: auto;
+  }
+
+  starlight-tabs > .tablist-wrapper {
+    display: none;
+  }
+
+  starlight-tabs > [role='tabpanel'] {
+    display: block;
+    margin-top: 1rem;
+  }
+
+  starlight-tabs > [role='tabpanel']::before {
+    content: attr(data-label);
+    display: block;
+    break-after: avoid;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+}
+
 /* Tables scroll inside the wrapper that scripts/table-scroll.mjs adds, so they
  * keep their own `display: table`. */
 .sl-markdown-content .wf-table {
@@ -622,6 +647,15 @@
   color: var(--sl-color-gray-3);
 }
 
+/* These controls do nothing without JavaScript. */
+@media (scripting: none) {
+  site-search,
+  starlight-theme-select,
+  .wf-version-switcher {
+    display: none !important;
+  }
+}
+
 /* Paper doesn't scroll: fit wide tables to the page and keep diagrams whole. */
 @page wf-landscape {
   size: landscape;
@@ -649,7 +683,7 @@
 /* Pages without a sidebar (the home page and the playground) have no menu on a
  * phone, and Starlight puts the header's links and theme picker in that menu.
  * Keep what fits in the header itself. */
-@media (max-width: 49.99rem) {
+@media screen and (max-width: 49.99rem) {
   :root:not([data-has-sidebar]) .header > .right-group {
     display: flex;
   }
@@ -668,6 +702,17 @@
 @media (max-width: 23.49rem) {
   :root:not([data-has-sidebar]) .right-group > starlight-theme-select {
     display: none;
+  }
+}
+
+/* Forced colors drop the background that draws an arrow's line, and paint the
+ * transparent borders that shape its head. */
+@media (forced-colors: active) {
+  .wf-pipeline__arrow,
+  .wf-seq__line {
+    --wf-diagram-muted: CanvasText;
+    --tone: CanvasText;
+    forced-color-adjust: none;
   }
 }
 

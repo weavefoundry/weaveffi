@@ -1259,7 +1259,7 @@ functions:
   .wf-pg-field input {
     background: var(--sl-color-black);
     color: var(--sl-color-white);
-    border: 1px solid var(--sl-color-gray-5);
+    border: 1px solid var(--sl-color-gray-4);
     border-radius: 0.45rem;
     padding: 0.32rem 0.55rem;
     font-size: 0.82rem;
@@ -1645,6 +1645,11 @@ functions:
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
+    }
+
+    /* They also drop the gradients that draw a select's arrow. */
+    .wf-pg-field select {
+      appearance: auto;
     }
   }
 

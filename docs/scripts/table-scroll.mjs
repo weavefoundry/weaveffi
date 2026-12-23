@@ -1,7 +1,9 @@
+/** The first child of `node` with one of the tag `names`. */
+const child = (node, names) =>
+  node?.children.find((c) => c.type === 'element' && names.includes(c.tagName));
+
 /** @param {import('hast').Element} table */
 function columnCount(table) {
-  const child = (node, names) =>
-    node?.children.find((c) => c.type === 'element' && names.includes(c.tagName));
   const row = child(child(table, ['thead', 'tbody']), ['tr']);
   return row ? row.children.filter((c) => c.type === 'element').length : 0;
 }
@@ -14,7 +16,9 @@ function columnCount(table) {
  *
  * Tables of five or more columns also get `.wf-table--wide`, and nine or more
  * `.wf-table--matrix`. A `:has()` selector could count columns too, but Safari
- * rematches those on every DOM change, which froze the playground.
+ * rematches those on every DOM change, which froze the playground. The
+ * first cell of each of their rows becomes its header, so a screen reader can
+ * say which row a cell is in.
  *
  * @returns {import('satteri').HastPluginDefinition}
  */
@@ -27,6 +31,12 @@ export const tableScroll = () => ({
       const className = ['wf-table'];
       if (columns >= 5) className.push('wf-table--wide');
       if (columns >= 9) className.push('wf-table--matrix');
+      if (columns >= 5) {
+        for (const row of child(node, ['tbody'])?.children ?? []) {
+          const label = row.type === 'element' && child(row, ['td']);
+          if (label) ctx.setProperty(label, 'role', 'rowheader');
+        }
+      }
       ctx.wrapNode(node, {
         type: 'element',
         tagName: 'div',
