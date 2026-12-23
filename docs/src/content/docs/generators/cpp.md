@@ -215,6 +215,14 @@ switch (change.tag()) {
 
 ## Objects and lifetime
 
+```cpp
+{
+    kvstore::Store store = kvstore::Store::open("/tmp/data");
+    store.put("greeting", {'h', 'i'}, kvstore::EntryKind::Volatile, std::nullopt);
+    std::cout << store.get("greeting").version << '\n';  // 1
+}   // the destructor releases the store
+```
+
 An interface class holds one strong reference to a reference-counted
 producer object through a `detail::Handle`, so the class itself follows the
 Rule of Zero:

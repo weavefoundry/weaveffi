@@ -238,6 +238,15 @@ extension Entry: WvCodable {
 
 ## Objects and lifetime
 
+```swift
+do {
+    let store = try Store.open(path: "/tmp/data")
+    let entry = try store.put(
+        key: "greeting", value: Data("hi".utf8), kind: .volatile, ttlSeconds: nil)
+    print(entry.version)  // 1
+}  // the last reference is gone, so `deinit` releases the store
+```
+
 An interface becomes a `final class` holding one strong reference. `deinit`
 releases it, a constructor named `new` becomes `init`, and other constructors
 and statics become `static func`s:

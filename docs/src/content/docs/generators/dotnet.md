@@ -234,6 +234,14 @@ switch (change)
 
 ## Objects and lifetime
 
+```csharp
+using (var store = Store.Open("/tmp/data"))
+{
+    store.Put("greeting", "hi"u8.ToArray(), EntryKind.Volatile, null);
+    Console.WriteLine(store.Get("greeting").Version);  // 1
+}
+```
+
 An interface wrapper holds one strong reference in a nested `SafeHandle`
 subclass whose `ReleaseHandle` calls `_destroy`. Every import takes that
 handle, not a raw pointer, so the interop stub adds a reference for the

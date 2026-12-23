@@ -223,6 +223,14 @@ match change:
 
 ## Objects and lifetime
 
+```python
+from kvstore import EntryKind, Store
+
+with Store.open("/tmp/data") as store:
+    store.put("alpha", b"1", EntryKind.Volatile, None)
+    print(store.get("alpha").version)  # 1
+```
+
 An interface wrapper holds one strong reference and releases it exactly once:
 from `close()`, at the end of a `with` block, or in `__del__` when it's garbage
 collected. `close()` is idempotent, and using a closed wrapper raises

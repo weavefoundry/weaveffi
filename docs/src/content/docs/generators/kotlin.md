@@ -226,6 +226,13 @@ to use the array's content.
 
 ## Objects and lifetime
 
+```kotlin
+Store.open("/tmp/data").use { store ->
+    store.put("greeting", "hi".toByteArray(), EntryKind.Volatile, null)
+    println(store.get("greeting").version)  // 1
+}
+```
+
 An interface wrapper owns one strong reference:
 
 ```kotlin

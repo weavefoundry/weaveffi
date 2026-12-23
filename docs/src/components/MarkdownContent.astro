@@ -1,6 +1,6 @@
 ---
 // Starlight's Markdown wrapper, plus search weights and keyboard access to
-// tables that scroll.
+// tables and code blocks that scroll.
 import Default from '@astrojs/starlight/components/MarkdownContent.astro';
 
 // Some pages crowd the page that defines a term out of the search results: the
@@ -32,14 +32,19 @@ const weight = contributor ? 0.4 : id.startsWith('generators/') || id === 'refer
     return document.querySelector('h1')?.textContent?.trim() ?? '';
   }
 
+  // "Setup table", then "Setup table 2" for the section's second one.
+  function regionName(node: Element, kind: string, all: Iterable<Element>): string {
+    const title = sectionTitle(node);
+    const nth = [...all].filter((el) => sectionTitle(el) === title).indexOf(node);
+    return `${title} ${kind}${nth > 0 ? ` ${nth + 1}` : ''}`;
+  }
+
   function update(table: HTMLElement) {
     if (table.scrollWidth > table.clientWidth) {
       if (table.tabIndex === 0) return;
-      const title = sectionTitle(table);
-      const nth = [...tables].filter((t) => sectionTitle(t) === title).indexOf(table);
       table.tabIndex = 0;
       table.setAttribute('role', 'region');
-      table.setAttribute('aria-label', `${title} table${nth > 0 ? ` ${nth + 1}` : ''}`);
+      table.setAttribute('aria-label', regionName(table, 'table', tables));
     } else {
       table.removeAttribute('tabindex');
       table.removeAttribute('role');
@@ -52,5 +57,27 @@ const weight = contributor ? 0.4 : id.startsWith('generators/') || id === 'refer
       for (const entry of entries) update(entry.target as HTMLElement);
     });
     for (const table of tables) observer.observe(table);
+  }
+
+  // Expressive Code makes a code block that scrolls a focusable region, but
+  // doesn't name it.
+  const blocks = document.querySelectorAll<HTMLElement>('.expressive-code pre');
+
+  function nameBlock(block: HTMLElement) {
+    if (block.getAttribute('role') === 'region') {
+      block.setAttribute('aria-label', regionName(block, 'code', blocks));
+    } else {
+      block.removeAttribute('aria-label');
+    }
+  }
+
+  if (blocks.length > 0) {
+    const observer = new MutationObserver((records) => {
+      for (const { target } of records) nameBlock(target as HTMLElement);
+    });
+    for (const block of blocks) {
+      nameBlock(block);
+      observer.observe(block, { attributeFilter: ['role'] });
+    }
   }
 </script>

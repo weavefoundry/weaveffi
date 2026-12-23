@@ -224,6 +224,20 @@ func wvWrite_map_string_Store(w *wvWriter, v map[string]*Store) {
 
 ## Objects and lifetime
 
+```go
+store, err := kvstore.OpenStore("/tmp/data")
+if err != nil {
+	log.Fatal(err)
+}
+defer store.Close()
+
+entry, err := store.Put("greeting", []byte("hi"), kvstore.EntryKindVolatile, nil)
+if err != nil {
+	log.Fatal(err)
+}
+fmt.Println(entry.Version) // 1
+```
+
 Each wrapper embeds the runtime's object core, which owns one strong
 reference. `Close() error` releases it (so a wrapper satisfies
 `io.Closer`), and a `runtime.AddCleanup` cleanup releases it some time after
