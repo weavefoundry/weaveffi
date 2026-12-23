@@ -238,6 +238,9 @@ waits until the call returns. If an object keeps a callback that holds the
 object's own wrapper, the two keep each other alive, so close that wrapper
 yourself.
 
+Every call releases the GIL (Python's global interpreter lock) while the library runs, so
+your other threads keep going.
+
 Don't use `copy.copy` on a wrapper. Both copies own the same single reference, so when one
 is released, the other reads freed memory ([issue
 159](https://github.com/weavefoundry/weaveffi/issues/159)).

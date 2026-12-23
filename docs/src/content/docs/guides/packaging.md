@@ -44,7 +44,7 @@ target needs compiled glue of its own.
 - **Profile.** `release`, unless `--profile` (or `[build] profile`) names
   another. Don't set `panic = "abort"` in the profile you ship: it makes a panic
   end the consumer's process instead of [failing the
-  call](/guides/errors-and-memory/#panics). To make the library smaller, set
+  call](/guides/errors-and-memory/#panics). To reduce the binary size, set
   `opt-level = "z"`, `lto = true`, `codegen-units = 1`, and `strip = true`.
   (On Linux and Android, stripping also removes what you need to [read crash
   reports](/guides/producer-macro/#logs-and-crash-reports).)

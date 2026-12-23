@@ -145,6 +145,14 @@ The crate doesn't call `weaveffi::export_runtime!()`. Every attribute's
 expansion names a type that call defines, so add it once at the crate root
 (see [The Rust Producer Macros](/guides/producer-macro/#setup)).
 
+### "... can't cross the WeaveFFI C ABI"
+
+A parameter, return, or field has a type that WeaveFFI can't convert. (For a return, the
+message is "... can't be returned across the WeaveFFI C ABI".) [Types that don't
+cross](/guides/producer-macro/#types-that-dont-cross) says what to use instead. For a type
+from another crate, that's usually a [custom
+type](/guides/producer-macro/#custom-types).
+
 ### "... has no WeaveFFI metadata"
 
 The library describes no declaration of the crate, usually because no item is

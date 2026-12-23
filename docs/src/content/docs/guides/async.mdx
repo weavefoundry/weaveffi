@@ -44,9 +44,10 @@ every parameter type. It has a few limits:
   in an exported `impl` that returns `Self` (or the interface) is exported as
   such a static, and a free `async fn` returning the object works too.
 - **Async functions can't return iterators** (`AsyncIteratorReturn`). To deliver
-  values over time, return an object with an async method that gives one value per
-  call, such as `pub async fn next(self: Arc<Self>) -> Option<Event>`. The consumer
-  awaits it in a loop until it gets null. To report progress, take a callback
+  values over time, as a Rust `Stream` does, return an object with an async method that
+  gives one value per call, such as
+  `pub async fn next(self: Arc<Self>) -> Option<Event>`. The consumer awaits it in a loop
+  until it gets null. To report progress, take a callback
   interface.
 - **`cancellable` needs `async`** (`CancellableNotAsync`).
 - **A Rust `async fn` can't borrow an optional parameter** (`Option<&T>`); take

@@ -104,9 +104,9 @@ store.close();
 **Bundlers.** The package looks for its native library on disk, so mark the package
 and koffi as external, and ship `node_modules` with your program.
 
-**Docker and serverless.** npm installs the library only for the platform it runs
-on. Run `npm ci` in the image, or on the system and processor you deploy to, instead
-of copying `node_modules` from your computer.
+**Docker and serverless (such as AWS Lambda).** npm installs the library only for the
+platform it runs on. Run `npm ci` in the image, or on the system and processor you deploy
+to, instead of copying `node_modules` from your computer.
 
 ## Load-time checks
 

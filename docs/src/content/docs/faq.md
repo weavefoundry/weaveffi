@@ -61,8 +61,17 @@ depends mostly on what you pass:
 - **Objects** pass as one pointer.
 - **Records and other collections** are encoded into one [value
   buffer](/reference/value-buffers/) per value.
+- **Returned strings, bytes, and numeric lists** are copied twice: into memory the runtime
+  allocates, and from there into the caller's own type. (C reads the first copy in place.)
+  To send a lot of data in pieces, return an
+  [iterator](/guides/producer-macro/#iterators) of chunks.
 - **Async calls** add a completion callback and whatever executor drives the
   future.
+- **Python and Kotlin calls** go through `ctypes` and JNA, which cost more per call than a
+  compiled extension or a JNI binding. Instead of calling in a tight loop, pass a list.
+
+In Rust, take large arguments as `&[u8]`, `&str`, or `&[f64]`. A `Vec<u8>`, `String`, or
+`Vec<f64>` parameter is copied before your function runs.
 
 The runtime itself is a small module inside the `weaveffi` crate. The
 `leak-check` counters cost an atomic update per counted operation and are off

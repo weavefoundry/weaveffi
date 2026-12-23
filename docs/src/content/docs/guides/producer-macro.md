@@ -192,10 +192,12 @@ use instead. This is what to use for common ones:
 | a generic parameter or `impl Trait` | one concrete type |
 | a closure | a [callback interface](#callback-interfaces) with one method |
 | a returned `impl Iterator` | [`weaveffi::Iter<T>`](#iterators) |
+| a returned `impl Stream` | an object with an [async `next` method](/guides/async/#declaring-async-functions) |
+| a returned `Arc<dyn Trait>` that Rust implements | an [interface](#interfaces) that holds it, such as `struct Backend(Box<dyn Storage>)` |
 | a tuple | a record |
 | `HashSet<T>` | `Vec<T>`, or a custom type with that repr |
 | `PathBuf` | `String`, or a custom type with that repr |
-| `SystemTime`, or a date from another crate | a custom type with an `i64` repr, such as milliseconds since 1970 |
+| `SystemTime`, or a date from another crate, such as `chrono::DateTime<Utc>` | a custom type with an `i64` repr, such as milliseconds since 1970 |
 | `[u8; 32]` | a newtype struct declared as a custom type with a `Vec::<u8>` repr |
 | `u128` | a custom type with a `String` repr |
 
