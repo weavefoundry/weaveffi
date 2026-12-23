@@ -151,6 +151,56 @@ comes from the Swift target's configuration (see [Swift](/generators/swift/)).
 To publish, upload the archive to that URL and commit the package to the
 repository consumers depend on.
 
+## Change a published API
+
+Two things can break when you release a new version of your library.
+
+**An installed package that meets the new library.** Most packages contain their
+library, so the two always match. They can differ when the library is installed
+or updated on its own: a shared system library, a library beside a C or C++
+program, or a path in `{P}_LIBRARY`. The bindings [check the
+contract](/reference/abi/#checking-the-contract) of every declaration they know,
+so one incompatible change stops the whole package from loading:
+
+| Change | Do existing bindings still load? |
+|--------|----------------------------------|
+| Add a function, interface member, type, or error code | yes |
+| Add a method at the end of a callback interface | yes |
+| Rename a parameter or a field | yes |
+| Edit documentation, a deprecation note, or an error message | yes |
+| Reorder functions, types, or modules | yes |
+| Add, remove, or reorder a record's fields, or change a field's type | no |
+| Add, rename, or renumber an enum variant | no |
+| Change an error code's number or fields | no |
+| Add a callback method anywhere but the end, or reorder them | no |
+| Change a function's parameters, return type, or `throws` | no |
+| Make a function async or cancellable | no |
+| Rename or remove anything else | no |
+
+When the library calls an appended callback method on an object from an older
+package, the call fails with [code
+`-4`](/guides/troubleshooting/#callback-failures-code--4), so handle that failure
+as you would a consumer that doesn't support the feature.
+
+Swapping two parameters or fields of the same type is the exception to watch for:
+the bindings load, because the signature is the same, but they pass the values in
+the wrong order.
+
+To extend a record or an enum without breaking existing bindings, add a new type
+and a new function that uses it.
+
+**An app that updates to the new package.** Its code must still compile and run
+against the regenerated bindings, so ordinary [SemVer](https://semver.org/) rules
+apply. Some changes that the table allows still affect the app's code:
+
+- Renaming a field changes a name that the app uses. So does renaming a
+  parameter, in Swift and wherever the app passes arguments by name.
+- An app that implements a callback interface has to add the new method.
+- A new error code breaks a Swift `switch` over the domain that has no `default`.
+
+Set the new version in `[package] version` (a Rust producer can use the crate's
+instead), then regenerate, build, and package.
+
 ## What still needs the ecosystem's tools
 
 - **Publishing.** There's no `weaveffi publish`; run each ecosystem's own

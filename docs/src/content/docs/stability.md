@@ -26,7 +26,9 @@ between minor releases. This page says what the version numbers mean, what
   calling convention changes incompatibly, independently of the other two.
   Revision 6 is designed to grow additively: adding a declaration or an error
   code, or appending a method to a callback interface, never needs a new
-  revision and never breaks a deployed binding.
+  revision and never breaks a deployed binding. For the changes you make to your
+  own library's API, see [Change a published
+  API](/guides/packaging/#change-a-published-api).
 
 ## What 1.0 will cover
 

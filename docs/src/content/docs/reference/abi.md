@@ -229,7 +229,9 @@ Variant and code names stay in their signatures because they're values a
 consumer sees; parameter and field names don't affect the encoding, so
 renaming one is ABI-neutral. The flip side is that swapping two parameters or
 fields of the same type passes the check too; treat that as a breaking
-change even though the check can't see it.
+change even though the check can't see it. [Change a published
+API](/guides/packaging/#change-a-published-api) lists which changes existing
+bindings survive.
 
 ### Contract functions in the header
 

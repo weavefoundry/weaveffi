@@ -118,7 +118,8 @@ field names, documentation, or declaration order. So editing doc comments or
 renaming a parameter never breaks a deployed binding, and neither does adding a
 function, method, type, or error code, or appending a callback method to its
 interface. In CI, `weaveffi generate --check` catches stale committed bindings
-before they ship.
+before they ship. [Change a published
+API](/guides/packaging/#change-a-published-api) lists which changes are safe.
 
 ## Does the CLI parse my Rust source?
 
