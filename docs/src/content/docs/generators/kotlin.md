@@ -237,33 +237,16 @@ Store.open("/tmp/data").use { store ->
 }
 ```
 
-An interface wrapper owns one strong reference:
-
-```kotlin
-class Store private constructor(pointer: Pointer) : AutoCloseable {
-    internal val handle: NativeHandle =
-        NativeCleaner.register(this, NativeHandle(pointer, Lib.c::kvstore_Store_destroy))
-    ...
-
-    /** The path the store was opened with. */
-    fun path(): String {
-        return handle.borrow { _self ->
-            take(callNative(0) { _err -> Lib.c.kvstore_Store_path(_self, _err) }) { _run ->
-                _run.string()
-            }
-        }
-    }
-```
-
 A constructor named `new` is called like a Kotlin constructor, `Store()`. (Java
 calls `Store.invoke()`.) Other constructors and statics are functions on the
 companion object: `Store.open(path)`, `Store.defaultCapacity()`.
 
-`close()` (or `use { }`) releases the reference. Closing twice is safe, and
-using a closed wrapper throws `IllegalStateException`. A wrapper you never close
-is released by a daemon thread after it's garbage collected, on every Android
-API level. But if an object keeps a callback that holds the object's own
-wrapper, the two keep each other alive, so close that wrapper yourself.
+A wrapper owns one strong reference to its object, which `close()` (or `use { }`)
+releases. Closing twice is safe, and using a closed wrapper throws
+`IllegalStateException`. A wrapper you never close is released by a daemon thread after
+it's garbage collected, on every Android API level. But if an object keeps a callback that
+holds the object's own wrapper, the two keep each other alive, so close that wrapper
+yourself.
 
 Every call borrows the receiver and every object argument for its whole
 duration, so the object is never freed under native code: a `close()` during a

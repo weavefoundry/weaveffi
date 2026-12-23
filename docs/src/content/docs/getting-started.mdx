@@ -61,9 +61,7 @@ To set up tab completion in your shell, see
 
 ## Write the producer
 
-Create a library crate and add the `weaveffi` crate. It needs no
-`crate-type`: WeaveFFI builds the C dynamic library itself (with
-`cargo rustc --crate-type cdylib`).
+Create a library crate and add the `weaveffi` crate:
 
 ```bash
 cargo new --lib mathlib
@@ -80,19 +78,18 @@ write the `extern "C"` layer.
 
 A few things to notice:
 
-- Every C symbol starts with the crate's name, so this crate exports
-  `mathlib_add`, `mathlib_div`, and `mathlib_greet`, plus the runtime
-  (`mathlib_error_clear`, `mathlib_run_free`, and so on). A library is one
-  namespace, so a symbol is the prefix and the item's name, wherever in the
-  crate the item is declared.
-- `Result<i32, MathError>` makes `div` throw the `MathError` error domain (a
-  named set of codes). The enum's discriminants are the stable error codes, and
-  the macro generates its `Display` from each variant's doc comment (or a
-  `#[weaveffi(message = "...")]` template), which is the message consumers see.
-  A `Result` whose error type is an untyped error (`String`, `std::io::Error`,
-  `weaveffi::Error`) works too: it throws a message without a code to match on.
 - `weaveffi::export_runtime!()` exports the runtime functions. Call it exactly
   once, at the crate root.
+- `Result<i32, MathError>` makes `div` throw the `MathError` error domain (a named set of
+  codes). Each variant's discriminant is its stable code, and the first line of its doc
+  comment is the message consumers see.
+- To throw a message without a code to match on, use `String`, `std::io::Error`, or
+  `weaveffi::Error` as the error type.
+- Every C symbol starts with the crate's name, so this crate exports `mathlib_add`,
+  `mathlib_div`, and `mathlib_greet`, plus the runtime (`mathlib_error_clear`,
+  `mathlib_run_free`, and so on).
+- `Cargo.toml` needs no `crate-type`, because WeaveFFI builds the C dynamic library
+  itself.
 
 The [producer macro guide](/guides/producer-macro/) covers records, enums,
 objects, callbacks, iterators, async functions, and custom types.
@@ -171,17 +168,16 @@ generated bindings follow for you.
 
 ## Call it from Python
 
-While you iterate, run `weaveffi generate --dev`: it generates as usual,
-then copies the library it built into the generated packages that look for
-a bundled copy (the Python package does) and prints how the other targets
-find it. Then install the package into a virtual environment (on Windows, activate it
-with `.venv\Scripts\Activate.ps1`):
+Generate again with `--dev`, which also copies the library into the Python package. Then
+install the package into a virtual environment:
 
 ```bash
 weaveffi generate --dev
 python3 -m venv .venv && source .venv/bin/activate
 pip install ./bindings/python
 ```
+
+(On Windows, activate the environment with `.venv\Scripts\Activate.ps1`.)
 
 Save this as `main.py` and run `python main.py`:
 
@@ -214,9 +210,8 @@ If you commit the bindings, ignore the copied library and pip's build output:
 /bindings/python/mathlib/mathlib.dll
 ```
 
-On import the package checks the library's ABI revision and every declaration's
-contract, so a library built from incompatible source fails to load with an
-error naming the declaration that's missing or changed.
+If the library doesn't match the bindings, the import fails with an error that says what
+differs.
 
 To load a library from somewhere else, set `MATHLIB_LIBRARY` to its full path;
 every target that loads the library at run time honors the same variable, named

@@ -289,8 +289,21 @@ ever released. Remove the callback when you're done with it, as in
 ## Errors
 
 Every exception the library throws derives from `{namespace}::Error`, which
-derives from `std::runtime_error` and carries `code()`. Which class a failed
-call throws depends on what it declares:
+derives from `std::runtime_error` and carries `code()`:
+
+```cpp
+try {
+    store.get("missing");
+} catch (const kvstore::KeyNotFoundError& e) {
+    std::cerr << e.what() << " (" << e.key << ")\n";
+} catch (const kvstore::KvError& e) {
+    // Any other KvError code, known or not.
+} catch (const kvstore::Error& e) {
+    // A runtime failure (e.code() < 0).
+}
+```
+
+Which class a failed call throws depends on what it declares:
 
 - `throws: SomeDomain`: the code's class. Each error domain is a class
   (`KvError : Error`) with one subclass per code
@@ -326,18 +339,6 @@ Error messages cross the ABI as a pointer and a length, but `what()` returns a C
 string, so a message that contains a NUL looks cut off there. An empty message is
 `""`. The wrapper releases a failed
 call's message and payload once it has built the exception.
-
-```cpp
-try {
-    store.get("missing");
-} catch (const kvstore::KeyNotFoundError& e) {
-    std::cerr << e.what() << " (" << e.key << ")\n";
-} catch (const kvstore::KvError& e) {
-    // Any other KvError code, known or not.
-} catch (const kvstore::Error& e) {
-    // A runtime failure (e.code() < 0).
-}
-```
 
 ## Async and cancellation
 

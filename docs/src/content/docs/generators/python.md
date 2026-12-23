@@ -246,18 +246,8 @@ Two wrappers compare equal, and hash alike, when they hold the same native
 object, so `store.share() == store`, and records that hold objects compare them
 by identity.
 
-A constructor named `new` becomes `__init__`; other constructors are
-`@classmethod` factories:
-
-```python
-    @classmethod
-    def open(cls, path: str) -> Store:
-        _err = _ErrorStruct()
-        _ret = _c_Store_open(_run_in(path.encode("utf-8")), ctypes.byref(_err))
-        if _err.code:
-            raise _kv_error_from(*_read_error(_err))
-        return cls._adopt(_required(_ret))
-```
+A constructor named `new` becomes `__init__`. Other constructors are `@classmethod`
+factories, such as `Store.open(path)`.
 
 Objects returned by the producer, decoded from a buffer, or passed to a
 callback are adopted into new wrappers. Writing an object into a value
@@ -266,14 +256,8 @@ the whole argument list has encoded, so a failed encoding leaks nothing.
 
 ## Errors
 
-Every declared error derives from the package's root `Error` (named
-`{PascalName}Error` if the API declares its own `Error` type), which carries
-`code` and `message`. Each error domain is a subclass named by the [shared
-rule](/reference/naming/#errors) (`KvError` stays `KvError`, `KitchenErrors`
-becomes `KitchenError`, `Failure` becomes `FailureError`). Each code is a
-subclass of its domain named `{Code}Error` (`KeyNotFoundError`), also reachable
-as `KvError.KeyNotFound`, with a static `CODE`. A code's payload fields are
-constructor arguments and attributes:
+Catch one code's class, its domain's class, or the package's root `Error`. Each carries
+`code` and `message`, and a code's payload fields are attributes too:
 
 ```python
 try:
@@ -281,6 +265,15 @@ try:
 except kvstore.KvError.KeyNotFound as e:
     print(e.code, e.key, e.message)  # 1001 nope key not found: nope
 ```
+
+- **The root** is `Error`, or `{PascalName}Error` if the API declares its own `Error`
+  type.
+- **Each domain** is a subclass of the root, named by the [shared
+  rule](/reference/naming/#errors) (`KvError` stays `KvError`, `KitchenErrors` becomes
+  `KitchenError`, `Failure` becomes `FailureError`).
+- **Each code** is a subclass of its domain named `{Code}Error` (`KeyNotFoundError`), also
+  reachable as `KvError.KeyNotFound`, with a static `CODE`. Its constructor takes the
+  payload fields.
 
 `str(e)` puts the code first, as in `(1001) key not found: nope`. Placeholders in a
 default message (`{key}`) are filled in by the producer, not when you construct the
@@ -317,22 +310,6 @@ async def main() -> None:
         await asyncio.wait_for(store.compact(60_000), timeout=0.5)
     except asyncio.TimeoutError:
         pass  # the native call was cancelled
-```
-
-Under the hood, the generated coroutine starts the native call and awaits a
-future. The completion arrives on a producer thread, which takes ownership of
-the result and settles the future through `call_soon_threadsafe`:
-
-```python
-async def open_store(path: str) -> Store:
-    _call, _future = _async_begin()
-    try:
-        _c_open_store(_run_in(path.encode("utf-8")), _open_store_completion, _call)
-    except BaseException:
-        _async_abandon(_call)
-        raise
-    _result: Store = await _future
-    return _result
 ```
 
 For a `cancellable` function, each call owns a native cancel token.
@@ -374,13 +351,10 @@ from a callback, use `loop.call_soon_threadsafe`.
 - **Returns.** A method may return any type but an iterator or a callback
   interface. A number is checked for its type, and an integer for its range,
   so a wrong return is reported as a failure rather than truncated. An enum is
-  checked only as an
-  `i32`; the producer rejects a value the enum doesn't declare. A `bool` goes
-  by the value's truthiness, so a method that forgets to return means `False`.
-  An optional scalar crosses as its `_Opt{Prim}`, and an object as a fresh
-  strong reference the producer adopts (`None` is allowed only for `I?`). A
-  `str`, `bytes`, typed array, or buffered value is copied into a run allocated
-  with `{p}_alloc`, which the producer adopts.
+  checked only as an `i32`; the producer rejects a value the enum doesn't declare. A
+  `bool` goes by the value's truthiness, so a method that forgets to return means
+  `False`. A returned object passes on a new reference, so your wrapper keeps its own.
+  For an object, `None` is allowed only when the return is optional.
 - **Errors.** Nothing unwinds through C. A method declared `throws: KvError`
   may raise that domain's codes, which reach the producer with their fields; a
   Rust producer decodes them into its typed error, so the original caller sees
@@ -458,13 +432,11 @@ for Android, iOS, or `wasm32`, so it skips those builds. See
   Don't name an enum `IntEnum`, either: the next C-style enum would extend it,
   and the import fails ([issue
   69](https://github.com/weavefoundry/weaveffi/issues/69)).
-- A callback method that returns a struct (see [Callback
-  interfaces](#callback-interfaces)) needs libffi, which the runtime finds
-  through the `_ctypes` extension or by name
-  (`ctypes.util.find_library("ffi")`). A Python whose `ctypes` links libffi
-  statically and hides its symbols, with no libffi installed, raises `OSError`
-  the first time an implementation of such an interface is passed. The closures
-  are built for the 64-bit platforms wheels target.
+- Passing a callback raises `OSError` ("cannot find libffi...") if one of its methods
+  returns a string, bytes, a list, a map, a record, a rich enum, or an optional (other
+  than an optional object), and the runtime can't find libffi. That happens when Python
+  links libffi statically and hides its symbols, and no other libffi is installed. These
+  methods also need a 64-bit platform.
 - A library that exports a function's contract but not the function, which only a
   hand-written producer can do, fails the import with `AttributeError` instead
   of `LibraryLoadError` ([issue

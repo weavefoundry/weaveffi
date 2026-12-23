@@ -92,7 +92,7 @@ and names the wrong library ([issue
 
 The library was linked on a newer Linux distribution than this one. Build it on
 the oldest distribution you support, or use a newer one here (see
-[Platforms](/guides/packaging/#platforms)). For a library that contains C++, the
+[Linux and glibc](/guides/packaging/#linux-and-glibc)). For a library that contains C++, the
 name may be `GLIBCXX_3.4.x` instead. A library built for glibc usually doesn't
 load on Alpine either, because Alpine uses musl.
 
@@ -106,12 +106,13 @@ that differs. To fix it:
    Put the features you ship in `[build] features` so `generate`, `build`,
    and `package` all use the same set (see
    [Project Configuration](/guides/config/#build)).
-2. Check that the bindings don't load a stale copy: one that `{P}_LIBRARY` or
-   `--library` names, such as an old `target/release` build, or one that an
-   earlier `weaveffi generate --dev` copied into the package. Plain `generate`
-   doesn't refresh that copy, so run it with `--dev` again. If the crate sets no
-   `crate-type`, `cargo build` doesn't rebuild `target/debug/lib{name}` either;
-   only `weaveffi` commands do.
+2. Check that no stale copy of the library is in use:
+   - `{P}_LIBRARY` or `--library` may name an old build, such as one in
+     `target/release`.
+   - An earlier `weaveffi generate --dev` may have copied one into the package. Plain
+     `generate` doesn't refresh that copy, so run it with `--dev` again.
+   - `target/debug/lib{name}` may be old. If the crate sets no `crate-type`,
+     `cargo build` doesn't rebuild it; only `weaveffi` commands do.
 3. Run `weaveffi generate --check` in CI so committed bindings can't drift
    from the producer.
 

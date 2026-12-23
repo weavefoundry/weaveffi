@@ -220,12 +220,7 @@ it with `-3`.
 
 ### Callback arguments and returns
 
-- **Arguments** are lent for the call: runs must be copied or decoded before
-  returning, and objects move one reference to the consumer.
-- **Returns** move to the producer. A run the consumer returns is one it
-  allocated with `{p}_alloc(len)`, which the producer adopts and frees, and an
-  object is a fresh `_clone`.
-
+[Ownership by position](#ownership-by-position) says who owns each argument and return.
 The producer adopts whatever the method returned even when it failed, so a
 consumer that fails after allocating doesn't leak. A return the producer can't
 accept (text that isn't UTF-8, a null `I`, an out-of-range enum value, a

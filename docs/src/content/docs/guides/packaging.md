@@ -6,20 +6,20 @@ description: "Cross-compile a Rust producer per platform with weaveffi build and
 `weaveffi generate` emits binding source for development. To ship it, run
 `weaveffi package`, which builds the Rust producer for each platform and writes
 the artifacts each ecosystem installs: wheels, npm tarballs, gems, a SwiftPM
-package with its `XCFramework`, a NuGet package, and so on. You can also
-cross-compile first with `weaveffi build` and package the results, which lets
-different machines build different platforms:
+package with its `XCFramework`, a NuGet package, and so on:
+
+```bash
+weaveffi package --target python,node
+```
+
+That builds the library for the `[build] platforms` in `weaveffi.toml`, or for this
+machine if you haven't set any. You can also cross-compile first with `weaveffi build` and
+package the results, which lets different machines build different platforms:
 
 ```bash
 weaveffi build --platforms darwin-arm64,ios-arm64,ios-sim-arm64
 weaveffi package --binaries target/weaveffi --target python,node,swift
 ```
-
-`--binaries` hands `package` the libraries in that directory; without it,
-`package` runs its own build for the `[build] platforms` in `weaveffi.toml`
-(else this machine's platform). Both commands read `[project]`, `[package]`, and
-`[build]` from `weaveffi.toml` (or take an explicit input), and every
-artifact loads the library named by the identity's `library` field.
 
 Consumers install the artifacts with `pip`, `npm`, `gem`, SwiftPM, or `dotnet`
 and need no compiler (Go is the exception, because cgo needs one). Send them to
@@ -61,22 +61,6 @@ target needs compiled glue of its own.
 | Windows | the DLL and its import library |
 | `wasm32` | the `.wasm` module, linked with `--export-table --growable-table` |
 
-For Apple platforms, it sets `MACOSX_DEPLOYMENT_TARGET` and
-`IPHONEOS_DEPLOYMENT_TARGET` from `[build]`. For Android, it finds the NDK
-(`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest `ndk/<version>` of the
-Android SDK) and points Cargo's linker and the `cc` crate's C compiler at the NDK's
-clang for the configured API level.
-
-If your crate compiles C++ for Android, also set `CXX_aarch64_linux_android` and
-`CXX_x86_64_linux_android` to the NDK's compilers for that API level, such as
-`aarch64-linux-android21-clang++` ([issue
-167](https://github.com/weavefoundry/weaveffi/issues/167)). The library then needs the
-NDK's `libc++_shared.so` at run time, so copy that file into each
-`src/main/jniLibs/<abi>/` of the packaged Kotlin project.
-
-`package` puts the macOS version in the wheel's name without checking the library. If you
-build the library another way, compile it with the same `MACOSX_DEPLOYMENT_TARGET`.
-
 Everything lands in the Cargo target directory:
 
 ```text
@@ -90,6 +74,25 @@ target/weaveffi/
 Building a platform replaces its directory. Crates in one workspace share the target
 directory, so package one producer before you build the next, or give each its own
 `CARGO_TARGET_DIR` ([issue 149](https://github.com/weavefoundry/weaveffi/issues/149)).
+
+### Apple and Android settings
+
+For Apple platforms, `build` sets `MACOSX_DEPLOYMENT_TARGET` and
+`IPHONEOS_DEPLOYMENT_TARGET` from `[build]`. `package` puts that macOS version in the
+wheel's name without checking the library, so if you build the library another way,
+compile it with the same `MACOSX_DEPLOYMENT_TARGET`.
+
+For Android, `build` finds the NDK (`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest
+`ndk/<version>` of the Android SDK) and points Cargo's linker and the `cc` crate's C
+compiler at the NDK's clang for the configured API level.
+
+If your crate compiles C++ for Android, do two more things:
+
+- Before you build, set `CXX_aarch64_linux_android` and `CXX_x86_64_linux_android` to the
+  NDK's compilers for that API level, such as `aarch64-linux-android21-clang++` ([issue
+  167](https://github.com/weavefoundry/weaveffi/issues/167)).
+- After you package, copy the NDK's `libc++_shared.so`, which the library needs at run
+  time, into each `src/main/jniLibs/<abi>/` of the packaged Kotlin project.
 
 ### Skipped platforms and tools
 
@@ -148,11 +151,10 @@ named in a note. `--strict` doesn't count either as skipped.
 `--platforms` takes a comma-separated list of platform IDs; without it,
 `build` and `package` use `[build] platforms`, else the host.
 
-With `--binaries`, the default is instead every platform directory that holds the
-library. A platform whose library is missing is left out without a warning, even with
-`--strict` ([issue
-148](https://github.com/weavefoundry/weaveffi/issues/148)). For a release, pass
-`--platforms` with every platform you ship, which makes a missing one an error.
+When you package a release with `--binaries`, pass `--platforms` with every platform you
+ship, which makes a missing one an error. Without it, `package` takes every platform
+directory that holds the library, and leaves out the rest without a warning, even with
+`--strict` ([issue 148](https://github.com/weavefoundry/weaveffi/issues/148)).
 
 | Platform ID | Rust target | Shipped by |
 |-------------|-------------|------------|
@@ -168,17 +170,21 @@ library. A platform whose library is missing is left out without a warning, even
 | `android-x64` | `x86_64-linux-android` | `kotlin` (and `c`) |
 | `wasm32` | `wasm32-unknown-unknown` | `wasm` (and `c`) |
 
-**Platforms without an ID.** `--platforms` rejects any other name, and
-`--binaries` ignores a directory with any other name. In particular, there's
-no ID for 32-bit Android, Windows on ARM64, Mac Catalyst, watchOS, tvOS,
-visionOS, or a Linux distribution that uses musl, such as Alpine. For one of those, build the library yourself and put it
-where the target's bindings look for it, which its page under
+### Platforms without an ID
+
+There's no ID for 32-bit Android, Windows on ARM64, Mac Catalyst, watchOS, tvOS, visionOS,
+or a Linux distribution that uses musl, such as Alpine. For one of those, build the
+library yourself and put it where the target's bindings look for it, which its page under
 [Generators](/generators/) describes. WeaveFFI doesn't test these platforms.
 
-**32-bit Android phones.** Installing your app on one can succeed, because JNA
-ships its own library for every ABI, and the first call then fails to load
-yours. To keep the app off those phones, set the ABIs you ship in the app's
-`build.gradle.kts`:
+`--platforms` rejects a name that isn't in the table above, and `--binaries` ignores a
+directory with such a name.
+
+### 32-bit Android phones
+
+To keep your app off 32-bit phones, set the ABIs you ship in the app's `build.gradle.kts`.
+Otherwise, installing it on one can succeed, because JNA ships its own library for every
+ABI, and the first call then fails to load yours:
 
 ```kotlin
 android {
@@ -188,18 +194,21 @@ android {
 }
 ```
 
-**The oldest Linux you support.** A Linux library needs a glibc at least as new
-as the newest version its symbols ask for, which depends on the machine that
-links it. `package` reads that version from the library and puts it in the
-wheel's tag (`manylinux_2_17` at the oldest), so `pip` refuses a wheel the
-system is too old for. The other targets find out only when the library fails to
-load. To support older distributions, build on an old one.
+### Linux and glibc
+
+To support older distributions, build on an old one. A Linux library needs a glibc at
+least as new as the newest version its symbols ask for, which depends on the machine that
+links it. `package` reads that version from the library and puts it in the wheel's tag
+(`manylinux_2_17` at the oldest), so `pip` refuses a wheel the system is too old for. The
+other targets find out only when the library fails to load.
 
 A library that contains C++ also needs a new enough libstdc++, which the wheel's
 tag doesn't cover. Build it on an old distribution too, or link it with
 `-static-libstdc++ -static-libgcc`.
 
-**The Visual C++ runtime.** By default, a Rust library built for Windows needs Microsoft's
+### Windows and the Visual C++ runtime
+
+By default, a Rust library built for Windows needs Microsoft's
 [Visual C++
 Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist)
 on the computer that loads it. To link the runtime into the library instead, add this to
@@ -234,20 +243,22 @@ repository consumers depend on.
   the app, so there's no framework to embed or sign.
 - **macOS apps in other languages.** The packaged `.dylib` is unsigned for Intel, and
   has only the linker's ad hoc signature for Apple silicon. An app with the hardened
-  runtime refuses to load either. Whoever ships the app signs the library with the app's own Developer ID
-  before notarization.
+  runtime refuses to load either. Whoever ships the app signs the library with the app's
+  own Developer ID before notarization.
 - **Windows.** The DLL is unsigned. To sign it, run `weaveffi build`, sign the file
   in `target/weaveffi/windows-x64/`, and then run `weaveffi package --binaries
   target/weaveffi`.
 
 ## Change a published API
 
-A new version of your library is backward compatible if it breaks neither of these.
+A new version of your library can break two things: a package that's already installed,
+if it meets the new library, and the code of an app that updates to the new package.
 
-**An installed package that meets the new library.** Most packages contain their
-library, so the two always match. They can differ when the library is installed
-or updated on its own: a shared system library, a library beside a C or C++
-program, or a path in `{P}_LIBRARY`. The bindings [check the
+### Installed packages
+
+Most packages contain their library, so the two always match. They can differ when the
+library is installed or updated on its own: a shared system library, a library beside a C
+or C++ program, or a path in `{P}_LIBRARY`. The bindings [check the
 contract](/reference/abi/#checking-the-contract) of every declaration they know,
 so one incompatible change stops the whole package from loading. This table says
 whether existing bindings still load after each change:
@@ -286,8 +297,21 @@ and a new function that uses it. To rename the crate, keep the old library name 
 `[lib] name` in `Cargo.toml`, and the old package name in `[package] name` in
 `weaveffi.toml`.
 
-To find these changes before a release, commit your bindings, and compare the C header
-with the one at the last release's tag:
+### Apps that update
+
+An app's code must still compile and run against the regenerated bindings, so ordinary
+[SemVer](https://semver.org/) rules apply. Some changes that the table allows still affect
+the app's code:
+
+- Renaming a field changes a name that the app uses. So does renaming a
+  parameter, in Swift and wherever the app passes arguments by name.
+- An app that implements a callback interface has to add the new method.
+- A new error code breaks a Swift `switch` over the domain that has no `default`.
+
+### Check for breaking changes before a release
+
+Commit your bindings with each release. Before the next one, compare the C header with the
+one at the last release's tag:
 
 ```bash
 weaveffi generate --target c
@@ -298,17 +322,8 @@ Each line it prints names a declaration that changed or is gone, so existing bin
 won't load. It prints nothing if they still will. It can't see swapped parameters or
 fields; to find those, compare the output of `weaveffi extract` for each release.
 
-**An app that updates to the new package.** Its code must still compile and run
-against the regenerated bindings, so ordinary [SemVer](https://semver.org/) rules
-apply. Some changes that the table allows still affect the app's code:
-
-- Renaming a field changes a name that the app uses. So does renaming a
-  parameter, in Swift and wherever the app passes arguments by name.
-- An app that implements a callback interface has to add the new method.
-- A new error code breaks a Swift `switch` over the domain that has no `default`.
-
-Set the new version in `[package] version` (a Rust producer can use the crate's
-instead), then regenerate, build, and package.
+Then set the new version in `[package] version` (a Rust producer can use the crate's
+instead), regenerate, build, and package.
 
 ## What you still do yourself
 
@@ -404,7 +419,7 @@ preinstalled on GitHub's images). If you can't build a platform, drop it from
 both the matrix and the last command's `--platforms`.
 
 GitHub's newest Ubuntu image has a recent glibc, so the libraries it links may
-not load on older distributions (see [Platforms](#platforms)). To support those,
+not load on older distributions (see [Linux and glibc](#linux-and-glibc)). To support those,
 build in a container that has an older one:
 
 1. Move `linux-x64` to a row of its own, because the container has no NDK for the

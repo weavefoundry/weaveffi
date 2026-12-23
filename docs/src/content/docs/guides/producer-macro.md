@@ -598,29 +598,26 @@ exports, but they aren't in the generated header or bindings.
 
 ## Conditional compilation and features
 
-A `#[cfg]` on an exported item (a function, an `impl` block, a record, enum,
-error domain, interface struct, callback trait, or custom type) or on a
-member of an exported `impl` block applies to everything generated for it:
-its C functions, its [contract functions](/reference/abi/#the-contract), and its
-[metadata](/guides/extract/#how-the-api-is-embedded). An item a build
-compiles out has none of them, so the library never claims a declaration it
-doesn't have. This method exists only in a build with the crate's `admin`
-feature, which `Cargo.toml` declares with `admin = []` under `[features]`:
+You can put `#[cfg]` on an exported item, or on a member of an exported `impl` block, and
+the bindings follow it. If a build compiles an item out, its C functions, its [contract
+functions](/reference/abi/#the-contract), and its
+[metadata](/guides/extract/#how-the-api-is-embedded) go too. This method exists only in a
+build with the crate's `admin` feature, which `Cargo.toml` declares with `admin = []`
+under `[features]`:
 
 ```rust
 {{#include ../../../examples/macro-tour/src/lib.rs:conditional}}
 ```
 
-Because `weaveffi generate` reads the API from the built library, the
-bindings follow the build's `#[cfg]`. Every command that builds the
-producer takes `-F`/`--features`, `--all-features`, and
-`--no-default-features` (or `[build] features`, `all_features`, and
-`no_default_features` in `weaveffi.toml`), and passes them to every build:
-the one the API is read from and each platform's in `weaveffi build`. So
-`weaveffi generate -F admin` generates bindings with `purge`, and they load
-only a library built with it: against one without it, the contract check
-fails with "`Book.purge` is missing from the library". A library with extra
-declarations loads fine.
+Put the features you ship in `[build] features` in `weaveffi.toml`, so that `generate`,
+`build`, and `package` all use them. (The other keys are `all_features` and
+`no_default_features`.) For one run, pass `-F`/`--features`, `--all-features`, or
+`--no-default-features` instead.
+
+If the features differ, the bindings may not load the library. After
+`weaveffi generate -F admin`, the bindings have `purge`, and a library built without
+`admin` fails their contract check with "`Book.purge` is missing from the library". The
+reverse is fine: a library may have declarations that the bindings don't.
 
 ## Logs and crash reports
 
@@ -668,15 +665,10 @@ messages):
 weaveffi = { version = "{{version}}", features = ["leak-check"] }
 ```
 
-`{p}_debug_live(kind)` reports the counts (`0` objects, `1` callbacks, `2`
-iterators, `3` tokens, `4` runs), and kind `-1` returns `1` to say the library
-counts. Without the feature, the symbol still exists and returns `0` for every
-kind.
-
-Every sample enables the feature, and every conformance consumer asserts that all
-five counts are zero at exit. [Finding
-leaks](/guides/troubleshooting/#finding-leaks) lists what usually causes a count
-that isn't.
+`{p}_debug_live(kind)` then reports each count, which should be zero when the consumer is
+done. [Finding leaks](/guides/troubleshooting/#finding-leaks) lists the kinds and what
+usually causes a count that isn't. Without the feature, the symbol still exists and
+returns `0` for every kind.
 
 ## What the macros reject
 
