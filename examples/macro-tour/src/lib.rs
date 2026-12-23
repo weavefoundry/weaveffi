@@ -8,7 +8,7 @@
 // ANCHOR: prelude
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Duration;
 
 use weaveffi::{CancelToken, ForeignError};
@@ -394,14 +394,24 @@ pub async fn greet_later(name: String, delay: Timeout, _cancel: CancelToken) -> 
 // ANCHOR_END: async
 
 // ANCHOR: spawner
-/// Run every async export on `handle`'s runtime instead of the default
-/// executor. Call it once, before the first async call.
-pub fn run_async_exports_on(handle: tokio::runtime::Handle) {
-    let installed = weaveffi::set_spawner(move |future| {
-        handle.spawn(future);
+/// Start the library's async runtime. Call this before any async function.
+#[weaveffi::export]
+pub fn start() {
+    // A static, because dropping the runtime would cancel every call.
+    static RUNTIME: OnceLock<tokio::runtime::Runtime> = OnceLock::new();
+    RUNTIME.get_or_init(|| {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .expect("can't start the async runtime");
+        let handle = runtime.handle().clone();
+        weaveffi::set_spawner(move |future| {
+            handle.spawn(future);
+        })
+        .expect("another spawner is installed");
+        runtime
     });
-    // Only the first spawner installed in a process takes effect.
-    let _ = installed;
 }
 // ANCHOR_END: spawner
 

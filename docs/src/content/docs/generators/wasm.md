@@ -27,6 +27,8 @@ overview](/generators/#terms) defines the other terms.
 
 ## Quick example
 
+This calls the [`calculator` sample](/samples/):
+
 ```ts
 import { init, add, divide, greet, DivisionByZeroError } from 'calculator';
 

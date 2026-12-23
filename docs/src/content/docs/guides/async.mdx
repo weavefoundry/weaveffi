@@ -26,6 +26,9 @@ In Rust, write an `async fn` (a free function, method, or static). A final
 {{#include ../../../examples/macro-tour/src/lib.rs:async}}
 ```
 
+`Book` and `Contact` are the tour's own types, and `Timeout` is its [custom
+type](/guides/producer-macro/#custom-types) for `std::time::Duration`.
+
 In an IDL, set `async: true`, and optionally `cancellable: true`, on a
 function, method, or static:
 
@@ -222,14 +225,16 @@ a Tokio spawner.
 
 Call `weaveffi::set_spawner` once at startup, before the first async launch; it
 overrides both defaults. A library has no `main`, so export a function that builds
-your runtime and calls `set_spawner`, and have consumers call it first. The
-spawner can be any `Fn(BoxFuture) + Send + Sync + 'static`:
+your runtime and calls `set_spawner`, and have consumers call it first. Keep the
+runtime for as long as the library is loaded: if it's dropped, every async call
+completes as cancelled. This function needs `tokio`'s `rt-multi-thread` feature:
 
 ```rust
 {{#include ../../../examples/macro-tour/src/lib.rs:spawner}}
 ```
 
-The first call wins; later calls return an error. The spawner must not block,
+The spawner can be any `Fn(BoxFuture) + Send + Sync + 'static`. The first call to
+`set_spawner` wins; later calls return an error. The spawner must not block,
 because the launcher calls it on the consumer's thread. It doesn't have to handle
 failures: a future that panics, a future the spawner drops, and a spawner that
 panics all still complete the call, as [the completion

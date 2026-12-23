@@ -11,9 +11,9 @@ admin = []
 
 [dependencies]
 weaveffi = { path = "../../crates/weaveffi" }
-# `time` for `tokio::time::sleep` in an async export; `rt` for the
+# `time` for `tokio::time::sleep` in an async export; `rt-multi-thread` for the
 # `set_spawner` example.
-tokio = { version = "1", default-features = false, features = ["rt", "time"] }
+tokio = { version = "1", default-features = false, features = ["rt-multi-thread", "time"] }
 
 [lints]
 workspace = true

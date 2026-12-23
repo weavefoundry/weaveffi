@@ -25,7 +25,7 @@ repository = "https://github.com/example/kvstore"
 
 [build]
 platforms = ["darwin-arm64", "ios-arm64", "ios-sim-arm64", "android-arm64"]
-features = ["sync"]
+features = ["sync"]         # features your Cargo.toml declares
 
 [generators.swift]
 name = "KVStore"

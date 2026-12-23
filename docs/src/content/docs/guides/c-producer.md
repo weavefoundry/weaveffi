@@ -257,8 +257,9 @@ from your own `{p}_alloc`, so you free it the same way.
 
 ## Build it
 
-Name the library after the `library` field of the identity (`[package] name`,
-unless you set it):
+Name the library after your IDL file, so `notebook.yml` gives `libnotebook`. If your
+`weaveffi.toml` sets `library` or `name` under [`[package]`](/guides/config/#package),
+use that instead:
 
 ```bash
 cc -shared -fPIC -I bindings/c notebook.c -lpthread -o libnotebook.so

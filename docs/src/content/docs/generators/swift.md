@@ -19,6 +19,8 @@ overview](/generators/#terms) defines the other terms.
 
 ## Quick example
 
+This calls the [`calculator` sample](/samples/):
+
 ```swift
 import Calculator
 

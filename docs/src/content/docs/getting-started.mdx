@@ -274,9 +274,9 @@ weaveffi generate --target c
 ```
 
 The file defines `GREETER_BUILD` and includes the header, then implements
-the API's own functions. `GREETER_DEFINE_CONTRACT` defines every contract
-function with the hashes the header was generated with, and a synchronous
-function stores a cleared error in `out_err` on success:
+the API's own functions. `GREETER_DEFINE_CONTRACT` defines the contract functions,
+which return a hash of each declaration's signature for bindings to check. A
+synchronous function stores a cleared error in `out_err` on success:
 
 ```c
 {{#include ../../examples/idl/greeter/greeter.c:api}}

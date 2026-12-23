@@ -20,6 +20,8 @@ overview](/generators/#terms) defines the other terms.
 
 ## Quick example
 
+This calls the [`calculator` sample](/samples/):
+
 ```dart
 import 'package:calculator/calculator.dart' as calc;
 

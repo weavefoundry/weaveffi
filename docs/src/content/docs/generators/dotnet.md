@@ -24,6 +24,8 @@ overview](/generators/#terms) defines the other terms.
 
 ## Quick example
 
+This calls the [`calculator` sample](/samples/):
+
 ```csharp
 using System;
 using Calculator;
@@ -74,6 +76,10 @@ holds it (see [Using a Package](/guides/using-a-package/#install-it)):
 ```bash
 dotnet add package Kvstore --source /path/to/folder
 ```
+
+NuGet caches packages by version, so a package rebuilt with the same version
+installs the old copy. Change the version, or first delete the cached one
+(`~/.nuget/packages/kvstore/1.0.0`).
 
 Or reference the generated project from yours:
 

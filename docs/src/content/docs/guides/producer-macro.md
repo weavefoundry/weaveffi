@@ -35,6 +35,9 @@ with `cargo rustc --lib --crate-type cdylib`, and `weaveffi build` adds the
 `staticlib` an Apple build needs. Add `crate-type = ["cdylib", "rlib"]` only
 if you also want a plain `cargo build` to produce the dynamic library.
 
+Run `weaveffi init` once in the crate to write its `weaveffi.toml`, and `weaveffi
+generate` after each change to build the library and update the bindings.
+
 ### Export an existing crate
 
 You can add the attributes to a crate you already have, or leave it alone and
@@ -385,7 +388,11 @@ An interface is shared across the boundary (by consumer wrappers, records,
 collections, and in-flight async calls), so the type must be `Send + Sync`
 and keeps mutable state behind interior mutability. Export its members with
 `#[weaveffi::export]` on an inherent `impl` block (not a trait `impl`, and
-not a generic one):
+not a generic one).
+
+`Book` uses the `Listener` trait and two private helpers from [Callback
+interfaces](#callback-interfaces), so if you're following along, the crate won't
+compile again until you add that section's code:
 
 ```rust
 {{#include ../../../examples/macro-tour/src/lib.rs:interface}}
@@ -579,7 +586,7 @@ member of an exported `impl` block applies to everything generated for it:
 its C functions, its contract functions, and its metadata. An item a build
 compiles out has none of them, so the library never claims a declaration it
 doesn't have. This method exists only in a build with the crate's `admin`
-feature:
+feature, which `Cargo.toml` declares with `admin = []` under `[features]`:
 
 ```rust
 {{#include ../../../examples/macro-tour/src/lib.rs:conditional}}
