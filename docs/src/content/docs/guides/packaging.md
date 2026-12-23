@@ -160,17 +160,18 @@ library, so the two always match. They can differ when the library is installed
 or updated on its own: a shared system library, a library beside a C or C++
 program, or a path in `{P}_LIBRARY`. The bindings [check the
 contract](/reference/abi/#checking-the-contract) of every declaration they know,
-so one incompatible change stops the whole package from loading:
+so one incompatible change stops the whole package from loading. This table says
+whether existing bindings still load after each change:
 
-| Change | Do existing bindings still load? |
-|--------|----------------------------------|
+| Change | Still loads? |
+|--------|--------------|
 | Add a function, interface member, type, or error code | yes |
 | Add a method at the end of a callback interface | yes |
 | Rename a parameter or a field | yes |
 | Edit documentation, a deprecation note, or an error message | yes |
 | Reorder functions, types, or modules | yes |
 | Add, remove, or reorder a record's fields, or change a field's type | no |
-| Add, rename, or renumber an enum variant | no |
+| Add, remove, rename, or renumber an enum variant | no |
 | Change an error code's number or fields | no |
 | Add a callback method anywhere but the end, or reorder them | no |
 | Change a function's parameters, return type, or `throws` | no |
@@ -182,9 +183,9 @@ package, the call fails with [code
 `-4`](/guides/troubleshooting/#callback-failures-code--4), so handle that failure
 as you would a consumer that doesn't support the feature.
 
-Swapping two parameters or fields of the same type is the exception to watch for:
-the bindings load, because the signature is the same, but they pass the values in
-the wrong order.
+The check can't catch one mistake: swapping two parameters or fields of the same
+type. The signature stays the same, so the bindings load, but they pass the values
+in the wrong order.
 
 To extend a record or an enum without breaking existing bindings, add a new type
 and a new function that uses it.
