@@ -157,8 +157,9 @@ pub fn export(attr: TokenStream, item: TokenStream) -> TokenStream {
 /// a `Vec` or a map.
 ///
 /// The struct needs at least one field and can't be generic. If you add, remove, or
-/// reorder fields, or change a field's type, bindings generated before the change
-/// don't load with the new library, so generate them again. Renaming a field is
+/// reorder fields, or change a field's type, generate the bindings again. Older
+/// bindings then refuse to load the new library, unless you only swapped fields of
+/// the same type. In that case, they load, and mix up the values. Renaming a field is
 /// safe for them.
 ///
 /// # Examples

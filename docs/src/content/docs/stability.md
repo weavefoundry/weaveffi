@@ -129,7 +129,7 @@ edits for a library `kvstore` whose module was `kv`:
 | Kotlin fields | `entry.expires_at` | `entry.expiresAt` |
 | .NET | `Kv.OpenStore` | `KvstoreLibrary.OpenStore` |
 | .NET list fields | `entry.Tags.Length` | `entry.Tags.Count` |
-| Go callback methods | `Accepts(key string) bool` | `Accepts(key string) (bool, error)` |
+| Go callback methods | `Accepts(key string) bool` | `Accepts(key string) (bool, error)`, unless an IDL declares the method without `throws` |
 | Python error codes | `KeyNotFound` | `KeyNotFoundError` |
 | Python record fields | `entry.tags = tags` | `entry = dataclasses.replace(entry, tags=tags)` |
 | Swift `switch` on an error | A case for each code | Also `case .unknown` or `default` |

@@ -25,7 +25,7 @@ Consumers install the artifacts with `pip`, `npm`, `gem`, SwiftPM, or `dotnet`
 and need no compiler (Go is the exception, because cgo needs one). Send them to
 [Using a Package](/guides/using-a-package/).
 
-:::note[Is your library in C or C++?]
+:::note[Is your library in C, C++, or another language?]
 `weaveffi build`, and `package` without `--binaries`, compile only Rust crates. Build each
 platform with your own tools, put each library where [`build` would](#build), such as
 `prebuilt/linux-x64/libkvstore.so`, and run `weaveffi package --binaries prebuilt`. If you
@@ -94,6 +94,8 @@ wheel's name without checking the library. So run `cargo clean` after you change
 setting, because Cargo otherwise reuses the old library ([issue
 88](https://github.com/weavefoundry/weaveffi/issues/88)). If you build the library another
 way, compile it with the same `MACOSX_DEPLOYMENT_TARGET`.
+Otherwise, a wheel's name can promise an older macOS than the library supports, and
+nothing warns you ([issue 197](https://github.com/weavefoundry/weaveffi/issues/197)).
 
 For Android, `build` finds the NDK (`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest
 `ndk/<version>` of the Android SDK) and points Cargo's linker and the `cc` crate's C

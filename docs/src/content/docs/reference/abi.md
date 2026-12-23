@@ -641,4 +641,5 @@ returned. The producer also honors `{P}_VTABLE_THREAD_AFFINE` and accepts
 Where this page says that the runtime guarantees something, such as an async
 call that completes exactly once, a hand-written producer makes that guarantee
 itself. [Writing a Producer in C or C++](/guides/c-producer/) shows how, with a
-tested example of every feature.
+tested example of every feature, and says [what other languages
+need](/guides/c-producer/#other-languages).

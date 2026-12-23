@@ -7,7 +7,8 @@ A producer can be written in any language that exports C symbols. In Rust, the
 [attributes](/guides/producer-macro/) write the C ABI for you. In C, C++, Zig,
 or anything else, you write an [IDL](/reference/idl/), generate a header from
 it, and implement what the header declares. This guide covers the parts that
-take care: who owns each value, and what the consumer is promised.
+take care: who owns each value, and what the consumer is promised. If you don't
+write C or C++, also read [Other languages](#other-languages).
 
 If you already have a library, WeaveFFI doesn't read its headers or bind its
 functions as they are. Describe the API you want in an IDL, implement each
@@ -503,6 +504,86 @@ header marks its own functions as exported.
 
 With CMake, use the [recipe above](#with-cmake) with both source files, and set the
 target's `C_VISIBILITY_PRESET` and `CXX_VISIBILITY_PRESET` properties to `hidden`.
+
+## Other languages
+
+You can use any language that exports functions with exact C names and links with C code.
+WeaveFFI's own tests cover only Rust, C, and C++. Besides the rules above:
+
+- **Keep the runtime functions in C.** Copy
+  [`runtime.c`](https://github.com/weavefoundry/weaveffi/blob/main/examples/idl/wordlist/runtime.c),
+  replace `wordlist` and `WORDLIST` with your prefix, and add a last line with
+  `{P}_DEFINE_CONTRACT`, which only a C compiler can expand.
+- **Add small C functions for what your language can't do,** such as passing a struct by
+  value or calling a callback's function pointer.
+- **Return only memory that C allocated.** If your language moves or collects its objects,
+  return a C struct that holds a reference count and a handle to the object.
+- **Catch every panic or exception** in the exported function, and report it as `-2`.
+
+This is the `greeter` library from [Getting
+Started](/getting-started/#implementing-an-idl-in-c) in Go. Save it as `greeter.go` beside
+`runtime.c`. To stay short, it doesn't recover from panics, or check that `name` is UTF-8:
+
+```go
+package main
+
+/*
+#cgo CFLAGS: -I${SRCDIR}/bindings/c
+#include <string.h>
+#include "greeter.h"
+
+static inline void succeed(greeter_error* e) { memset(e, 0, sizeof *e); }
+*/
+import "C"
+
+import "unsafe"
+
+func main() {} // required, but never called
+
+//export greeter_add
+func greeter_add(a, b C.int32_t, outErr *C.greeter_error) C.int32_t {
+	C.succeed(outErr)
+	return a + b
+}
+
+//export greeter_greet
+func greeter_greet(name C.greeter_run, outErr *C.greeter_error) C.greeter_run {
+	C.succeed(outErr)
+	text := "Hello, " + unsafe.String((*byte)(name.ptr), int(name.len)) + "!"
+	out := C.greeter_alloc(C.size_t(len(text)))
+	copy(unsafe.Slice((*byte)(out), len(text)), text)
+	return C.greeter_run{ptr: (*C.uint8_t)(out), len: C.size_t(len(text))}
+}
+```
+
+Build it like this on macOS. On Linux, change the flag to `-Wl,-soname,libgreeter.so`
+and the output to `libgreeter.so`:
+
+```bash
+go mod init greeter
+go build -buildmode=c-shared \
+    -ldflags '-extldflags=-Wl,-install_name,@rpath/libgreeter.dylib' -o libgreeter.dylib
+```
+
+For a larger API in Go:
+
+- **Clear `out_err` in C,** as `succeed` does, and write an iterator's `out_item` there
+  too. If Go stores a pointer over uninitialized memory, the process can stop with "found
+  bad pointer in Go heap".
+- **Give a `const` type a name in C,** as in
+  `typedef const notebook_Notebook const_Notebook;`, and declare `self *C.const_Notebook`.
+  Otherwise, cgo reports "conflicting types".
+- **Hold each object with a `cgo.Handle`** in the C struct, and delete it with the last
+  reference.
+- **Don't call the library in a forked process,** because the call can hang. In Python,
+  use the `spawn` start method of `multiprocessing`.
+- **Set `[build] macos_deployment_target` to a version that your Go supports,** such as
+  `13.0` for Go 1.27, and set `MACOSX_DEPLOYMENT_TARGET` to the same when you build.
+
+In Swift (tested with 6.4), compile with `-import-objc-header bindings/c/greeter.h`, link
+`runtime.o`, and mark each function `@c @implementation public`. The compiler then checks
+it against the header. An object can be an `Unmanaged` reference, without a C struct. Set
+the macOS version with `-target`, because `swiftc` ignores `MACOSX_DEPLOYMENT_TARGET`.
 
 ## Checklist
 

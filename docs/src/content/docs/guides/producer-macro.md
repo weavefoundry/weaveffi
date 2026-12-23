@@ -656,13 +656,27 @@ like this:
   same object [deadlocks](#locks-and-callbacks), so say so in its documentation.
 
 In the conversions, name every field and variant instead of writing `..` or `_`, so that
-the compiler tells you when the original changes. The exported functions are still
-ordinary Rust functions, so `cargo test` can call them.
+the compiler tells you when the original changes. (An enum marked `#[non_exhaustive]`
+needs a `_` arm anyway.) The exported functions are still ordinary Rust functions, so
+`cargo test` can call them.
 
-The bindings take their name and version from the binding crate. To ship `geometry-ffi`
-as `geometry`, set [`[package] name`](/guides/config/#package) in its `weaveffi.toml`
-before the first release. Don't set `[lib] name` to `geometry`, because doctests don't
-compile when a library has the same name as one it depends on.
+The bindings take their names and version from the binding crate. To ship `geometry-ffi`
+as `geometry`, set [`[package] name`](/guides/config/#package) to `geometry` in its
+`weaveffi.toml` before the first release. That alone changes what users install, but
+Python users, for example, still write `import geometry_ffi`. So also change the crate's
+library name, and rename the dependency, in `Cargo.toml`:
+
+```toml
+[lib]
+name = "geometry"
+
+[dependencies]
+geometry-core = { package = "geometry", version = "1" }
+```
+
+Your Rust code then calls `geometry_core::midpoint`. Without the renamed dependency,
+doctests don't compile. If both crates are in one workspace, run `cargo doc` with `-p`,
+because `cargo doc --workspace` fails when two libraries have the same name.
 
 Any `#[no_mangle] extern "C"` functions you wrote by hand keep working beside the
 exports, but they aren't in the generated header or bindings.
