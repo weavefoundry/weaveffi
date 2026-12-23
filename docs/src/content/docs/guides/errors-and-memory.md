@@ -360,8 +360,8 @@ its codes as constants (`kvstore_KvError_KeyNotFound = 1001`).
 
 Code `-3` reports a value the runtime couldn't accept:
 
-- a null run with a non-zero length, or a null `self` or object where one is
-  required;
+- a null run with a non-zero length, or a null `self`, object, or vtable where
+  one is required;
 - invalid UTF-8, or a `bool` byte other than `0` or `1`;
 - an out-of-range enum value or integer conversion, such as a `usize` that
   doesn't fit or a `char` that isn't one scalar;

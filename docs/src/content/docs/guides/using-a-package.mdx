@@ -233,8 +233,8 @@ reports it as a separate type, which catching the table's type misses:
 
 ## Use it from several threads
 
-You can share an object between threads and call it from any of them, unless the
-library's documentation says otherwise. There are a few limits:
+Objects are thread-safe: you can share one between threads and call it from any of
+them, unless the library's documentation says otherwise. There are a few limits:
 
 - Don't share an iterator. Loop over it in one thread at a time.
 - In Dart, Node.js, and WebAssembly, an object stays in the isolate or worker that

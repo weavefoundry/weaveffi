@@ -378,22 +378,9 @@ Positive codes belong to an error domain, and negative ones to the runtime:
 | `> 0` | a code of the error domain the callable throws; `payload_ptr`/`payload_len` hold the code's fields, if any |
 | `-1` | untyped: the failure of a `throws: any` callable, an async call the executor couldn't start, or, on `wasm32`, an async function that suspended with no executor |
 | `-2` | the producer panicked |
-| `-3` | marshalling failure: an argument couldn't be lifted (see the list below) |
+| `-3` | marshalling failure: the runtime couldn't accept a value, such as invalid UTF-8 (see [Marshalling failures](/guides/errors-and-memory/#marshalling-failures) for each case) |
 | `-4` | a consumer's callback-interface implementation failed, doesn't implement the method called, or was called off its thread (see [Callback interfaces](#callback-interfaces)) |
 | `-5` | cancelled (async completions only) |
-
-Each of these is a marshalling failure:
-
-- a null run with a non-zero length;
-- a null `self`, object, or vtable where one is required;
-- invalid UTF-8;
-- a `bool` byte other than `0` or `1`;
-- an out-of-range enum value or integer conversion;
-- a misaligned or ragged typed array;
-- a malformed buffer, or a map with a repeated key;
-- an incomplete vtable header;
-- a value a custom type's `lift` rejected;
-- an iterator advanced concurrently.
 
 ### Errors by `throws`
 
