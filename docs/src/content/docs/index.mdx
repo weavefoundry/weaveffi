@@ -335,7 +335,7 @@ call a library from any language that speaks C.
 
 <CardGrid>
   <Card title="Real reference-counted objects" icon="puzzle">
-    Interfaces become native classes over reference-counted objects (`Arc<T>` in Rust), with deterministic disposal (`close()`, `Dispose()`, `deinit`, RAII) and a backstop in languages that have a garbage collector. Objects work in every position: inside records, optionals, lists, maps, iterators, and async results.
+    Interfaces become native classes over reference-counted objects (`Arc<T>` in Rust), with deterministic disposal (`close()`, `Dispose()`, `deinit`, RAII) and a backstop in languages that have a garbage collector. Objects work inside records, optionals, lists, maps, iterators, and async results.
   </Card>
   <Card title="Open, typed error domains" icon="warning">
     Error domains become native exception hierarchies, Swift `Error` enums, or Go error types, with structured payload fields. Domains are open: adding an error code never breaks a deployed binding, which reports an unknown code as the domain's base error.

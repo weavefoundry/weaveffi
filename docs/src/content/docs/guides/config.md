@@ -132,8 +132,9 @@ library to read its API (`generate`, `validate`, and `extract`) use the
 
 **Deployment targets don't reach the manifests.** They set what the library is
 compiled for. To make the packages declare the same versions, also set
-`min_macos` and `min_ios` in `[generators.swift]`, and `min_sdk` in
-`[generators.kotlin]`.
+`min_macos` and `min_ios` in `[generators.swift]`. For Android, set `min_sdk` in
+`[generators.kotlin]` to your `android_api` or to `24`, whichever is higher, because
+[the bindings need 24](/generators/kotlin/#configuration).
 
 After you change a deployment target, run `cargo clean` before you build. Otherwise, Cargo
 reuses the old library, and a wheel can claim to support a macOS version that its library

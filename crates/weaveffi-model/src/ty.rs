@@ -209,9 +209,10 @@ impl fmt::Display for Prim {
 }
 
 /// A fully resolved **value type**: the shape generators render and the ABI
-/// lowers, legal in every position (parameters, returns, async results,
-/// iterator items, callback-method parameters and returns, record fields,
-/// list elements, map keys and values, and error payloads).
+/// lowers, legal as a parameter, return, async result, iterator item,
+/// callback-method parameter or return, record field, list element, or map
+/// value. Error payloads take any value type that holds no object, and map
+/// keys only integers, `bool`, `string`, and C-style enums.
 ///
 /// User types carry their bare declared name; [`TypeIndex`] (on the
 /// [`Model`](crate::model::Model)) maps the name to its declaration.

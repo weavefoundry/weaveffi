@@ -26,9 +26,9 @@ this one, this one wins.
   interface, enum, error domain, callback interface, or function (`Store_get`
   for an interface member). **`{Iter}`** is an iterator's whole C type name,
   and **`{prim}`** a scalar's IDL name.
-- **Run**: a contiguous allocation of bytes that crosses the boundary (a
-  string, bytes, a typed array, a value buffer, an error message or
-  payload).
+- **Run**: a pointer and a length in bytes, which is how a string, bytes, a
+  typed array, a value buffer, or an error's message or payload crosses the
+  boundary.
 - **Borrow**: use a value during the call only, without freeing it.
 - **Adopt**: take ownership of a value, and with it the duty to release it.
 - **Lift**: convert an incoming C value to the producer's own type, checking

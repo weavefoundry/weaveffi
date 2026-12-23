@@ -55,8 +55,9 @@ pub enum Arch {
 /// prebuilt library into a published package.
 ///
 /// The desktop matrix is macOS (arm64 and x64), Linux glibc (x64 and arm64),
-/// and Windows (x64); the mobile and web additions are Android (arm64 and x64)
-/// and `wasm32`. Each variant carries a stable [`id`](Self::id) used both as
+/// and Windows (x64); the mobile and web additions are iOS (arm64 devices, and
+/// arm64 and x64 simulators), Android (arm64 and x64), and `wasm32`. Each
+/// variant carries a stable [`id`](Self::id) used both as
 /// the `--platforms` token and as the per-platform subdirectory name in the
 /// `--binaries` input layout (`<dir>/<id>/<library>`).
 ///
@@ -132,8 +133,9 @@ impl Platform {
 
     /// The stable WeaveFFI platform identifier, used as the `--platforms` token
     /// and the `--binaries` subdirectory name (`darwin-arm64`, `darwin-x64`,
-    /// `linux-x64`, `linux-arm64`, `windows-x64`, `android-arm64`,
-    /// `android-x64`, `wasm32`).
+    /// `linux-x64`, `linux-arm64`, `windows-x64`, `ios-arm64`,
+    /// `ios-sim-arm64`, `ios-sim-x64`, `android-arm64`, `android-x64`,
+    /// `wasm32`).
     pub fn id(self) -> &'static str {
         match self {
             Platform::MacosArm64 => "darwin-arm64",
@@ -191,7 +193,7 @@ impl Platform {
     }
 
     /// The Rust target triple used to cross-compile a producer for this
-    /// platform with `weaveffi package --build`.
+    /// platform with `weaveffi build`.
     pub fn rust_target(self) -> &'static str {
         match self {
             Platform::MacosArm64 => "aarch64-apple-darwin",
