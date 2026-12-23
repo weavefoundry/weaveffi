@@ -119,8 +119,8 @@ wrong and whose `path` names the library:
 kvstore.kvstore.LibraryLoadError: Store.put changed since these bindings were generated (/opt/lib/libkvstore.dylib)
 ```
 
-Because the failure happens during the import, catch it as `ImportError` around
-the `import` statement:
+When the import fails, you can't import `LibraryLoadError` to name it, so catch
+the failure as `ImportError` around the `import` statement:
 
 ```python
 try:
@@ -473,7 +473,8 @@ The wheels install with `pip` and upload with `twine`. Android, iOS, and
   `ClassVar`, `Generic`, `Iterable`, `Iterator`, `Mapping`, `Sequence`, and
   `TypeVar`), so type checkers reject a declared type with one of those names.
   Don't name an enum `IntEnum`, either: the next C-style enum would extend it,
-  and the import fails ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
+  and the import fails ([issue
+  69](https://github.com/weavefoundry/weaveffi/issues/69)).
 - A long-running callback stalls the producer thread that called it, and a
   callback that waits for the thread blocked in the calling Python code
   deadlocks.
@@ -481,5 +482,3 @@ The wheels install with `pip` and upload with `twine`. Android, iOS, and
   hand-written producer can do, fails the import with `AttributeError` instead
   of `LibraryLoadError` ([issue
   97](https://github.com/weavefoundry/weaveffi/issues/97)).
-- `LibraryLoadError` is raised during the import, so it can only be caught
-  as `ImportError` (the package isn't importable to name the class).

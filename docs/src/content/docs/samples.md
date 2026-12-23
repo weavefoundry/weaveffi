@@ -66,8 +66,8 @@ every wire shape:
 - optionals, lists, and maps keyed by strings, integers, and a C-style enum;
 - nested records, C-style and rich enums, and objects inside buffers.
 
-Each vector is a variant of the `Vector` rich enum, so
-every language's codec check is one loop:
+Each vector is a variant of the `Vector` rich enum, so every language's codec
+check is one loop:
 
 1. `vector_count()` returns how many vectors there are.
 2. `vector(i)` returns vector `i` for the consumer to decode. An index past

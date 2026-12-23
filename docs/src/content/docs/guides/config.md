@@ -36,12 +36,12 @@ the crate (`"."`); elsewhere it also writes a starter IDL.
 
 ## Discovery
 
-With an explicit input (`weaveffi generate ./api.yml`, `weaveffi generate
-./path/to/crate`), the CLI uses the nearest `weaveffi.toml` at or above the
-input. With no input, it looks for `weaveffi.toml` in the current directory
-and its parents and reads `[project] input`, so `weaveffi generate` works
-from anywhere inside the project, like `cargo build`. `--config <path>`
-names a file explicitly. Without any file, every setting takes its default.
+With no input, the CLI looks for `weaveffi.toml` in the current directory and its
+parents and reads `[project] input`, so `weaveffi generate` works from anywhere
+inside the project, like `cargo build`. With an explicit input
+(`weaveffi generate ./api.yml` or `weaveffi generate ./path/to/crate`), it uses
+the nearest `weaveffi.toml` at or above the input. `--config <path>` names a file
+explicitly. Without any file, every setting takes its default.
 
 :::caution[Start a relative input with `./`]
 When the input is a relative path, a bug ends the search at the path's first
@@ -63,10 +63,11 @@ current directory, so from a directory below the root, leave the input out or pa
 
 Paths are relative to the directory holding `weaveffi.toml`. Command-line
 arguments (the input, `-o`/`--out`, `-t`/`--target`) override the table, and their
-paths are relative to the current directory. A
-`targets` entry that isn't a target fails `generate` and `package`, so a typo
-can't silently generate nothing. The [CLI Reference](/reference/cli/) lists
-every flag and the setting it overrides.
+paths are relative to the current directory. The
+[CLI Reference](/reference/cli/) lists every flag and the setting it overrides.
+
+A `targets` entry that isn't a target fails `generate` and `package`, so a typo
+can't silently generate nothing.
 
 ## `[package]`
 
@@ -103,8 +104,7 @@ How a Rust producer is compiled. `profile`, the deployment targets, and
 `platforms` apply to `weaveffi build` and `weaveffi package` (see
 [Packaging](/guides/packaging/)); the commands that build a producer's host
 library to read its API (`generate`, `validate`, and `extract`) use the
-`dev` profile unless `--profile` names another. The feature keys apply to
-every build.
+`dev` profile unless `--profile` names another.
 
 | Key | Default | Meaning |
 |-----|---------|---------|
@@ -158,11 +158,13 @@ with the output directory:
 - The CLI records the files each target produced in
   `{out}/.weaveffi/{target}.json`. Files the previous run recorded that the
   current run no longer produces (a renamed type, a removed function) are
-  deleted. Only the selected targets are cleaned, so after you drop a target
-  from `targets`, delete its directory and its record yourself ([issue
-  91](https://github.com/weavefoundry/weaveffi/issues/91)). Files you added
-  under the output directory (a `node_modules/`, a build directory) are never
-  touched, and a record entry outside its target's own directory is ignored.
+  deleted.
+- Only the selected targets are cleaned, so after you drop a target from
+  `targets`, delete its directory and its record yourself
+  ([issue 91](https://github.com/weavefoundry/weaveffi/issues/91)).
+- Files you added under the output directory (a `node_modules/`, a build
+  directory) are never touched, and a record entry outside its target's own
+  directory is ignored.
 
 Commit the records with the generated bindings, so `generate --check` on a
 fresh checkout sees stale files too. `--dry-run` validates and lists every
@@ -199,7 +201,8 @@ be loaded. `--warn` adds advisory warnings, which never change the exit status.
   feature that `generate` didn't have (or the reverse) gives bindings that
   don't match them. Put shipped features in `[build] features` so every command
   sees the same set.
-- **Name overrides don't rename the library.** The targets that load the library
-  at run time also accept a full path in an environment variable named after the
-  prefix (`KVSTORE_LIBRARY`). The targets that link it (C, C++, Swift, and Go)
-  find it when they're built (see each target's page).
+- **Name overrides don't rename the library.** Every package still looks for the
+  identity's `library`. To load a file from somewhere else, the targets that load
+  the library at run time accept a full path in an environment variable named
+  after the prefix (`KVSTORE_LIBRARY`). The targets that link it (C, C++, Swift,
+  and Go) find it when they're built (see each target's page).

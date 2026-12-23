@@ -138,10 +138,12 @@ Kvstore: the native library 'kvstore' implements C ABI revision 5, but these bin
 Kvstore: Store.put changed since these bindings were generated; regenerate the bindings or rebuild the library 'kvstore'
 ```
 
-Any other call into a library that doesn't match stops the process with the
-same message, whether or not `check()` ran, since a stale binding would
-otherwise corrupt memory. `KvstoreLibrary.abiVersion` is the revision the
-bindings need.
+Any other call into a library that doesn't match stops the process with the same
+message, whether or not `check()` ran, since a stale binding would otherwise
+corrupt memory. `KvstoreLibrary.abiVersion` is the revision the bindings need.
+
+`check()` can't report a library that the dynamic loader can't find, or one that
+lacks a declaration: the process stops before `main` runs.
 
 ## Naming
 
@@ -342,10 +344,6 @@ An async function becomes an `async` function, which resumes when the library
 completes the call, from any thread. It's marked `throws` when the IDL function
 declares errors or is cancellable.
 
-A cancellable function that declares no errors, such as `compact`, throws only
-`CancellationError`. Any other failure stops the process, as it does for every
-function that declares no errors, so a `catch` around the call doesn't see it.
-
 Cancelling the calling task cancels a cancellable function's native call. The
 call then throws `CancellationError`, even when the task was cancelled before
 the call started:
@@ -362,6 +360,10 @@ do {
 
 Cancelling a task that awaits any other function has no effect on the call: the
 `await` lasts until the native call finishes, and returns its result.
+
+A cancellable function that declares no errors, such as `compact`, throws only
+`CancellationError`. Any other failure stops the process, as it does for every
+function that declares no errors, so a `catch` around the call doesn't see it.
 
 Under the hood, the wrapper creates a native cancel token, passes it to the
 native call, and cancels it from the `onCancel` handler of
@@ -489,10 +491,6 @@ See [Packaging](/guides/packaging/#swift-and-the-xcframework).
 
 ## Known limitations
 
-- The library is linked at build time, so `{P}_LIBRARY` isn't honored and
-  library paths come from the linker and loader. A library the dynamic loader
-  can't find, or one that lacks a declaration, stops the process before `main`
-  runs, so `check()` can't report it.
 - Calls made while the library doesn't match (whether or not `check()` ran),
   malformed value buffers, and failures of non-throwing calls stop the
   process instead of throwing.
@@ -500,7 +498,8 @@ See [Packaging](/guides/packaging/#swift-and-the-xcframework).
   `{Module}RuntimeError`, and `NativeSequence`; an IDL type with one of those
   names doesn't compile. Neither does one named like a standard type the
   generated code uses: `Error`, `Data`, `String`, `Optional`, `Hashable`,
-  `Sequence`, or `OpaquePointer` ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
+  `Sequence`, or `OpaquePointer` ([issue
+  69](https://github.com/weavefoundry/weaveffi/issues/69)).
 - Qualifying a free function with the module name (`Kvstore.openStore`) works
   only while no type in scope shares the module's name.
 - The manifest stays at `swift-tools-version:5.9` for Xcode 15 users, so

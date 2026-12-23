@@ -42,10 +42,9 @@ library.
 A generated package that loads the library at run time (Python, Node.js, Kotlin,
 .NET, Dart, and Ruby) looks for it in three places, in order: the path in the
 `{P}_LIBRARY` environment variable, a copy bundled inside the package, and the
-system loader's search path.
-
-Kotlin is different. On a desktop JVM, JNA tries `jna.library.path` and the system
-loader before the copy bundled in the JAR, so a stale library in either place wins.
+system loader's search path. Kotlin on a desktop JVM reverses the last two: JNA
+tries `jna.library.path` and the system loader before the copy bundled in the JAR,
+so a stale library in either place wins.
 
 During development, either:
 
@@ -66,10 +65,10 @@ through a protected binary (`/bin/sh`, `/usr/bin/env`, the system
 `python3`), so prefer an rpath set at link time
 (`-Wl,-rpath,/path/to/lib`) over that variable.
 
-On macOS, an rpath applies only to a library whose install name starts with
-`@rpath`, as the output of `weaveffi build` does. The library in `target/debug`
-records Cargo's own absolute path instead. A program linked against it, or against
-a copy of it, always loads that file, so link against the output of `weaveffi build` instead.
+An rpath applies only to a library whose install name starts with `@rpath`, as
+the output of `weaveffi build` does. The library in `target/debug` records
+Cargo's own absolute path, so a program linked against it, or against a copy of
+it, always loads that file. Link against the output of `weaveffi build` instead.
 `otool -D` prints a library's install name.
 
 ### "the library doesn't export ..._abi_version"
@@ -115,8 +114,9 @@ A library with declarations the bindings don't know about loads fine.
 ### The library implements a different C ABI revision
 
 The load error reports two revision numbers, the bindings' and the library's. In
-Python, for example, it starts with `C ABI mismatch: these bindings expect
-revision 6`.
+Python, for example, it starts with
+`C ABI mismatch: these bindings expect revision 6`.
+
 The bindings came from one WeaveFFI version's CLI and the library from another
 version's `weaveffi` crate, often because a stale copy of the library was found
 first. Use the same WeaveFFI version for both (compare the `weaveffi`
@@ -146,10 +146,10 @@ call `weaveffi::export_runtime!()` once at the crate root, and build again.
 A library is one namespace: neither Rust modules nor [imported IDL
 files](/reference/idl/#multi-file-idls) scope exported names. Two exported
 records, enums, error domains, interfaces, callback interfaces, or free
-functions with the same name fail the build of a Rust producer with `symbol ...
-is already defined`. In an IDL, even across imported files, the validator
-reports the same clash as `DuplicateName`. Rename one of them. `cargo check`
-doesn't generate symbols, so only a full build reports the clash.
+functions with the same name fail the build of a Rust producer with
+`symbol ... is already defined`. (`cargo check` doesn't generate symbols, so only
+a full build reports the clash.) In an IDL, even across imported files, the
+validator reports the same clash as `DuplicateName`. Rename one of them.
 
 ### "`[package] c_prefix` and `[package] library` apply only to IDL inputs"
 
@@ -161,8 +161,9 @@ attributes compile into its symbols. Remove `c_prefix` and `library` from
 
 ### "none of the requested platforms can be built on this machine"
 
-`weaveffi build` skipped every platform you asked for. [Packaging](/guides/packaging/#platforms)
-says which computer and tools each one needs.
+`weaveffi build` skipped every platform you asked for.
+[Packaging](/guides/packaging/#skipped-platforms-and-tools) says which computer
+and tools each one needs.
 
 ### The CLI can't find the project
 
@@ -262,10 +263,10 @@ the lock, then call out.
 A call without `throws` that fails anyway (a panic is `-2`, an argument the
 producer couldn't convert is `-3`) is a producer bug. The binding raises an
 unchecked error that names the code and the producer's message; Swift stops with
-`fatalError`, and Go panics, or returns the error from an async function (see [the trap
-policy](/guides/errors-and-memory/#the-trap-policy)). Fix the bug the message
-describes. A function that can legitimately fail should return a `Result` so its
-failures are catchable.
+`fatalError`, and Go panics, or returns the error from an async function (see
+[the trap policy](/guides/errors-and-memory/#the-trap-policy)). Fix the bug the
+message describes. A function that can legitimately fail should return a `Result`
+so its failures are catchable.
 
 ## Async calls
 

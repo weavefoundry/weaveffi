@@ -31,7 +31,8 @@ pip install kvstore-1.0.0-py3-none-macosx_11_0_arm64.whl
   <TabItem label="Node.js">
 
 You need Node.js 18 or later. Install the main package together with the one for
-your platform. npm also fetches [koffi](https://koffi.dev), which the package uses to call the library:
+your platform. npm also fetches [koffi](https://koffi.dev), which the package
+uses to call the library:
 
 ```bash
 npm install ./kvstore-1.0.0.tgz ./kvstore-darwin-arm64-1.0.0.tgz
@@ -54,8 +55,8 @@ targets: [
 ```
 
 If you were given a folder and a file named `CKvstore.xcframework.zip`, unzip the
-file inside the folder. Then depend on the folder instead, with `.package(path:
-"../Kvstore")` and `package: "Kvstore"`.
+file inside the folder. Then depend on the folder instead, with
+`.package(path: "../Kvstore")` and `package: "Kvstore"`.
 
   </TabItem>
   <TabItem label="Kotlin">
@@ -129,7 +130,8 @@ add_subdirectory(kvstore-1.0.0)
 target_link_libraries(app PRIVATE kvstore::cpp)
 ```
 
-For the C archive, use CMake 3.15 or later and link `kvstore::kvstore` instead. To ship your program, see
+For the C archive, use CMake 3.15 or later and link `kvstore::kvstore` instead.
+To ship your program, see
 [where the library goes](/generators/cpp/#ship-the-library-with-your-program).
 
   </TabItem>
@@ -172,7 +174,9 @@ rules.
 
 In languages with a garbage collector, an object you forget to release is
 released eventually. Release it yourself when the timing matters, such as when it
-holds a file open, and always when you gave it a [callback](#use-callbacks). The
+holds a file open.
+
+**Always release an object that you gave a [callback](#use-callbacks).** The
 library keeps the callback, so if the callback also refers to the object, neither
 is ever released. In Dart, leaving such an object [can crash your
 app](/generators/dart/#callback-crashes), and in Ruby it leaks the callback. In

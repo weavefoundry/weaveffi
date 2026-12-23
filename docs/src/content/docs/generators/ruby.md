@@ -260,7 +260,8 @@ Each interface becomes a wrapper class that holds one strong reference in an
 - Always close an object that you gave a callback to. If it's garbage collected
   instead, the callback leaks, and Ruby can print `Exception in finalizer` ([issue
   113](https://github.com/weavefoundry/weaveffi/issues/113)).
-- `closed?` says whether the wrapper was closed.
+- `closed?` says whether the wrapper was closed. Using a closed wrapper raises
+  `Error` ("Kvstore::Store used after close").
 - Two open wrappers of the same native object are `==` (and `eql?`, with
   equal `hash`), so a record holding objects compares as expected.
 - `dup` and `clone` make an independent wrapper with its own reference.
@@ -273,7 +274,6 @@ Each interface becomes a wrapper class that holds one strong reference in an
 - An object inside a value buffer carries its own reference, minted just
   before the call; an object decoded from one is adopted into a new
   wrapper.
-- Using a closed wrapper raises `Error` ("Kvstore::Store used after close").
 
 ## Errors
 
@@ -320,13 +320,13 @@ The runtime codes are constants on `Error`:
 | `-4` | `Error::CALLBACK` | a callback implementation that failed (which a Rust producer reports as `-1` or one of its own codes) |
 | `-5` | `Error::CANCELLED` | a cancelled call |
 
-`Cancelled` and `NativeBugError` are subclasses of `Error`, so `rescue
-Kvstore::Error` catches them too. `NativeBugError` marks a bug in the library
-rather than an outcome to handle: a panic, an argument it couldn't accept, or a
-callback failure that a call with no `throws` let through. Its message names
-the code and the library's message, as in `native call failed with code -2:
-producer panicked: {the panic message}`. A malformed value from the library raises it with code
-`-3`.
+`Cancelled` and `NativeBugError` are subclasses of `Error`, so
+`rescue Kvstore::Error` catches them too. `NativeBugError` marks a bug in the
+library rather than an outcome to handle: a panic, an argument it couldn't
+accept, or a callback failure that a call with no `throws` let through. Its
+message names the code and the library's message, as in `native call failed with
+code -2: producer panicked: {the panic message}`. A malformed value from the
+library raises it with code `-3`.
 
 An error code's class can be raised from a callback implementation; its
 payload fields are required keywords:
@@ -421,8 +421,9 @@ one, `nil` means none. The library may call methods from any thread (see
   code `-1` with its message, or as `-4` from a method that declares no errors.
   The same goes for `exit`, `Timeout`, and Ctrl-C when they arrive while a callback
   runs, so they may not stop the program or the call.
-- **Leaving early.** Don't leave a callback with `throw`, and don't kill its thread.
-  Both skip the library's cleanup and leak ([issue 114](https://github.com/weavefoundry/weaveffi/issues/114)).
+- **Leaving early.** Don't leave a callback with `throw`, and don't kill its
+  thread. Both skip the library's cleanup and leak ([issue
+  114](https://github.com/weavefoundry/weaveffi/issues/114)).
 
 Under the hood, passing an implementation stores it in a handle table, and the
 library gets its key as the context, so Ruby object addresses never cross the
@@ -453,11 +454,10 @@ store.keys('user.').each { |key| puts key }
 Each enumeration launches its own native iterator on its first pull and makes
 one native call per element, so the same `Enumerator` can be enumerated again.
 Because nothing runs until that pull, an error from starting the iterator is
-raised then, not when you call `keys`.
-The native iterator is destroyed when iteration finishes, raises, or stops
-early (`first(2)`, `break`). When you pull elements with `next` and abandon the
-enumeration midway, the native iterator is destroyed once the `Enumerator` is
-garbage collected.
+raised then, not when you call `keys`. The native iterator is destroyed when
+iteration finishes, raises, or stops early (`first(2)`, `break`). When you pull
+elements with `next` and abandon the enumeration midway, the native iterator is
+destroyed once the `Enumerator` is garbage collected.
 
 ## Packaging
 

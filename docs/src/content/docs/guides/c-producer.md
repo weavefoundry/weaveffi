@@ -26,8 +26,8 @@ If you already have a library, WeaveFFI doesn't read its headers or bind its
 functions as they are. Describe the API you want in an IDL, implement each
 function in the generated header as a short wrapper that calls your library, and
 compile the wrappers and the library into one shared library. For C++, read
-about the rules here, then see [Wrapping a C++
-library](#wrapping-a-c-library).
+about the rules here, then see
+[Wrapping a C++ library](#wrapping-a-c-library).
 
 ## The API
 
@@ -53,7 +53,9 @@ The source file starts by including them:
 ```
 
 Define `{P}_BUILD` before the first include, and expand
-`{P}_DEFINE_CONTRACT` in exactly one source file.
+`{P}_DEFINE_CONTRACT` in exactly one source file. (On this page, `{p}` stands for
+the library's prefix, here `notebook`, and `{P}` for the prefix uppercased. `T`
+stands for a type's C name, such as `notebook_Note`.)
 
 ## Reporting success and failure
 
@@ -109,12 +111,12 @@ aren't UTF-8. A producer must also reject the following with `-3`:
 - a typed array whose length isn't a multiple of the element size, or whose
   pointer isn't aligned for the element.
 
-When one of these checks fails after a successful decode, free the decoded value
-before you return.
-
 The first two are gaps in the C decoder that
 [issue 71](https://github.com/weavefoundry/weaveffi/issues/71) tracks. The Rust
 runtime makes all of these checks itself.
+
+When one of these checks fails after a successful decode, free the decoded value
+before you return.
 
 ## Objects
 
@@ -253,6 +255,33 @@ Use one allocator, with an alignment of 8, for every run that changes hands. A
 consumer frees your runs with `{p}_run_free`. A run that a callback returns comes
 from your own `{p}_alloc`, so you free it the same way.
 
+## Build it
+
+Name the library after the `library` field of the identity (`[package] name`,
+unless you set it):
+
+```bash
+cc -shared -fPIC -I bindings/c notebook.c -lpthread -o libnotebook.so
+```
+
+On macOS, also give the library a relocatable install name. Without one, a
+program that links the library finds it only when it runs from the library's own
+directory:
+
+```bash
+cc -shared -fPIC -I bindings/c notebook.c \
+    -install_name @rpath/libnotebook.dylib -o libnotebook.dylib
+```
+
+To ship it, put each platform's build in a directory named after the platform
+and pass their parent to `weaveffi package --binaries` (see
+[Packaging](/guides/packaging/#package)). Two targets need another file beside
+the shared library:
+
+- Swift needs a static library, `libnotebook.a`, for each Apple platform.
+- C and C++ consumers on Windows need the import library, which must be named
+  `notebook.dll.lib`.
+
 ## Wrapping a C++ library
 
 To expose an existing C++ library, implement the header with the classes you
@@ -365,40 +394,14 @@ On Windows with MinGW, build `wordlist.dll` the same way without `-fPIC`, and ad
 `-fvisibility=hidden` keeps your class out of the library's exported symbols. The
 header marks its own functions as exported.
 
-## Build it
-
-Name the library after the `library` field of the identity (`[package] name`,
-unless you set it):
-
-```bash
-cc -shared -fPIC -I bindings/c notebook.c -lpthread -o libnotebook.so
-```
-
-On macOS, also give the library a relocatable install name. Without one, a
-program that links the library finds it only when it runs from the library's own
-directory:
-
-```bash
-cc -shared -fPIC -I bindings/c notebook.c \
-    -install_name @rpath/libnotebook.dylib -o libnotebook.dylib
-```
-
-To ship it, put each platform's build in a directory named after the platform
-and pass their parent to `weaveffi package --binaries` (see
-[Packaging](/guides/packaging/#package)). Two targets need another file beside
-the shared library:
-
-- Swift needs a static library, `libnotebook.a`, for each Apple platform.
-- C and C++ consumers on Windows need the import library, which must be named
-  `notebook.dll.lib`.
-
 ## Checklist
 
 What a consumer relies on, whichever language the producer is written in:
 
 - Every function, contract function, and runtime function in the header is
-  exported. A shared library links without one you forgot, so call every
-  function from a test program, which doesn't.
+  exported. A shared library links even if you forgot one, but a program that
+  calls the missing function doesn't, so write a test program that calls them
+  all.
 - `out_err` is written on every call and never read.
 - Parameters are borrowed: never freed, and copied if they're kept.
 - Everything returned comes from one 8-aligned allocator.

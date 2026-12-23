@@ -254,20 +254,22 @@ using (var store = Store.Open("/tmp/data"))
 ```
 
 An interface wrapper holds one strong reference in a nested `SafeHandle`
-subclass whose `ReleaseHandle` calls `_destroy`. Every import takes that
-handle, not a raw pointer, so the interop stub adds a reference for the
-duration of the call: a wrapper that's disposed on another thread or
-collected mid-call can't free the object under it. `Dispose` releases the
-reference (an in-flight call finishes first); the `SafeHandle`'s finalizer
-covers wrappers that are never disposed. But if an object keeps a callback that holds the object's own wrapper, the two
-keep each other alive, so dispose that wrapper yourself. Calling a disposed wrapper, or
+subclass whose `ReleaseHandle` calls `_destroy`. Every import takes that handle,
+not a raw pointer, so the interop stub adds a reference for the duration of the
+call: a wrapper that's disposed on another thread or collected mid-call can't
+free the object under it.
+
+`Dispose` releases the reference (an in-flight call finishes first); the
+`SafeHandle`'s finalizer covers wrappers that are never disposed. But if an
+object keeps a callback that holds the object's own wrapper, the two keep each
+other alive, so dispose that wrapper yourself. Calling a disposed wrapper, or
 passing one as an argument, throws `ObjectDisposedException`.
 
-Returned objects, object fields of decoded records, and objects handed to
-a callback each arrive as a new wrapper that owns its reference. Two
-wrappers are equal (`Equals`, `GetHashCode`) when they reference the same
-native object. `==` isn't overloaded, so it compares the wrappers themselves. Writing an object into a value buffer clones its reference
-first, so the producer can keep it.
+Returned objects, object fields of decoded records, and objects handed to a
+callback each arrive as a new wrapper that owns its reference. Two wrappers are
+equal (`Equals`, `GetHashCode`) when they reference the same native object. `==`
+isn't overloaded, so it compares the wrappers themselves. Writing an object into
+a value buffer clones its reference first, so the producer can keep it.
 
 ## Errors
 
@@ -394,15 +396,6 @@ Pass an instance where the API expects one. An optional callback parameter
 any thread, so an implementation must be thread-safe, and must post to your
 `SynchronizationContext` or dispatcher before it touches a UI.
 
-Under the hood, the implementation is held by a `GCHandle` (the `ctx`), and the
-producer gets an `FfiCallback` of that `ctx` and a vtable, the table of
-functions it calls. There's one vtable per interface for the life of the
-process, holding a `{size, flags, free}` header and one
-`[UnmanagedCallersOnly]` trampoline per method. The `free` entry releases the
-handle when the producer drops its last reference, possibly on another thread.
-The producer takes over the handle as soon as the call reaches it, even when
-the call then fails.
-
 String and buffer arguments are decoded before the method runs. Typed-array and
 bytes arguments are `ReadOnlySpan<T>`s over the producer's memory, valid only
 during the call (copy them with `ToArray()` to keep them). Each object argument
@@ -460,6 +453,15 @@ that declares no errors). What the failure means for the call in progress is
 the producer's decision. The `kvstore` sample turns a failed `IPolicy`,
 `ILoader`, or `IScorer` into `KvException.CallbackFailed` carrying the message,
 and unsubscribes a failed `IListener` without one.
+
+Under the hood, the implementation is held by a `GCHandle` (the `ctx`), and the
+producer gets an `FfiCallback` of that `ctx` and a vtable, the table of
+functions it calls. There's one vtable per interface for the life of the
+process, holding a `{size, flags, free}` header and one
+`[UnmanagedCallersOnly]` trampoline per method. The `free` entry releases the
+handle when the producer drops its last reference, possibly on another thread.
+The producer takes over the handle as soon as the call reaches it, even when
+the call then fails.
 
 ## Iterators
 

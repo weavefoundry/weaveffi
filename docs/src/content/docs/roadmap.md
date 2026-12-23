@@ -27,10 +27,8 @@ host.
 Dart can't run a value-returning callback method synchronously on a thread that
 isn't its isolate's, so the Dart binding marks its vtables thread-affine. A
 producer that calls such a method from one of its own threads gets the error
-`-4` (`callback called off its thread`) instead of a result. That's safe, but it
-means a Dart callback that returns a value only works when the producer calls it
-on the thread that passed it in. Lifting the restriction needs a way to hop to
-the isolate and wait for the result.
+`-4` (`callback called off its thread`) instead of a result. Lifting the
+restriction needs a way to hop to the isolate and wait for the result.
 
 ### Callbacks on Dart 3.14 and newer (exploring)
 

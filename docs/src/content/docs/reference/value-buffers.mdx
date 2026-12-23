@@ -69,9 +69,8 @@ Dart doesn't check, nor do Node.js and WebAssembly for `bytes` ([issue
 | error payload | the code's fields, in declaration order |
 
 The format is compositional, so `{string:[T?]}`, records inside records, and
-lists of rich enums need no special cases. A map's encoding never repeats a
-key, so no entry can silently disappear between the two sides. `[u8]` is
-another spelling of `bytes`, and the two encode identically.
+lists of rich enums need no special cases. A map's encoding never repeats a key,
+so no entry can silently disappear between the two sides.
 
 Example: a `Point { x: f64, y: f64 }` with `x = 1.5`, `y = -2.0` is 16 bytes,
 `00 00 00 00 00 00 F8 3F 00 00 00 00 00 00 00 C0`. A `[string]` of `["hi"]` is
@@ -92,8 +91,9 @@ The Rust runtime rejects a buffer that:
 - has bytes left over after the complete value.
 
 Every generated decoder rejects a truncated value, an oversized length, a bad
-flag byte, and leftover bytes too. The other checks vary ([issue 71](https://github.com/weavefoundry/weaveffi/issues/71)), since a
-conforming producer never writes what they catch:
+flag byte, and leftover bytes too. The other checks vary ([issue
+71](https://github.com/weavefoundry/weaveffi/issues/71)), since a conforming
+producer never writes what they catch:
 
 - a repeated map key goes undetected in C, Swift, Kotlin, Node.js, WebAssembly,
   and Ruby;
@@ -140,16 +140,6 @@ token.
 
 Who frees a buffer depends on where it appears:
 
-- **Returns, iterator items, and async results.** The producer hands out a run
-  allocated with alignment 8, and the consumer releases it with
-  `{p}_run_free`.
-- **Error payloads.** The payload belongs to the error and is released with it.
-- **Callback returns.** The consumer allocates the run with `{p}_alloc(len)`,
-  and the producer adopts it.
-- **Parameters.** The buffer stays the consumer's, borrowed for the call. It
-  needs no alignment, because values inside a buffer are packed and read byte
-  by byte.
-
 | Position | C value | Owner |
 |----------|---------|-------|
 | parameter | `{p}_run` | the caller; borrowed for the call |
@@ -157,11 +147,15 @@ Who frees a buffer depends on where it appears:
 | iterator item | `{p}_run` written to `*out_item` | the consumer; release each with `{p}_run_free` |
 | async result | the completion's `{p}_run result` | the consumer; release with `{p}_run_free` |
 | callback method argument | `{p}_run` | the producer; borrowed for the call |
-| callback method return | `{p}_run` | the producer, which adopts the `{p}_alloc` run |
+| callback method return | `{p}_run` | the producer, which adopts it; the consumer allocates it with `{p}_alloc(len)` |
 | error payload | `payload_ptr`, `payload_len` in `{p}_error` | the error struct; released by `{p}_error_clear` or `{p}_error_free` |
 
-Object tokens inside any of these move their reference to whoever decodes
-them, including the consumer decoding a callback argument.
+The run of a return, an iterator item, or an async result has alignment 8. A
+parameter's buffer needs no alignment, because values inside a buffer are packed
+and read byte by byte.
+
+Object tokens inside any of these move their reference to whoever decodes them,
+including the consumer decoding a callback argument.
 
 ## What generators emit
 
@@ -176,13 +170,13 @@ lists, and maps:
 - **C++, Swift, and .NET** use generic code.
 - **Ruby** interprets a schema.
 
-The Rust runtime encodes and decodes a list of fixed-width numbers (every integer
-and float type, but not `bool`, whose bytes must be validated) with a single
-copy where the platform is little-endian, and Python packs one in a single call.
-The other bindings go through a list in a buffer one element at a time. For a
-large array, use a parameter or return of its own rather than a record field: it
-then crosses as a [typed array](/generators/#terms), without a value buffer.
+The Rust runtime encodes and decodes a list of fixed-width numbers (every
+integer and float type, but not `bool`, whose bytes must be validated) with a
+single copy where the platform is little-endian, and Python packs one in a
+single call. The other bindings go through a list in a buffer one element at a
+time. For a large array, use a parameter or return of its own rather than a
+record field: it then crosses as a [typed array](/generators/#terms), without a
+value buffer.
 
-The conformance
-lane of the [`codec` sample](/samples/#codec) checks every binding's codec
-against the Rust runtime's, in both directions.
+The conformance lane of the [`codec` sample](/samples/#codec) checks every
+binding's codec against the Rust runtime's, in both directions.

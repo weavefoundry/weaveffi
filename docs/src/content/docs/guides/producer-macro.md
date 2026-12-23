@@ -37,10 +37,10 @@ if you also want a plain `cargo build` to produce the dynamic library.
 
 ### The prefix
 
-Every C symbol starts with the crate's
-library name (`[lib] name`, else the package name with `-` mapped to `_`),
-which the attributes read from `CARGO_CRATE_NAME` as they expand. The rest of
-this page writes that prefix as `{p}`. The `macro-tour` crate exports
+Every C symbol starts with the crate's library name (`[lib] name`, else the
+package name with `-` mapped to `_`), which the attributes read from
+`CARGO_CRATE_NAME` as they expand. The rest of this page writes that prefix as
+`{p}`. The `macro-tour` crate exports
 `macro_tour_add`, `macro_tour_Book_new`, `macro_tour_error_clear`, and so on,
 and builds `libmacro_tour.so`.
 
@@ -209,8 +209,8 @@ A `Result<T, E>` return makes the callable fallible with return type `T`
 
 When `E` is a `#[weaveffi::error]` enum, the callable is `throws: E` in the
 IDL, and every binding raises a typed error for each code, with the code's
-fields as properties. `Book::add` below returns `Result<Contact,
-BookError>`.
+fields as properties. `Book::add` below returns
+`Result<Contact, BookError>`.
 
 - **Codes.** Each variant's discriminant is its stable code: explicit,
   positive, and unique within the domain. A variant may carry named fields,
@@ -225,9 +225,10 @@ BookError>`.
   fields by name (`{id}`, or `{id:?}` for `Debug`), else the first line of its
   doc comment, else the variant name.
   `BookError::NotFound { id: 99 }.to_string()` is `no contact with id 99`, the
-  message every binding's error carries. To write `Display` yourself (with
-  thiserror, say), write `#[weaveffi::error(no_display)]`; the enum must then
-  implement `Display`, and the macro generates neither impl.
+  message every binding's error carries.
+- **Your own `Display`.** To write `Display` yourself (with thiserror, say),
+  write `#[weaveffi::error(no_display)]`; the enum must then implement `Display`,
+  and the macro generates neither impl.
 - **Names.** Code values only need to be unique within their domain (two
   domains may both use `1`), but code names must be unique across the whole
   library (`DuplicateErrorCodeName`), because several targets flatten them into
@@ -312,8 +313,9 @@ type is up to the consumer.
 Don't use `Option<T>` or `Vec<T>` of a custom type directly as a parameter or
 return when its repr is a number, a `bool`, or a C-style enum. The generated
 bindings and the runtime disagree on how those cross, which can corrupt values
-or crash the process ([issue 66](https://github.com/weavefoundry/weaveffi/issues/66)). They're fine inside a record or a
-map, or when the repr is a `String`.
+or crash the process
+([issue 66](https://github.com/weavefoundry/weaveffi/issues/66)). They're fine
+inside a record or a map, or when the repr is a `String`.
 :::
 
 ## Interfaces
@@ -335,8 +337,8 @@ Each `pub fn` of an exported block is classified by its signature:
 - a **constructor** has no receiver, isn't `async`, and returns the
   interface: `Self`, `Arc<Self>`, or the type by name, optionally in a
   `Result`;
-- a **static** has no receiver and returns anything else, or is an `async
-  fn`;
+- a **static** has no receiver and returns anything else, or is an
+  `async fn`;
 - a **method** takes `&self` or `self: Arc<Self>` (`&mut self` and `self` by
   value are rejected: objects are shared).
 
@@ -471,9 +473,6 @@ and a `code`, which is one of:
   was called off its thread;
 - `-3` when it returned a value the runtime couldn't accept.
 
-It implements `Display`, so it's a valid error type for an exported function
-too (which is then `throws: any`).
-
 ### Locks and callbacks
 
 Don't hold a lock across a callback call: the consumer's implementation may
@@ -540,19 +539,22 @@ declarations loads fine.
 
 The `weaveffi` crate's `leak-check` feature counts object references, foreign
 callbacks, iterators, cancel-token references, and runs (including error
-messages). `{p}_debug_live(kind)` reports them (`0` objects, `1` callbacks, `2`
-iterators, `3` tokens, `4` runs), and kind `-1` returns `1` to say the library
-counts.
-Without the feature the symbol still exists and returns `0` for every kind.
-Every sample enables it, and every conformance consumer asserts that all five
-counts are zero at exit. [Finding
-leaks](/guides/troubleshooting/#finding-leaks) lists what usually causes a
-count that isn't.
+messages):
 
 ```toml
 [dependencies]
 weaveffi = { version = "{{version}}", features = ["leak-check"] }
 ```
+
+`{p}_debug_live(kind)` reports the counts (`0` objects, `1` callbacks, `2`
+iterators, `3` tokens, `4` runs), and kind `-1` returns `1` to say the library
+counts. Without the feature, the symbol still exists and returns `0` for every
+kind.
+
+Every sample enables the feature, and every conformance consumer asserts that all
+five counts are zero at exit. [Finding
+leaks](/guides/troubleshooting/#finding-leaks) lists what usually causes a count
+that isn't.
 
 ## What the macros reject
 

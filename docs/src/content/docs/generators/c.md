@@ -103,10 +103,10 @@ cc -std=c11 -I bindings/c app.c -L target/release -lkvstore -o app
 The program links the library when it's built, and the platform's dynamic loader
 finds it when the program starts (through an rpath, `LD_LIBRARY_PATH`,
 `DYLD_LIBRARY_PATH`, or `PATH`). On macOS the program records the library's own
-install name, so build a hand-written producer with `-install_name
-@rpath/lib{library}.dylib` if you want an rpath to find it. The `{P}_LIBRARY`
-variable that other targets honor doesn't apply; a C program that wants it calls
-`dlopen` itself. To ship the library with your program, see
+install name, so build a hand-written producer with
+`-install_name @rpath/lib{library}.dylib` if you want an rpath to find it. The
+`{P}_LIBRARY` variable that other targets honor doesn't apply; a C program that
+wants it calls `dlopen` itself. To ship the library with your program, see
 [C++](/generators/cpp/#ship-the-library-with-your-program): the steps are the
 same.
 
@@ -237,13 +237,12 @@ length, invalid UTF-8, or a misaligned typed array fails the call with code
 
 ## Value buffers and `{library}_buffer.h`
 
-Records, rich enums, and most optionals, lists, and maps cross as a serialized
-[value buffer](/reference/value-buffers/) inside a `{p}_run`; the exceptions
-are optional scalars, optional objects, and typed arrays, as the [type
-mapping](#type-mapping) shows. An error code's fields use the same encoding in
-`payload_ptr` and `payload_len`. When `buffer_helpers` is on (the default),
-`{library}_buffer.h` declares a C struct and `static inline` codecs for every
-buffered type in the API. Each record is a struct of its fields:
+Records, rich enums, and most optionals, lists, and maps cross as value buffers
+(the [type mapping](#type-mapping) shows the exceptions), and an error code's
+fields use the same encoding in `payload_ptr` and `payload_len`. When
+`buffer_helpers` is on (the default), `{library}_buffer.h` declares a C struct
+and `static inline` codecs for every buffered type in the API. Each record is a
+struct of its fields:
 
 ```c
 /** Kitchen sink struct exercising every field feature */
@@ -308,9 +307,9 @@ static inline void kitchen_sink_Item_free(kitchen_sink_Item* v);
   borrows your own memory.
 
 A list, map, or optional codec is named `{p}_buf_{stem}`, where the stem spells
-out the type's shape the same way in every target that names its codecs: `{p}_buf_list_string`,
-`{p}_buf_opt_Item`, `{p}_buf_map_string_list_i64`. An optional's `_write` takes
-the nullable pointer itself.
+out the type's shape the same way in every target that names its codecs:
+`{p}_buf_list_string`, `{p}_buf_opt_Item`, `{p}_buf_map_string_list_i64`. An
+optional's `_write` takes the nullable pointer itself.
 
 ```c
 kitchen_sink_error err;
@@ -646,8 +645,6 @@ callbacks, iterators, and async functions, with a tested example of each.
 
 ## Known limitations
 
-- There's no runtime loader, so `{P}_LIBRARY` isn't consulted, and the consumer
-  makes the load-time checks itself.
 - Nothing maps an error code to a language type: a C consumer switches on
   `err.code` itself, including unknown positive codes from newer libraries.
 - The buffer header's writers don't validate UTF-8 while encoding; the

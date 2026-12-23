@@ -145,11 +145,11 @@ The error names the first declaration whose hash differs. If the library has
 another ABI revision, the error gives both numbers: `kvstore: the linked library
 implements C ABI revision 5, but these bindings were generated for revision 6`.
 
-A library that lacks
-a declaration never reaches the check: it fails to link, or, for a shared
-library swapped in later, stops the program from starting. Declarations the
-library has and the bindings don't are fine, so a library that adds functions,
-error codes, or callback methods keeps working with older bindings.
+A library that lacks a declaration never reaches the check: it fails to link,
+or, for a shared library swapped in later, stops the program from starting.
+Declarations the library has and the bindings don't are fine, so a library that
+adds functions, error codes, or callback methods keeps working with older
+bindings.
 
 ## Naming
 
@@ -251,11 +251,11 @@ if err != nil {
 fmt.Println(entry.Version) // 1
 ```
 
-Each wrapper embeds the runtime's object core, which owns one strong
-reference. `Close() error` releases it (so a wrapper satisfies
-`io.Closer`), and a `runtime.AddCleanup` cleanup releases it some time after
-an unclosed wrapper becomes unreachable. But if an object keeps a callback that holds the object's own wrapper, the two
-keep each other alive, so close that wrapper yourself.
+Each wrapper embeds the runtime's object core, which owns one strong reference.
+`Close() error` releases it (so a wrapper satisfies `io.Closer`), and a
+`runtime.AddCleanup` cleanup releases it some time after an unclosed wrapper
+becomes unreachable. But if an object keeps a callback that holds the object's
+own wrapper, the two keep each other alive, so close that wrapper yourself.
 
 Every call borrows the native pointer for its duration:
 
@@ -319,14 +319,16 @@ maps codes through its own.
 message (`{key}`) aren't filled in ([issue
 77](https://github.com/weavefoundry/weaveffi/issues/77)).
 
-A runtime code comes back as the package's `*Error`, which never matches a domain
-interface. The codes are `-1` for a generic error, `-2` for a panic in the library,
-`-3` for a marshalling failure, and `-4` for a callback implementation that failed
-(which a Rust producer reports as `-1` or one of its own codes).
+A runtime code comes back as the package's `*Error`, which never matches a
+domain interface. The codes are `-1` for a generic error, `-2` for a panic in
+the library, `-3` for a marshalling failure, and `-4` for a callback
+implementation that failed (which a Rust producer reports as `-1` or one of its
+own codes).
 
 `Code` and `Message` are fields of `*Error`, although `Code()` is a method on a
-domain's types. Its `Error()` text adds the package and the code (`kvstore: line 2:
-expected key=value (code -1)`), so read `Message` for the library's text alone.
+domain's types. Its `Error()` text adds the package and the code
+(`kvstore: line 2: expected key=value (code -1)`), so read `Message` for the
+library's text alone.
 
 A function that declares no errors panics with that `*Error` instead, following
 the [trap policy](/guides/errors-and-memory/#the-trap-policy). You can recover
@@ -356,9 +358,9 @@ if errors.Is(err, context.DeadlineExceeded) {
 }
 ```
 
-Any other async function returns `ctx.Err()` as soon as the context is done and
-discards the native result when it arrives. A context that's already done never
-launches the call.
+Any other async function returns `ctx.Err()` as soon as the context is done, but
+the native call keeps running in the library until it finishes, and its result
+is discarded. A context that's already done never launches the call.
 
 ## Callback interfaces
 
@@ -425,16 +427,15 @@ for concurrent use.
   (text that isn't UTF-8, an undeclared enum value), fails the call in progress.
 - **Errors.** A method that declares `throws` returns `(T, error)` or `error`.
   Returning one of its domain's code types (for example
-  `&kvstore.RejectedError{Key: k, Reason: "no secrets"}`), or an error that wraps
-  one, reports that code and
-  its payload fields, so the original caller can receive exactly that error.
-  Any other error reports code `-1` with its text. A panic in any method is
-  recovered and reported as `-4` with the panic's text; nothing unwinds into
-  the library. What the caller finally sees is the producer's choice: a Rust
-  producer renders a typed error's message from its fields, and the kvstore
-  sample turns any other failure of a `Policy`, `Loader`, or `Scorer` into
-  `KvError.CallbackFailed`, and unsubscribes a failed `Listener` without a
-  message.
+  `&kvstore.RejectedError{Key: k, Reason: "no secrets"}`), or an error that
+  wraps one, reports that code and its payload fields, so the original caller
+  can receive exactly that error. Any other error reports code `-1` with its
+  text. A panic in any method is recovered and reported as `-4` with the panic's
+  text; nothing unwinds into the library. What the caller finally sees is the
+  producer's choice: a Rust producer renders a typed error's message from its
+  fields, and the kvstore sample turns any other failure of a `Policy`,
+  `Loader`, or `Scorer` into `KvError.CallbackFailed`, and unsubscribes a failed
+  `Listener` without a message.
 - **Nil implementations.** A `Cb?` parameter accepts nil, which means no
   callback. A typed nil (an interface holding a nil pointer, map, slice, func,
   or channel) means the same. A required parameter panics on either.
@@ -507,9 +508,6 @@ every count is 0. Wrappers you don't close are released by cleanups, so run
   which library file loads beyond the platform loader's search path, and
   `Check` reports a mismatched library only after the program has linked
   and started.
-- A non-cancellable async call abandoned by its context keeps running in
-  the library until it finishes.
-- The library may call a Go callback from any thread; the bindings can't
-  restrict calls to one thread.
 - The package declares the type `Error`, so an IDL type or error domain named
-  `Error` doesn't compile ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
+  `Error` doesn't compile ([issue
+  69](https://github.com/weavefoundry/weaveffi/issues/69)).

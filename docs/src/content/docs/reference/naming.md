@@ -31,11 +31,13 @@ Two conversions turn an arbitrary name into identifiers:
   an `N` prefix. `my-kv.store` becomes `MyKvStore`.
 
 Throughout these docs, `{p}` stands for the prefix and `{P}` for the prefix
-uppercased. A `c_prefix` you set is itself converted with snake. Setting
-`c_prefix` or `library` for a Rust producer is an error, because the attributes
-derive the prefix from the crate. A library read on its own with `--library`
-(no crate or IDL) takes its prefix from its embedded metadata, its `library`
-from its file name, and its `name` from `[package] name`, else the prefix.
+uppercased.
+
+A `c_prefix` you set is itself converted with snake. Setting `c_prefix` or
+`library` for a Rust producer is an error, because the attributes derive the
+prefix from the crate. A library read on its own with `--library` (no crate or
+IDL) takes its prefix from its embedded metadata, its `library` from its file
+name, and its `name` from `[package] name`, else the prefix.
 
 ## Package names
 
@@ -70,9 +72,8 @@ and Go) find it through the platform linker, though the C++ CMake target
 also links the file `{P}_LIBRARY` names when it's set.
 
 Nothing a generator emits is named after WeaveFFI; the only mentions are
-comments (the generated-file header and notes on regenerating or
-packaging) and the file name of the Swift runtime source,
-`WeaveFFIRuntime.swift`, which declares nothing named after WeaveFFI. Two
+comments (the generated-file header and notes on regenerating or packaging) and
+the file name of the Swift runtime source, `WeaveFFIRuntime.swift`. Two
 libraries built with WeaveFFI therefore never collide in symbols, packages,
 types, or environment variables.
 

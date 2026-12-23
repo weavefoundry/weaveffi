@@ -221,7 +221,6 @@ the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
 
 ## Known limitations
 
-- The module must export its function table and allow it to grow.
 - An async call can't be cancelled once it starts, and one that waits on
   another thread or an external event fails with code -1 (see [Async and
   cancellation](#async-and-cancellation)).

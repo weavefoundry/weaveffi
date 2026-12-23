@@ -130,18 +130,19 @@ the same identifier, or one falls in a reserved family: `{p}_contract_*`, and
 the buffer header's `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`, and
 `{p}_bytes_*`. The buffer header names its optional, list, and map codecs
 `{p}_buf_{stem}` (`{p}_buf_list_i32`), and those exact names are reserved too.
+[Validation](/reference/idl/#validation) lists every reserved name.
+
 Validation misses a few of the header's names ([issue
 84](https://github.com/weavefoundry/weaveffi/issues/84)): don't name a function
 `str`, `bytes`, `reader`, or `writer`, or end its name with a type's name and
 `_take`.
-[Validation](/reference/idl/#validation) lists every reserved name.
 
 ## Load-time checks
 
-A consumer makes two checks once, when it loads the library, before any
-other call, and refuses to load if either fails (with the language's load or
-import error, or a catchable check function where loading itself can't
-fail, as in Swift and Go).
+A consumer makes two checks once, when it loads the library and before any other
+call, and refuses to load if either fails. The failure is the language's load or
+import error, or an error from a check function where loading itself can't fail,
+as in Swift and Go.
 
 **The revision.** `{P}_ABI_VERSION` in the header and `{p}_abi_version()` in
 the library must be equal. The revision changes only when the runtime
@@ -203,8 +204,8 @@ excluded.
 The outer braces of a record's or enum's signature, and the braces around
 fields, are literal. The method
 `fn get(&self, key: String) -> Result<Entry, KvError>` on interface `Store` has
-the path `Store.get` and the first signature below; the others are
-declarations of the [IDL reference](/reference/idl/#records):
+the path `Store.get` and the first signature below; the others are declarations
+of the [IDL reference](/reference/idl/#records):
 
 ```text
 method get(string) -> Entry throws KvError
@@ -227,9 +228,9 @@ was generated with.
   (a function, a method, a record, an error code, or a callback method at the
   end of its interface) never breaks a deployed binding.
 
-A consumer that links the library (C, C++,
-Swift, Go) calls the functions directly, so a missing declaration fails to
-link; one that loads it at run time resolves each function by name.
+A consumer that links the library (C, C++, Swift, Go) calls the functions
+directly, so a missing declaration fails to link; one that loads it at run time
+resolves each function by name.
 
 Variant and code names stay in their signatures because they're values a
 consumer sees; parameter and field names don't affect the encoding, so
@@ -295,24 +296,24 @@ There's one `{p}_opt_{prim}` per scalar: `bool`, `i8`, `i16`, `i32`, `i64`,
 
 ### Null arguments
 
-The error functions, the token functions, `_clone`, and
-`_destroy` treat a null error, token, or object as a no-op: a null token reads
-as never cancelled, and `_clone` of null returns null. `{p}_run_free` of the
-empty run is a no-op too. An iterator's `_destroy` ignores null, and its `_next`
-fails with `-3` on a null iterator.
+The error functions, the token functions, `_clone`, and `_destroy` treat a null
+error, token, or object as a no-op: a null token reads as never cancelled, and
+`_clone` of null returns null. `{p}_run_free` of the empty run is a no-op too.
+An iterator's `_destroy` ignores null, and its `_next` fails with `-3` on a null
+iterator.
 
 A caller must not pass a null `out_err`, because a producer may write to it
 without checking.
 
 ### Setting an error
 
-`{p}_error_set` and `{p}_error_set_payload` first release
-what they replace, so the struct must already be initialized. A producer that
-uses them on an API call's `out_err` zeroes the struct first, because the
-caller may have passed uninitialized memory. `{p}_error_set` with a null
-`message_ptr` (whatever the length) sets an empty message, and a producer never
-fails on message bytes that aren't UTF-8 (the Rust runtime replaces them with
-U+FFFD), so reporting a failure never fails.
+`{p}_error_set` and `{p}_error_set_payload` first release what they replace, so
+the struct must already be initialized. A producer that uses them on an API
+call's `out_err` zeroes the struct first, because the caller may have passed
+uninitialized memory. `{p}_error_set` with a null `message_ptr` (whatever the
+length) sets an empty message, and a producer never fails on message bytes that
+aren't UTF-8 (the Rust runtime replaces them with U+FFFD), so reporting a
+failure never fails.
 
 ### Run ownership
 
@@ -487,12 +488,12 @@ an out-of-range enum value, a malformed buffer) fails the method with `-3`.
 
 ### Callback errors
 
-The producer passes a cleared error in `out_err` and releases
-whatever the method leaves there. A consumer implementation that succeeds
-doesn't touch it. One that fails calls
-`{p}_error_set(out_err, code, message_ptr, message_len)`, which copies the
-message with the producer's allocator; the consumer never writes the struct's
-pointers itself. What it reports follows the method's `throws`:
+The producer passes a cleared error in `out_err` and releases whatever the
+method leaves there. A consumer implementation that succeeds doesn't touch it.
+One that fails calls `{p}_error_set(out_err, code, message_ptr, message_len)`,
+which copies the message with the producer's allocator; the consumer never
+writes the struct's pointers itself. What it reports follows the method's
+`throws`:
 
 - `throws: {Domain}`: a positive code of that domain, which reaches the
   producer as that typed error, or `-1` with a message for any other failure.
@@ -613,5 +614,5 @@ returned. The producer also honors `{P}_VTABLE_THREAD_AFFINE` and accepts
 
 Where this page says that the runtime guarantees something, such as an async
 call that completes exactly once, a hand-written producer makes that guarantee
-itself. [Writing a Producer in C or C++](/guides/c-producer/) shows how, with a tested
-example of every feature.
+itself. [Writing a Producer in C or C++](/guides/c-producer/) shows how, with a
+tested example of every feature.

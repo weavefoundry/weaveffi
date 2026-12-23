@@ -113,22 +113,21 @@ The CLI keeps the frames carrying the crate's own prefix, since a dependency
 that is itself a WeaveFFI producer embeds frames too. It assembles them into
 the API, ordering each kind of declaration by where its attribute is written
 (file, line, then column), whatever order the linker laid the statics out in.
+
 A frame built by another WeaveFFI version (another schema version or ABI
-revision) is an error.
+revision) is an error. So is a library with no frames for the crate (the API
+isn't tagged): the message says what's missing, tagged items and one
+`weaveffi::export_runtime!()` call.
 
 ### Conditional declarations
 
 A frame carries its declaration's `#[cfg]` (and, for an interface member, its
 `impl` block's), so a declaration a build compiles out is missing from that
 build's metadata exactly as it's missing from its symbols and its contract
-functions. The
-[macro tour](/guides/producer-macro/#conditional-compilation-and-features)'s
-`Book::purge` is in the API only when the crate is built with its `admin`
-feature (`weaveffi extract -F admin`).
-
-A library with no frames for the crate (the API isn't tagged) is an error
-that says what's missing: tagged items and one `weaveffi::export_runtime!()`
-call.
+functions. For example, `Book::purge` in the
+[macro tour](/guides/producer-macro/#conditional-compilation-and-features) is in
+the API only when the crate is built with its `admin` feature
+(`weaveffi extract -F admin`).
 
 ## Iterating: `generate --dev`
 
@@ -238,8 +237,3 @@ declared.
 - **Parameter docs.** Rust doesn't allow doc comments on function
   parameters, so an extracted API has no parameter `doc`; describe
   parameters in the function's own doc comment.
-
-The CLI's tests build the fixture producer in
-`crates/weaveffi-cli/tests/fixtures/producer`, check that `weaveffi extract`
-prints exactly its `expected.yml`, and check that generating from the
-library and from that IDL gives identical output.

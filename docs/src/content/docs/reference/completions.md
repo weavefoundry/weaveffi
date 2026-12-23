@@ -10,9 +10,9 @@ output, where `<shell>` is `bash`, `zsh`, `fish`, `powershell`, or `elvish`:
 weaveffi completions bash
 ```
 
-If you installed the CLI with Homebrew (`brew install
-weavefoundry/tap/weaveffi`), the Bash, Zsh, and fish completions are already
-installed and stay current with each upgrade; Homebrew's [shell
+If you installed the CLI with Homebrew
+(`brew install weavefoundry/tap/weaveffi`), the Bash, Zsh, and fish completions
+are already installed and stay current with each upgrade; Homebrew's [shell
 completion](https://docs.brew.sh/Shell-Completion) page covers loading them.
 
 Otherwise, install the script with the section for your shell below. The
@@ -34,9 +34,9 @@ mkdir -p ~/.local/share/bash-completion/completions
 weaveffi completions bash > ~/.local/share/bash-completion/completions/weaveffi
 ```
 
-To install it for every user on a system that loads
-`/etc/bash_completion.d`, write it with `sudo tee` (a plain `sudo weaveffi
-... >` fails, because the redirection runs without root):
+To install it for every user on a system that loads `/etc/bash_completion.d`,
+write it with `sudo tee` (a plain `sudo weaveffi ... >` fails, because the
+redirection runs without root):
 
 ```bash
 weaveffi completions bash | sudo tee /etc/bash_completion.d/weaveffi > /dev/null

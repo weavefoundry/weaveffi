@@ -241,31 +241,30 @@ try {
 In an exception you construct yourself, placeholders in the default message
 (`{key}`) aren't filled in; only the producer does that.
 
-A library may declare several domains, and a function names the one it
-throws; codes are only unique within a domain, so the bindings decode a
-failure by the function's domain (calculator's `CalcError.DivisionByZero`
-and `ParseError.NotANumber` are both code 1).
+What a failed call throws follows its `throws`:
 
-Domains are open. A positive code the bindings don't declare (from a newer
-library that added a code) arrives as the domain class itself
-(`KvException`) with its code and message, never as a crash, so catch the
-domain class to stay forward compatible. A negative runtime code becomes a
-plain `NativeException` with that code. The runtime codes are constants on
-`NativeException`: `genericCode` (-1), `panicCode` (-2), `marshalCode`
-(-3), `foreignCode` (-4, a callback implementation failed), and
-`cancelledCode` (-5, raised as `CancelledException`).
+- `throws: KvError`: that domain's exceptions. Codes are only unique within a
+  domain, so the bindings decode a failure by the function's own domain
+  (calculator's `CalcError.DivisionByZero` and `ParseError.NotANumber` are both
+  code 1). Domains are open: a positive code the bindings don't declare (from a
+  newer library that added a code) arrives as the domain class itself
+  (`KvException`) with its code and message, never as a crash, so catch the
+  domain class to stay forward compatible.
+- `throws: any`: a plain `NativeException` with `genericCode` and the producer's
+  message (kvstore's `importLines` fails with "line 2: expected key=value").
+- A runtime failure of a throwing call: a plain `NativeException` with the
+  negative code.
+- Nothing declared: a failure is a bug in the producer, so it follows the [trap
+  policy](/guides/errors-and-memory/#the-trap-policy). The binding throws a
+  `NativeError`, an `Error` (not an `Exception`) carrying the runtime `code` and
+  the producer's `message`. For example, the codec sample's `echoChar('ab')`
+  passes a string that isn't one character, so it throws a `NativeError` with
+  `marshalCode`.
 
-A function declared `throws: any` fails with a plain `NativeException`
-carrying `genericCode` and the producer's message (kvstore's `importLines`
-fails with "line 2: expected key=value").
-
-A failure of a function that isn't declared to throw is a bug in the producer,
-so it follows the [trap policy](/guides/errors-and-memory/#the-trap-policy):
-the binding throws a `NativeError`, an `Error` (not an `Exception`) carrying
-the runtime `code` and the producer's `message`. For example, the codec
-sample's `echoChar('ab')` passes a string that isn't one character, so it
-throws a `NativeError` with `marshalCode`. Cancellation always surfaces as
-`CancelledException`.
+The runtime codes are constants on `NativeException`: `genericCode` (-1),
+`panicCode` (-2), `marshalCode` (-3), `foreignCode` (-4, a callback
+implementation failed), and `cancelledCode` (-5). Cancellation always surfaces
+as `CancelledException`.
 
 ## Async and cancellation
 
@@ -348,16 +347,17 @@ store.dispose();
 
 ### Callback crashes
 
-Two bugs can crash a program that uses callbacks, on Dart 3.11 at least. Dart code
-can't catch either one:
+Two bugs can crash a program that uses callbacks, on Dart 3.11 at least. Dart
+code can't catch either one:
 
-- **A void method, then one that returns a value, in the same call.** The process
-  aborts with `Cannot invoke native callback from a leaf call` ([issue
+- **A void method, then one that returns a value, in the same call.** The
+  process aborts with `Cannot invoke native callback from a leaf call` ([issue
   108](https://github.com/weavefoundry/weaveffi/issues/108)). In the kvstore
-  sample, each listener gets `accepts` (which returns a value) and then `onChange`
-  (which doesn't). With two listeners on one store, the second's `accepts` follows
-  the first's `onChange`, so the first `put` aborts. So does one listener when `importLines` imports two lines. Use one listener, and make
-  one change per call.
+  sample, each listener gets `accepts` (which returns a value) and then
+  `onChange` (which doesn't). With two listeners on one store, the second's
+  `accepts` follows the first's `onChange`, so the first `put` aborts. One
+  listener is enough to abort the process when `importLines` imports two lines.
+  Use one listener, and make one change per call.
 - **An object that holds a callback, left to the garbage collector.** The process
   crashes with a segmentation fault ([issue
   109](https://github.com/weavefoundry/weaveffi/issues/109)). Remove the callback
@@ -378,12 +378,12 @@ How a method runs depends on its return type:
   while a call from Dart is in progress. A policy or a filter that the library
   consults during a call works this way.
 - **A void method** is a `NativeCallable.isolateGroupBound` forwarder. The
-  producer may call it from any thread; the forwarder copies its arguments
-  and returns at once, and the method runs later on the event loop, in the
-  zone that passed the instance. An exception there is an uncaught error of
-  that zone, and a void method can't fail the producer's call even when it's
-  declared to throw. The vtable's `free` is forwarded the same way, after
-  every call made before it.
+  producer may call it from any thread; the forwarder copies its arguments and
+  returns at once, and the method runs later on the event loop (even when the
+  call came from the isolate's own thread), in the zone that passed the
+  instance. An exception there is an uncaught error of that zone, and a void
+  method can't fail the producer's call even when it's declared to throw. The
+  vtable's `free` is forwarded the same way, after every call made before it.
 
 The bindings pass each implementation with a vtable, a static table of the
 functions the producer calls, and flag it as
@@ -429,11 +429,12 @@ running platform's library (by `Abi.current()`) and looks for it in this order:
 
 A compiled app (`dart compile exe`) has no package to look inside. Ship
 `native/` with it and start it from the directory that holds `native/`, or set
-`{P}_LIBRARY`. Test it from a copy outside your project, because inside it the app
-may still find the package. For iOS and Android, add the library to the Flutter app's native
-build yourself (see [the FAQ](/faq/#does-it-work-with-flutter)).
+`{P}_LIBRARY`. Test it from a copy outside your project, because inside it the
+app may still find the package.
 
-See [Packaging](/guides/packaging/).
+For iOS and Android, add the library to the Flutter app's native build yourself
+(see [the FAQ](/faq/#does-it-work-with-flutter)). See
+[Packaging](/guides/packaging/).
 
 ## Performance notes
 
@@ -455,8 +456,6 @@ See [Packaging](/guides/packaging/).
   (a worker thread, an async executor) gets a -4 failure instead of a
   result. A void method can be called from any thread (see
   [Threading](#threading)).
-- Two bugs can crash a program that uses callbacks (see [Callback
-  crashes](#callback-crashes)).
 - A wrapper can't be sent to another isolate. Create the object in the isolate
   that uses it.
 - The producer pins a vtable to the OS thread that passed it. The main
@@ -466,11 +465,9 @@ See [Packaging](/guides/packaging/).
   turns. In such an isolate, pass an implementation and use it within one
   synchronous stretch of code, or expect its value-returning methods to fail
   with -4 after an `await`.
-- Void callback methods are always delivered asynchronously, even when the
-  producer calls them on the isolate's thread, so their exceptions can't fail
-  the producer's call.
 - Callback interfaces rely on `NativeCallable.isolateGroupBound`, which is
   experimental in the Dart SDK and needs a VM flag from Dart 3.14 (see
-  [Configuration](#configuration)).
+  [Configuration](#configuration)). Two bugs can also crash a program that uses
+  callbacks (see [Callback crashes](#callback-crashes)).
 - Library loading uses `DynamicLibrary`; Flutter's native-assets build hooks
   aren't generated.

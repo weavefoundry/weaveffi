@@ -38,8 +38,9 @@ generators*:
   records, lists, maps, optionals, iterators, and async results.
 - **Callbacks.** Callback interfaces let the producer call consumer code
   through a vtable whose methods can return any value and raise typed errors.
-- **Standalone packages.** Consumers never install WeaveFFI, and `weaveffi
-  package` turns the builds into installable artifacts for every ecosystem.
+- **Standalone packages.** Consumers never install WeaveFFI, and
+  `weaveffi package` turns the builds into installable artifacts for every
+  ecosystem.
 - **Your names.** Every symbol and package is named after the library, never
   after WeaveFFI, so several WeaveFFI-built libraries coexist in one process.
 
@@ -179,8 +180,8 @@ WeaveFFI is the right pick when you want:
    methods once and each target gets a protocol, interface, or abstract class
    to implement; the producer receives an `Arc<dyn Trait>` it can retain and
    call from any thread. (Dart is the exception for methods that return a value,
-   and WebAssembly has only one thread.) Methods can return strings, records, and objects,
-   and a consumer-side exception reaches the producer as a typed domain
+   and WebAssembly has only one thread.) Methods can return strings, records, and
+   objects. A consumer-side exception reaches the producer as a typed domain
    error (when the method throws one) or through `From<ForeignError>`, which
    it can propagate to the original caller with `?`.
 5. **Standalone, publishable consumer packages.** Generated packages are
@@ -249,7 +250,7 @@ enums, interfaces, callback interfaces, error enums, `async`), which makes
 hand-porting straightforward in either direction. There's no automatic UDL to
 WeaveFFI converter today. Going the other way, `weaveffi extract` prints the IDL
 a Rust producer's built library embeds, which is the starting point for
-reimplementing a Rust producer in another language. See [Library
-Mode](/guides/extract/) for details, and [Writing a Producer in
-C](/guides/c-producer/) if you're bringing a non-Rust producer to the generated
-header.
+reimplementing a Rust producer in another language. See
+[Library Mode](/guides/extract/) for details, and
+[Writing a Producer in C or C++](/guides/c-producer/) if you're bringing a
+non-Rust producer to the generated header.

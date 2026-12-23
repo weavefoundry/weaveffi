@@ -7,7 +7,7 @@ import AsyncFlowDiagram from '../../../components/diagrams/AsyncFlowDiagram.astr
 
 An async function returns immediately and delivers its result later, through
 the language's own async idiom: `async`/`await` in Swift, Python, JavaScript,
-C#, and Dart, a `suspend fun` in Kotlin, a `std::future` in C++, and a blocking
+C#, and Dart; a `suspend fun` in Kotlin; a `std::future` in C++; and a blocking
 call in Go and Ruby. A cancellable async function is also cancelled the
 language's own way: by cancelling the awaiting task or coroutine, or through an
 `AbortSignal`, a `context.Context`, or a cancel token.
@@ -72,14 +72,13 @@ callback.
 The Rust runtime guarantees these for every launch. A producer in another
 language [makes them itself](/guides/c-producer/#async-functions):
 
-1. **Exactly once.** The callback fires exactly once, whatever the outcome (see
-   the [error codes](/guides/errors-and-memory/#error-codes)): success, a domain
-   error (a positive code), an untyped error (`-1`), a panic (`-2`, including
-   one while the launcher converts its inputs), a marshalling failure (`-3`),
-   cancellation (`-5`), or an executor that can't take the call (`-1`). The
-   exception is a panic on `wasm32`, which [traps](/generators/wasm/#traps)
-   instead. The callback may fire before the launcher returns, and a null
-   `callback` discards the result.
+1. **Exactly once.** The callback fires exactly once, with success or one of the
+   [error codes](/guides/errors-and-memory/#error-codes): positive for a domain
+   error, `-1` for an untyped one, `-2` for a panic (even one while the launcher
+   converts its inputs), `-3` for a marshalling failure, or `-5` for
+   cancellation. The exception is a panic on `wasm32`, which
+   [traps](/generators/wasm/#traps) instead. The callback may fire before the
+   launcher returns, and a null `callback` discards the result.
 2. **From any thread.** It runs on whatever thread completes the future: an
    executor thread, a Tokio worker, or (on `wasm32`) the caller's own stack.
    Each binding hands the result back in its language's own way: it resumes a
@@ -89,18 +88,15 @@ language [makes them itself](/guides/c-producer/#async-functions):
    `self` before it returns, so the consumer may release its arguments as soon
    as the launcher returns.
 4. **Owned results.** `err` is `NULL` on success; otherwise it's heap-boxed,
-   owned by the consumer, and released with `{p}_error_free`. A run result is
-   owned by the consumer and released with `{p}_run_free` after decoding, and
-   an object result is one strong reference that the consumer now owns.
+   owned by the consumer, and released with `{p}_error_free`
+   (`{p}_error_clear` would leak the box). A run result is owned by the consumer
+   and released with `{p}_run_free` after it's decoded or copied, and an object
+   result is one strong reference that the consumer now owns.
 5. **Dropped futures complete.** If the executor drops a future before it
    finishes (a runtime shutting down, say), the call completes with `-5`.
 6. **Spawn failures complete.** If the executor can't take the future (a custom
    spawner panics, or the default executor can't start its threads), the call
    completes with `-1` and a message saying why.
-
-A consumer that calls the C API directly follows the same rules in its
-callback: read or decode everything, free it, and take ownership of object
-pointers.
 
 ## Cancellation
 
@@ -122,12 +118,14 @@ cancelled."
 
 Producer code doesn't need to check the token: dropping the future cancels
 it at its next suspension point, and RAII guards run as usual. Poll
-`cancel.is_cancelled()` only for cooperative cleanup of work the future
-doesn't own, such as a thread it spawned (the `kvstore` sample's
-`Store::compact` stops its background pause that way). A future that never
-suspends can't be interrupted: it runs to completion, and the call completes with
-its result. Some bindings return that result, but Python and Kotlin still raise
-their cancellation error.
+`cancel.is_cancelled()` only for work that dropping the future doesn't stop, such
+as a thread it spawned (the `kvstore` sample's `Store::compact` stops its
+background pause that way).
+
+A future that never suspends can't be interrupted: it runs to completion, and the
+call completes with its result. Some bindings return that result, but Python and
+Kotlin still raise their cancellation error. A long synchronous loop should
+therefore yield, or check `is_cancelled()` itself.
 
 ## Per-target surface
 
@@ -186,7 +184,8 @@ weaveffi = "{{version}}"
 tokio = { version = "1", features = ["time"] }
 ```
 
-Use `tokio::task::spawn_blocking` for synchronous work inside a future.
+Wrap synchronous I/O or a long computation inside a future in
+`tokio::task::spawn_blocking`. Otherwise it holds a runtime thread.
 
 ### A thread per call
 
@@ -202,8 +201,8 @@ weaveffi = { version = "{{version}}", default-features = false }
 A future woken from another thread resumes on its own thread. Use this for
 futures that wait only on channels, other threads, or nothing at all. There's
 no Tokio reactor, so a future that awaits Tokio's I/O or timers panics, and the
-call completes with `-2`. A thread that can't start completes the call with
-`-1`.
+call completes with `-2`. For those futures, keep the default feature or install
+a Tokio spawner.
 
 ### A custom spawner
 
@@ -217,24 +216,21 @@ spawner can be any `Fn(BoxFuture) + Send + Sync + 'static`:
 ```
 
 The first call wins; later calls return an error. The spawner must not block,
-because the launcher calls it on the consumer's thread. Failures are handled
-for you:
-
-- Every future the spawner receives is already wrapped, so a panic becomes a
-  `-2` completion.
-- A spawner that drops a future still produces a `-5` completion.
-- A spawner that panics completes the call with `-1`.
+because the launcher calls it on the consumer's thread. It doesn't have to handle
+failures: a future that panics, a future the spawner drops, and a spawner that
+panics all still complete the call, as [the completion
+contract](#the-completion-contract) describes.
 
 ### WebAssembly
 
-On `wasm32` there are no threads (Tokio is never compiled in there, so the
-`tokio` feature has no effect), and the future is polled inline before the
-launcher returns:
+The `tokio` feature has no effect on `wasm32`, because Tokio is never compiled in
+there. With no threads, the runtime polls the future inline before the launcher
+returns:
 
 - A future that finishes after bounded work is fine.
 - A future that's still pending once nothing can wake it is dropped, and the
-  call completes with `-1` and the message `async function suspended with no
-  executor on wasm32` rather than hanging the module.
+  call completes with `-1` rather than hanging the module. The message is
+  `async function suspended with no executor on wasm32`.
 - A future that awaits a Tokio timer or socket panics, because there's no
   reactor. On `wasm32` a panic [traps](/generators/wasm/#traps), and the module
   can't be used again.
@@ -242,19 +238,3 @@ launcher returns:
 A call usually completes before an `AbortSignal` can fire, so on this target
 cancellation mostly matters for a signal that's already aborted when the call
 starts.
-
-## Pitfalls
-
-- **Awaiting Tokio without the `tokio` feature.** The thread-per-call executor
-  has no reactor, so Tokio's timers and I/O panic and the call fails with `-2`;
-  keep the default feature or install a Tokio spawner.
-- **Blocking a Tokio worker.** A future that blocks (synchronous I/O, a long
-  computation) holds a runtime thread; wrap the work in
-  `tokio::task::spawn_blocking`.
-- **Expecting the token to stop CPU-bound work.** Cancellation drops the future
-  at a suspension point. Long synchronous loops should yield or check
-  `is_cancelled()`.
-- **Clearing an async error.** `err` is boxed; release it with
-  `{p}_error_free`, not `{p}_error_clear`.
-- **Leaking a result run.** A raw C callback that only copies the result must
-  still free it with `{p}_run_free`.

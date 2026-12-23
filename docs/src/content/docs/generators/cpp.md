@@ -103,15 +103,16 @@ install(TARGETS app DESTINATION .)
 install(FILES $<TARGET_FILE:kvstore> DESTINATION .)
 ```
 
-`cmake --install build --prefix out` then writes both files to `out/`. The example
-works as is with the archives `weaveffi package` writes, for C and C++ alike,
-because each defines a `kvstore` target for its bundled library. The generated
-directory has no such target, so install the file that `KVSTORE_LIBRARY` names
-instead: `install(FILES ${KVSTORE_LIBRARY} DESTINATION .)`.
+`cmake --install build --prefix out` then writes both files to `out/`. The
+example works as is with the archives `weaveffi package` writes, for C and C++
+alike, because each defines a `kvstore` target for its bundled library. The
+generated directory has no such target, so install the file that
+`KVSTORE_LIBRARY` names instead:
+`install(FILES ${KVSTORE_LIBRARY} DESTINATION .)`.
 
 Without CMake, link with `-Wl,-rpath,@executable_path` on macOS or
-`-Wl,-rpath,'$ORIGIN'` on Linux. Windows has no rpath, but it looks for the DLL next
-to the program.
+`-Wl,-rpath,'$ORIGIN'` on Linux. Windows has no rpath, but it looks for the DLL
+next to the program.
 
 On macOS, the library's install name must start with `@rpath`, as it does in the
 output of `weaveffi build`. A plain `cargo build` records its own build path, and
@@ -215,10 +216,10 @@ enums, empty otherwise), so a partial initializer compiles without
 `-Wmissing-field-initializers` warnings. Two kinds of member have no default
 initializer:
 
-- An interface wrapper has no empty state. If its interface has a `new` constructor
-  with no parameters, leaving the member out creates a new object: `StoreInfo{}`
-  opens a store. Otherwise, a record that holds one by value, directly or inside
-  another record, has no default constructor.
+- An interface wrapper has no empty state. If its interface has a `new`
+  constructor with no parameters, leaving the member out creates a new object:
+  `StoreInfo{}` opens a store. Otherwise, a record that holds one by value,
+  directly or inside another record, has no default constructor.
 - C++20 needs a complete type for an initializer, so an optional of a type
   defined later (two types can hold each other) goes without one. It still
   starts empty, but a partial initializer that skips it can warn.
@@ -413,14 +414,6 @@ parameter (`Loader?`), an empty `std::shared_ptr` or `nullptr` means none. The
 producer may call methods, and release the implementation, from any thread, so
 implementations must be thread-safe.
 
-Under the hood, the wrapper passes a `{p}_{Cb}` struct: a boxed copy of your
-pointer as the context, and a static vtable, the table of functions the
-producer calls (from `detail::Callbacks<Policy>`). When the producer releases
-the implementation, the vtable's `free` deletes the box, which runs your
-destructor if nothing else holds the object. Vtables are open: a library that
-later appends a method still accepts your implementation, and calling the
-method it lacks fails in the producer with -4.
-
 Arguments follow the parameter rules seen from your side:
 
 - A string is a `std::string_view`, valid only for the call.
@@ -477,6 +470,14 @@ kvstore sample turns any other failure of a `Policy`, `Loader`, or `Scorer` into
 `CallbackFailedError` carrying your exception's message, and unsubscribes a
 failed `Listener` without one.
 
+Under the hood, the wrapper passes a `{p}_{Cb}` struct: a boxed copy of your
+pointer as the context, and a static vtable, the table of functions the
+producer calls (from `detail::Callbacks<Policy>`). When the producer releases
+the implementation, the vtable's `free` deletes the box, which runs your
+destructor if nothing else holds the object. Vtables are open: a library that
+later appends a method still accepts your implementation, and calling the
+method it lacks fails in the producer with -4.
+
 ## Iterators
 
 An `iter<T>` function returns `Range<T>`, a lazy, single-pass, move-only
@@ -513,14 +514,11 @@ library into `{library}::cpp`. The packaged build ignores `{P}_LIBRARY`. See
   `std::span`, so other contiguous storage must be copied into a vector first.
 - A callback interface must be a `std::shared_ptr` to a subclass; there's
   no lambda overload.
-- C++ implementations don't declare their vtables thread-affine, so the
-  producer may call any method from any thread.
 - Exceptions not derived from `std::exception` are reported to the
   producer with a generic message.
-- The library check runs on first use, not at load time (see [Load-time
-  checks](#load-time-checks)).
 - The header declares `Error`, `LoadError`, `InternalError`, `Range`, and
   `CancelToken` in the library's namespace, so an IDL type with one of those
-  names, or one named `std`, doesn't compile ([issue 69](https://github.com/weavefoundry/weaveffi/issues/69)).
+  names, or one named `std`, doesn't compile ([issue
+  69](https://github.com/weavefoundry/weaveffi/issues/69)).
 - A rich enum with a variant named `value` or `tag` doesn't compile ([issue
   86](https://github.com/weavefoundry/weaveffi/issues/86)).

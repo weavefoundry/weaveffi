@@ -13,9 +13,9 @@ You don't need Rust or the CLI. See [Using a Package](/guides/using-a-package/).
 :::
 
 This quick start builds a small Rust library (the *producer*), generates bindings
-for it, and calls it from C and from Python. A second, shorter path at the end starts from an IDL
-(an interface definition in YAML or JSON) instead and implements the generated
-header in C. The code on this page is the
+for it, and calls it from C and from Python. A second, shorter path at the end
+starts from an IDL (an interface definition in YAML or JSON) instead and
+implements the generated header in C. The code on this page is the
 [`examples/getting-started`](https://github.com/weavefoundry/weaveffi/tree/main/examples/getting-started)
 crate and the
 [`examples/idl/greeter`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl/greeter)
@@ -62,8 +62,8 @@ To set up tab completion in your shell, see
 ## Write the producer
 
 Create a library crate and add the `weaveffi` crate. It needs no
-`crate-type`: WeaveFFI builds the C dynamic library itself (with `cargo
-rustc --crate-type cdylib`).
+`crate-type`: WeaveFFI builds the C dynamic library itself (with
+`cargo rustc --crate-type cdylib`).
 
 ```bash
 cargo new --lib mathlib
@@ -100,10 +100,9 @@ objects, callbacks, iterators, async functions, and custom types.
 ## Configure and generate
 
 Run `weaveffi init` in the directory that holds the crate's `Cargo.toml`. It
-writes a `weaveffi.toml` whose
-`[project]` table points at the crate itself, then lists anything the crate
-still needs (the `weaveffi` dependency, an exported item, the
-`export_runtime!` call):
+writes a `weaveffi.toml` whose `[project]` table points at the crate itself, then
+lists anything the crate still needs (the `weaveffi` dependency, an exported
+item, the `export_runtime!` call):
 
 ```bash
 weaveffi init
@@ -150,8 +149,8 @@ Save this as `main.c` in the crate root:
 {{#include ../../examples/getting-started/main.c}}
 ```
 
-Build it against the library `weaveffi generate` built. On Linux, the variable is
-`LD_LIBRARY_PATH`:
+Build it against the library that `weaveffi generate` built, and run it. On
+Linux, use `LD_LIBRARY_PATH` in place of `DYLD_LIBRARY_PATH`:
 
 ```bash
 cc -I bindings/c main.c -L target/debug -lmathlib -o main
@@ -217,10 +216,12 @@ If you commit the bindings, ignore the copied library and pip's build output:
 
 On import the package checks the library's ABI revision and every declaration's
 contract, so a library built from incompatible source fails to load with an
-error naming the declaration that's missing or changed. To load a library from
-somewhere else, set `MATHLIB_LIBRARY` to its full path; every target that loads
-the library at run time honors the same variable, named after the library's
-prefix. The [Python page](/generators/python/) documents the generated surface.
+error naming the declaration that's missing or changed.
+
+To load a library from somewhere else, set `MATHLIB_LIBRARY` to its full path;
+every target that loads the library at run time honors the same variable, named
+after the library's prefix. The [Python page](/generators/python/) documents the
+generated surface.
 
 ## Ship it
 
@@ -311,8 +312,8 @@ pip install ./bindings/python
 GREETER_LIBRARY=$PWD/libgreeter.so python3 -c "import greeter; print(greeter.add(2, 3))"
 ```
 
-[Writing a Producer in C or C++](/guides/c-producer/) continues from here with records,
-typed errors, objects, callbacks, iterators, and async functions.
+[Writing a Producer in C or C++](/guides/c-producer/) continues from here with
+records, typed errors, objects, callbacks, iterators, and async functions.
 
 ## Next steps
 

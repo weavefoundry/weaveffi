@@ -5,16 +5,17 @@ description: "Contributor guide to the WeaveFFI workspace crates, compilation pi
 
 import PipelineDiagram from '../../components/diagrams/PipelineDiagram.astro';
 
-This page is for contributors: how the workspace is organized, how a
-definition becomes bindings, how to add a generator, and how changes are
-tested. The [C ABI contract](/reference/abi/) is the specification
-everything here implements.
+This page is for contributors: how the workspace is organized, how a definition
+becomes bindings, how to add a generator, and how changes are tested. The [C ABI
+contract](/reference/abi/) is the specification everything here implements. In C
+names, `{p}` is the library's prefix, `{P}` the prefix uppercased, and
+`{library}` its native library's base name.
 
 ## The pipeline
 
 <PipelineDiagram caption="End-to-end compilation pipeline from Rust producer or IDL to standalone bindings." />
 
-`generate` (whatever its flags) and `package` run the same stages:
+`generate` runs four stages:
 
 1. **Read.** An IDL is parsed by `weaveffi_model::parse::load_api`, which
    merges the root document and every file it imports. For a Rust producer, the
@@ -28,9 +29,8 @@ everything here implements.
    violations at once, or builds the `Model`, exactly once.
 3. **Render.** `Target::render(&Model)` returns a target's files in memory,
    through the shared emitters in `codegen/`. It does no I/O and never sees the
-   `Api`. The `Model` holds the identity, the schema version, the type index,
-   and one flat list per declaration kind, each binding with its C names, its
-   lowered `AbiFn`, and its `Shape` already resolved.
+   `Api`. The [`Model`](#the-model) it gets has every C name, lowered signature,
+   and call shape already resolved.
 4. **Orchestrate.** `Orchestrator::plan` compares the rendered files with the
    output directory to build a `Changeset`. Applying it writes changed files,
    removes stale ones, and keeps generation records in `{out}/.weaveffi/`.
@@ -38,8 +38,8 @@ everything here implements.
 The `Api` is the intermediate representation (IR): the definition as written,
 before any type reference is resolved. `weaveffi validate` stops once the model
 is built; `generate --check` and `--diff` plan without applying; and `package`
-renders installable artifacts (wheels, npm tarballs, gems, ...) around the
-per-platform libraries `build` compiled.
+takes the model and renders installable artifacts (wheels, npm tarballs, gems,
+...) around the per-platform libraries `build` compiled.
 
 The **producer macros** run inside the producer's build, one item at a time.
 Each attribute (`#[weaveffi::export]`, `#[weaveffi::record]`, and the rest)
@@ -54,9 +54,7 @@ expands on its own and emits:
   describing it in an exported `{P}_META_{HASH16}` static (on `wasm32`, in the
   `weaveffi_meta` custom section).
 
-Every generated item repeats the declaration's `#[cfg]`. (In C names, `{p}` is
-the library's prefix, `{P}` the prefix uppercased, and `{library}` its native
-library's base name.)
+Every generated item repeats the declaration's `#[cfg]`.
 
 The CLI reads the frames back out of the built library (see [Library
 Mode](/guides/extract/)) and validates the assembled API with the same
@@ -177,11 +175,11 @@ needs no `unsafe` of its own.
   `shape`); names come from its `Identity`.
 - **One crossing per value.** In ABI revision 6 a value's C type is a pure
   function of its type (`CType::of`), apart from the `const` on an object
-  parameter's pointer. A target's call layer therefore matches
-  on `codegen::values::Crossing` (scalar, enum, optional scalar, optional enum,
-  UTF-8, bytes, typed array, buffer, object), and the same per-crossing code marshals a
-  parameter, a return, an async result, an iterator item, and a callback
-  argument or return. Only the ownership differs.
+  parameter's pointer. A target's call layer therefore matches on
+  `codegen::values::Crossing` (scalar, enum, optional scalar, optional enum,
+  UTF-8, bytes, typed array, buffer, object), and the same per-crossing code
+  marshals a parameter, a return, an async result, an iterator item, and a
+  callback argument or return. Only the ownership differs.
 - **One namespace.** Declaration names are unique across the library, so a `Ty`
   carries the bare name (`Store`) and every name a validated model mentions
   resolves through the `TypeIndex` (`Model::interface`, `Model::record`,
@@ -198,8 +196,8 @@ needs no `unsafe` of its own.
   read and lint as normal code.
 - **No generated glue.** Every target binds the C ABI with its language's own
   foreign-function interface (Node.js through koffi, Kotlin through JNA, and so
-  on), so no target emits a separate C library to build. Go's files do hold a short
-  cgo preamble (callback vtables and their declarations), which `go build`
+  on), so no target emits a separate C library to build. Go's files do hold a
+  short cgo preamble (callback vtables and their declarations), which `go build`
   compiles with the system's C compiler.
 - **Determinism.** No hash-map iteration reaches output; output is
   byte-identical across runs and platforms.

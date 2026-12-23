@@ -265,10 +265,10 @@ calls `Store.invoke()`.) Other constructors and statics are functions on the
 companion object: `Store.open(path)`, `Store.defaultCapacity()`.
 
 `close()` (or `use { }`) releases the reference. Closing twice is safe, and
-using a closed wrapper throws `IllegalStateException`. A wrapper you never
-close is released by a daemon thread after it's garbage collected, on every
-Android API level. But if an object keeps a callback that holds the object's own wrapper, the two
-keep each other alive, so close that wrapper yourself.
+using a closed wrapper throws `IllegalStateException`. A wrapper you never close
+is released by a daemon thread after it's garbage collected, on every Android
+API level. But if an object keeps a callback that holds the object's own
+wrapper, the two keep each other alive, so close that wrapper yourself.
 
 Every call borrows the receiver and every object argument for its whole
 duration, so the object is never freed under native code: a `close()` during a
@@ -312,7 +312,8 @@ What a failed call throws follows its `throws`:
 Every throwing function carries `@Throws` for its exception class, so Java
 callers can catch it as the checked exception it is. An exception you construct
 yourself takes its message from the IDL by default, but placeholders in it
-(`{key}`) aren't filled in; only the producer does that ([issue 77](https://github.com/weavefoundry/weaveffi/issues/77)).
+(`{key}`) aren't filled in; only the producer does that ([issue
+77](https://github.com/weavefoundry/weaveffi/issues/77)).
 
 A callable that isn't `throws` can't report an error, so any failure is a
 bug in the library, and the binding raises the unchecked
@@ -417,9 +418,9 @@ store.keys("user.").use { keys -> println(keys.first()) }  // stops early
 It can be iterated once (a second time throws `IllegalStateException`), and each
 `hasNext()` pulls at most one element. If the library fails partway through,
 `hasNext()` throws the error. The native iterator is released when the sequence
-is exhausted, on `close()`, or after garbage collection. A closed sequence yields
-nothing more, without an error. A `NativeSequence` isn't thread-safe: iterate it from
-one thread at a time.
+is exhausted, on `close()`, or after garbage collection. A closed sequence
+yields nothing more, without an error. A `NativeSequence` isn't thread-safe:
+iterate it from one thread at a time.
 
 ## Packaging
 
@@ -431,10 +432,10 @@ only Gradle (`gradle assembleRelease` or `gradle jar`). See
 
 ## Known limitations
 
-- Java can't call everything. Kotlin mangles the name of any function that takes or
-  returns an unsigned integer (`count` compiles to `count-s-VKNKU`), and of the
-  getter of an unsigned field, and `suspend` functions are awkward from Java. Wrap
-  those in a Kotlin function of your own.
+- Java can't call everything. Kotlin mangles the name of any function that takes
+  or returns an unsigned integer (`count` compiles to `count-s-VKNKU`), and of
+  the getter of an unsigned field, and `suspend` functions are awkward from
+  Java. Wrap those in a Kotlin function of your own.
 - Gradle builds aren't exercised by the conformance suite, which compiles
   the same sources with `kotlinc` against the JNA jar.
 - Every call goes through JNA's reflective dispatch, which costs more per

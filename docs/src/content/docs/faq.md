@@ -24,10 +24,12 @@ table.
 
 To *consume* a library from C++, `--target cpp` emits a header-only RAII API
 with `std::optional`, `std::vector`, `std::future`, exceptions, and a
-`CMakeLists.txt`; see [C++](/generators/cpp/). To *expose* an existing C or
-C++ library, describe the surface in an IDL and implement the generated C header
-with wrappers that call your library. [Writing a Producer in C or
-C++](/guides/c-producer/) shows how. WeaveFFI doesn't parse C or C++ headers. For automatic wrapping of C++ headers, look at
+`CMakeLists.txt`; see [C++](/generators/cpp/).
+
+To *expose* an existing C or C++ library, describe the surface in an IDL and
+implement the generated C header with wrappers that call your library.
+[Writing a Producer in C or C++](/guides/c-producer/) shows how. WeaveFFI doesn't
+parse C or C++ headers. For automatic wrapping of C++ headers, look at
 [autocxx](https://github.com/Choochmeque/autocxx) or
 [SWIG](https://www.swig.org/).
 
@@ -134,16 +136,16 @@ Mode](/guides/extract/).
 
 Through `weaveffi.toml`: package metadata, per-target names (the Swift
 module, the Kotlin package, the Go module path, each set with `name`), and
-target-specific options. Run formatters as a separate step after
-`weaveffi generate`. See
-[Project Configuration](/guides/config/). Changing the C ABI itself is a
-generator contribution; see the [architecture guide](/architecture/).
+target-specific options (see [Project Configuration](/guides/config/)). Run
+formatters as a separate step after `weaveffi generate`. Changing the C ABI
+itself is a generator contribution; see the
+[architecture guide](/architecture/).
 
 ## Does it work with Flutter?
 
 The Dart target emits `dart:ffi` bindings with a `pubspec.yaml` usable from
-Flutter and plain Dart on every platform that supports `dart:ffi`. `weaveffi
-package --target dart` bundles the desktop libraries under
+Flutter and plain Dart on every platform that supports `dart:ffi`.
+`weaveffi package --target dart` bundles the desktop libraries under
 `native/<platform>/`; for iOS and Android you add the library to the Flutter
 app's native build yourself, since Flutter's native-assets build isn't
 generated yet. For the web, use the WebAssembly target. See
@@ -176,11 +178,11 @@ the git tag). See [Packaging](/guides/packaging/).
 The producer reference-counts it. Each wrapper holds one strong reference and
 releases it through the language's disposal idiom (`close()`, `Dispose()`,
 `deinit`, a destructor), with a backstop in languages that have a garbage
-collector; the object is freed
-when the last reference anywhere goes. Whoever receives an object from the
-producer (as a return, an async result, an iterator element, or a callback
-argument) owns one reference to it; an object passed to the producer is only
-borrowed for the call. See [Errors and
+collector. The object is freed when the last reference anywhere goes.
+
+Whoever receives an object from the producer (as a return, an async result, an
+iterator element, or a callback argument) owns one reference to it; an object
+passed to the producer is only borrowed for the call. See [Errors and
 Memory](/guides/errors-and-memory/#objects).
 
 ## Which executor runs my async functions, and how does cancellation work?

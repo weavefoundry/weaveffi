@@ -257,11 +257,15 @@ uses, such as `Map` or `TypeError`.
 ## Objects and lifetime
 
 An interface is a class whose instances each own one strong reference to the
-native object. `close()` releases it, and so does `[Symbol.dispose]()` (for
-`using` declarations, which need TypeScript 5.2 or a JavaScript engine that
-supports them; Node.js 22 doesn't). Both are idempotent. A `FinalizationRegistry` releases a
-wrapper that's garbage collected without being closed. Using a closed wrapper
-throws the package's root error with code -3.
+native object. `close()` releases it, and so does `[Symbol.dispose]()`, which a
+`using` declaration calls; both are idempotent. (`using` needs TypeScript 5.2 or
+a JavaScript engine that supports it; Node.js 22 doesn't.) Using a closed
+wrapper throws the package's root error with code -3.
+
+A `FinalizationRegistry` releases a wrapper that's garbage collected without
+being closed. But if an object keeps a callback that holds the object's own
+wrapper, the two keep each other alive, so close that wrapper or release the
+callback yourself.
 
 Every call lends the wrapper to the native side for its duration. When
 `close()` runs during a call (from a callback, or while an async method is
@@ -364,13 +368,6 @@ fails. TypeScript accepts an `async` method where the interface's returns nothin
 but the library doesn't wait for its promise, so an error in it is an unhandled
 rejection, which ends a Node.js program.
 
-An implementation crosses as the `{p}_{Cb}` struct: a context (an integer the
-package maps back to the implementation) and the interface's vtable, the table
-of functions the library calls. The vtable is built once per interface and
-lives as long as the process, so the number of functions registered with koffi
-stays small however many implementations are live. The library calls the
-vtable's `free` to release an implementation.
-
 A method may return any type but an iterator or a callback interface. Its
 return value is checked and handed to the library in this form:
 
@@ -413,6 +410,13 @@ const policy = {
 };
 store.setPolicy(policy);
 ```
+
+Under the hood, an implementation crosses as the `{p}_{Cb}` struct: a context
+(an integer the package maps back to the implementation) and the interface's
+vtable, the table of functions the library calls. The vtable is built once per
+interface and lives as long as the process, so the number of functions
+registered with koffi stays small however many implementations are live. The
+library calls the vtable's `free` to release an implementation.
 
 ### Threading
 
@@ -482,12 +486,8 @@ the `weaveffi` crate's `leak-check` feature); otherwise every count is `0n`.
 
 ## Known limitations
 
-- A callback from another thread waits for the JavaScript thread, so a
-  synchronous call that waits for that callback's thread deadlocks (see
+- A synchronous call can deadlock with a callback from another thread (see
   [Threading](#threading)).
-- A callback implementation that holds a wrapper of the object retaining it
-  forms a cycle the garbage collector can't see; close the wrapper or
-  release the callback explicitly.
 - The package runs only on platforms koffi supports.
 - A map from the library loses its entry for the key `__proto__` ([issue
   117](https://github.com/weavefoundry/weaveffi/issues/117)).

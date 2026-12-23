@@ -42,9 +42,7 @@ values are always copied; for the rest:
 
 *Borrowed* means the callee may read the value only until the call returns
 and copies anything it keeps. Everything a producer hands back belongs to the
-receiver, who releases it exactly once. The transfers in the other direction
-are a callback method's return value, which the producer adopts, and an
-object passed to a callback, which the consumer adopts.
+receiver, who releases it exactly once.
 
 ## Runs
 
@@ -147,12 +145,10 @@ run, however deep the nesting:
 - An **object** inside a buffer is the exception. The buffer holds it as a
   **token**: its pointer, carrying one strong reference that the reader adopts.
 
-In C, you don't write this encoding yourself: the generated
+Inside a buffer, optional scalars and numeric lists use the buffer encoding
+like every other type. In C, you don't write this encoding yourself: the generated
 [`{library}_buffer.h`](/generators/c/#value-buffers-and-library_bufferh) has a
 struct and conversion functions for each type.
-
-Inside a buffer, optional scalars and numeric lists use the buffer encoding
-like every other type.
 
 ## Objects
 
@@ -169,18 +165,15 @@ same object (the pointer value is unchanged), `_destroy` releases one, and
 the object is dropped when the last reference goes. Both accept null as a
 no-op.
 
-| Position | Rule |
-|----------|------|
-| parameter (`Store`, `Store?`) | borrowed for the call; the producer takes its own reference if it keeps the object |
-| return, async result, iterator element | one strong reference moves to the consumer |
-| callback method argument | one strong reference moves to the consumer |
-| callback method return | one strong reference moves to the producer |
-| token inside a value buffer (either direction) | carries one strong reference; the reader adopts it |
+[Ownership by position](#ownership-by-position) says when a reference moves. A
+parameter is only borrowed, so the producer takes its own reference if it keeps
+the object. A token inside a value buffer carries one strong reference, in either
+direction, and the reader adopts it. Two consequences follow:
 
-Two consequences follow. A consumer that encodes an object into a buffer
-must call `_clone` and write the new pointer, never the one its wrapper
-holds. And a buffer that contains objects is decoded exactly once, because
-each token is one reference.
+- A consumer that encodes an object into a buffer must call `_clone` and write
+  the new pointer, never the one its wrapper holds.
+- A buffer that contains objects is decoded exactly once, because each token is
+  one reference.
 
 Every generated wrapper owns exactly one reference and releases it through
 the language's disposal idiom (`close()`, `Dispose()`, `deinit`, a C++
@@ -258,14 +251,16 @@ method's error type, like any other callback failure.
 An `iter<T>` return is an opaque `{p}_..._Iterator*` with two functions, which
 the generated wrappers call for you:
 
-- `_next(iter, &item, &err)` writes one element and returns `1`. It returns `0`
-  both at the end and on failure, so check `err` after the loop. Check it before
-  the loop too: if the launch failed, `iter` is `NULL`, and `_next` would overwrite
-  the error. The consumer
-  owns each element under the return rules above. `_next` checks that the item
-  pointer is non-null before it pulls an element, so a bad call never loses one.
+- `_next(iter, &item, &err)` writes one element, which the consumer owns under
+  the return rules above, and returns `1`. It returns `0` both at the end and on
+  failure.
 - `_destroy(iter)` is called exactly once, on exhaustion or when the consumer
   abandons the iteration early.
+
+Check `err` after the loop, because `0` can mean either. Check it before the loop
+too: if the launch failed, `iter` is `NULL`, and `_next` would overwrite the
+error. `_next` checks that the item pointer is non-null before it pulls an
+element, so a bad call never loses one.
 
 One caller at a time advances an iterator. A `_next` that arrives while another
 is in progress on the same iterator (from another thread, or re-entrantly from
@@ -413,9 +408,6 @@ message so the bug can be diagnosed from the report:
 - **Every other target** throws an error type outside the domain hierarchy;
   each language page names it.
 
-Cancellation (`-5`) isn't a bug and always surfaces as the language's
-cancellation error.
-
 ### Load-time checks
 
 Before the first call, every binding checks the library's ABI revision and the
@@ -532,31 +524,29 @@ Every `#[weaveffi::interface]` type is `Send + Sync` (the macro asserts it), so
 a macro-built producer may be called from any thread, and the bindings add no
 thread restriction of their own. An async completion may arrive on any producer
 thread, and each binding [passes the result to its
-caller](/guides/async/#the-completion-contract) in the language's usual way. A
-callback method runs on whichever thread the producer calls it from, except in
-JavaScript, which has one thread, in Ruby, where a call from a library thread runs
-on the ffi gem's own thread, and in Dart, whose binding marks its vtables
-[thread-affine](#thread-affine-callbacks). A hand-written producer with
-thread-affine state should document it, and must honor the vtable flag.
+caller](/guides/async/#the-completion-contract) in the language's usual way.
+
+A callback method runs on whichever thread the producer calls it from, with three
+exceptions:
+
+- JavaScript has only one thread.
+- In Ruby, a call from a library thread runs on the ffi gem's own thread.
+- Dart's binding marks its vtables [thread-affine](#thread-affine-callbacks).
+
+A hand-written producer with thread-affine state should document it, and must
+honor the vtable flag.
 
 ## Pitfalls
 
-- **Treating `len` as an element count.** A typed array's `len` counts bytes,
-  like every run's.
-- **Reading the message as a C string.** It isn't NUL-terminated and may be
-  null; use `message_len`.
 - **Letting a callback hold its own object.** If an object keeps a callback that
   holds a reference to the same object, neither is ever released. Release the
   callback's reference, or remove the callback.
 - **Freeing borrowed inputs.** Parameters are the caller's; never pass them to
   `{p}_run_free` or `_destroy`.
-- **Misaligned typed arrays.** A typed-array parameter must be aligned for its
-  element; slicing a byte buffer at an odd offset fails the call with `-3`.
 - **Encoding an object without `_clone`.** The token hands away a reference
   your wrapper still needs; the later `_destroy` over-releases.
 - **Decoding an object-carrying buffer twice.** The second decode adopts
   references that no longer exist.
-- **Not clearing an error after a failure.** The message and payload leak.
 - **`{p}_error_clear` on an async error.** It leaks the box; use
   `{p}_error_free`.
 - **Freeing a callback's returned run.** A run a callback method returns

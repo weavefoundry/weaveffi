@@ -106,11 +106,12 @@ and `string` for characters). A reference to a name nothing declares is
 `UnknownTypeRef`.
 
 The parser reads outside in: `[Contact?]` is a list of optional contacts and
-`[Contact]?` an optional list. Composites nest to any depth. Don't make an
-optional of an optional, though: `T??` passes validation, but the Dart and .NET
-bindings for it don't compile ([issue
-120](https://github.com/weavefoundry/weaveffi/issues/120)). Quote anything YAML
-would otherwise interpret (`"[i32]"`, `"{string:i32}"`).
+`[Contact]?` an optional list. Quote anything YAML would otherwise interpret
+(`"[i32]"`, `"{string:i32}"`).
+
+Composites nest to any depth, but don't make an optional of an optional: `T??`
+passes validation, and the Dart and .NET bindings for it don't compile ([issue
+120](https://github.com/weavefoundry/weaveffi/issues/120)).
 
 How a type is spelled never depends on how it crosses the ABI. As a parameter
 or return, every value is
@@ -469,10 +470,10 @@ The rules:
 - Imports are recursive, and a file reached twice (as `units.yml` would be if
   `drawing.yml` imported it too) is read once. An import chain that leads
   back to a file already in the chain is an error (`import cycle`).
-- Names are unique across all the files, exactly as in one document. A
-  diagnostic points into the file that declares the offending item, except that
-  a symbol collision, or a name that two imported files both declare, has no
-  location yet ([issue
+- Names are unique across all the files, exactly as in one document.
+- A diagnostic points into the file that declares the offending item, except
+  that a symbol collision, or a name that two imported files both declare, has
+  no location yet ([issue
   122](https://github.com/weavefoundry/weaveffi/issues/122)).
 - `weaveffi generate`, `validate`, and `generate --check` read the root
   document with every file it imports, so the bindings, the contract, and
@@ -513,11 +514,12 @@ targets leave out the docs of parameters, fields, or error domains. An absent
 ## Validation
 
 `weaveffi validate` (and every generating command) runs every rule and reports
-every violation in one pass. Each comes with a message, a suggestion, and, where
-possible, the place in the file that declares the item. C symbol collisions are
-checked once every other rule passes. `--format json` emits the same
-diagnostics, each with a `code` field naming the error alongside its own fields;
-`--warn` adds advisory warnings.
+every violation in one pass, with two exceptions: a document with an unsupported
+`version` reports only `UnsupportedSchemaVersion`, and C symbol collisions are
+checked once every other rule passes. Each violation comes with a message, a
+suggestion, and, where possible, the place in the file that declares the item.
+`--format json` emits the same diagnostics, each with a `code` field naming the
+error alongside its own fields; `--warn` adds advisory warnings.
 
 The rules in brief:
 
@@ -526,8 +528,9 @@ The rules in brief:
   `return`, `async`, `await`, `break`, `continue`, `fn`, `struct`, `enum`,
   `mod`, or `use` (and no error domain is named `any`). Generators escape other
   languages' keywords themselves. The validator doesn't check the names of an
-  error code's `fields` yet ([issue 68](https://github.com/weavefoundry/weaveffi/issues/68)), so keep those valid and
-  unique yourself.
+  error code's `fields` yet ([issue
+  68](https://github.com/weavefoundry/weaveffi/issues/68)), so keep those valid
+  and unique yourself.
 - Declaration names and error code names are unique across the library;
   every other name is unique in its scope (see [Names](#names)).
 - Records, enums, interfaces, and callback interfaces aren't empty, and no
@@ -542,16 +545,15 @@ The rules in brief:
   member), so names can collide. A free function `Book_get` collides with a
   `get` method on `Book`, `Book_clone` with `Book`'s implicit `_clone`, and
   `foo_callback` with the completion type of an async `foo`.
-- **No declaration lowers to a reserved C identifier** (`SymbolCollision`
-  too). The runtime reserves its own symbols and `{p}_contract_*`. The C
-  value-buffer helpers reserve `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`,
-  `{p}_bytes_*`, and the `{p}_buf_*` codec names, plus `_read`, `_write`,
-  `_decode`, and `_free` after a record's or rich enum's symbol and `_Tag`
-  after a rich enum's. An error code with fields reserves
-  `{p}_{Domain}_{Code}_payload` and the same four suffixes after it.
-  Validation misses `str`, `bytes`, `reader`, and `writer`
-  as whole names, and `_take` after a type's symbol; a function with one of
-  those names breaks the C helpers ([issue
+- **No declaration lowers to a reserved C identifier** (`SymbolCollision` too).
+  The runtime reserves its own symbols and `{p}_contract_*`. The C value-buffer
+  helpers reserve `{p}_reader_*`, `{p}_writer_*`, `{p}_str_*`, `{p}_bytes_*`,
+  and the `{p}_buf_*` codec names, plus `_read`, `_write`, `_decode`, and
+  `_free` after a record's or rich enum's symbol and `_Tag` after a rich enum's.
+  An error code with fields reserves `{p}_{Domain}_{Code}_payload` and the same
+  four suffixes after it. Validation misses `str`, `bytes`, `reader`, and
+  `writer` as whole names, and `_take` after a type's symbol; a function with
+  one of those names breaks the C helpers ([issue
   84](https://github.com/weavefoundry/weaveffi/issues/84)).
 - **No parameter is named after a slot the C ABI adds** (`self`, `ctx`,
   `out_err`, `callback`, `context`, `cancel_token`).
@@ -561,9 +563,6 @@ For example, a free function that collides with a method:
 ```yaml
 {{#include ../../../examples/idl/rejected/SymbolCollision.yml}}
 ```
-
-A document with an unsupported `version` reports only
-`UnsupportedSchemaVersion`.
 
 ### Error catalog
 

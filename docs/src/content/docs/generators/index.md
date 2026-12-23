@@ -13,17 +13,16 @@ Each generator:
 
 - names its output from the library's [identity](/reference/naming/#identity);
 - binds to the native library `{library}`;
-- checks that the library has the ABI revision, and the
-  [contract](/reference/abi/#the-contract) of every declaration, that the
-  bindings were generated with (the [matrix](#capability-matrix) says how each
-  target reports a mismatch);
+- checks the library against the bindings: the ABI revision, and the
+  [contract](/reference/abi/#the-contract) of every declaration (the
+  [matrix](#capability-matrix) says how each target reports a mismatch);
 - writes a tree under `{out}/{target}/` that builds with the language's normal
   tooling.
 
 No target needs a compiled glue library of its own: each binds the C ABI through
 its language's own foreign-function interface, so `weaveffi build` compiles only
-the producer's library. (Go's bindings include a short cgo preamble, which `go
-build` compiles.)
+the producer's library. (Go's bindings include a short cgo preamble, which
+`go build` compiles.) A target reaches that library in one of two ways:
 
 - C, C++, Swift, and Go **link** the library when the consumer builds. They
   call its functions directly, so a missing declaration fails to link.
@@ -100,22 +99,21 @@ Notes that apply across targets:
   domain's base error with its code and message.
 - **Untyped errors.** A `throws: any` callable raises the target's root error
   type (in Swift, `{Module}RuntimeError`) with code `-1`.
-- **Failed callbacks.** A callback's failure is either a code of the method's own
-  domain or untyped. A Rust producer receives an untyped one as a `ForeignError`
-  with code `-4` (`-3` for a returned value it can't accept), whichever code the
-  binding set. It reports the failure to its own caller as one of its domain's
-  codes, or as `-1` from a `throws: any` function.
 - **Traps.** A non-zero code from a callable that declares no errors is a
   [trap](/guides/errors-and-memory/#the-trap-policy).
-- **Callbacks.** The producer may call a callback method from any thread
-  (except Dart's value-returning methods; Dart callbacks also [need Dart 3.10
-  through 3.13](/generators/dart/#configuration)). An implementation that raises a code
-  of the method's own domain reports it with its fields; any other failure is
-  reported as `-1` with its message, or as `-4` from a method that declares no
-  errors. (In Go, a panic is always `-4`; in Dart, a void method's exception never
-  reaches the library.) The implementation owns any object passed to it. Each binding sets
-  its vtable's `size`, so a library that gained callback methods still accepts
-  it.
+- **Callbacks.** The producer may call a callback method from any thread, except
+  Dart's value-returning methods. (Dart callbacks also [need Dart 3.10 through
+  3.13](/generators/dart/#configuration).) The implementation owns any object
+  passed to it. Each binding sets its vtable's `size`, so a library that gained
+  callback methods still accepts it.
+- **Failed callbacks.** An implementation that raises a code of the method's own
+  domain reports it with its fields. Any other failure is untyped: `-1` with its
+  message, or `-4` from a method that declares no errors. (In Go, a panic is
+  always `-4`; in Dart, a void method's exception never reaches the library.)
+  Whichever code the binding set, a Rust producer receives an untyped failure as
+  a `ForeignError` with code `-4` (`-3` for a returned value it can't accept).
+  It reports the failure to its own caller as one of its domain's codes, or as
+  `-1` from a `throws: any` function.
 - **Async.** A cancelled call raises the language's cancellation error. Go
   and Ruby block the calling goroutine or thread while the native work runs
   elsewhere. See [Async and Cancellation](/guides/async/).
@@ -155,8 +153,8 @@ generated package, asserts concrete results, and checks that every
 
 The C lanes also implement a producer by hand (`c-producer-exports`) and check
 that it exports every symbol the header requires. The `c-examples` lane builds
-and calls the three [C and C++ producers these docs show](/samples/#examples), and
-runs Getting Started's C consumer, `main.c`.
+and calls the three [C and C++ producers these docs show](/samples/#examples),
+and runs Getting Started's C consumer, `main.c`.
 
 Run every lane, one language, or a language and a single lane:
 

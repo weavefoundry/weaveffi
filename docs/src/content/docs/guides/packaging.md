@@ -239,8 +239,8 @@ instead), then regenerate, build, and package.
 - **Publishing.** There's no `weaveffi publish`; run each ecosystem's own
   upload command on the artifacts.
 - **NuGet.** `package` runs `dotnet pack`, so the .NET SDK must be
-  installed; without it the `.nupkg` is skipped (and `--strict` fails the
-  run) after everything else is written.
+  installed; without it, the `.nupkg` is
+  [skipped](#skipped-platforms-and-tools).
 - **Kotlin.** The output is a Gradle project, not an `.aar` or `.jar`, so
   build one with Gradle.
 - **Cross-architecture Linux.** Building `linux-arm64` on an x64 host needs a
