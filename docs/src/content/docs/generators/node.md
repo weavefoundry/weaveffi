@@ -108,10 +108,10 @@ canonical signature:
 
 ```js
 const $contract = [
-  ['kitchen_sink_contract_784cfd093415f2b5', 0xffcf2bd3b04aa002n, 'Gadget.new'], // constructor new(i64) -> Gadget
+  ['kvstore_contract_dc5ad183936cb6fc', 0x1898683461a88009n, 'Store.get'], // method get(string) -> Entry throws KvError
   // ...
 ];
-$verify($m, 'kitchen_sink', 6, $contract);
+$verify($m, 'kvstore', 6, $contract);
 ```
 
 If a check fails, the import throws an `Error` naming the declaration:
@@ -130,10 +130,10 @@ named export: classes for interfaces and errors, frozen objects for C-style
 enums, functions, and types for records, rich enums, and callback interfaces.
 
 ```js
-import * as kitchen from 'kitchen_sink';
+import * as kvstore from 'kvstore';
 
-const gadget = new kitchen.Gadget(1n);
-kitchen.optI32Id(null);
+const store = new kvstore.Store();
+const stats = kvstore.summarize(store, null);
 ```
 
 Functions, methods, and parameters are camelCase, while record fields keep
@@ -197,9 +197,9 @@ per C value:
 
 ```js
 const $sigs = {
-  kitchen_sink_opt_mixed: ['opt_u16', ['f64', 'opt_f32', 'opt_i64', 'run', 'err']],
-  kitchen_sink_do_cancellable: ['void', ['run', 'ptr', 'done:run', 'ctx']],
-  kitchen_sink_StreamItemsIterator_next: ['i32', ['ptr', 'out:run', 'err']],
+  kvstore_Store_put: ['run', ['ptr', 'run', 'run', 'i32', 'opt_i64', 'err']],
+  kvstore_Store_KeysIterator_next: ['i32', ['ptr', 'out:run', 'err']],
+  kvstore_Store_compact: ['void', ['ptr', 'u32', 'ptr', 'done:u32', 'ctx']],
   // ...
 };
 ```
@@ -218,13 +218,13 @@ clears the slot and throws. The generated API above it checks arguments,
 encodes and decodes strings and buffers, and lends, adopts, and clones objects:
 
 ```js
-  poke(times) {
-    const $self = $lend(this, Gadget$);
+  setCapacity(capacity) {
+    const $self = $lend(this, Store$);
     try {
-      const $a0 = $check.I32(times, 'times');
-      return $f.kitchen_sink_Gadget_poke($self, $a0);
+      const $a0 = $check.U32(capacity, 'capacity');
+      $f.kvstore_Store_set_capacity($self, $a0);
     } catch ($e) {
-      throw $from$KitchenErrors($e);
+      throw $fault($e);
     } finally {
       $unlend(this);
     }

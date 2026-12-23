@@ -19,7 +19,9 @@ revision as it lands and runs the full conformance suite in CI.
 
 On this page, `{p}` is the library's C symbol prefix (`kvstore`) and `{P}` is
 the same prefix uppercased (`KVSTORE`). The [generator
-overview](/generators/#terms) defines the other terms.
+overview](/generators/#terms) defines the other terms. The examples come from
+the `calculator` and `kvstore` [samples](/samples/), and from `kitchen_sink`, a
+test fixture that uses every IDL feature.
 
 ## Quick example
 
