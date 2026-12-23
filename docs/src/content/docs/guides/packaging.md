@@ -89,7 +89,8 @@ compiler at the NDK's clang for the configured API level.
 If your crate compiles C++ for Android, do two more things:
 
 - Before you build, set `CXX_aarch64_linux_android` and `CXX_x86_64_linux_android` to the
-  NDK's compilers for that API level, such as `aarch64-linux-android21-clang++` ([issue
+  full paths of the NDK's compilers for that API level, whose names look like
+  `aarch64-linux-android21-clang++` ([issue
   167](https://github.com/weavefoundry/weaveffi/issues/167)).
 - After you package, copy the NDK's `libc++_shared.so`, which the library needs at run
   time, into each `src/main/jniLibs/<abi>/` of the packaged Kotlin project.
@@ -310,17 +311,20 @@ the app's code:
 
 ### Check for breaking changes before a release
 
-Commit your bindings with each release. Before the next one, compare the C header with the
-one at the last release's tag:
+Commit your bindings with each release, and keep `c` in `targets` so that they include the
+C header. Before the next release, compare the header with the one at the last release's
+tag:
 
 ```bash
 weaveffi generate --target c
-git diff v1.0.0 -- bindings/c | grep '^-.*_contract_.*/\*'
+git diff v1.0.0:bindings/c/kvstore.h bindings/c/kvstore.h |
+  grep -E '^-.*(_contract_.*/\*|define .*_ABI_VERSION)'
 ```
 
-Each line it prints names a declaration that changed or is gone, so existing bindings
-won't load. It prints nothing if they still will. It can't see swapped parameters or
-fields; to find those, compare the output of `weaveffi extract` for each release.
+Each line it prints means that existing bindings won't load: a declaration changed or is
+gone, or a WeaveFFI upgrade changed the ABI revision. If it prints nothing, they still
+will. It can't see swapped parameters or fields; to find those, compare the output of
+`weaveffi extract` for each release (or the IDL itself, if you write one).
 
 Then set the new version in `[package] version` (a Rust producer can use the crate's
 instead), regenerate, build, and package.
