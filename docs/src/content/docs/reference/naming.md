@@ -107,11 +107,12 @@ other styles are re-cased on a best-effort basis.
 **Functions, methods, parameters, and fields** follow each language's
 convention:
 
-| Target | Style | `get_stats`, `created_at` |
-|--------|-------|---------------------------|
-| C, C++, Python, Ruby | `snake_case` | `get_stats`, `created_at` |
-| Swift, Kotlin, Node.js, WebAssembly, Dart | `camelCase` | `getStats`, `createdAt` |
-| Go, .NET | `PascalCase` | `GetStats`, `CreatedAt` |
+| Target | Functions and methods | Parameters | Fields |
+|--------|-----------------------|------------|--------|
+| C, C++, Python, Ruby | `get_stats` | `max_size` | `created_at` |
+| Swift, Kotlin, Dart | `getStats` | `maxSize` | `createdAt` |
+| Node.js, WebAssembly | `getStats` | `maxSize` | `created_at` (the IDL's spelling) |
+| Go, .NET | `GetStats` | `maxSize` | `CreatedAt` |
 
 **Types** (records, enums, interfaces, callback interfaces, error domains)
 keep their IDL names in every target, except where a language idiom adds a

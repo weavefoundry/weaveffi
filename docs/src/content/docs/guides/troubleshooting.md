@@ -21,9 +21,10 @@ messages each language prints, and what to do without the library's source.
 A generated package that loads the library at run time (Python, Node.js, Kotlin,
 .NET, Dart, and Ruby) looks for it in three places, in order: the path in the
 `{P}_LIBRARY` environment variable, a copy bundled inside the package, and the
-system loader's search path. Kotlin loads through JNA, which searches
-`jna.library.path` before the copy bundled in the JAR, so a stale library there
-wins.
+system loader's search path.
+
+Kotlin is different. On a desktop JVM, JNA tries `jna.library.path` and the system
+loader before the copy bundled in the JAR, so a stale library in either place wins.
 
 During development, either:
 
@@ -214,8 +215,10 @@ message is the consumer's. Two messages mean something else:
   value only on its isolate's thread, so the Dart binding marks its vtables
   [thread-affine](/guides/errors-and-memory/#thread-affine-callbacks). The
   runtime then refuses such a call from any thread but the one that passed the
-  callback in. Call value-returning methods of a Dart callback on that thread,
-  or make them return nothing (`void` methods may run on any thread).
+  callback in. Call value-returning methods of a Dart callback on that thread. If
+  you make a method return nothing instead, it may run on any thread, but an
+  interface that mixes both kinds can [crash the
+  process](/generators/dart/#callback-crashes).
 - **"the binding doesn't implement callback method ..."** The consumer's
   bindings were generated before the method was added to the callback
   interface. Regenerate them.
@@ -238,7 +241,7 @@ the lock, then call out.
 A call without `throws` that fails anyway (a panic is `-2`, an argument the
 producer couldn't convert is `-3`) is a producer bug. The binding raises an
 unchecked error that names the code and the producer's message; Swift stops with
-`fatalError`, and Go panics (see [the trap
+`fatalError`, and Go panics, or returns the error from an async function (see [the trap
 policy](/guides/errors-and-memory/#the-trap-policy)). Fix the bug the message
 describes. A function that can legitimately fail should return a `Result` so its
 failures are catchable.
@@ -267,9 +270,9 @@ Awaiting a Tokio timer or socket there is worse: it panics, which
 ### Cancelling doesn't stop the work
 
 Cancelling drops the future at its next suspension point, so a future that
-never suspends runs to completion and its result wins. Split long
-synchronous work with suspension points, or poll `cancel.is_cancelled()` in
-the loop.
+never suspends runs to completion. Most bindings then return its result, but
+Python and Kotlin still raise their cancellation error. Split long synchronous
+work with suspension points, or poll `cancel.is_cancelled()` in the loop.
 
 ## Finding leaks
 

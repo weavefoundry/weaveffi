@@ -50,7 +50,7 @@ The generator pages share these terms:
 - **Value buffer**: the [serialized form](/reference/value-buffers/) of a
   record, a rich enum, or any other list, map, or optional that has no direct C
   value.
-- **Stem**: the name every target derives from a composite type's shape for its
+- **Stem**: the name most targets derive from a composite type's shape for its
   encoder and decoder, such as `list_Entry` for `[Entry]` and `map_string_i64`
   for `{string: i64}`.
 - **Vtable**: the table of function pointers through which the library calls an
@@ -105,10 +105,12 @@ Notes that apply across targets:
 - **Traps.** A non-zero code from a callable that declares no errors is a
   [trap](/guides/errors-and-memory/#the-trap-policy).
 - **Callbacks.** The producer may call a callback method from any thread
-  (except Dart's value-returning methods). An implementation that raises a code
+  (except Dart's value-returning methods; Dart callbacks also [need Dart 3.10
+  through 3.13](/generators/dart/#configuration)). An implementation that raises a code
   of the method's own domain reports it with its fields; any other failure is
   reported as `-1` with its message, or as `-4` from a method that declares no
-  errors. The implementation owns any object passed to it. Each binding sets
+  errors. (In Go, a panic is always `-4`; in Dart, a void method's exception never
+  reaches the library.) The implementation owns any object passed to it. Each binding sets
   its vtable's `size`, so a library that gained callback methods still accepts
   it.
 - **Async.** A cancelled call raises the language's cancellation error. Go
@@ -150,7 +152,8 @@ generated package, asserts concrete results, and checks that every
 
 The C lanes also implement a producer by hand (`c-producer-exports`) and check
 that it exports every symbol the header requires. The `c-examples` lane builds
-and calls the three [C and C++ producers these docs show](/samples/#examples).
+and calls the three [C and C++ producers these docs show](/samples/#examples), and
+runs Getting Started's C consumer, `main.c`.
 
 Run every lane, one language, or a language and a single lane:
 

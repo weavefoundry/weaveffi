@@ -14,8 +14,9 @@ What you get, in every language:
 
 - **Real objects.** Interfaces become classes backed by a reference-counted
   native object, released deterministically (`close()`, `Dispose()`,
-  `deinit`, RAII) with a garbage-collector backstop, and safe to close while
-  another thread is mid-call.
+  `deinit`, RAII), with a backstop in languages that have a garbage collector.
+  Except in C and C++, an object is safe to close while another thread is
+  mid-call.
 - **Typed errors.** An error domain becomes an exception hierarchy, a Swift
   error enum, or a Go error type the consumer can match on, and a domain
   can gain codes without breaking deployed bindings.
@@ -25,8 +26,10 @@ What you get, in every language:
   cancellation) cancels the native work.
 - **Callbacks.** A callback interface becomes a protocol, interface, or
   abstract class the consumer implements and the library calls from any
-  thread.
-- **Load-time safety.** Each generated package checks the library's ABI
+  thread. (Dart has [limits](docs/src/content/docs/generators/dart.md#callback-interfaces):
+  callbacks need Dart 3.10 through 3.13, and a method that returns a value runs
+  only on the thread that passed it in.)
+- **Load-time safety.** Each generated package except C's checks the library's ABI
   revision and the contract of every declaration before the first call, so
   a stale binding fails with an error naming the declaration that changed
   instead of corrupting memory.
@@ -235,7 +238,7 @@ Commands that build a Rust producer take `--profile <name>` (`dev` for
 `--all-features`, and `--no-default-features`, which reach every build,
 including the one the API is read from. `build` and `package` skip, with a
 warning, an artifact whose external tool (a C compiler, Xcode, the .NET SDK)
-is missing, and fail on it only with `--strict`.
+is missing. They fail only if nothing could be built, or with `--strict`.
 
 With a `[project]` table in `weaveffi.toml`, every command works without
 arguments from anywhere in the project:
@@ -287,7 +290,8 @@ WeaveFFI is pre-1.0: the IDL schema is `0.13.0` and the C ABI is revision 6,
 and either may still change in a minor release. Revision 6 is designed to be
 extended additively (new declarations, new callback methods, and new error
 codes don't need a new revision), and every binding checks the revision and
-each declaration's contract when it loads the library. See [Stability and
+each declaration's contract before the first call (in C, you call the check
+yourself). See [Stability and
 Versioning](docs/src/content/docs/stability.md) for the policy and the
 [Roadmap](docs/src/content/docs/roadmap.md) for what's next.
 

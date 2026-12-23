@@ -226,7 +226,8 @@ either way.
 
 Each type that crosses inside a value buffer has one encoder and one decoder,
 shared by every use of that type. A composite's are named after the type's
-shape, in the spelling every target uses:
+shape, in [the spelling most targets
+share](/reference/value-buffers/#what-generators-emit):
 
 ```go
 func wvWrite_map_string_Store(w *wvWriter, v map[string]*Store) {

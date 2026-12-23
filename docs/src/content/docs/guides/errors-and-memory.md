@@ -335,7 +335,7 @@ success), released with `{p}_error_free`, which also frees the box.
 |------|---------|
 | `0` | success |
 | `> 0` | a code of the [error domain](/reference/idl/#error-domains) the callable throws |
-| `-1` | untyped: the failure of a `throws: any` callable, or an async call the executor couldn't start |
+| `-1` | untyped: the failure of a `throws: any` callable, an async call the executor couldn't start, or, on `wasm32`, an async function that suspended with no executor |
 | `-2` | the producer panicked; the message carries the panic text |
 | `-3` | marshalling failure: the runtime couldn't accept a value (see [the list below](#marshalling-failures)) |
 | `-4` | a consumer's callback-interface implementation failed, doesn't implement the method called, or was called off its thread; the message is the consumer's or names the method |

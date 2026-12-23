@@ -308,7 +308,7 @@ static inline void kitchen_sink_Item_free(kitchen_sink_Item* v);
   borrows your own memory.
 
 A list, map, or optional codec is named `{p}_buf_{stem}`, where the stem spells
-out the type's shape the same way in every target: `{p}_buf_list_string`,
+out the type's shape the same way in every target that names its codecs: `{p}_buf_list_string`,
 `{p}_buf_opt_Item`, `{p}_buf_map_string_list_i64`. An optional's `_write` takes
 the nullable pointer itself.
 

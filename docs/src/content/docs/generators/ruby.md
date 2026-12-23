@@ -325,7 +325,7 @@ Kvstore::Error` catches them too. `NativeBugError` marks a bug in the library
 rather than an outcome to handle: a panic, an argument it couldn't accept, or a
 callback failure that a call with no `throws` let through. Its message names
 the code and the library's message, as in `native call failed with code -2:
-{the panic message}`. A malformed value from the library raises it with code
+producer panicked: {the panic message}`. A malformed value from the library raises it with code
 `-3`.
 
 An error code's class can be raised from a callback implementation; its

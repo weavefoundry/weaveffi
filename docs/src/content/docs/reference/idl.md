@@ -371,11 +371,10 @@ but the vtable's own fields already use them ([issue
 
 A method may declare `throws` like any callable. With `throws: BookError`,
 the consumer's implementation may fail with one of the domain's codes and
-that code's fields, and the producer receives the typed error. With
-`throws: any`, its failure reaches the producer as an untyped error with its
-message. A failure of a method without `throws`, or a code the domain doesn't
-declare, reaches the producer as the
-[runtime code](/reference/abi/#errors) `-4`.
+that code's fields, and the producer receives the typed error. Every other
+failure (from a method that declares `throws: any` or nothing, or a code the
+domain doesn't declare) reaches the producer as the [runtime
+code](/reference/abi/#errors) `-4`, with the consumer's message.
 
 Appending a method to a callback interface doesn't break a deployed binding,
 because each method has its own contract function and

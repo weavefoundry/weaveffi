@@ -333,7 +333,7 @@ call a library from any language that speaks C.
 
 <CardGrid>
   <Card title="Real reference-counted objects" icon="puzzle">
-    Interfaces become native classes over reference-counted objects (`Arc<T>` in Rust), with deterministic disposal (`close()`, `Dispose()`, `deinit`, RAII) and a garbage-collector backstop. Objects work in every position: inside records, optionals, lists, maps, iterators, and async results.
+    Interfaces become native classes over reference-counted objects (`Arc<T>` in Rust), with deterministic disposal (`close()`, `Dispose()`, `deinit`, RAII) and a backstop in languages that have a garbage collector. Objects work in every position: inside records, optionals, lists, maps, iterators, and async results.
   </Card>
   <Card title="Open, typed error domains" icon="warning">
     Error domains become native exception hierarchies, Swift `Error` enums, or Go error types, with structured payload fields. Domains are open: adding an error code never breaks a deployed binding, which reports an unknown code as the domain's base error.
@@ -342,7 +342,7 @@ call a library from any language that speaks C.
     Async functions become Swift `async` functions, Kotlin `suspend` functions, JavaScript promises, Python awaitables, .NET tasks, and C++ and Dart futures, and Go calls take a `context.Context`. Cancelling through the language's own idiom (a Swift `Task`, a coroutine, an `AbortSignal`, a `CancellationToken`) cancels the native call.
   </Card>
   <Card title="Callback interfaces" icon="random">
-    Declare a callback interface once and consumers implement it as a protocol, interface, or abstract class. Your library can retain the implementation and call it from any thread (Dart's value-returning methods excepted), with typed returns and typed errors flowing back to the producer.
+    Declare a callback interface once and consumers implement it as a protocol, interface, or abstract class. Your library can retain the implementation and call it from any thread (Dart has [some limits](/generators/dart/#callback-interfaces)), with typed returns and typed errors flowing back to the producer.
   </Card>
   <Card title="Bindings that refuse to drift" icon="approve-check-circle">
     Every declaration exports a contract hash that the bindings check, along with the ABI revision, when they load the library. Stale bindings fail loudly, naming the declaration that changed, instead of misreading memory, while a library that only added declarations, error codes, or callback methods keeps loading.

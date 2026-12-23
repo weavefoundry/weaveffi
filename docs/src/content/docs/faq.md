@@ -176,7 +176,8 @@ the git tag). See [Packaging](/guides/packaging/).
 
 The producer reference-counts it. Each wrapper holds one strong reference and
 releases it through the language's disposal idiom (`close()`, `Dispose()`,
-`deinit`, a destructor), with a garbage-collector backstop; the object is freed
+`deinit`, a destructor), with a backstop in languages that have a garbage
+collector; the object is freed
 when the last reference anywhere goes. Whoever receives an object from the
 producer (as a return, an async result, an iterator element, or a callback
 argument) owns one reference to it; an object passed to the producer is only
