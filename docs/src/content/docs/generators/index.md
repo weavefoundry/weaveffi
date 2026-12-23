@@ -113,7 +113,7 @@ The generator pages share these terms:
   implementation of a [callback
   interface](/reference/abi/#callback-interfaces). It travels with a context
   pointer that identifies the implementation.
-- **`kitchen_sink`**: a [test fixture](/architecture/#testing) that uses every IDL
-  feature. Code on these pages comes from it or from the `calculator`,
+- **`kitchen_sink`**: a [test fixture](/architecture/#testing) that uses nearly every
+  IDL feature. Code on these pages comes from it or from the `calculator`,
   `codec`, and `kvstore` [samples](/samples/). Generated code is wrapped to fit,
   so the line breaks in your files differ.

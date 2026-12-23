@@ -412,11 +412,10 @@ impl<'a> BufferReader<'a> {
 
     /// Read a collection's element count (a `u32`).
     ///
-    /// Unlike [`read_len`](Self::read_len) this doesn't bound the count by
-    /// the bytes remaining: an element's encoding can be empty (a record with
-    /// no fields), so a large count is legitimate. Decoders bound their
-    /// preallocation by [`remaining`](Self::remaining) instead, and a hostile
-    /// count fails as soon as the elements run out.
+    /// Unlike [`read_len`](Self::read_len), this doesn't check the count
+    /// against the bytes remaining. Decoders bound their preallocation by
+    /// [`remaining`](Self::remaining) instead, and a hostile count fails as
+    /// soon as the elements run out.
     ///
     /// # Errors
     ///

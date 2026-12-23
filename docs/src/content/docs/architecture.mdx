@@ -190,8 +190,8 @@ needs no `unsafe` of its own.
   `SymbolOwner`, and validation rejects duplicates and reserved families
   (`SymbolCollision`).
 - **One naming rule for error types.** `weaveffi_model::errors::type_name`
-  turns a domain or code name into a target's type name (`KitchenErrors` plus
-  `Error` is `KitchenError`), and every target uses it.
+  turns a domain name into a target's type name (`KitchenErrors` plus
+  `Error` is `KitchenError`), and every target uses it. Most use it for codes too.
 - **Fixed runtime code is real source.** A target's codec, error base types,
   and loader live as source files under `targets/<t>/runtime/`, included with
   `include_str!` and filled in with `{{PLACEHOLDER}}` substitution, so they
@@ -408,7 +408,7 @@ usually has to pass all of them.
 
 There are six fixtures:
 
-- `kitchen_sink`: every feature, including optional scalars and typed arrays in
+- `kitchen_sink`: most features, including optional scalars and typed arrays in
   every position, several error domains, and `throws: any`;
 - `edge_cases`: reserved words, deep nesting, and objects and callbacks in
   every legal position;
@@ -453,7 +453,7 @@ generated package, asserts concrete results, and checks that every
   vectors, decodes it, passes it back to `check_vector`, and echoes each
   primitive through a matching `echo_*` function, which passes it without a
   value buffer. It then checks a few vectors built from literals.
-- **kvstore**: every feature, including callbacks implemented in the
+- **kvstore**: nearly every feature, including callbacks implemented in the
   consumer's language, cancellation, and iterators.
 
 The C lanes also implement a producer by hand (`c-producer-exports`) and check

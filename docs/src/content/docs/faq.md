@@ -170,9 +170,9 @@ languages are on the [roadmap](/roadmap/#windows-lanes-for-every-language-planne
 Build it per platform and let `weaveffi package` bundle it into each
 ecosystem's package layout (npm platform packages, platform wheels, NuGet
 `runtimes/`, an XCFramework, and so on), then publish with each ecosystem's own
-tools. Generated manifests take their name and version from `[package]`, and a
-target's `name` option overrides the name (Go and SwiftPM take the version from
-the git tag). See [Packaging](/guides/packaging/).
+tools. Generated manifests take their name and version from `[package]`, or from a
+Rust crate's `Cargo.toml` where `[package]` doesn't set them. A target's `name` option
+overrides the name, and Go and SwiftPM take the version from the git tag. See [Packaging](/guides/packaging/).
 
 ## Who owns an object, and when is it freed?
 

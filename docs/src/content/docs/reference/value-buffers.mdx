@@ -91,6 +91,7 @@ The Rust runtime rejects a buffer that:
 - holds invalid UTF-8 in a string;
 - declares a string or byte length larger than the bytes remaining;
 - holds an enum value or rich-enum tag that isn't declared;
+- holds a zero object token where an object is required;
 - repeats a key in a map;
 - has bytes left over after the complete value.
 
@@ -103,7 +104,8 @@ producer never writes what they catch:
   and Ruby;
 - an undeclared C-style enum value passes through in C, C++, .NET, Go, Node.js,
   WebAssembly, and Ruby;
-- C++ doesn't validate UTF-8.
+- C++ doesn't validate UTF-8;
+- Dart, Node.js, and WebAssembly accept a zero object token.
 
 Most decoders don't check a collection count against the bytes remaining. They
 cap how much they preallocate from it instead, so a hostile count fails when
@@ -116,8 +118,8 @@ the stack](/reference/idl/#type-positions).
 A malformed buffer is a contract violation between two sides generated from
 one definition, so it's never a domain error. The Rust runtime and most bindings
 report it as the marshalling code `-3`. Swift stops the process, Go panics (an async
-call returns the error), Dart throws a `StateError` or a `FormatException`, and the C
-helpers return `false`.
+call returns the error), Dart throws a `StateError`, a `FormatException`, or an
+`ArgumentError`, and the C helpers return `false`.
 
 ## Objects
 

@@ -108,6 +108,8 @@ and compares with the committed directory without writing anything:
 
 ```yaml
 - name: Bindings are up to date
+  env:
+    WEAVEFFI_VERSION: "{{version}}"   # the version of `weaveffi` in Cargo.toml
   run: |
     cargo install weaveffi-cli --locked --version "=${WEAVEFFI_VERSION}"
     weaveffi validate --warn
