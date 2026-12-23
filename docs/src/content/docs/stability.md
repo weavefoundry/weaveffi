@@ -44,19 +44,23 @@ Keep the CLI and the `weaveffi` crate on the same version, and change them toget
 3. If you have an IDL, set `version:` to the new schema version in every file.
 4. Run `weaveffi validate`, and fix what it reports until it passes. It reads
    [`weaveffi.toml`](/guides/config/) first, and then your [IDL](/reference/idl/) or your
-   crate's [attributes](/guides/producer-macro/). Expect one error at a time.
+   crate's [attributes](/guides/producer-macro/). Expect one error at a time. For a Rust
+   crate, then run `cargo test`, because `validate` doesn't compile your tests.
 5. If the output directory contains `.weaveffi-cache/`, which 0.25 and earlier wrote,
-   delete the whole output directory. Otherwise, old files stay behind and break the
-   Node.js and Kotlin packages ([issue 181](https://github.com/weavefoundry/weaveffi/issues/181)).
+   move any files of your own out, and then delete the whole output directory. Otherwise,
+   old files stay behind and break the Node.js and Kotlin packages ([issue
+   181](https://github.com/weavefoundry/weaveffi/issues/181)).
 6. Run `weaveffi generate`, and review the diff. Every file changes, because each one names
    the WeaveFFI version.
 7. If you wrote the producer by hand and the ABI revision changed, update it to match the
    new header: the [runtime functions](/reference/abi/#runtime-surface), the contract, and
    the names and signatures of your own functions. [Writing a Producer in C or
-   C++](/guides/c-producer/) shows each part.
+   C++](/guides/c-producer/) shows each part. For 0.26, the compiler won't catch two
+   changes: a function writes `out_err` on success too, and a list of numbers no longer
+   starts with a count.
 8. Rebuild and publish every package together. When the ABI revision changes, new
    bindings refuse an old library, and old bindings refuse a new one. Names in the
-   bindings may change too, so check whether your users have to edit their code.
+   bindings may change too, so tell your users what to edit.
 
 Packages you've already published keep working if they contain their library, as
 most do.
@@ -76,21 +80,35 @@ most do.
 | Methods in any `impl` of an interface | Add `#[weaveffi::export]` to every such `impl` |
 | `#[weaveffi::cancellable]` | Removed: the `CancelToken` parameter is enough |
 | `#[weaveffi::throws]` on a callback method | [Return the domain as the error](/guides/producer-macro/#callback-errors) |
-| Your own `Display` for an error enum | Delete it, or write `#[weaveffi::error(no_display)]` |
+| Your own `Display` or `Error` for an error enum, or thiserror's | Keep it with `#[weaveffi::error(no_display)]`, or delete it and [set each message](/guides/producer-macro/#error-domains) |
+| An error type that implements `ErrorReport` | Removed: return an [error domain](/guides/producer-macro/#error-domains) that implements `From<ForeignError>` |
 | **`weaveffi.toml`** | |
 | `[build] release` | `[build] profile`, which is `"release"` or `"dev"` |
 | `[generators.wasm] emscripten` | Removed: delete it |
+| `[generators.python] requires_python = ">=3.9"` | `">=3.10"`, or delete it |
+| `[generators.kotlin] min_sdk` below 24, or not set | `24`, for Android ([issue 179](https://github.com/weavefoundry/weaveffi/issues/179)) |
 | **CLI** | |
 | `weaveffi dev` | `weaveffi generate --dev` |
 | `weaveffi diff`, `weaveffi diff --check` | `weaveffi generate --diff`, `weaveffi generate --check` |
 | `weaveffi schema-version` | `weaveffi schema --version` |
 | `--release`, `--debug` | `--profile release`, `--profile dev` |
+| `build` and `package` fail if they can't build a platform | They skip it and exit `0`, so [add `--strict` in CI](/guides/packaging/#skipped-platforms-and-tools) |
 
 **Tag every `impl` block.** If one block of an interface has the attribute and another
 doesn't, the second one's methods disappear from the bindings, and nothing warns you
 ([issue 183](https://github.com/weavefoundry/weaveffi/issues/183)).
 
-C names no longer include the module: `kvstore_kv_Store_open` is now `kvstore_Store_open`.
+**Your users have to edit their code too**, because the bindings no longer have modules.
+For a library `kvstore` whose module was `kv`:
+
+| Language | In 0.25 | In 0.26 |
+|---|---|---|
+| C | `kvstore_kv_open_store` | `kvstore_open_store` |
+| Node.js, WebAssembly | `kv.openStore` | `openStore` |
+| Swift | `Kv.openStore` | `openStore` |
+| Kotlin | `Kv.openStore` | `Kvstore.openStore` |
+| .NET | `Kv.OpenStore` | `KvstoreLibrary.OpenStore` |
+| Python error codes | `KeyNotFound` | `KeyNotFoundError` |
 
 To upgrade from 0.24 or earlier, first apply the notes in [0.25's copy of this
 page](https://github.com/weavefoundry/weaveffi/blob/v0.25.0/docs/src/stability.md).
