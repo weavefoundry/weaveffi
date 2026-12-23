@@ -44,6 +44,13 @@ through a protected binary (`/bin/sh`, `/usr/bin/env`, the system
 `python3`), so prefer an rpath set at link time
 (`-Wl,-rpath,/path/to/lib`) over that variable.
 
+### "version `GLIBC_2.x' not found"
+
+The library was linked on a newer Linux distribution than this one. Build it on
+the oldest distribution you support, or use a newer one here (see
+[Platforms](/guides/packaging/#platforms)). A library built for glibc usually
+doesn't load on Alpine either, because Alpine uses musl.
+
 ### "... changed since these bindings were generated" or "... is missing from the library"
 
 Before the first call, every binding checks the contract of each declaration it

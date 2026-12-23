@@ -90,7 +90,8 @@ The tree builds with Gradle as is (no wrapper is generated), and
 Put the native library where the flavor looks for it:
 
 - **Android.** For each ABI, add `src/main/jniLibs/<abi>/libkvstore.so`, and
-  the AAR packages it.
+  the AAR packages it. `weaveffi package` fills in `arm64-v8a` and `x86_64`
+  only (see [Platforms](/guides/packaging/#platforms)).
 - **JVM.** Put the library for each desktop platform under
   `src/main/resources/<os>-<arch>/`, the classpath prefix JNA looks in
   (`darwin-aarch64`, `darwin-x86-64`, `linux-x86-64`, `linux-aarch64`,

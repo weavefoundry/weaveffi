@@ -137,6 +137,32 @@ a note.
 | `android-x64` | `x86_64-linux-android` | `kotlin` (and `c`) |
 | `wasm32` | `wasm32-unknown-unknown` | `wasm` (and `c`) |
 
+**Platforms without an id.** Any other name is an error. In particular, there's
+no id for 32-bit Android, Windows on ARM64, or a Linux distribution that uses
+musl, such as Alpine. For one of those, build the library with Cargo and put it
+where the target's bindings look for it, which its page under
+[Generators](/generators/) describes. WeaveFFI doesn't test these platforms.
+
+**32-bit Android phones.** Installing your app on one can succeed, because JNA
+ships its own library for every ABI, and the first call then fails to load
+yours. To keep the app off those phones, set the ABIs you ship in the app's
+`build.gradle.kts`:
+
+```kotlin
+android {
+    defaultConfig {
+        ndk { abiFilters += listOf("arm64-v8a", "x86_64") }
+    }
+}
+```
+
+**The oldest Linux you support.** A Linux library needs a glibc at least as new
+as the newest version its symbols ask for, which depends on the machine that
+links it. `package` reads that version from the library and puts it in the
+wheel's tag (`manylinux_2_17` at the oldest), so `pip` refuses a wheel the
+system is too old for. The other targets find out only when the library fails to
+load. To support older distributions, build on an old one.
+
 ## Swift and the XCFramework
 
 `package` combines the Apple static libraries into `C{Module}.xcframework`,
@@ -264,3 +290,8 @@ jobs:
 The Linux runner finds the NDK through `ANDROID_NDK_HOME` (or the SDK
 preinstalled on GitHub's images). A platform you can't build can be dropped
 from the matrix; every target packages whatever subset is present.
+
+GitHub's newest Ubuntu image has a recent glibc, so the libraries it links may
+not load on older distributions. To support those, run the Linux builds in a
+container of the oldest one, with the job's `container` key (see
+[Platforms](#platforms)).
