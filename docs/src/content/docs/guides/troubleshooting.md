@@ -91,9 +91,10 @@ load on Alpine either, because Alpine uses musl.
 Before the first call, every binding except C's checks the contract of each
 declaration it was generated with, and the failure names the declaration that
 differs. In Swift it stops the process, and in Go it panics, unless you call the
-[check function](/guides/errors-and-memory/#load-time-checks) first. A C program calls [`{p}_contract_check()`](/generators/c/) itself. In
-C, C++, Swift, and Go, which link the library, a missing declaration is an
-undefined-symbol error from the linker instead.
+[check function](/guides/errors-and-memory/#load-time-checks) first. A C program
+calls [`{p}_contract_check()`](/generators/c/) itself. In C, C++, Swift, and Go,
+which link the library, a missing declaration is an undefined-symbol error from the
+linker or the system's loader instead.
 
 The library was built from a different API, or with different Cargo features,
 than the one the bindings were generated from:

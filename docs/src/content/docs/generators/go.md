@@ -356,7 +356,9 @@ ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 defer cancel()
 removed, err := store.Compact(ctx, 60000)
 if errors.Is(err, context.DeadlineExceeded) {
-	// The native call was cancelled.
+	fmt.Println("the native call was cancelled")
+} else if err == nil {
+	fmt.Println("removed", removed)
 }
 ```
 

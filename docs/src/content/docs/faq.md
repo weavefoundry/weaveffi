@@ -117,7 +117,9 @@ hash. What a mismatch looks like depends on the target:
   Started](/getting-started/#call-it-from-c) shows.
 
 C, C++, Swift, and Go link the library when the consumer builds, so in those
-languages a declaration that's missing altogether fails to link instead.
+languages a declaration that's missing altogether is an undefined-symbol error
+instead, from the linker or, in a program that's already built, from the system's
+loader.
 
 The hashes cover declaration names, types, and flags, but not parameter or
 field names, documentation, or declaration order. So editing doc comments or

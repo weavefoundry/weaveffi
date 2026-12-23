@@ -71,9 +71,13 @@ If someone gave you a package, see [Using a
 Package](/guides/using-a-package/#install-it) for how to install it.
 
 The package builds as is with SwiftPM 5.9 or later, in the Swift 5 language
-mode. The sources also compile without warnings in the Swift 6 language mode,
-with complete concurrency checking. Depend on the package by path or from a
-repository, and tell the linker where `libkvstore` lives:
+mode, and an app in the Swift 6 language mode can use it. Don't compile the
+sources themselves in the Swift 6 mode if the API has callback interfaces: the
+process crashes when the library calls one ([issue
+132](https://github.com/weavefoundry/weaveffi/issues/132)).
+
+Depend on the package by path or from a repository, and tell the linker where
+`libkvstore` lives:
 
 ```swift
 dependencies: [.package(path: "bindings/swift")],
@@ -514,4 +518,5 @@ See [Packaging](/guides/packaging/#swift-and-the-xcframework).
   only while no type in scope shares the module's name.
 - The manifest stays at `swift-tools-version:5.9` for Xcode 15 users, so
   SwiftPM compiles the package in the Swift 5 language mode even under a
-  Swift 6 toolchain.
+  Swift 6 toolchain. Raising the tools version makes callbacks crash ([issue
+  132](https://github.com/weavefoundry/weaveffi/issues/132)).

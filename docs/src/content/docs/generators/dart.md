@@ -236,7 +236,7 @@ try {
 } on KeyNotFoundException catch (e) {
   // 1001: key not found: missing (missing)
   print('${e.code}: ${e.message} (${e.key})');
-} on KvException catch (e) {
+} on KvException {
   // any other KvError code, including ones these bindings don't know
 }
 ```
@@ -305,7 +305,7 @@ it in a table until the producer releases it, so you don't need to hold another
 reference. An optional callback parameter (`Policy?`) takes `null` for none.
 
 ```dart
-class AdmitAll implements Policy {
+class NoSecrets implements Policy {
   @override
   int? ttlFor(String key, int? requested) => requested;
 
@@ -321,7 +321,7 @@ class AdmitAll implements Policy {
   Store route(String key, Store home) => home;
 }
 
-store.setPolicy(AdmitAll());
+store.setPolicy(NoSecrets());
 // ...
 store.setPolicy(null);  // before dispose(): see "Callback crashes"
 store.dispose();

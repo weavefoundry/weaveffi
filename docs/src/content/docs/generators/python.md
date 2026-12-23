@@ -369,7 +369,8 @@ class EmptyLoader(kvstore.Loader):
     def load(self, key: str) -> bytes:
         raise kvstore.KeyNotFoundError(key=key)
 
-entry = store.get_or_load("settings", EmptyLoader())   # None: no loader has it
+
+entry = store.get_or_load("settings", EmptyLoader())  # None: no loader has it
 ```
 
 The producer may call any method from any thread, so an implementation must be
@@ -433,7 +434,7 @@ for key in store.keys(None):
     print(key)
 
 with store.keys("user.") as keys:
-    first = next(keys)   # the rest is released when the block ends
+    first = next(keys)  # the rest is released when the block ends
 ```
 
 ## Packaging
