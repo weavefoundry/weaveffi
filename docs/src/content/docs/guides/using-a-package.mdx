@@ -30,8 +30,8 @@ pip install kvstore-1.0.0-py3-none-macosx_11_0_arm64.whl
   </TabItem>
   <TabItem label="Node.js">
 
-Install the main package together with the one for your platform. npm also
-fetches [koffi](https://koffi.dev), which the package uses to call the library:
+You need Node.js 18 or later. Install the main package together with the one for
+your platform. npm also fetches [koffi](https://koffi.dev), which the package uses to call the library:
 
 ```bash
 npm install ./kvstore-1.0.0.tgz ./kvstore-darwin-arm64-1.0.0.tgz
@@ -40,11 +40,22 @@ npm install ./kvstore-1.0.0.tgz ./kvstore-darwin-arm64-1.0.0.tgz
   </TabItem>
   <TabItem label="Swift">
 
-Add the package's repository in Xcode, or to your `Package.swift`:
+If the package is in a repository, add that in Xcode, or to your `Package.swift`:
 
 ```swift
-dependencies: [.package(url: "https://example.com/kvstore-swift.git", from: "1.0.0")],
+dependencies: [
+    .package(url: "https://example.com/kvstore-swift.git", from: "1.0.0"),
+],
+targets: [
+    .executableTarget(
+        name: "App",
+        dependencies: [.product(name: "Kvstore", package: "kvstore-swift")]),
+]
 ```
+
+If you were given a folder and a file named `CKvstore.xcframework.zip`, unzip the
+file inside the folder. Then depend on the folder instead, with `.package(path:
+"../Kvstore")` and `package: "Kvstore"`.
 
   </TabItem>
   <TabItem label="Kotlin">
@@ -65,7 +76,7 @@ implementation("kvstore:kvstore:1.0.0")
   </TabItem>
   <TabItem label=".NET">
 
-Add the `.nupkg` from the folder that holds it:
+You need .NET 8 or later. Add the `.nupkg` from the folder that holds it:
 
 ```bash
 dotnet add package Kvstore --source /path/to/folder
@@ -76,8 +87,9 @@ If other people build your app, list the folder in its `nuget.config` too.
   </TabItem>
   <TabItem label="Go">
 
-You need a C compiler, because the package uses cgo. Point your module at the
-directory you were given:
+You need Go 1.24 or later and a C compiler, because the package uses cgo. Point
+your module at the directory you were given. Its name is on the `module` line of
+the package's `go.mod`:
 
 ```bash
 go mod edit -replace kvstore=../kvstore
@@ -96,7 +108,10 @@ gem install ./kvstore-1.0.0-arm64-darwin.gem
   </TabItem>
   <TabItem label="Dart">
 
-Add the directory you were given to `pubspec.yaml`, and run `dart pub get`:
+You need Dart 3.10 or later. If the package takes [callback
+objects](#use-callbacks), you also need a version before 3.14 ([issue
+67](https://github.com/weavefoundry/weaveffi/issues/67)). Add the directory you
+were given to `pubspec.yaml`, and run `dart pub get`:
 
 ```yaml
 dependencies:
@@ -107,14 +122,15 @@ dependencies:
   </TabItem>
   <TabItem label="C++">
 
-Unpack the archive inside your CMake project (3.15 or later):
+You need C++17 and CMake 3.15 or later. Unpack the archive inside your project:
 
 ```cmake
 add_subdirectory(kvstore-1.0.0)
 target_link_libraries(app PRIVATE kvstore::cpp)
 ```
 
-For the C archive, link `kvstore::kvstore` instead.
+For the C archive, link `kvstore::kvstore` instead. To ship your program, see
+[where the library goes](/generators/cpp/#ship-the-library-with-your-program).
 
   </TabItem>
   <TabItem label="WebAssembly">
@@ -128,9 +144,10 @@ Before you call anything else, await the package's `init()`.
   </TabItem>
 </Tabs>
 
-A package contains the library only for the platforms its author built. If your
-installer finds nothing for your platform (pip, for example, says that the wheel
-"is not a supported wheel on this platform"), ask the author to add it.
+A package contains the library only for the platforms its author built. If yours
+is missing, ask the author to add it. You might find out from the installer (pip
+says that the wheel "is not a supported wheel on this platform") or, in Go, C,
+and C++, from a build that can't find the library.
 
 ## Learn your language's conventions
 
@@ -153,8 +170,9 @@ In [C](/generators/c/), you check an error code after each call and free what
 you're given yourself. [Errors and Memory](/guides/errors-and-memory/) has the
 rules.
 
-If you forget to release an object, the garbage collector does it eventually.
-Release it yourself when the timing matters, such as when it holds a file open.
+In languages with a garbage collector, an object you forget to release is
+released eventually. Release it yourself when the timing matters, such as when it
+holds a file open.
 
 ## Catch errors
 
@@ -162,18 +180,28 @@ Most functions that can fail say so in their documentation, and throw an error
 type of the library's own. Its fields and message come from the library. Catch
 the specific error you can handle, and let a broader one catch the rest: a newer
 version of the library may add errors that your package doesn't have a class for.
+In Swift, a `for` loop over a sequence that fails partway just ends, so check the
+sequence's `error` property afterward.
 
-Every error has a code. A positive code is one of the library's own errors, and
-a negative one [comes from the runtime](/guides/errors-and-memory/#error-codes).
-Code `-2` means that the library *panicked*: it hit a bug and stopped that call.
+Every error that the library reports has a code. A positive code is one of the
+library's own errors, and a negative one [comes from the
+runtime](/guides/errors-and-memory/#error-codes). Code `-2` means that the
+library *panicked*: it hit a bug and stopped that call.
 
 ### "producer panicked"
 
-This message is a bug in the library, not in your app. The call failed, but your
-process keeps running and you can call the library again. An object that was
-being changed at that moment may be left half changed, so create a new one if
-you can. (The exceptions are Swift, where a function that isn't marked `throws`
-stops the process, and WebAssembly, where the module can't be used again.)
+This message means there's a bug in the library, which WeaveFFI calls the
+*producer*, and not in your app. In most languages, the call fails, but your
+process keeps running and you can call the library again. An object that was being
+changed at that moment may be left half changed, so create a new one if you can.
+
+Three languages differ:
+
+- **Swift.** If the function isn't marked `throws`, the process stops.
+- **Go.** If the function doesn't return an `error`, it panics with an `*Error`,
+  which ends the program unless you `recover`.
+- **WebAssembly.** The message is `the native library trapped` instead, and every
+  later call fails too. Reload the page or restart the process.
 
 A function that declares errors reports a panic as the type in the last column of
 the table above. A function that declares none reports it as a separate type:
@@ -182,32 +210,52 @@ the table above. A function that declares none reports it as a separate type:
   `NativeError` in Dart, which a `catch` for the table's type misses;
 - `InternalError` in C++ and `NativeBugError` in Ruby, which are subclasses of
   the table's type, so it catches them too;
-- `KvstoreError`, the same type, in Node.js and WebAssembly;
-- a Go panic, whose value is an `*Error`.
+- `KvstoreError`, the same type, in Node.js and WebAssembly.
 
 Send the library's author:
 
 - the full text of the error;
 - the line that starts with `thread` and contains `panicked at`, which a library
-  written in Rust prints on standard error with the source file and line;
-- the stack trace you get by setting `RUST_BACKTRACE=1` and running again.
+  written in Rust prints in the terminal or your IDE's console with the source
+  file and line (WebAssembly prints none);
+- the stack trace that's printed when you set the environment variable
+  `RUST_BACKTRACE=1` and run your app again.
 
 ## Use it from several threads
 
 You can share an object between threads and call it from any of them, unless the
-library's documentation says otherwise. Don't share an iterator: loop over it in
-one thread at a time.
+library's documentation says otherwise. There are a few limits:
 
-**Callbacks can arrive on any thread.** When you pass the library an object of
-yours to call, it may call it from a thread of its own. Make that object safe to
-use from several threads, and move to your main thread or event loop before you
-touch anything that belongs there:
+- Don't share an iterator. Loop over it in one thread at a time.
+- In Dart, Node.js, and WebAssembly, an object stays in the isolate or worker that
+  created it.
+- In C and C++, don't release an object, or assign to its variable, while another
+  thread is using it.
+
+**Results of async calls arrive where you'd expect** in most languages: in your
+event loop, coroutine, or task. In Go and Ruby, an async function blocks the
+goroutine or thread that called it, and in C++, `get()` on the `std::future` you
+receive does. Call it from a thread of your own to keep working in the meantime.
+In C, your completion function runs on any thread, as a callback does.
+
+**Cancelling an async call** stops the library's work only if the library's author
+made that function cancellable. Your language's page shows how to cancel.
+
+## Use callbacks
+
+Some libraries take an object that you write, and call its methods to ask you
+something or to tell you that something changed. Those methods are *callbacks*.
+
+**Callbacks can arrive on any thread.** The library may call your object from a
+thread of its own. Make the object safe to use from several threads, and move to
+your main thread or event loop before you touch anything that belongs there:
 
 - In Python, use `loop.call_soon_threadsafe`.
 - In Swift, start a `Task { @MainActor in ... }`, or use
   `DispatchQueue.main.async`.
 - In Kotlin, launch on `Dispatchers.Main`.
 - In .NET, post to your `SynchronizationContext` or dispatcher.
+- In Go, Ruby, C, and C++, hand the work to a thread or queue of your own.
 - In Node.js, WebAssembly, and Dart, your code already runs on the right thread.
 
 **Catch and log exceptions in your callbacks.** An exception that leaves a
@@ -215,10 +263,12 @@ callback goes to the library, which decides what to do with it. It may fail the
 call that led to the callback, or it may ignore the exception without printing
 anything.
 
-**Results of async calls need no such care.** They arrive wherever your language
-normally resumes: your event loop, coroutine, or task. In Go and Ruby, an async
-function blocks the goroutine or thread that called it, so start one of your own
-to keep working in the meantime.
+**Dart differs in two ways.** A method that returns nothing runs later, on your
+event loop, so an exception in it never reaches the library: it's an uncaught
+error, which ends a command-line program. A method that returns a value works only
+when the library calls it on the thread that passed it in, such as during a call
+of yours. From another thread, the library gets an error and your code doesn't
+run.
 
 ## When the library won't load
 
@@ -229,36 +279,42 @@ into your app.
 
 | What you see | Language |
 |---|---|
-| `cannot load the kvstore native library` | Python |
+| `cannot load the kvstore native library` (or `the bundled kvstore ...`) | Python |
 | `the native library libkvstore.dylib was not found` | Node.js |
+| `no such file or directory` or `failed to fetch`, naming `kvstore.wasm` | WebAssembly |
 | `could not load the kvstore library` | Ruby |
-| `can't load the kvstore library` | Kotlin |
+| `can't load the kvstore library`, then `NoClassDefFoundError` on later calls | Kotlin |
 | `couldn't find the kvstore native library` | .NET |
-| `can't open 'libkvstore.so'` | Dart |
+| `the native library 'kvstore' isn't loaded` | Dart on macOS |
+| `can't open 'libkvstore.so'` | Dart on Linux |
 | `Library not loaded: @rpath/libkvstore.dylib` | Go, C, and C++ on macOS |
 | `error while loading shared libraries` | Go, C, and C++ on Linux |
 
-These all mean that the library isn't where the package looked:
+These all mean that the package couldn't find the library, or found a file that
+doesn't work on this computer, such as one built for another processor. The rest
+of the message often says which.
 
 1. **Check that the package includes your platform.** The file's name or the
    package's README says which platforms it's for.
 2. **Point to the library yourself** if you have the file. Set an environment
    variable named after the library, such as `KVSTORE_LIBRARY`, to its full path.
    (C, C++, Swift, and Go don't read this variable.)
-3. **Ship the library with your app.** A compiled Go, C, or C++ program doesn't
-   contain it, so copy the file along with the program. See your language's page
-   for where it goes.
+3. **Ship the library with your app.** A compiled Go, C, C++, or Dart program
+   doesn't contain it, so copy the file along with the program. The
+   [Go](/generators/go/#packaging), [C and
+   C++](/generators/cpp/#ship-the-library-with-your-program), and
+   [Dart](/generators/dart/#packaging) pages say where it goes.
 
-### "... changed since these bindings were generated"
+### "... changed since these bindings were generated" or "... is missing from the library"
 
-The package found a library, but from a different version. Install the package
-and the library from the same release, and unset the environment variable
-(`KVSTORE_LIBRARY`) if it names an old copy.
+The package's code (its *bindings*) found a library from a different version.
+Install the package and the library from the same release, and unset the
+environment variable (`KVSTORE_LIBRARY`) if it names an old copy.
 
 ### "build constraints exclude all Go files"
 
-Go is building without cgo, which it does when you cross-compile or have no C
-compiler. Install one, and set `CGO_ENABLED=1`.
+Go is building without cgo, which it does when you build for another platform or
+have no C compiler. Install one, and set `CGO_ENABLED=1`.
 
 [Troubleshooting](/guides/troubleshooting/) covers more messages, and is written
 for the library's author.

@@ -83,6 +83,29 @@ linker search path.
 Without CMake, add `cpp/` to the include path and link `-lkvstore`. Both
 headers can be included in one translation unit, in either order.
 
+### Ship the library with your program
+
+A program doesn't contain the library. One that CMake built runs on your own
+machine because CMake records the library's full path, but it fails on another
+computer. To ship it, put the library next to the program and tell the loader to
+look there:
+
+```cmake
+if(APPLE)
+  set_target_properties(app PROPERTIES INSTALL_RPATH "@executable_path")
+elseif(UNIX)
+  set_target_properties(app PROPERTIES INSTALL_RPATH "$ORIGIN")
+endif()
+install(TARGETS app DESTINATION .)
+install(FILES $<TARGET_FILE:kvstore> DESTINATION .)
+```
+
+`cmake --install build --prefix out` then writes both files to `out/`. This works
+for the archives `weaveffi package` writes, for C and C++ alike, because each
+defines a `kvstore` target for its bundled library. Without CMake, link with
+`-Wl,-rpath,@executable_path` on macOS or `-Wl,-rpath,'$ORIGIN'` on Linux. Windows
+has no rpath, but it looks for the DLL next to the program.
+
 ## Load-time checks
 
 `check_library()` verifies that the linked library matches the header: it must

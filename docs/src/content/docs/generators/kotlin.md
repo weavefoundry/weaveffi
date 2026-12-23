@@ -330,6 +330,10 @@ the producer completes the call with code `-5`. Completions arrive on producer
 threads, which JNA attaches to the JVM for the call. The token is destroyed
 once the call completes.
 
+Cancelling a coroutine that awaits a function that isn't cancellable stops the
+wait only: the coroutine resumes at once, and the native call runs to completion
+in the background and its result is dropped.
+
 ## Callback interfaces
 
 A callback interface is a plain Kotlin `interface`, or a `fun interface` when

@@ -106,7 +106,9 @@ finds it when the program starts (through an rpath, `LD_LIBRARY_PATH`,
 install name, so build a hand-written producer with `-install_name
 @rpath/lib{library}.dylib` if you want an rpath to find it. The `{P}_LIBRARY`
 variable that other targets honor doesn't apply; a C program that wants it calls
-`dlopen` itself.
+`dlopen` itself. To ship the library with your program, see
+[C++](/generators/cpp/#ship-the-library-with-your-program): the steps are the
+same.
 
 Every C identifier starts with the prefix (`kvstore_`, or `KVSTORE_` for
 macros), so any number of WeaveFFI libraries link into one program without
