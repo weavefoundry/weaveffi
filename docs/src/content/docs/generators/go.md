@@ -79,6 +79,9 @@ A package name that's a Go keyword gains a trailing underscore.
 
 ## Build and link
 
+If someone gave you a package, see [Using a
+Package](/guides/using-a-package/#install-it) for how to install it.
+
 The package uses cgo, so you need a C compiler. Go turns cgo off when you
 cross-compile or have no C compiler, and the build then fails with `build
 constraints exclude all Go files`; install a compiler and set `CGO_ENABLED=1`.

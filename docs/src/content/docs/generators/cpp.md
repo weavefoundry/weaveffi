@@ -62,6 +62,9 @@ Configuration](/guides/config/#generatorstarget)):
 
 ## Build and link
 
+If someone gave you a package, see [Using a
+Package](/guides/using-a-package/#install-it) for how to install it.
+
 Add the generated directory to a CMake build (3.14 or later) and link its
 `INTERFACE` target:
 

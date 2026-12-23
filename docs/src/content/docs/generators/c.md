@@ -90,6 +90,9 @@ Configuration](/guides/config/#generatorstarget)):
 
 ## Build and link
 
+If someone gave you a package, see [Using a
+Package](/guides/using-a-package/#install-it) for how to install it.
+
 Both headers are plain C11 that also compiles as C++. Point the compiler at
 the `c/` directory and link the producer's library:
 

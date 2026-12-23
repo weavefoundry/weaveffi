@@ -251,12 +251,13 @@ with their generation records (`bindings/.weaveffi/`) and gate CI on
 
 ## Documentation
 
-The docs site lives at <https://weaveffi.com/> (sources in [`docs/`](docs/)),
-including an [interactive Wasm playground](https://weaveffi.com/playground/),
-with each release's docs under `/v{major}.{minor}/` and the development
-head under `/dev/`: [Getting Started](docs/src/content/docs/getting-started.mdx), [the
-producer macros](docs/src/content/docs/guides/producer-macro.md), [producers in
-C](docs/src/content/docs/guides/c-producer.md), [errors and
+The docs site lives at <https://weaveffi.com/> (sources in [`docs/`](docs/)), including
+an [interactive Wasm playground](https://weaveffi.com/playground/), with each release's
+docs under `/v{major}.{minor}/` and the development head under `/dev/`: [Getting
+Started](docs/src/content/docs/getting-started.mdx), [Using a
+Package](docs/src/content/docs/guides/using-a-package.mdx) (for people who were given
+one), [the producer macros](docs/src/content/docs/guides/producer-macro.md), [producers
+in C](docs/src/content/docs/guides/c-producer.md), [errors and
 memory](docs/src/content/docs/guides/errors-and-memory.md), [async and
 cancellation](docs/src/content/docs/guides/async.mdx), the [CLI
 reference](docs/src/content/docs/reference/cli.md), the [IDL

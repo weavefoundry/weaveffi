@@ -65,6 +65,9 @@ Configuration](/guides/config/#generatorstarget)):
 
 ## Build and link
 
+If someone gave you a package, see [Using a
+Package](/guides/using-a-package/#install-it) for how to install it.
+
 The package builds as is with SwiftPM 5.9 or later, in the Swift 5 language
 mode. The sources also compile without warnings in the Swift 6 language mode,
 with complete concurrency checking. Depend on the package by path or from a

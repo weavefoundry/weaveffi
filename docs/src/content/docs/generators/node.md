@@ -66,6 +66,9 @@ Configuration](/guides/config/#generatorstarget)):
 
 ## Install and load
 
+If someone gave you a package, see [Using a
+Package](/guides/using-a-package/#install-it) for how to install it.
+
 The generated directory is a complete package. Install it like any other,
 and npm fetches koffi (which ships prebuilt binaries for every platform it
 supports):

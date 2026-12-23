@@ -77,6 +77,9 @@ declares one, stay on Dart 3.10 through 3.13, for example with `sdk = ">=3.10.0
 
 ## Install and load
 
+If someone gave you a package, see [Using a
+Package](/guides/using-a-package/#install-it) for how to install it.
+
 Add the generated package as a dependency, for example by path, and run
 `dart pub get`:
 

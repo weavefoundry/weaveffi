@@ -74,6 +74,9 @@ The Gradle root project and the artifact ID take the package name.
 
 ## Install and load
 
+If someone gave you a package, see [Using a
+Package](/guides/using-a-package/#install-it) for how to install it.
+
 The tree builds with Gradle as is (no wrapper is generated), and
 `gradle publishToMavenLocal` publishes the module. The build uses:
 

@@ -85,6 +85,9 @@ module to `target/weaveffi/wasm32/{library}.wasm`.
 
 ## Install and load
 
+If someone gave you a package, see [Using a
+Package](/guides/using-a-package/#install-it) for how to install it.
+
 Install the generated directory like any other package (`npm install ./wasm`)
 and put the module next to its `index.js`. Then await `init()`, which loads the
 module; until its promise resolves, every other call throws:
