@@ -44,15 +44,15 @@ the nearest `weaveffi.toml` at or above the input. `--config <path>` names a fil
 explicitly. Without any file, every setting takes its default.
 
 :::caution[Start a relative input with `./`]
-From the project root, write `weaveffi generate ./idl/api.yml`, not
-`weaveffi generate idl/api.yml`. If a relative path starts with a directory's name
-(`mycrate` or `idl/api.yml`), the CLI looks for `weaveffi.toml` only in the directories
-that the path names. It ignores one in the current directory, without a warning, and
-uses the defaults if it finds no other ([issue
-110](https://github.com/weavefoundry/weaveffi/issues/110)). An absolute path works too.
+From the project root, write `weaveffi generate ./idl/api.yml`, or give an absolute path.
+Without the `./`, the CLI looks for `weaveffi.toml` only in the directories that the path
+names. It ignores the one in the current directory, without a warning, and uses the
+defaults if it finds no other ([issue
+110](https://github.com/weavefoundry/weaveffi/issues/110)). The same goes for a crate's
+directory: write `./mycrate`, not `mycrate`.
 
-A path that starts with `./` is searched no higher than the current directory, so from
-a directory below the root, leave the input out or pass `--config`.
+From a directory below the root, leave the input out or pass `--config`, because the CLI
+searches a `./` path no higher than the current directory.
 :::
 
 ## `[project]`
@@ -154,24 +154,20 @@ The C target, for example, has one key:
 
 ## Generation records
 
-Every run renders every selected target in memory, then compares the result
-with the output directory:
+**Don't edit a generated file, its README included.** The next run that rewrites or
+deletes the file loses your changes without a warning. It does the same to a file of your
+own if a target generates one at the same path. Other files you add under the output
+directory (a `node_modules/`, a build directory) are never touched.
 
-- Only files whose contents changed are rewritten, so file timestamps (and
-  incremental builds) stay stable. When nothing changed, nothing is written.
-- The CLI records the files each target produced in
-  `{out}/.weaveffi/{target}.json`. Files the previous run recorded that the
-  current run no longer produces (a renamed type, a removed function) are
-  deleted.
-- Only the selected targets are cleaned, so after you drop a target from
-  `targets`, delete its directory and its record yourself
-  ([issue 91](https://github.com/weavefoundry/weaveffi/issues/91)).
-- Don't edit a generated file, its README included. When the file is rewritten or
-  deleted, your changes are lost without a warning, and so is a file of your own if a
-  target generates one at the same path.
-- Other files you added under the output directory (a `node_modules/`, a build
-  directory) are never touched, and a record entry outside its target's own
-  directory is ignored.
+Every run renders the selected targets in memory, then updates the output directory:
+
+- **Files whose contents changed** are rewritten. The others keep their timestamps, so
+  incremental builds stay fast.
+- **Files a target no longer produces** (after you rename a type or remove a function) are
+  deleted. To find them, the CLI records what each target produced in
+  `{out}/.weaveffi/{target}.json`.
+- **A target you drop from `targets`** isn't cleaned up, so delete its directory and its
+  record yourself ([issue 91](https://github.com/weavefoundry/weaveffi/issues/91)).
 
 Commit the records with the generated bindings, so `generate --check` on a
 fresh checkout sees stale files too. `--dry-run` validates and lists every

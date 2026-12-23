@@ -119,22 +119,11 @@ Composites nest to any depth, but don't make an optional of an optional.
 Although `T??` passes validation, the Dart and .NET bindings for it don't
 compile ([issue 120](https://github.com/weavefoundry/weaveffi/issues/120)).
 
-How a type is spelled never depends on how it crosses the ABI. As a parameter
-or return, every value is
-[one C value](/reference/abi/#one-value-one-c-value), where `{p}` is the
-library's [C symbol prefix](/reference/naming/#identity):
-
-- an integer, float, `bool`, or C-style enum by value;
-- an optional one of those (`i32?`, `Kind?`) as a `{p}_opt_*` struct;
-- an interface as a pointer;
-- everything else as a `{p}_run`, a pointer and a byte length, that holds a
-  string's UTF-8, raw bytes, a typed array (a list of any integer or float
-  but `u8`), or a [value buffer](/reference/value-buffers/).
-
-A [callback interface](#callback-interfaces) crosses as a small struct and an
-iterator as an opaque pointer. Inside a record, variant, or error payload,
-every type uses the value-buffer encoding. Consumers see none of this: each
-binding surfaces its language's ordinary optional, list, and map types.
+How a type is spelled never depends on how it crosses the ABI, and consumers see only
+their language's ordinary optional, list, and map types. If you're writing the producer in
+C, [One value, one C value](/reference/abi/#one-value-one-c-value) gives the C form of
+each type. (In C names on this page, `{p}` is the library's [C symbol
+prefix](/reference/naming/#identity).)
 
 ### Map keys
 

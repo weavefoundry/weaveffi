@@ -144,15 +144,17 @@ itself is a generator contribution; see the
 
 ## Does it work with Flutter?
 
-The Dart target emits `dart:ffi` bindings with a `pubspec.yaml` usable from
-Flutter and plain Dart on every platform that supports `dart:ffi`.
-`weaveffi package --target dart` bundles the desktop libraries under
-`native/<platform>/`, and a compiled desktop app needs that folder [shipped with
-it](/generators/dart/#packaging). For iOS and Android you add the library to the Flutter
-app's native build yourself, since Flutter's native-assets build isn't
-generated yet. For the web, use the WebAssembly target. See
-[Dart](/generators/dart/), and read its [warning about
-callbacks](/generators/dart/#callback-crashes) if your library uses them.
+Yes, through the [Dart target](/generators/dart/). Android and iOS need an extra step, and
+for the web, use the WebAssembly target. If your library uses callback interfaces, read the
+[warning about callbacks](/generators/dart/#callback-crashes) first.
+
+- **Desktop.** `weaveffi package --target dart` bundles the libraries under
+  `native/<platform>/`. A compiled app needs that folder [shipped with
+  it](/generators/dart/#packaging).
+- **iOS and Android.** Add the library to the Flutter app's native build yourself, because
+  Flutter's native-assets build isn't generated yet.
+
+The same package works in plain Dart.
 
 ## Is it Windows-friendly?
 

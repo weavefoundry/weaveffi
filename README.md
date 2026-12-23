@@ -88,15 +88,15 @@ pub fn greet(name: &str) -> String {
 weaveffi::export_runtime!();
 ```
 
-The attributes emit the `extern "C"` functions; you write no `unsafe` code.
-Error messages come from the variants' doc comments (or
-`#[weaveffi(message = "...")]` templates that interpolate fields), and a
-`Result` whose error type is untyped (`String`, `std::io::Error`,
-`weaveffi::Error`) throws a message without a code. This is the
-[`examples/getting-started`](examples/getting-started/src/lib.rs) crate,
-which the workspace tests; [`examples/macro-tour`](examples/macro-tour/src/lib.rs)
-adds records, enums, objects, callbacks, iterators, async, and custom types,
-and the samples in [`samples/`](docs/src/content/docs/samples.md) use every feature.
+The attributes emit the `extern "C"` functions; you write no `unsafe` code. By
+default, the first line of an error variant's doc comment is the message consumers see.
+[The macro guide](docs/src/content/docs/guides/producer-macro.md#errors) covers message
+templates and errors without a code.
+
+This is the [`examples/getting-started`](examples/getting-started/src/lib.rs) crate, which
+the workspace tests. [`examples/macro-tour`](examples/macro-tour/src/lib.rs) adds records,
+enums, objects, callbacks, iterators, async, and custom types, and the samples in
+[`samples/`](docs/src/content/docs/samples.md) use every feature.
 
 **3. Generate bindings.** The package name, the C prefix (`mathlib_`), and
 the library name all come from the crate.
@@ -276,21 +276,27 @@ with their generation records (`bindings/.weaveffi/`) and gate CI on
 
 ## Documentation
 
-The docs site lives at <https://weaveffi.com/> (sources in [`docs/`](docs/)), including
-an [interactive Wasm playground](https://weaveffi.com/playground/), with the docs of
-each release since 0.26 under `/v{major}.{minor}/` and the development head under
-`/dev/`: [Getting Started](docs/src/content/docs/getting-started.mdx), [Using a
-Package](docs/src/content/docs/guides/using-a-package.mdx) (for people who were given
-one), [the producer macros](docs/src/content/docs/guides/producer-macro.md), [producers
-in C](docs/src/content/docs/guides/c-producer.md), [errors and
-memory](docs/src/content/docs/guides/errors-and-memory.md), [async and
-cancellation](docs/src/content/docs/guides/async.mdx), the [CLI
-reference](docs/src/content/docs/reference/cli.md), the [IDL
-reference](docs/src/content/docs/reference/idl.md), the normative [C ABI
-contract](docs/src/content/docs/reference/abi.md), and a
-[comparison](docs/src/content/docs/comparison.md) with UniFFI, Diplomat, cbindgen, and
-others. The producer code in the guides is included from crates in
-[`examples/`](examples/) that the workspace compiles and tests.
+The docs site lives at <https://weaveffi.com/>, with an
+[interactive Wasm playground](https://weaveffi.com/playground/). Start with one of these:
+
+- [Getting Started](docs/src/content/docs/getting-started.mdx): build a library and call
+  it from C and Python.
+- [Using a Package](docs/src/content/docs/guides/using-a-package.mdx): for people who were
+  given one.
+- [The producer macros](docs/src/content/docs/guides/producer-macro.md) and [producers in
+  C](docs/src/content/docs/guides/c-producer.md): write the library.
+- [Errors and memory](docs/src/content/docs/guides/errors-and-memory.md) and [async and
+  cancellation](docs/src/content/docs/guides/async.mdx): how calls behave.
+- [CLI](docs/src/content/docs/reference/cli.md),
+  [IDL](docs/src/content/docs/reference/idl.md), and [C
+  ABI](docs/src/content/docs/reference/abi.md): the reference pages.
+- [Comparison](docs/src/content/docs/comparison.md): UniFFI, Diplomat, cbindgen, and
+  others.
+
+The docs of each release since 0.26 are under `/v{major}.{minor}/`, and those of the
+development head are under `/dev/`. The sources are in [`docs/`](docs/). The producer code
+in the guides is included from crates in [`examples/`](examples/) that the workspace
+compiles and tests.
 
 ## Status
 

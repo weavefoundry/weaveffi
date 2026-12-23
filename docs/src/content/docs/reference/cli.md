@@ -44,14 +44,7 @@ Three groups of arguments appear on several subcommands:
 
 ### `weaveffi init`
 
-Create a starter `weaveffi.toml` (and, outside a Rust crate, a starter IDL
-file). Inside a Cargo crate, it sets `[project] input` to `"."` and lists
-what the crate still needs: the `weaveffi` dependency, an exported item, or
-a `weaveffi::export_runtime!()` call. It never edits `Cargo.toml` or source
-files. Run it in the directory that holds the crate's own `Cargo.toml`: in a
-workspace root or a subdirectory such as `src/`, it starts an IDL project
-instead. If a crate calls `weaveffi::export_runtime!()` but exports nothing, `init` wrongly
-says it's ready ([issue 150](https://github.com/weavefoundry/weaveffi/issues/150)).
+Create a starter `weaveffi.toml` and, outside a Rust crate, a starter IDL file.
 
 ```text
 weaveffi init [DIR] [OPTIONS]
@@ -62,6 +55,15 @@ weaveffi init [DIR] [OPTIONS]
 | `[DIR]` | `.` | Project directory, created if it doesn't exist |
 | `--name <NAME>` | the directory name | Package name for a new IDL project; also names the IDL file. Ignored inside a crate |
 | `--force` | off | Overwrite an existing `weaveffi.toml` |
+
+Inside a Cargo crate, `init` sets `[project] input` to `"."` and lists what the crate
+still needs: the `weaveffi` dependency, an exported item, or a
+`weaveffi::export_runtime!()` call. It never edits `Cargo.toml` or source files. If a
+crate has the call but exports nothing, `init` wrongly says it's ready ([issue
+150](https://github.com/weavefoundry/weaveffi/issues/150)).
+
+Run it in the directory that holds the crate's own `Cargo.toml`. In a workspace root or a
+subdirectory such as `src/`, it starts an IDL project instead.
 
 ### `weaveffi generate`
 

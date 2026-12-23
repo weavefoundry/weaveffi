@@ -3,32 +3,31 @@ title: "Generators"
 description: "Compare WeaveFFI's eleven language targets: how each reaches the C ABI, finds the library, and reports a mismatch."
 ---
 
-WeaveFFI ships eleven generators, one per target. Every one implements the
-whole IDL (schema 0.13.0) on C ABI revision 6: records, C-style and rich enums,
-reference-counted objects in every position, callback interfaces, optionals,
-lists, maps, open error domains and `throws: any`, async functions with
-cancellation, and lazy iterators.
+WeaveFFI ships eleven generators, one per target. Open your language's page from the
+[capability matrix](#capability-matrix) for its setup, type mapping, errors, and known
+limits.
 
-Each generator ([Terms](#terms) explains the names in braces):
+Every generator implements the whole IDL (schema 0.13.0) on C ABI revision 6: records,
+C-style and rich enums, reference-counted objects in every position, callback interfaces,
+optionals, lists, maps, open error domains and `throws: any`, async functions with
+cancellation, and lazy iterators. Each one writes a tree under `{target}/` in the output
+directory that builds with the language's normal tooling, takes its names from the
+library's [identity](/reference/naming/#identity), and checks the library against the
+bindings: the ABI revision, and the [contract](/reference/abi/#the-contract) of every
+declaration. (The matrix says how each target reports a mismatch, and [Terms](#terms)
+explains the names in braces.)
 
-- names its output from the library's [identity](/reference/naming/#identity);
-- binds to the native library `{library}`;
-- checks the library against the bindings: the ABI revision, and the
-  [contract](/reference/abi/#the-contract) of every declaration (the
-  [matrix](#capability-matrix) says how each target reports a mismatch);
-- writes a tree under `{target}/` in the output directory that builds with the language's normal
-  tooling.
-
-No target needs a compiled glue library of its own: each binds the C ABI through
-its language's own foreign-function interface, so `weaveffi build` compiles only
-the producer's library. (Go's bindings include a short cgo preamble, which
-`go build` compiles.) A target reaches that library in one of two ways:
+A target reaches the native library, `{library}`, in one of two ways:
 
 - C, C++, Swift, and Go **link** the library when the consumer builds. They
   call its functions directly, so a missing declaration fails to link.
 - The other targets **load** it at run time and resolve each function by name.
   They accept a full path to it in the `{P}_LIBRARY` environment variable
   (`KVSTORE_LIBRARY`; for WebAssembly, only in Node.js).
+
+No target needs a compiled glue library of its own, so `weaveffi build` compiles only the
+producer's library. (Go's bindings include a short cgo preamble, which `go build`
+compiles.)
 
 ## Tiers
 

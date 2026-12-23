@@ -375,13 +375,11 @@ one, `nil` means none. The library may call methods from any thread (see
 - **Arguments.** Strings, bytes, typed arrays, and buffered values arrive as
   copies, and an optional scalar as the value or `nil`. An object argument is a
   new wrapper that owns its own reference, so the implementation may keep it.
-- **Returns.** A method may return any type but an iterator or a callback
-  interface. A number, boolean, C-style enum, or optional scalar crosses by
-  value, checked against its type's range. An object (`Store` or `Store?`)
-  crosses as a fresh reference the library adopts; the library rejects `nil`
-  where the return isn't optional. A string, bytes, typed array, or buffered
-  value is copied into a run allocated with `{p}_alloc`, which the library
-  adopts.
+- **Returns.** A method may return any type but an iterator or a callback interface. An
+  integer or a float is checked as an [argument](#type-mapping) is. A `bool` goes by
+  truthiness, so `nil` there means `false` unless the return is optional. An object you
+  return passes on a new reference, so your wrapper keeps its own. The library rejects
+  `nil` for an object unless the return is optional.
 - **Errors.** No exception unwinds through C. A method declared `throws: KvError`
   may raise that domain's code classes, which reach the library with their
   fields; the original caller then sees the domain's own message for those
@@ -393,11 +391,8 @@ one, `nil` means none. The library may call methods from any thread (see
   thread. Both skip the library's cleanup and leak ([issue
   114](https://github.com/weavefoundry/weaveffi/issues/114)).
 
-Under the hood, passing an implementation stores it in a handle table, and the
-library gets its key as the context, so Ruby object addresses never cross the
-boundary. Each interface has one vtable for the life of the process, the table
-of functions the library calls. The library calls the vtable's `free`, possibly
-on another thread, to remove the table entry.
+The library keeps your implementation until it's done with it, so you don't need to hold
+another reference.
 
 ### Threads and the GVL
 

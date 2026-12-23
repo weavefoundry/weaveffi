@@ -392,27 +392,23 @@ if errors.As(err, &rejected) {
 The library may call methods from any thread, so an implementation must be safe
 for concurrent use.
 
-- **Arguments.** Strings, bytes, typed arrays, and buffered values are lent
-  for the call, so they're copied or decoded into Go values, and an
-  optional scalar is a `*T`. An object argument (`home` above) is a new
+- **Arguments** arrive as Go values you may keep: strings, bytes, lists, and records are
+  copies, and an optional scalar is a `*T`. An object argument (`home` above) is a new
   wrapper that owns its own reference: keep it, return it, or `Close` it.
-- **Returns.** A method may return any type but an iterator or a callback
-  interface. A scalar returns by value and an optional scalar as its C struct. A
-  string, `[]byte`, typed array, or buffered value is copied into a run
-  allocated with the library's allocator, which the library adopts. An object
-  returns a fresh reference to the wrapper's object, and the wrapper stays
-  yours. Returning nil for a required object, or a value the library can't read
-  (text that isn't UTF-8, an undeclared enum value), fails the call in progress.
-- **Errors.** A method that declares `throws` returns `(T, error)` or `error`.
-  Returning one of its domain's code types (for example
-  `&kvstore.RejectedError{Key: k, Reason: "no secrets"}`), or an error that
-  wraps one, reports that code and its payload fields, so the original caller
-  can receive exactly that error. Any other error reports code `-1` with its
-  text. A panic in any method is recovered and reported as `-4` with the panic's
-  text; nothing unwinds into the library. What the caller finally sees is the
-  producer's choice: a Rust producer renders a typed error's message from its
-  fields, and the kvstore sample turns any other failure of a `Policy`,
-  `Loader`, or `Scorer` into `KvError.CallbackFailed`, and unsubscribes a failed
+- **Returns.** A method may return any type but an iterator or a callback interface. An
+  object you return passes on a new reference, so your wrapper keeps its own. Returning
+  nil for a required object, or a value the library can't read (text that isn't UTF-8, an
+  undeclared enum value), fails the call in progress.
+- **Errors.** A method that declares `throws` returns `(T, error)` or `error`. To report
+  one of its domain's codes with its fields, return that code's type (for example
+  `&kvstore.RejectedError{Key: k, Reason: "no secrets"}`) or an error that wraps it. The
+  original caller can then receive exactly that error. Any other error reports code `-1`
+  with its text.
+- **Panics.** A panic in any method is recovered and reported as `-4` with the panic's
+  text; nothing unwinds into the library.
+- **What the caller sees** is the producer's choice. A Rust producer renders a typed
+  error's message from its fields. The kvstore sample turns any other failure of a
+  `Policy`, `Loader`, or `Scorer` into `KvError.CallbackFailed`, and unsubscribes a failed
   `Listener` without a message.
 - **Leaving early.** Don't call `runtime.Goexit` in a method, or `t.Fatal` or
   `t.FailNow`, which call it. It skips the library's cleanup, and it stops the process if
@@ -421,10 +417,8 @@ for concurrent use.
   callback. A typed nil (an interface holding a nil pointer, map, slice, func,
   or channel) means the same. A required parameter panics on either.
 
-Under the hood, passing an implementation stores it in a handle table. The
-library gets the handle as its context, along with the interface's one static
-vtable, the table of functions it calls: one `//export` trampoline per method,
-plus a `free` entry that deletes the handle once the library is done with it.
+The library keeps your implementation until it's done with it, so you don't need to hold
+another reference.
 
 ## Iterators
 

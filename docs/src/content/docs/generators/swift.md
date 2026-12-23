@@ -70,11 +70,6 @@ Configuration](/guides/config/#generatorstarget)):
 If someone gave you a package, see [Using a
 Package](/guides/using-a-package/#install-it) for how to install it.
 
-The package builds as is with SwiftPM 5.9 or later, in the Swift 5 language
-mode, and an app in the Swift 6 language mode can use it. Don't compile the
-sources themselves in the Swift 6 mode (see [Known
-limitations](#known-limitations)).
-
 Depend on the package by path or from a repository, and tell the linker where
 `libkvstore` lives:
 
@@ -96,6 +91,11 @@ SwiftPM identifies a path dependency by its directory's name, which is why the
 example says `package: "swift"`. Two generated packages in one app need
 different names, so copy or link each `swift/` directory under a name of its
 own, such as `kvstore-swift`, and use that name for `path:` and `package:`.
+
+The package needs SwiftPM 5.9 or later. An app in the Swift 6 language mode can use it,
+but don't compile the package's own sources in that mode: if the API has callback
+interfaces, the process crashes when the library calls one (see [Known
+limitations](#known-limitations)).
 
 The program links the library when it's built, and the platform's dynamic
 loader finds it when the program starts (through its install name, an rpath,
@@ -220,25 +220,13 @@ do {
 }  // the last reference is gone, so `deinit` releases the store
 ```
 
-An interface becomes a `final class` holding one strong reference. `deinit`
-releases it, a constructor named `new` becomes `init`, and other constructors
-and statics become `static func`s:
-
-```swift
-public final class Store: WvObject, Hashable, @unchecked Sendable {
-    public init() { ... }
-    public static func open(path: String) throws -> Store { ... }
-
-    public func get(key: String) throws -> Entry { ... }
-    // ...
-
-    deinit { kvstore_Store_destroy(ptr) }
-}
-```
-
-There's no `close()`: release happens when the last Swift reference goes away.
-Swift keeps every argument and the receiver alive for the whole call, so a
+An interface becomes a `final class` that holds one strong reference. There's no
+`close()`: `deinit` releases the reference when the last Swift reference to the wrapper
+goes away. Swift keeps every argument and the receiver alive for the whole call, so a
 wrapper can't be freed mid-call.
+
+A constructor named `new` becomes `init`. Other constructors and statics become
+`static func`s, such as `Store.open(path:)`.
 
 A callback implementation that holds the object retaining it forms a cycle that's
 never released: a listener that holds its store, for example. Hold the object with
@@ -252,28 +240,27 @@ they do, so `store.share() == store`, and a record or enum carrying objects is
 
 ## Errors
 
-Each error domain becomes an `enum` conforming to `Error`, `LocalizedError`,
-`Hashable`, and `Sendable`, named by the [shared
-rule](/reference/naming/#errors) (`KvError` stays `KvError`, `KitchenErrors`
-becomes `KitchenError`, `Failure` becomes `FailureError`). Each code is a case
-carrying the message (the code's documented message when the library sends
-none) and the code's fields; `errorCode` and `message` read them back:
+Catch one case of an error domain's enum, or the enum itself for any of its codes. Each
+case carries the library's message and the code's fields:
 
 ```swift
-public enum KvError: Error, LocalizedError, Hashable, Sendable {
-    /// key not found
-    case keyNotFound(message: String, key: String)
-    /// entry expired
-    case expired(message: String, key: String, expiredAt: Int64)
-    // ...
-    /// A code these bindings don't declare, from a newer library.
-    case unknown(code: Int32, message: String)
+do {
+    _ = try store.get(key: "missing")
+} catch let KvError.keyNotFound(message, key) {
+    print(key, message)  // missing key not found: missing
+} catch let error as KvError {
+    print(error.errorCode, error.message)  // any other code of the domain
 }
 ```
 
-Domains are open: a code the producer added after the bindings were generated
-arrives as `.unknown` with its code and message, never as a crash, so a
-`switch` over a domain needs that case or a `default`.
+- **Each domain** is an `enum` named by the [shared rule](/reference/naming/#errors)
+  (`KvError` stays `KvError`, `KitchenErrors` becomes `KitchenError`, `Failure` becomes
+  `FailureError`). It conforms to `Error`, `LocalizedError`, `Hashable`, and `Sendable`.
+- **Each code** is a case. If the library sends no message, the case holds the code's
+  documented one.
+- **A code added later**, after the bindings were generated, arrives as
+  `.unknown(code:message:)`, never as a crash. So a `switch` over a domain needs that case
+  or a `default`.
 
 What a failed call throws follows its `throws`:
 
@@ -396,27 +383,20 @@ let entry = try store.getOrLoad(key: "settings", loader: FileLoader())
 - **Arguments.** Strings, bytes, typed arrays, and buffered values arrive as
   copies, and an optional scalar as `T?`. An object argument is a new wrapper
   that owns its own reference, so the implementation may keep it.
-- **Returns.** A method may return any type but an iterator or a callback
-  interface. A number, `Bool`, or C-style enum crosses by value, and an
-  optional one as its `{p}_opt_{prim}` struct. An object (`Store` or `Store?`)
-  crosses as a fresh reference the library adopts. A string, `Data`, typed
-  array, or buffered value is copied into a run allocated with `{p}_alloc`,
-  which the library adopts.
-- **Errors.** Nothing unwinds through C. A requirement declared
-  `throws: KvError` may throw that enum, and the library receives its code,
-  message, and fields; a Rust producer then renders the message from the
-  fields. Any other error, from any throwing requirement, reaches the library as an
-  untyped failure (`-1`) with the error's `errorDescription` (or its
-  `String(describing:)`). A thrown `.unknown` sends its own code, which the producer
-  treats as any other failure. Don't give it code 0, which reports a success ([issue
+- **Returns.** A method may return any type but an iterator or a callback interface. An
+  object you return passes on a new reference, so your wrapper keeps its own.
+- **Errors.** Nothing unwinds through C. A requirement declared `throws: KvError` may
+  throw that enum, and the library receives its code, message, and fields; a Rust producer
+  then renders the message from the fields. Any other error, from any throwing
+  requirement, reaches the library as an untyped failure (`-1`) with the error's
+  `errorDescription` (or its `String(describing:)`).
+- **Throwing `.unknown`** sends its own code, which the producer treats as any other
+  failure. Don't give it code 0, which reports a success ([issue
   155](https://github.com/weavefoundry/weaveffi/issues/155)).
 
-Under the hood, the argument crosses as the `{p}_{Cb}` struct: a context that
-retains the implementation until the library calls the vtable's `free`
-(possibly on another thread), and a pointer to the protocol's one vtable, the
-table of functions the library calls. A library that later appends a method
-still accepts your implementation, and calling the method it lacks fails with
-`-4`.
+The library keeps your implementation until it's done with it, and may release it on
+another thread. A library that later appends a method still accepts your implementation,
+and calling the method it lacks fails with `-4`.
 
 ## Iterators
 

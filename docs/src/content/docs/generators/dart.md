@@ -259,12 +259,8 @@ as `CancelledException`.
 
 ## Async and cancellation
 
-An async function returns a `Future`. The producer completes it exactly
-once, from any thread, through a `NativeCallable.listener` that stays open
-until then; the result (which the bindings own) is decoded on the event
-loop.
-
-A cancellable function takes an optional named `CancelToken`:
+An async function returns a `Future`. A cancellable one takes an optional named
+`CancelToken`:
 
 ```dart
 final token = CancelToken();
@@ -277,11 +273,8 @@ try {
 }
 ```
 
-One token can serve any number of calls, a token that's already cancelled
-cancels a call at launch, and cancelling after completion does nothing. The
-bindings create a native token for each call, cancel it when the
-`CancelToken` is cancelled, and destroy their reference when the call
-completes.
+One token can serve any number of calls, a token that's already cancelled cancels a call
+at launch, and cancelling after completion does nothing.
 
 A call that can't start, because an object is disposed or the library won't load,
 throws immediately instead of returning a failed `Future`.
@@ -368,27 +361,18 @@ method, though, so don't release one and then call another in the same call.
 
 How a method runs depends on its return type:
 
-- **A method that returns a value** is a `NativeCallable.isolateLocal`
-  trampoline. It runs synchronously, so it can only run on the isolate's thread
-  while a call from Dart is in progress. A policy or a filter that the library
-  consults during a call works this way.
-- **A void method** is a `NativeCallable.isolateGroupBound` forwarder. The
-  producer may call it from any thread; the forwarder copies its arguments and
-  returns at once, and the method runs later on the event loop (even when the
-  call came from the isolate's own thread), in the zone that passed the
-  instance. An exception there is an uncaught error of that zone, and a void
-  method can't fail the producer's call even when it's declared to throw. The
-  producer's release of an implementation is forwarded the same way, after every
-  call made before it.
-
-The bindings pass each implementation with a vtable, a static table of the
-functions the producer calls, and flag it as
-[thread-affine](/guides/errors-and-memory/#thread-affine-callbacks)
-(`{P}_VTABLE_THREAD_AFFINE`). The producer records the thread that passed it
-and refuses to call a value-returning method from any other thread: the method
-doesn't run, and the producer sees it fail with `foreignCode` (-4) and the
-message "callback called off its thread". Without the flag, such a call would
-make the Dart VM abort the process.
+- **A method that returns a value** runs at once, on the isolate's thread, while a call
+  from Dart is in progress. A policy or a filter that the library consults during a call
+  works this way. If the library calls one from any other thread, the method doesn't run,
+  and the library sees it fail with `foreignCode` (-4) and the message "callback called
+  off its thread" (see [Thread-affine
+  callbacks](/guides/errors-and-memory/#thread-affine-callbacks)).
+- **A void method** runs later, on the event loop, in the zone that passed the instance,
+  even when the call came from the isolate's own thread. The library may call it from any
+  thread, and doesn't wait for it. So an exception there is an uncaught error of that
+  zone, and can't fail the library's call even when the method is declared to throw. The
+  library's release of an implementation arrives the same way, after every call made
+  before it.
 
 For example, the kvstore sample's `compact` notifies listeners from a worker
 thread. A Dart `Listener`'s `accepts` returns a value, so it's refused there;

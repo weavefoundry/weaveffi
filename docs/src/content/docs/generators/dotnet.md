@@ -191,21 +191,12 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 | callback interface | `interface I{Name}` | an `FfiCallback` (`{p}_{Cb}`): the `ctx` and a static vtable, by value |
 | `iter<T>` | `IEnumerable<T>` | iterator handle |
 
-The runtime declares these structs once, all blittable and passed by value:
-`FfiRun` (`byte* Ptr; nuint Len`), one `FfiOpt*` per scalar (`byte Has`, then
-the value), and `FfiCallback` (`IntPtr Ctx; IntPtr Vtable`).
-
 A typed-array or bytes parameter is a span, so an array, a slice of one
 (`values.AsSpan(1, 3)`), or stack memory passes without a copy. It must be
 aligned for its element type (managed arrays always are), or the producer
 rejects it as a marshalling failure (-3). Inside a value buffer (a record
 field, a list element), a typed array is an ordinary list, such as
 `IReadOnlyList<double>`.
-
-Returned strings, bytes, typed arrays, and buffers are copied and released with
-`{p}_run_free`. Records and rich enums encode themselves (`WriteTo` and
-`ReadFrom`); optionals, lists, and maps go through the runtime's generic codec
-(`WriteList`, `ReadMap`, ...), so no code is generated per collection shape.
 
 ### Records and rich enums
 
@@ -265,18 +256,35 @@ a value buffer clones its reference first, so the producer can keep it.
 
 ## Errors
 
+Catch a code's own class, or its domain's class for any of its codes. A code's fields are
+typed properties:
+
+```csharp
+try
+{
+    store.Get("nope");
+}
+catch (KvException.KeyNotFound e)
+{
+    // 1001 nope: key not found: nope
+    Console.WriteLine($"{e.Code} {e.Key}: {e.Message}");
+}
+catch (KvException)
+{
+    // Any other KvError code, known or not.
+}
+```
+
 What a failed call throws follows its `throws` clause
 ([the trap policy](/guides/errors-and-memory/#the-trap-policy)):
 
-- **`throws: SomeDomain`** throws the domain's exception. Each error domain
-  becomes a class deriving from `NativeException`, named by the [shared
-  rule](/reference/naming/#errors) (`KvError` is `KvException`, `KitchenErrors`
-  is `KitchenException`). Each code is a nested sealed class whose fields are
-  typed properties. Catch the nested class for one code or the domain class for
-  any of them. Domains are open: a positive code the bindings don't know (one
-  the library added later) throws the domain class itself, with that `Code` and
-  the producer's message. Codes are only unique within a domain, so a call's
-  own domain decides the type.
+- **`throws: SomeDomain`** throws the domain's exception, a class that derives from
+  `NativeException` and is named by the [shared rule](/reference/naming/#errors)
+  (`KvError` is `KvException`, `KitchenErrors` is `KitchenException`). Each code is a
+  sealed class nested in it, with its number in the constant `ErrorCode`. Domains are
+  open: a positive code the bindings don't know (one the library added later) throws the
+  domain class itself, with that `Code` and the producer's message. Codes are only unique
+  within a domain, so a call's own domain decides the type.
 - **`throws: any`** throws `NativeException` itself with `Code` -1
   (`GenericErrorCode`) and the producer's message.
 - **A runtime code** of a throwing call (-2 panic, -3 marshalling failure,
@@ -290,46 +298,11 @@ What a failed call throws follows its `throws` clause
   producer's message.
 - **Cancellation** (-5) always throws `OperationCanceledException`.
 
-For the `kvstore` sample's `KvError` domain:
+The message is the producer's, or the IDL default when the producer sends an empty one.
 
-```csharp
-public class KvException : NativeException
-{
-    /// <summary>key not found</summary>
-    public sealed class KeyNotFound : KvException
-    {
-        /// <summary>The domain code, <c>1001</c>.</summary>
-        public const int ErrorCode = 1001;
-
-        public string Key { get; }
-
-        public KeyNotFound(string key, string? message = null)
-            : base(ErrorCode, message ?? $"key not found: {key}")
-        {
-            Key = key;
-        }
-    }
-
-    // ... Expired, StoreFull, InvalidPath, Rejected, CallbackFailed
-}
-```
-
-```csharp
-try
-{
-    store.Get("nope");
-}
-catch (KvException.KeyNotFound e)
-{
-    // 1001 nope: key not found: nope
-    Console.WriteLine($"{e.Code} {e.Key}: {e.Message}");
-}
-```
-
-The message is the producer's, or the IDL default when the producer sends an
-empty one. A code class you construct in C# also defaults to the IDL message,
-with the code's fields filled in where the message names them
-(`key not found: {key}`).
+To throw an error from a callback, pass the code's fields and, if you like, a message:
+`new KvException.KeyNotFound(key)`. The default message has the fields filled in where it
+names them (`key not found: {key}`).
 
 ## Async and cancellation
 
@@ -396,14 +369,9 @@ bytes arguments are `ReadOnlySpan<T>`s over the producer's memory, valid only
 during the call (copy them with `ToArray()` to keep them). Each object argument
 is a new wrapper that the implementation owns.
 
-A method may return any type but an iterator or a callback interface:
-
-- A scalar, `bool`, or C-style enum is returned as is, and an optional one as
-  its `FfiOpt*` struct.
-- An object is a fresh reference the producer adopts. The producer rejects a
-  `null` for a required object as a marshalling failure (-3).
-- A string, bytes, typed array, or buffered value is written into a run
-  allocated with `{p}_alloc`, which the producer adopts.
+A method may return any type but an iterator or a callback interface. An object you return
+passes on a new reference, so your wrapper keeps its own. Don't return `null` for a
+required object: the producer rejects it as a marshalling failure (-3).
 
 An exception thrown by an implementation never unwinds into native code. When a
 method declared `throws: SomeDomain` throws that domain's exception, the
@@ -449,14 +417,8 @@ the producer's decision. The `kvstore` sample turns a failed `IPolicy`,
 `ILoader`, or `IScorer` into `KvException.CallbackFailed` carrying the message,
 and unsubscribes a failed `IListener` without a message.
 
-Under the hood, the implementation is held by a `GCHandle` (the `ctx`), and the
-producer gets an `FfiCallback` of that `ctx` and a vtable, the table of
-functions it calls. There's one vtable per interface for the life of the
-process, holding a `{size, flags, free}` header and one
-`[UnmanagedCallersOnly]` trampoline per method. The `free` entry releases the
-handle when the producer drops its last reference, possibly on another thread.
-The producer takes over the handle as soon as the call reaches it, even when
-the call then fails.
+The library keeps your implementation alive until it's done with it, so you don't need to
+hold another reference. It may let go of it on another thread.
 
 ## Iterators
 

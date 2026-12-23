@@ -235,8 +235,23 @@ Records, rich enums, and most optionals, lists, and maps cross as value buffers
 (the [type mapping](#type-mapping) shows the exceptions), and an error code's
 fields use the same encoding in `payload_ptr` and `payload_len`. When
 `buffer_helpers` is on (the default), `{library}_buffer.h` declares a C struct
-and `static inline` codecs for every buffered type in the API. Each record is a
-struct of its fields:
+and `static inline` codecs for every buffered type in the API. For example,
+`kitchen_sink_maybe_item` returns an `Item?`, so you read it with that type's `_take`
+function, which also frees the run, and release it with its `_free` function:
+
+```c
+kitchen_sink_error err;
+kitchen_sink_run raw = kitchen_sink_maybe_item(7, &err);
+if (err.code == 0) {
+    kitchen_sink_Item* item = NULL;
+    if (kitchen_sink_buf_opt_Item_take(raw, &item) && item != NULL) {
+        printf("item: %.*s\n", (int)item->name.len, item->name.ptr);
+        kitchen_sink_buf_opt_Item_free(&item);
+    }
+}
+```
+
+Each record is a struct of its fields:
 
 ```c
 /** Kitchen sink struct exercising every field feature */
@@ -308,18 +323,6 @@ A list, map, or optional codec is named `{p}_buf_{stem}`, where the stem spells
 out the type's shape the same way in every target that names its codecs:
 `{p}_buf_list_string`, `{p}_buf_opt_Item`, `{p}_buf_map_string_list_i64`. An
 optional's `_write` takes the nullable pointer itself.
-
-```c
-kitchen_sink_error err;
-kitchen_sink_run raw = kitchen_sink_maybe_item(7, &err);
-if (err.code == 0) {
-    kitchen_sink_Item* item = NULL;
-    if (kitchen_sink_buf_opt_Item_take(raw, &item) && item != NULL) {
-        printf("item: %.*s\n", (int)item->name.len, item->name.ptr);
-        kitchen_sink_buf_opt_Item_free(&item);
-    }
-}
-```
 
 String views decoded by `{library}_buffer.h` are NUL-terminated in addition
 to storing `len`, so `item->name.ptr` works with C string functions whenever

@@ -297,42 +297,7 @@ starts.
 
 ## Callback interfaces
 
-Any object with the interface's methods implements it; the methods are
-camelCase. Arguments arrive converted: strings and bytes as `string` and
-`Uint8Array`, records decoded, and objects as new wrappers the
-implementation owns (close them, or let the garbage collector release
-them). A parameter of an optional callback interface (`Cb?`) takes `null`
-for none.
-
-Methods must be synchronous. An `async` method that should return a value always
-fails. TypeScript accepts an `async` method where the interface's returns nothing,
-but the library doesn't wait for its promise, so an error in it is an unhandled
-rejection, which ends a Node.js program.
-
-A method may return any type but an iterator or a callback interface. Its
-return value is checked and handed to the library in this form:
-
-| IDL return | Return from JavaScript | What the library receives |
-|------------|------------------------|---------------------------|
-| direct (numbers, `bool`, C-style enums) | the value | the value (integers range-checked) |
-| optional scalar (`i32?`, `Mode?`, ...) | the value, or `null` | a `{p}_opt_*` struct |
-| numeric list (`[f64]`, ...) | an array or the matching typed array | a copy in a run from `{p}_alloc`, which the library adopts |
-| `string`, `bytes` | a `string`, a `Uint8Array` | a copy in a run the library adopts |
-| record, rich enum, other `T?`, `[T]`, `{K:V}` | the value | its encoding, in a run the library adopts |
-| `I` | a wrapper (never `null`) | a new strong reference to its object |
-| `I?` | a wrapper or `null` | a new strong reference, or null |
-
-Nothing unwinds through native code; how a failure reaches the library
-follows the method's `throws`:
-
-- A method declared `throws: SomeDomain` may throw one of that domain's errors,
-  and the library receives its code and fields. A Rust producer re-renders the
-  message from the fields. Any other exception is reported as code -1 with its
-  message.
-- A method declared `throws: any` reports any exception as code -1 with its
-  message.
-- A method that doesn't declare `throws` reports an exception, or a return
-  value of the wrong type, as code -4 with its message.
+Any object with the interface's methods implements it. The methods are camelCase:
 
 ```js
 const policy = {
@@ -352,12 +317,32 @@ const policy = {
 store.setPolicy(policy);
 ```
 
-Under the hood, an implementation crosses as the `{p}_{Cb}` struct: a context
-(an integer the package maps back to the implementation) and the interface's
-vtable, the table of functions the library calls. The vtable is built once per
-interface and lives as long as the process, so the number of functions
-registered with koffi stays small however many implementations are live. The
-library calls the vtable's `free` to release an implementation.
+A parameter of an optional callback interface (`Cb?`) takes `null` for none.
+
+- **Methods must be synchronous.** An `async` method that should return a value always
+  fails. TypeScript accepts an `async` method where the interface's returns nothing, but
+  the library doesn't wait for its promise, so an error in it is an unhandled rejection,
+  which ends a Node.js program.
+- **Arguments** arrive converted: strings and bytes as `string` and `Uint8Array`, records
+  decoded, and objects as new wrappers the implementation owns (close them, or let the
+  garbage collector release them).
+- **Returns.** A method may return any type but an iterator or a callback interface. The
+  value is checked as an [argument](#type-mapping) is, and a numeric list may be an array
+  or the matching typed array. An object you return passes on a new reference, so your
+  wrapper keeps its own. For an object, `null` is allowed only when the return is
+  optional.
+
+Nothing unwinds through native code; how a failure reaches the library
+follows the method's `throws`:
+
+- A method declared `throws: SomeDomain` may throw one of that domain's errors,
+  and the library receives its code and fields. A Rust producer re-renders the
+  message from the fields. Any other exception is reported as code -1 with its
+  message.
+- A method declared `throws: any` reports any exception as code -1 with its
+  message.
+- A method that doesn't declare `throws` reports an exception, or a return
+  value of the wrong type, as code -4 with its message.
 
 ### Threading
 

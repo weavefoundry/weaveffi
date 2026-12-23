@@ -155,16 +155,26 @@ The root's name depends on the target:
   name (`CodecLibraryError` beside the `codec` sample's `CodecError` domain).
 
 Domains and codes mostly follow one rule: convert the name to
-[PascalCase](#c-identifiers), strip one trailing `Exceptions`, `Exception`, `Errors`, or `Error`,
-then add the target's suffix. So `KvError` stays `KvError` (or becomes
-`KvException`), `KitchenErrors` becomes `KitchenError`, `Failure` becomes
-`FailureError`, and a code `KEY_NOT_FOUND` becomes `KeyNotFoundError`. Write
-code names without a suffix (`KeyNotFound`, not `KeyNotFoundError`) and let the
-generator add it. Swift's enum cases take no suffix (`.keyNotFound`), and
-neither do the code classes that Kotlin, .NET, and Ruby nest in their domain
-(`KvException.KeyNotFound`). Those four don't strip a suffix from a code, either. In
-Python, a code that would hide a builtin gets the domain's name in front, so `Timeout` in
-`KvError` becomes `KvTimeoutError`.
+[PascalCase](#c-identifiers), strip one trailing `Exceptions`, `Exception`, `Errors`, or
+`Error`, then add the target's suffix. That's `Exception` in Kotlin, .NET, and Dart, and
+`Error` elsewhere:
+
+| IDL name | With `Error` | With `Exception` |
+|----------|--------------|------------------|
+| domain `KvError` | `KvError` | `KvException` |
+| domain `KitchenErrors` | `KitchenError` | `KitchenException` |
+| domain `Failure` | `FailureError` | `FailureException` |
+| code `KEY_NOT_FOUND` | `KeyNotFoundError` | `KeyNotFoundException` |
+
+Write code names without a suffix (`KeyNotFound`, not `KeyNotFoundError`) and let the
+generator add it. The exceptions to the rule:
+
+- **C** uses the IDL's names as they are (`kvstore_KvError_KeyNotFound`).
+- **Swift's enum cases** (`.keyNotFound`), and the code classes that **Kotlin, .NET, and
+  Ruby** nest in their domain (`KvException.KeyNotFound`), take no suffix. These four
+  don't strip one from a code, either.
+- **In Python**, a code that would hide a builtin gets the domain's name in front, so
+  `Timeout` in `KvError` becomes `KvTimeoutError`.
 
 Don't name any type just `Error`: it clashes with the root type or the language's
 own, and the C++, Go, and Swift bindings don't compile. If it's an error domain, .NET's
