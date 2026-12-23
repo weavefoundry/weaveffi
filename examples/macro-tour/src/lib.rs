@@ -235,7 +235,12 @@ impl Book {
     pub fn new_default() -> Self {
         Self::new(Self::default_capacity())
     }
+}
+// ANCHOR_END: interface
 
+// ANCHOR: methods
+#[weaveffi::export]
+impl Book {
     /// Add a contact, returning it with its new id. Fails with `EmptyName`,
     /// `Full`, or `Rejected`, or with a listener's own error.
     pub fn add(
@@ -309,14 +314,24 @@ impl Book {
     pub fn share(self: Arc<Self>) -> Arc<Book> {
         self
     }
+}
+// ANCHOR_END: methods
 
+// ANCHOR: skip
+#[weaveffi::export]
+impl Book {
     /// Lock the contacts for Rust callers. Its return type can't cross the
     /// boundary, so `skip` leaves it out of the bindings.
     #[weaveffi(skip)]
     pub fn contacts_mut(&self) -> MutexGuard<'_, BTreeMap<u64, Contact>> {
         lock(&self.contacts)
     }
+}
+// ANCHOR_END: skip
 
+// ANCHOR: conditional
+#[weaveffi::export]
+impl Book {
     /// Remove every contact (exported only when the crate is built with
     /// its `admin` feature).
     #[cfg(feature = "admin")]
@@ -326,7 +341,7 @@ impl Book {
         u32::try_from(removed.len()).unwrap_or(u32::MAX)
     }
 }
-// ANCHOR_END: interface
+// ANCHOR_END: conditional
 
 // ANCHOR: iterator
 #[weaveffi::export]
