@@ -268,10 +268,9 @@ impl<V: Vtable> Drop for ForeignCallback<V> {
 ///
 /// A callback method's error type converts from it (`E:
 /// From<ForeignError>`), and it's a valid error type itself (`throws any`).
-/// `code` is [`FOREIGN_ERROR_CODE`] for a consumer failure, and
-/// [`MARSHAL_ERROR_CODE`] for a return the producer couldn't accept. A
-/// declared code of the method's own domain never arrives as a
-/// `ForeignError`; it's decoded into the typed error instead.
+/// `code` is `-4` for a consumer failure, and `-3` for a return the producer
+/// couldn't accept. A declared code of the method's own domain never arrives
+/// as a `ForeignError`; it's decoded into the typed error instead.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForeignError {
     /// The failure's code.

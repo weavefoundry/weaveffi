@@ -1,16 +1,20 @@
 //! Procedural macros that turn safe, annotated Rust into the WeaveFFI C ABI.
 //!
+//! Depend on the `weaveffi` crate rather than this one: it re-exports every macro
+//! here.
+//!
 //! A producer tags the items it exports, anywhere in the crate, and calls
 //! `weaveffi::export_runtime!()` once at the crate root:
 //!
-//! ```ignore
-//! /// Add two integers.
+//! ```
+//! /// Add two integers, wrapping on overflow.
 //! #[weaveffi::export]
 //! pub fn add(a: i32, b: i32) -> i32 {
-//!     a + b
+//!     a.wrapping_add(b)
 //! }
 //!
 //! weaveffi::export_runtime!();
+//! # fn main() {}
 //! ```
 //!
 //! Each attribute expands on its own. It emits the item's `extern "C"`

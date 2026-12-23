@@ -84,17 +84,16 @@ impl std::fmt::Display for SpawnerAlreadySet {
 
 impl std::error::Error for SpawnerAlreadySet {}
 
-/// Install the process-wide spawner async exports run on.
+/// Install the process-wide executor exported `async fn`s run on.
 ///
-/// Call once, before the first async export is launched (an initialization
-/// export or a library constructor is the natural place). Until it's called,
-/// and forever after if it never is, the default executor is used (see the
-/// [module docs](self)).
+/// Call it once, before the first async export is launched (an initialization
+/// export or a library constructor is the natural place). Without it, async
+/// exports run on the default executor, which the crate's `tokio` feature
+/// chooses.
 ///
 /// # Errors
 ///
-/// Returns [`SpawnerAlreadySet`] if a spawner was installed already; the
-/// first one wins.
+/// Returns an error if a spawner was installed already; the first one wins.
 pub fn set_spawner(spawner: impl Spawner) -> Result<(), SpawnerAlreadySet> {
     SPAWNER
         .set(Box::new(spawner))

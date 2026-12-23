@@ -60,7 +60,8 @@ Expected flow:
 
 Security-sensitive areas include:
 
-- The `weaveffi::abi` runtime and generated C ABI ownership rules.
+- The C ABI runtime in the `weaveffi` crate, and the generated C ABI ownership
+  rules.
 - Generated bindings that manage pointers, callbacks, async contexts, or
   language-runtime handles.
 - The parser and validator, and the library-metadata reader behind

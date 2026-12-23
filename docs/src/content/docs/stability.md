@@ -101,9 +101,9 @@ earlier step built.
 
 ## Documentation versions
 
-The docs site at <https://weaveffi.com/> documents the latest release. Each
-release's documentation also stays published under `/v{major}.{minor}/` (for
-example `/v0.26/`), and the docs for the development head of `main` are under
+The docs site at <https://weaveffi.com/> documents the latest release. The
+documentation of each release since 0.26 also stays published under
+`/v{major}.{minor}/` (for example `/v0.26/`), and the docs for the development head of `main` are under
 `/dev/`. Use the version switcher in the top navigation bar to move between
 releases and `dev`; non-latest builds display a banner linking back to the
 latest release.

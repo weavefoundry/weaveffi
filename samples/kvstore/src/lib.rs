@@ -1,5 +1,5 @@
-//! Kvstore sample cdylib: an in-memory key-value store that uses every
-//! feature WeaveFFI supports, written as plain, safe Rust.
+//! Kvstore sample cdylib: an in-memory key-value store that uses nearly
+//! every feature WeaveFFI supports, written as plain, safe Rust.
 //!
 //! This is the feature-complete producer the conformance harness runs in
 //! every language:

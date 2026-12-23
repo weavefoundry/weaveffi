@@ -4,7 +4,10 @@
 
 1. Install the [Rust toolchain](https://rustup.rs/) (stable channel),
    [`just`](https://github.com/casey/just), and `cargo-insta`
-   (`cargo install just cargo-insta --locked`).
+   (`cargo install just cargo-insta --locked`). If you already have Rust, run
+   `rustup update stable` first. The macro UI tests compare exact compiler
+   messages, so they fail on an older compiler ([issue
+   80](https://github.com/weavefoundry/weaveffi/issues/80)).
 2. Clone the repository:
 
 ```bash

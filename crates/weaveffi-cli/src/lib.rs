@@ -6,6 +6,10 @@
 //! [`Orchestrator`](codegen::Orchestrator), and the [`package`] artifacts
 //! `weaveffi package` writes.
 //!
+//! To use the command itself, run `cargo install weaveffi-cli` and see the [CLI
+//! reference](https://weaveffi.com/reference/cli/). This crate is for driving the
+//! generators from Rust, as in a `build.rs`; start with [`project`].
+//!
 //! Every target renders from the validated
 //! [`Model`](weaveffi_model::model::Model) alone, so symbol names and
 //! parameter lowering are computed once and shared.

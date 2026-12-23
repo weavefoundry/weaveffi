@@ -3,12 +3,14 @@
 [![CI](https://github.com/weavefoundry/weaveffi/actions/workflows/ci.yml/badge.svg)](https://github.com/weavefoundry/weaveffi/actions/workflows/ci.yml) [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%2FApache--2.0-blue)](LICENSE-MIT) [![crates.io](https://img.shields.io/crates/v/weaveffi-cli.svg)](https://crates.io/crates/weaveffi-cli) [![Schema](https://img.shields.io/badge/schema-0.13.0-orange)](./weaveffi.schema.json) [![C ABI](https://img.shields.io/badge/C%20ABI-6-orange)](docs/src/content/docs/reference/abi.md)
 
 WeaveFFI generates idiomatic, type-safe bindings for eleven languages (C, C++,
-Swift, Kotlin, Node.js, WebAssembly, Python, .NET, Dart, Go, and Ruby) for any
-native library that exposes a C ABI. Write the library in Rust and tag the
-items you export with `#[weaveffi::export]` and its siblings, or describe it
-in a YAML or JSON IDL and implement the generated C header in C, C++, Zig, or
-anything else. Either way, every language talks to the same stable C ABI,
-and every package is named after your library, not after WeaveFFI.
+Swift, Kotlin, Node.js, WebAssembly, Python, .NET, Dart, Go, and Ruby) for a
+native library. Write the library in Rust and tag the items you export with
+`#[weaveffi::export]` and its siblings, or describe it in a YAML or JSON IDL and
+implement the generated C header in C, C++, Zig, or anything else that exports C
+functions. (WeaveFFI doesn't read existing C headers; to bind a library you
+already have, implement the generated header with wrappers that call it.) Either
+way, every language talks to the same stable C ABI, and every package is named
+after your library, not after WeaveFFI.
 
 What you get, in every language:
 
@@ -21,14 +23,15 @@ What you get, in every language:
   error enum, or a Go error type the consumer can match on, and a domain
   can gain codes without breaking deployed bindings.
 - **Async with cancellation.** `async` functions become `Promise`s,
-  coroutines, `Task`s, `async throws`, or awaitables, and cancelling them (an
-  `AbortSignal`, a `CancellationToken`, a `context.Context`, task
-  cancellation) cancels the native work.
+  coroutines, `Task`s, `async throws`, or awaitables. Cancelling a call to a
+  function declared cancellable (with an `AbortSignal`, a `CancellationToken`, a
+  `context.Context`, or task cancellation) cancels the native work.
 - **Callbacks.** A callback interface becomes a protocol, interface, or
   abstract class the consumer implements and the library calls from any
   thread. (Dart has [limits](docs/src/content/docs/generators/dart.md#callback-interfaces):
-  callbacks need Dart 3.10 through 3.13, and a method that returns a value runs
-  only on the thread that passed it in.)
+  callbacks need Dart 3.10 through 3.13, a method that returns a value runs only
+  on the thread that passed it in, and two bugs can crash a program that uses
+  them.)
 - **Load-time safety.** Each generated package except C's checks the library's ABI
   revision and the contract of every declaration before the first call, so
   a stale binding fails with an error naming the declaration that changed
@@ -36,7 +39,7 @@ What you get, in every language:
 
 ## Quickstart
 
-**1. Install the CLI.**
+**1. Install the CLI.** You need Rust 1.89 or newer.
 
 ```bash
 cargo install weaveffi-cli
@@ -114,6 +117,7 @@ packages that bundle one, and prints how to point the other targets at it.
 
 ```bash
 weaveffi generate --dev
+python3 -m venv .venv && source .venv/bin/activate
 pip install ./bindings/python
 ```
 
@@ -269,9 +273,9 @@ with their generation records (`bindings/.weaveffi/`) and gate CI on
 ## Documentation
 
 The docs site lives at <https://weaveffi.com/> (sources in [`docs/`](docs/)), including
-an [interactive Wasm playground](https://weaveffi.com/playground/), with each release's
-docs under `/v{major}.{minor}/` and the development head under `/dev/`: [Getting
-Started](docs/src/content/docs/getting-started.mdx), [Using a
+an [interactive Wasm playground](https://weaveffi.com/playground/), with the docs of
+each release since 0.26 under `/v{major}.{minor}/` and the development head under
+`/dev/`: [Getting Started](docs/src/content/docs/getting-started.mdx), [Using a
 Package](docs/src/content/docs/guides/using-a-package.mdx) (for people who were given
 one), [the producer macros](docs/src/content/docs/guides/producer-macro.md), [producers
 in C](docs/src/content/docs/guides/c-producer.md), [errors and
@@ -281,7 +285,7 @@ reference](docs/src/content/docs/reference/cli.md), the [IDL
 reference](docs/src/content/docs/reference/idl.md), the normative [C ABI
 contract](docs/src/content/docs/reference/abi.md), and a
 [comparison](docs/src/content/docs/comparison.md) with UniFFI, Diplomat, cbindgen, and
-others. Every Rust snippet in the guides is included from a crate in
+others. The producer code in the guides is included from crates in
 [`examples/`](examples/) that the workspace compiles and tests.
 
 ## Status

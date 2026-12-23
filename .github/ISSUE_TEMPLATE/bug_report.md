@@ -18,8 +18,8 @@ Steps to reproduce the issue:
 2.
 3.
 
-If possible, include a minimal IDL file and the exact `weaveffi` command you
-ran.
+If possible, include a minimal Rust crate or IDL file, and the exact `weaveffi`
+command you ran.
 
 ## Environment
 

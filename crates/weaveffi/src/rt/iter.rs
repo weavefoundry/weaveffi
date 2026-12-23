@@ -7,14 +7,13 @@ use crate::rt::error::{ErrorType, FfiError, MARSHAL_ERROR_CODE};
 use crate::rt::meta::Name;
 use crate::rt::types::FfiType;
 
-/// An owned, type-erased iterator returned by a producer function whose IDL
-/// return type is `iter<T>`.
+/// An owned, lazily pulled iterator, returned by a function whose bindings
+/// see `iter<T>`.
 ///
-/// Build one from any iterator with [`Iter::new`]. The `#[weaveffi::export]`
-/// expansion boxes it behind an opaque [`IterHandle`], pulls one element per
-/// `_next` call, and drops it in `_destroy`. Pulling elements lazily (rather
-/// than materializing a `Vec`) is what distinguishes an `iter<T>` return from
-/// a `[T]` (list) return.
+/// Build one from any iterator with [`Iter::new`]. The consumer pulls one
+/// element per call, and the iterator is dropped when the consumer releases
+/// it, so the whole sequence is never in memory at once, as it is when a
+/// function returns a `Vec<T>`.
 pub struct Iter<T> {
     inner: Box<dyn Iterator<Item = T> + Send>,
 }
