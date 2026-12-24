@@ -77,8 +77,8 @@ surface](#the-runtime-surface):
 After a failure, return the zero value: `0`, `false`, `NULL`, the empty run, or
 an absent optional. Use a positive code only when the function declares that
 error domain. A function with `throws: any` fails with `-1`. Report a value you
-can't accept as `-3`, and a failed callback as `-4` (see [Error
-codes](/reference/abi/#error-codes)).
+can't accept as `-3`, a failed callback as `-4`, and an unexpected failure, such as
+running out of memory, as `-2` (see [Error codes](/reference/abi/#error-codes)).
 
 A code with fields carries them as an encoded payload. `get` fails this way:
 
@@ -111,12 +111,14 @@ aren't UTF-8. A producer must also reject the following with `-3`:
   buffer;
 - a map with a repeated key;
 - a `string` parameter that isn't UTF-8 (check it with `{p}_reader_utf8`);
-- a `bool` parameter, or an optional's `has`, whose byte isn't `0` or `1` (copy
-  the byte out with `memcpy`, because reading it as a C `bool` is undefined
-  behavior);
+- an optional's `has`, or the `value` of a `bool?`, whose byte isn't `0` or `1` (copy the
+  byte out with `memcpy`, because reading it as a C `bool` is undefined behavior);
 - a run with a null pointer and a non-zero length;
 - a typed array whose length isn't a multiple of the element size, or whose
   pointer isn't aligned for the element.
+
+You can't check a plain `bool` parameter, or a `bool` that a callback returns, because an
+optimizing compiler removes the check.
 
 When one of these checks fails after a successful decode, free the decoded value
 before you return.
@@ -178,10 +180,14 @@ you're on a thread it allows:
 ```
 
 - **Pass a cleared error,** and clear it again after a failure.
+- **If you append a method later, don't fail when it's missing.** Skip it or use a
+  default. Otherwise your function fails for everyone with [an older
+  package](/guides/packaging/#change-a-published-api).
 - **Pass an object with `_clone`.** An object argument moves one reference to the
   consumer.
-- **Adopt what the method returns,** even when it failed. Release a returned run
-  with `{p}_run_free` and a returned object with `_destroy`.
+- **Adopt what the method returns,** even when it failed. Release a returned object
+  with `_destroy`, and a returned run with `{p}_run_free`, or with `T_take` and `T_free`
+  if it can hold objects.
 - **Check what the method returns** the way you check a parameter. A value you
   can't accept, such as an undeclared enum value, is a failure with code `-3`.
 - **Recognize typed errors.** When the method declares an error domain, compare
@@ -429,7 +435,8 @@ into errors:
 ```
 
 A `Failure` carries the code to report, and any other exception is `-2`, as a
-Rust panic is. `noexcept` stops the process if one still escapes.
+Rust panic is. `noexcept` stops the process if one still escapes. For a code with fields,
+add the encoded payload to `Failure`, and pass it to `{p}_error_set_payload` after `fail`.
 
 ### Hold the class in an object
 
@@ -475,7 +482,8 @@ When you write your own, also follow these rules:
   generated one, and call its `_free` function in the destructor.
 - **Take ownership before anything can throw.** If a function takes a callback, or
   a buffer that holds objects, put it in an object with a destructor before you
-  call `borrow`. Otherwise a null `self` leaks it.
+  call `borrow` or check another argument. Otherwise a null `self` or a malformed
+  argument leaks it. If there are two, own both before you throw.
 - **Return the same struct for the same object.** Two structs that share one
   `std::shared_ptr` compare as different objects in the bindings. If your users will
   compare them, keep the first struct, return its `_clone` each time, and `_destroy` it

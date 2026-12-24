@@ -73,8 +73,10 @@ null pointer with a non-zero length is malformed. A non-null pointer with length
 `0` is empty too, though a typed array's pointer must still be aligned.
 
 A `bool` (and an OptDirect's `has`) is a C `bool`, one byte; the producer
-rejects any byte but `0` and `1` as a marshalling failure (`-3`). When `has` is
-false, `value` must be `0` and is ignored.
+rejects any byte but `0` and `1` as a marshalling failure (`-3`). (A producer in C or C++
+can't check a plain `bool` parameter, or a `bool` that a callback returns, because the
+compiler may assume that it's valid.) When `has` is false, `value` must be `0` and is
+ignored.
 
 Two more kinds aren't value types:
 
@@ -360,13 +362,13 @@ smaller alignment, but a typed array is always aligned for its element.
 
 ### Leak counters
 
-`{p}_debug_live(kind)` reports live resources for leak checks: `0` object
-references, `1` foreign callbacks, `2` iterators, `3` cancel-token references,
-`4` runs (returned and allocated ones not yet freed or adopted). Kind `-1`
-returns `1` when the producer counts at all and `0` when it doesn't, so a
-harness can tell "nothing is live" from "nothing is counted"; an unknown kind
-returns `0`. A Rust producer counts only with the `leak-check` feature; without
-it every kind, `-1` included, returns `0`.
+`{p}_debug_live(kind)` reports live resources for leak checks: `0` object references, `1`
+foreign callbacks, `2` iterators, `3` cancel-token references, `4` runs (returned and
+allocated ones not yet freed or adopted, and each error's message and payload). Kind `-1`
+returns `1` when the producer counts at all and `0` when it doesn't, so a harness can tell
+"nothing is live" from "nothing is counted"; an unknown kind returns `0`. A Rust producer
+counts only with the `leak-check` feature; without it every kind, `-1` included, returns
+`0`.
 
 ## Errors
 
