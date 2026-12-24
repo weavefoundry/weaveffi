@@ -81,10 +81,11 @@ good copy elsewhere. Otherwise, it looks in these places, in order:
 - **Kotlin on a desktop JVM:** `jna.library.path`, the search path, then the copy in
   the JAR. A stale library in either of the first two wins.
 
-Whoever controls these places chooses the code that your program runs. If a program has
-more privileges than the person who starts it, as a setuid one does, start it without
-`{P}_LIBRARY` in its environment. Start a compiled Dart program in a directory that only
-trusted users can write to, or set the variable to the library's full path yourself.
+Whoever controls these places chooses the code that your program runs. Start the program in
+a directory that only trusted users can write to, because Dart, for one, looks there. If
+the program has more privileges than the person who starts it, as a setuid one does, that
+person controls the variable too. So have the program set `{P}_LIBRARY` to the library's
+full path itself, before it loads the package.
 
 ### C, C++, Swift, and Go can't find the library
 

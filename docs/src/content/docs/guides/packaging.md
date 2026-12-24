@@ -98,8 +98,8 @@ promise an older macOS than the library supports, and nothing warns you ([issue 
 
 For Android, `build` finds the NDK (`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest
 `ndk/<version>` of the Android SDK) and points Cargo's linker and the `cc` crate's C
-compiler at the NDK's clang for the configured API level. [Set that level to
-24](/guides/config/#build), because the default is too low.
+compiler at the NDK's clang for the configured API level. [Set that level and `min_sdk` to
+24](/guides/config/#build), because the defaults are too low.
 
 If your crate compiles C++ for Android, do two more things:
 

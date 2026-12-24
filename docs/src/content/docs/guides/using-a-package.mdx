@@ -360,14 +360,15 @@ into your app.
 
 These all mean that the package couldn't find the library, or found a file that
 doesn't work on this computer. The rest of the message often says which. For a library
-that was built for another processor or operating system, it includes one of these:
+that was built for another processor or operating system, it usually includes one of these
+(.NET says which only if you set `KVSTORE_LIBRARY`):
 
-- **macOS.** `incompatible architecture`.
+- **macOS.** `incompatible architecture`, or `slice is not valid mach-o file`.
 - **Linux.** `wrong ELF class`, `invalid ELF header`, or `cannot open shared object file:
   No such file or directory`, even though the file is there. On Alpine, `Error loading
   shared library`.
 - **Windows.** `is not a valid Win32 application`, or `An attempt was made to load a
-  program with an incorrect format`.
+  program with an incorrect format`. A Go, C, or C++ program stops with `0xc000007b`.
 
 1. **Check that the package includes your platform.** The file's name or the
    package's README says which platforms it's for. A Linux package usually doesn't work

@@ -93,8 +93,10 @@ times as long.
 Yes, as ordinary values. Your program hands over a string, a number, or a record, and the
 bindings encode it. A Rust library checks what it receives: invalid UTF-8, an undeclared
 enum value, or a malformed [value buffer](/reference/value-buffers/#decoding) fails the
-call with [code `-3`](/guides/errors-and-memory/#marshalling-failures). (In C, you pass
-each pointer and length yourself, and the library trusts them.)
+call with [code `-3`](/guides/errors-and-memory/#marshalling-failures). A library in
+another language must [make most of these checks
+itself](/guides/c-producer/#what-to-check-yourself). (In C, you pass each pointer and
+length yourself, and the library trusts them.)
 
 Check these first:
 
