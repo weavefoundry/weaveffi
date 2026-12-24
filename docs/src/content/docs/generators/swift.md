@@ -299,9 +299,9 @@ An async function becomes an `async` function, which resumes when the library
 completes the call, from any thread. It's marked `throws` when the IDL function
 declares errors or is cancellable.
 
-Cancelling the calling task cancels a cancellable function's native call. The
-call then throws `CancellationError`, even when the task was cancelled before the call
-started. If the call had already finished, cancelling has no effect:
+Cancelling the calling task cancels a cancellable function's native call. If the call
+had already finished, cancelling has no effect. Otherwise, the call throws
+`CancellationError`, even when the task was cancelled before the call started:
 
 ```swift
 let task = Task { try await store.compact(pauseMs: 60_000) }

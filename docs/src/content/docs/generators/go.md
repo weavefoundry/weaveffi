@@ -182,9 +182,9 @@ names](/reference/naming/#identifiers-in-generated-code)).
 
 Doc comments are the IDL's docs. By Go convention, the comment on a package-level
 declaration starts with the declaration's name. A comment that doesn't gets the prefix
-`Name: `. Backticked API names become Go doc links
-(`` `new_op` `` is `[NewOp]`) or their Go spelling (a field `ExpiresAt`), and a deprecation becomes the final `Deprecated:`
-paragraph that Go tools recognize.
+`Name: `. Backticked API names become Go doc links (`` `new_op` `` is `[NewOp]`) or
+their Go spelling (a field `ExpiresAt`), and a deprecation becomes the final
+`Deprecated:` paragraph that Go tools recognize.
 
 ## Type mapping
 
@@ -320,9 +320,9 @@ until the library completes the call. For concurrency, call them from
 goroutines of your own.
 
 Their signatures always include an `error` result. An async function with no `throws`
-reports a failure as an `*Error`, as a `throws: any` function does, and doesn't panic. It
-still panics if the bindings can't pass an argument (such as a closed or nil object, or
-nil for a required callback), or if `Check` failed.
+reports a failure as an `*Error`, as a `throws: any` function does, and doesn't panic. Any
+async function still panics if the bindings can't pass an argument (such as a closed or
+nil object, or nil for a required callback), or if `Check` failed.
 
 A `cancellable` function cancels the native call when the context is done, and
 returns `ctx.Err()` (`context.Canceled` or `context.DeadlineExceeded`), unless the

@@ -403,8 +403,8 @@ consumer-side constructors use.
 
 ### The trap policy
 
-A function that declares no errors can still fail: it panicked, it couldn't convert
-an argument (such as text that isn't valid UTF-8), or it passed on a callback's
+A function that declares no errors can still fail: it panics, it can't convert an
+argument (such as text that isn't valid UTF-8), or it passes on a callback's
 failure. That's a bug in the producer, or in the code that passed the argument. Every
 binding traps, which means it reports the failure as a bug, with the runtime code and
 the producer's message to help you diagnose it:

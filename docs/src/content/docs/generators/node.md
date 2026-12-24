@@ -259,9 +259,9 @@ What a failed call throws follows its `throws`:
   producer panic, -3 for a marshalling failure, or -4 for a callback
   implementation that failed. A Rust producer reports a failed callback as -1 or one
   of its own codes instead.
-- Nothing declared: a failure is a bug, in the library or in an argument you passed. The
-  binding throws the root class with the code and the producer's message (see [the trap
-  policy](/guides/errors-and-memory/#the-trap-policy)).
+- Nothing declared: a failure is a bug, in the library or in an argument that the library
+  rejected. The binding throws the root class with the code and the producer's message
+  (see [the trap policy](/guides/errors-and-memory/#the-trap-policy)).
 - A cancelled call: a rejection with `CancelledError` (code -5).
 
 To construct an error yourself, for example to throw it from a callback, pass

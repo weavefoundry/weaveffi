@@ -159,7 +159,7 @@ Before you call anything else, await the package's `init()`.
 </Tabs>
 
 A package contains the library only for the platforms its author built. If your platform
-is missing, ask the author to add it. The signs are:
+is missing, ask the author to add it. You might see one of these signs:
 
 - **Python.** pip says that the wheel "is not a supported wheel on this platform". On
   Linux, you also see this if your distribution's glibc is older than the one the
@@ -212,7 +212,9 @@ loop ends without throwing, so check the sequence's `error` property afterward.
 Every error that the library reports has a code. A positive code is one of the
 library's own errors, and a negative one [comes from the
 runtime](/guides/errors-and-memory/#error-codes). Code `-2` means that the
-library *panicked*: it hit a bug and stopped that call.
+library *panicked*: it hit a bug and stopped that call. Code `-3` usually means that the
+library couldn't accept an argument, such as text that isn't valid UTF-8, so check what
+you passed.
 
 ### "producer panicked"
 

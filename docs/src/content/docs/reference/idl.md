@@ -281,7 +281,7 @@ fail with `throws`:
   `throws: any` when `E` is an untyped error (`weaveffi::Error`, `String`,
   `std::io::Error`, ...).
 - **No `throws`** (`Book.count` below) means a plain signature that can't report
-  an error; a failure there is a producer bug and traps (see [Errors and
+  an error; a failure there is a bug and traps (see [Errors and
   Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel)).
 
 A `throws` that names something other than an error domain is rejected:

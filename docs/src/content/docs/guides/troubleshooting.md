@@ -342,11 +342,11 @@ the lock, then call out.
 ### "producer panicked", or a trap on a call that declares no errors
 
 A call without `throws` that fails anyway (a panic is `-2`, an argument the
-producer couldn't convert is `-3`) is a producer bug. The binding
-raises an error that names the code and the producer's message; Swift stops with
-`fatalError`, and Go panics, or returns the error from an async function. [The trap
-policy](/guides/errors-and-memory/#the-trap-policy) says what each language raises. Fix the bug the
-message describes. A function that can legitimately fail should return a `Result`
+producer couldn't convert is `-3`) is a bug in the producer, or in the code that
+passed the argument. The binding raises an error that names the code and the producer's
+message; Swift stops with `fatalError`, and Go panics, or returns the error from an async
+function. [The trap policy](/guides/errors-and-memory/#the-trap-policy) says what each
+language raises. Fix the bug the message describes. A function that can legitimately fail should return a `Result`
 so its failures are catchable.
 
 ## Async calls

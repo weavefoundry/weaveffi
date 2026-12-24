@@ -292,7 +292,7 @@ What a failed call throws follows its `throws`:
   its own codes instead.
 
 A callable that isn't `throws` can't report an error, so any failure is a bug, in the
-library or in an argument you passed. The binding raises the unchecked
+library or in an argument that the library rejected. The binding raises the unchecked
 `NativeBugException` (an `IllegalStateException`) instead, following the [trap
 policy](/guides/errors-and-memory/#the-trap-policy). Its `code` and message name the
 runtime code and the producer's message, as in

@@ -331,9 +331,9 @@ Which class a failed call throws depends on what it declares:
   domain's classes, so two domains can reuse a code value.
 - `throws: any`: a failure throws `Error` itself, with code -1 and the
   producer's message.
-- Nothing declared: the call can still fail, but only through a producer
-  bug, so it follows the
-  [trap policy](/guides/errors-and-memory/#the-trap-policy) and throws
+- Nothing declared: the call can still fail, but only through a bug, in the library or in
+  an argument that the library rejected (such as text that isn't valid UTF-8). So it
+  follows the [trap policy](/guides/errors-and-memory/#the-trap-policy) and throws
   `InternalError` (an `Error`) with the runtime code and message.
 
 Runtime codes and the wrapper's own checks follow these rules:

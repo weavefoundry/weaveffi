@@ -398,8 +398,9 @@ Positive codes belong to an error domain, and negative ones to the runtime:
 
 What a callable may report depends on its `throws`:
 
-- **No `throws`.** Only runtime codes. A non-zero code is a producer bug or a
-  failed callback; consumers trap on it rather than report a typed error (see
+- **No `throws`.** Only runtime codes. A non-zero code means a producer bug, an
+  argument that the producer couldn't accept, or a failed callback; consumers trap
+  on it rather than report a typed error (see
   [Errors and
   Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel)).
 - **`throws: {Domain}`.** The domain's positive codes plus runtime codes.

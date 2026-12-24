@@ -207,7 +207,8 @@ Python and Kotlin still raise their cancellation error.
 
 A cancelled call raises a cancellation error: the language's own in Swift, Kotlin,
 Python, .NET, and Go, and one the package defines in C++, Ruby, Dart, Node.js, and
-WebAssembly. Catching the package's root error also catches its cancellation error.
+WebAssembly. Catching the package's root error also catches a cancellation error that
+the package defines, but not the language's own.
 
 Go and Ruby block the calling goroutine or thread until the completion fires (the native work
 still runs off-thread). For concurrency, call them from a separate goroutine or

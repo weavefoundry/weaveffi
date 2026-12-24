@@ -244,8 +244,8 @@ What a failed call throws follows its `throws`:
   message (kvstore's `importLines` fails with "line 2: expected key=value").
 - A runtime failure of a throwing call: a plain `NativeException` with the
   negative code.
-- Nothing declared: a failure is a bug, in the library or in an argument you
-  passed, so it follows the [trap
+- Nothing declared: a failure is a bug, in the library or in an argument that the
+  library rejected, so it follows the [trap
   policy](/guides/errors-and-memory/#the-trap-policy). The binding throws a
   `NativeError`, an `Error` (not an `Exception`) carrying the runtime `code` and
   the producer's `message`. For example, the codec sample's `echoChar('ab')`

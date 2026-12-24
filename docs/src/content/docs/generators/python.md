@@ -300,7 +300,7 @@ What a failed call raises follows its `throws`:
   reports a failed callback as `-1` or one of its own codes instead.
 
 A call that declares no errors can only fail through a bug, in the library or in an
-argument you passed, so it follows the [trap
+argument that the library rejected, so it follows the [trap
 policy](/guides/errors-and-memory/#the-trap-policy): it raises `InternalError`, a
 `RuntimeError` subclass outside the `Error` hierarchy whose message names the code and the
 producer's message (`InternalError: (-3) ...`). A cancelled async call (-5) raises
@@ -431,8 +431,8 @@ for Android, iOS, or `wasm32`, so it skips those builds. See
   `InternalError` in the worker, and raise an exception of your own.
 - An object can't be sent to another process, so create it in the worker. Records can be
   sent, unless they hold an object.
-- A callback deadlocks if it waits for the thread whose call triggered it. A long-running
-  callback stalls the producer thread that called it.
+- A callback deadlocks if it waits for a thread that's blocked in the call that triggered
+  it. A long-running callback stalls the producer thread that called it.
 - `bytes` and `bool` values aren't type-checked. An integer passed as `bytes` becomes that
   many zero bytes, and a `bool` is converted by its truthiness, so `"no"` is `True`. A
   `str` passed as a list of strings becomes a list of its characters ([issue

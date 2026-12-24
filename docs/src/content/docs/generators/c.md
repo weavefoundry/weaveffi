@@ -108,9 +108,9 @@ when the program starts (through an rpath, `LD_LIBRARY_PATH`, `DYLD_LIBRARY_PATH
 `PATH`). On macOS the program records the library's own install name, so build a
 hand-written producer with `-install_name @rpath/lib{library}.dylib` if you want an rpath
 to find it. The program ignores the `{P}_LIBRARY` variable that other targets read. To
-choose the library at run time, call `dlopen` yourself. To ship the library with your
-program, see [C++](/generators/cpp/#ship-the-library-with-your-program): the steps are the
-same.
+support that variable, read it yourself and load the library with `dlopen`. To ship the
+library with your program, see
+[C++](/generators/cpp/#ship-the-library-with-your-program): the steps are the same.
 
 Every C identifier starts with the prefix (`kvstore_`, or `KVSTORE_` for
 macros), so the names of two WeaveFFI libraries never clash. Linking them
