@@ -264,8 +264,8 @@ from your own `{p}_alloc`, so you free it the same way.
 
 Name the library after your IDL file in snake_case, so `notebook.yml` gives
 `libnotebook`, and `word-list.yml` would give `libword_list`. If your `weaveffi.toml`
-sets `library` under [`[package]`](/guides/config/#package), use that instead, or else
-its `name` in snake_case.
+sets `library` under [`[package]`](/guides/config/#package), use that instead. If it sets
+only `name`, use it in snake_case.
 
 ### On Linux and macOS
 
@@ -365,7 +365,8 @@ published API](/guides/packaging/#change-a-published-api) says which changes bre
 packages you've already released.
 
 The load-time check compares the bindings with your header, not with your code. The
-compiler reports most of what you forget, but these mistakes can get past both:
+compiler reports most of what you forget, but it and the check can both miss these
+mistakes:
 
 - **A type that looks the same in C.** A string, bytes, a list, a map, and a record all
   cross as a `notebook_run`. If you change one to another, or make one optional, your old
@@ -419,9 +420,9 @@ starts with the class above.
 ### Turn exceptions into errors
 
 **Never let an exception leave an exported function.** The caller is C code, or
-another language, so an uncaught exception ends the process at best. Run the body
-of every function that can throw through one wrapper that turns exceptions into
-errors:
+another language, so an uncaught exception ends the process or does worse. Run the
+body of every function that can throw through one wrapper that turns exceptions
+into errors:
 
 ```cpp
 {{#include ../../../examples/idl/wordlist/wordlist.cpp:guarded}}
@@ -480,9 +481,9 @@ When you write your own, also follow these rules:
   compare them, keep the first struct, return its `_clone` each time, and `_destroy` it
   when the object that keeps it goes away.
 - **Keep a cancel token through a function in `runtime.c`,** the file in the next
-  section. The token's struct is defined only there, so add a function that increments its
-  `refs`, unless the token is null. Declare it `extern "C"` in your C++ file, and call it
-  there.
+  section. Only that file defines the token's struct, so add a function to it that
+  increments `refs` if the token isn't null. Declare the function `extern "C"` in your C++
+  file, and call it there.
 
 ### Add the runtime functions
 

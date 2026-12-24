@@ -3,10 +3,10 @@ title: "C ABI Contract"
 description: "Normative specification for WeaveFFI C ABI revision 6: C types, signatures, contract hashes, runtime symbols, ownership, callbacks, and async."
 ---
 
-This page is the normative description of the WeaveFFI C ABI, **revision 6**.
-The producer macros implement it, the C generator renders it as a header,
-and every other generator consumes it. Where another page disagrees with
-this one, this one wins.
+This page is the normative description of the WeaveFFI C ABI, **revision 6**. The producer
+macros implement it, the C generator renders it as a header, and every other generator
+consumes it. If another page disagrees, follow this one. Statements such as "the producer
+borrows it" are requirements.
 
 ## Vocabulary
 
@@ -68,11 +68,11 @@ A run holds, by type:
 
 `len` always counts **bytes**. Null with length `0` is the empty run, and a
 null pointer with a non-zero length is malformed. A non-null pointer with length
-`0` is empty too, though a typed array's must still be aligned.
+`0` is empty too, though a typed array's pointer must still be aligned.
 
 A `bool` (and an OptDirect's `has`) is a C `bool`, one byte; the producer
-rejects any byte but `0` and `1` as a marshalling failure (`-3`). An
-OptDirect's `value` is `0` when `has` is false.
+rejects any byte but `0` and `1` as a marshalling failure (`-3`). When `has` is
+false, `value` must be `0` and is ignored.
 
 Two more kinds aren't value types:
 
@@ -92,11 +92,10 @@ A synchronous callable is
 R {symbol}([const {p}_{I}* self,] <one slot per parameter>, {p}_error* out_err);
 ```
 
-where `R` is the return's C type (`void` for none), only an instance method
-has the receiver `self`, and each parameter's slot is named after the
-parameter. A parameter may not be named `self`, `ctx`, `out_err`,
-`callback`, `context`, or `cancel_token` (validation reports
-`SlotCollision`).
+where `R` is the return's C type (`void` for none), only an instance method has the
+receiver `self`, and each parameter's slot is named after the parameter. A parameter must
+not be named `self`, `ctx`, `out_err`, `callback`, `context`, or `cancel_token`
+(validation reports `SlotCollision`).
 
 | Declaration | C identifier |
 |---|---|
@@ -140,10 +139,11 @@ avoid that it doesn't catch yet.
 
 ## Load-time checks
 
-A consumer makes two checks once, when it loads the library and before any other
-call, and refuses to load if either fails. The failure is the language's load or
-import error. Where loading itself can't fail, it comes from a check function (Swift
-and Go) or from the first call (C++).
+A consumer must make two checks, once, when it loads the library and before any other
+call. If either check fails, the consumer must refuse to load. The failure is the
+language's load or import error. In Swift and Go, it comes from a check function
+instead, and in C++, from the first call. In C, nothing is checked unless your program
+[makes both checks itself](/guides/errors-and-memory/#load-time-checks).
 
 **The revision.** `{P}_ABI_VERSION` in the header and `{p}_abi_version()` in
 the library must be equal. The revision changes only when the runtime
@@ -232,22 +232,23 @@ was generated with.
 - A missing function fails with "`Store.get` is missing from the library."
 - A different hash fails with "`Store.get` changed since these bindings were
   generated."
-- A declaration the library has and the consumer doesn't is fine, so adding one
+- The library may have declarations that the consumer doesn't know, so adding one
   (a function, a method, a record, an error code, or a callback method at the
   end of its interface) never breaks a deployed binding.
 
 A consumer that links the library (C, C++, Swift, Go) calls the functions
 directly, so a missing declaration fails to link or, if the library is replaced
-later, stops the program. One that loads it at run time resolves each function by
-name.
+later, stops the program. A consumer that loads the library at run time resolves each
+function by name.
 
 **The check can't see a swap.** Swapping two parameters or two fields of the same type
-leaves the signature as it was, so treat that as a breaking change yourself.
+leaves the signature as it was, so treat a swap as a breaking change yourself.
 
 Renaming a parameter or a field is ABI-neutral, because neither name is in the signature
-or affects the encoding. Variant and code names are in it, because they're values a
-consumer sees. [Change a published API](/guides/packaging/#change-a-published-api) lists
-which changes existing bindings survive.
+or affects the encoding. Variant and code names are in the signature, because they're
+values a consumer sees. [Change a published
+API](/guides/packaging/#change-a-published-api) lists which changes break existing
+bindings.
 
 ### Contract functions in the header
 
@@ -324,9 +325,9 @@ without checking.
 
 `{p}_error_set` and `{p}_error_set_payload` first release what they replace, so
 the struct must already be initialized. A producer that uses them on an API
-call's `out_err` zeroes the struct first, because the caller may have passed
+call's `out_err` must zero the struct first, because the caller may have passed
 uninitialized memory. `{p}_error_set` with a null `message_ptr` (whatever the
-length) sets an empty message, and a producer never fails on message bytes that
+length) sets an empty message. A producer must also accept message bytes that
 aren't UTF-8 (the Rust runtime replaces them with U+FFFD), so reporting a
 failure never fails.
 
@@ -336,10 +337,10 @@ Who owns a run depends on its position:
 
 - **An argument** is the consumer's. The producer borrows it for the call and
   copies whatever it keeps. On `wasm32`, the consumer allocates it with
-  `{p}_alloc(len)`, because it has to be in the module's linear memory, but
-  it's still only borrowed.
-- **A return, async result, or iterator item** is the consumer's. It releases
-  the run with `{p}_run_free`, passing it back exactly as it got it, and never
+  `{p}_alloc(len)`, because it has to be in the module's linear memory, and
+  still frees it after the call.
+- **A return, async result, or iterator item** is the consumer's. The consumer
+  must release it by passing the same pointer and length to `{p}_run_free`, never
   with its own allocator.
 - **A callback method's argument** is the producer's. The consumer borrows it
   for the call.
@@ -366,9 +367,9 @@ it every kind, `-1` included, returns `0`.
 Every synchronous API symbol (a function or interface member, including one
 that returns an iterator, and an iterator's `_next`) takes a trailing
 `{p}_error* out_err` after all inputs. `_clone`, `_destroy`, an iterator's
-`_destroy`, async launchers, and the runtime surface don't.
+`_destroy`, async launchers, and the runtime surface have no `out_err`.
 
-The call **overwrites** the slot without reading it. On success it stores a
+The call **overwrites** `*out_err` without reading it. On success it stores a
 cleared error. On failure it stores the code, message, and payload, and returns
 a zero value (`0`, `false`, `NULL`, the empty run, or an absent optional) that
 the caller must not use. So the caller may pass uninitialized memory, but it
@@ -403,13 +404,12 @@ What a callable may report depends on its `throws`:
   on it rather than report a typed error (see
   [Errors and
   Memory](/guides/errors-and-memory/#domain-errors-and-the-trap-channel)).
-- **`throws: {Domain}`.** The domain's positive codes plus runtime codes.
-  **Domains are open**: a consumer that receives a positive code it wasn't
-  generated with (the producer gained a code since) maps it to the domain's
-  base error type with the code and message preserved, never to a crash or
-  a generic failure. It discards that code's payload without decoding it,
-  which is why an error code's fields never carry an object (validation
-  reports `ObjectInErrorPayload`).
+- **`throws: {Domain}`.** The domain's positive codes plus runtime codes. **Domains are
+  open**: a producer may add codes later. A consumer maps a positive code that it doesn't
+  know to the domain's base error type and keeps the code and message. It must not crash
+  or report a generic failure. It discards that code's payload without decoding it, which
+  is why an error code's fields never carry an object (validation reports
+  `ObjectInErrorPayload`).
 - **`throws: any`.** Code `-1` with a message, plus runtime codes; never a
   positive code.
 
@@ -458,20 +458,19 @@ struct {p}_{Cb}_vtable {
 
 A callback interface exports only its contract functions; it lowers to an
 argument struct and a vtable type. The consumer passes a `ctx` that stays valid
-until the producer calls `free`, and a pointer to a vtable that outlives the producer's
-use of it (in practice, one static vtable per interface), with `size` set to `sizeof` the
-vtable.
+until the producer calls `free`, and a pointer to a vtable with `size` set to `sizeof`
+the vtable. The vtable must outlive the producer's use of it (in practice, one static
+vtable per interface).
 
 ### Open vtables
 
-Vtables are open: the producer accepts any vtable whose header is
-complete (`size` at least the header's), so a consumer generated before a
-method was appended keeps working. When the producer calls a method that lies
-past the consumer's `size`, or whose entry is null, the call fails with `-4`
-and a message naming the method, without calling anything. A vtable
-shorter than its header fails the call that passed it with `-3`; the producer
-doesn't adopt it, so `free` isn't called. Methods are only ever appended;
-reordering or inserting one moves slots and fails the contract check.
+Vtables are open: the producer accepts any vtable whose header is complete (`size` at
+least the header's), so a consumer generated before a method was appended keeps working.
+When the producer calls a method that lies past the consumer's `size`, or whose entry is
+null, the call fails with `-4` and a message naming the method, without calling anything.
+If a vtable is shorter than its header, the call that passed it fails with `-3`. The
+producer doesn't adopt the callback and must not call `free`. Methods are only ever
+appended; reordering or inserting one moves slots and fails the contract check.
 
 ### Calls and release
 
@@ -485,7 +484,7 @@ never touches `ctx` again. A null `free` is skipped.
 Bit 0 of `flags` is `{P}_VTABLE_THREAD_AFFINE` (`1u`); every other bit is
 reserved and `0`. The Dart target sets the flag; every other target passes `0`.
 
-With the flag set, a method that returns a value may only be called on the
+With the flag set, a method that returns a value must be called only on the
 thread that passed the vtable to the producer. The producer records that thread
 when it adopts the vtable and fails such a call from any other thread with `-4`
 and the message `callback called off its thread`, without calling the method.
@@ -496,13 +495,12 @@ and the message `callback called off its thread`, without calling the method.
 Arguments are lent for the duration of the call (runs are borrowed), except
 objects, which move one strong reference to the consumer.
 
-A return is the C return value of the method. A run the consumer returns is one
-it allocated with `{p}_alloc(len)`, which the producer adopts and frees; an
-object it returns is a fresh strong reference (`_clone`) the producer
-adopts. The producer adopts whatever the method returned whether or not it
-failed, so a consumer that fails after allocating doesn't leak. A return it
-can't accept (a string that isn't UTF-8, a null object where one is required,
-an out-of-range enum value, a malformed buffer) fails the method with `-3`.
+A return is the C return value of the method. The consumer must allocate a returned run
+with `{p}_alloc(len)`, and a returned object must be a new strong reference (`_clone`).
+The producer adopts the returned value even when the method fails, so a consumer that
+fails after allocating doesn't leak. A return that the producer can't accept (a string
+that isn't UTF-8, a null object where one is required, an out-of-range enum value, a
+malformed buffer) fails the method with `-3`.
 
 ### Callback errors
 
@@ -520,9 +518,9 @@ writes the struct's pointers itself. What it reports follows the method's
 - `throws: any`: `-1` with a message.
 - No `throws`: `-4` with a message (any non-zero code is accepted).
 
-Anything but a declared code with a payload that decodes reaches the
-producer as a callback failure, `-4` with the consumer's message, so a
-consumer bug can't masquerade as a domain error. A Rust producer's method
+Only a declared code with a payload that decodes arrives as a typed error. Any
+other reported failure is a callback failure, `-4` with the consumer's message, so
+a consumer bug can't look like a domain error. A Rust producer's method
 returns `Result<T, E>`, its `E` built from a typed code or, for a callback
 failure, with `From<weaveffi::ForeignError>`.
 
@@ -555,21 +553,21 @@ The runtime guarantees:
 
 - The completion fires **exactly once**, from any thread, possibly before
   the launcher returns. A null `callback` discards the result.
-- The launcher takes everything it needs before returning (it copies runs
-  and retains objects and `self`), so the consumer may release its
-  arguments as soon as it returns.
+- The launcher takes everything it needs before returning (it copies runs and retains
+  objects and `self`), so the consumer may release its arguments as soon as the launcher
+  returns.
 - If the executor can't take the call (a custom executor panicked, or a thread for
   the call couldn't start), the completion fires with `-1` and a message. The
   exception is the default Tokio runtime: if the system can't start its threads, the
   process aborts ([issue 164](https://github.com/weavefoundry/weaveffi/issues/164)).
 - If the executor drops the future before it completes, the completion
   fires with `-5`.
-- For a `cancellable` function, the producer takes its own reference on the
-  token at launch; the consumer may cancel and destroy its reference at any
-  time afterward. Cancelling wakes the future; the runtime then drops it and
-  completes with `-5` and the message `cancelled`, unless it already
-  completed. Producer code may still poll the token for cooperative cleanup.
-  A null `cancel_token` means that the call can't be cancelled.
+- For a `cancellable` function, the producer takes its own reference on the token at
+  launch; the consumer may cancel the token or destroy its own reference at any time
+  afterward. Cancelling wakes the future; the runtime then drops it and completes with
+  `-5` and the message `cancelled`, unless the call had already completed. Producer code
+  may still poll the token for cooperative cleanup. A null `cancel_token` means that the
+  call can't be cancelled.
 
 Which threads drive the futures is the producer's business; see
 [Async and Cancellation](/guides/async/#choosing-an-executor) for the Rust
@@ -590,8 +588,8 @@ its family.
 - `_next` returns `1` after writing an element to `out_item`. It returns `0`
   both when the iterator is exhausted and when the call failed, so the consumer
   checks `out_err` to tell them apart.
-- `_next` checks that `out_item` is non-null before it pulls an element
-  (failing with `-3` otherwise), so a bad call never loses one.
+- If `out_item` is null, `_next` fails with `-3` before it pulls an element, so
+  a bad call never loses an element.
 - `_next` never blocks on another `_next`. A call that arrives while the same
   iterator is being advanced (from another thread, or re-entrantly from inside
   the producer's own `next`) fails with `-3`.

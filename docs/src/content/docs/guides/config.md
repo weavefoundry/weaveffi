@@ -141,7 +141,7 @@ reuses the old library ([issue 88](https://github.com/weavefoundry/weaveffi/issu
 `--no-default-features` on `generate`, `validate`, `extract`, `build`, or `package`
 replace the three feature keys, both for the host build that the API is read from and for
 each platform's build. Put the features you ship in `[build] features`. If only `generate`
-has a feature, the bindings may not load the library. If only the library has it, they
+has a feature, loading the library can fail. If only the library has it, the bindings
 load, but they lack what the feature adds.
 
 ## `[generators.<target>]`
@@ -198,7 +198,7 @@ where a stale file from the previous run counts as removed) and exits `0` when
 the directory is up to date and `1` otherwise. `weaveffi generate --diff`
 prints the same changes as a unified diff, also without writing (it exits `0`;
 add `--check` to exit `1` on changes). `--dry-run` and `--dev` can't be
-combined with either.
+combined with `--check` or `--diff`.
 
 If Git converts line endings when it checks files out (`core.autocrlf`, common on
 Windows), `--check` reports the converted files as modified. To turn that off for the

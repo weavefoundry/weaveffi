@@ -432,12 +432,12 @@ lists the commands you run day to day.
 
 ### Fixture compile checks
 
-Snapshot tests pin the generated text; the fixture check proves it's valid
-code. `scripts/check-fixtures.sh <target>` generates every fixture in
-`crates/weaveffi-cli/tests/fixtures/` together with the C header, then runs `scripts/fixtures/<target>.sh`, which compiles or
-type-checks the output with the target's own toolchain. CI runs one job per
-target. A missing tool is a printed skip locally and a failure when
-`CI=true`.
+Snapshot tests pin the generated text; the fixture check proves it's valid code.
+`scripts/check-fixtures.sh <target>` generates every fixture in
+`crates/weaveffi-cli/tests/fixtures/` together with the C header, then runs
+`scripts/fixtures/<target>.sh`, which compiles or type-checks the output with the target's
+own toolchain. CI runs one job per target. A missing tool skips the check with a note, or
+fails it when `CI=true`.
 
 ### Conformance lanes
 
@@ -474,10 +474,9 @@ ONLY=python bash conformance/run.sh
 ONLY=c,go-kvstore bash conformance/run.sh
 ```
 
-`SKIP` excludes lanes, `SKIP_GEN=1` reuses the bindings that the last run
-generated (only for the languages that it covered), and `LANE_TIMEOUT` sets the
-per-lane limit in seconds (default 300). A
-missing toolchain skips its language with a note locally and fails it when
-`CI=true`. The WebAssembly lanes fail without the `wasm32-unknown-unknown` Rust
-target. CI runs every language on Linux and macOS, and the Python, .NET,
-and Node.js lanes on Windows too.
+`SKIP` excludes lanes, `SKIP_GEN=1` reuses the bindings that the last run generated (only
+for the languages that it covered), and `LANE_TIMEOUT` sets the per-lane limit in seconds
+(default 300). A missing toolchain skips its language with a note, or fails that language
+when `CI=true`. The WebAssembly lanes fail without the `wasm32-unknown-unknown` Rust
+target. CI runs every language on Linux and macOS, and the Python, .NET, and Node.js lanes
+on Windows too.

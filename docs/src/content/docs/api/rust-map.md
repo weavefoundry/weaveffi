@@ -21,7 +21,7 @@ weaveffi = "{{version}}"
 | `#[weaveffi::enumeration]` | A C-style enum, or a rich enum whose variants carry named fields. |
 | `#[weaveffi::error]` | An error domain: explicit positive codes, optional fields, and a generated `Display` (from `#[weaveffi(message = "...")]` templates or the variants' docs) and `std::error::Error`, unless written `#[weaveffi::error(no_display)]`. |
 | `#[weaveffi::interface]` | A reference-counted, `Send + Sync` object type. |
-| `#[weaveffi::callback_interface]` | A `Send + Sync` trait the consumer implements, each method returning `Result<T, E>`, where `E` is an error domain that implements `From<ForeignError>` or an untyped error that does; accepted as `Arc<dyn Trait>` or `Option<Arc<dyn Trait>>`. |
+| `#[weaveffi::callback_interface]` | A `Send + Sync` trait the consumer implements, each method returning `Result<T, E>`, where `E` is an error domain or an untyped error, and implements `From<ForeignError>`; accepted as `Arc<dyn Trait>` or `Option<Arc<dyn Trait>>`. |
 | `#[weaveffi::custom(repr = R, lift = f, lower = g)]` | A type alias or struct that crosses as `R`. |
 | `weaveffi::export_runtime!()` | Exports the runtime symbols under the crate's prefix and defines the crate's tag type; call once, at the crate root. |
 | `Iter<T>` | The return type for `iter<T>`; build one with `Iter::new` from anything `IntoIterator`. |

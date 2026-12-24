@@ -115,8 +115,8 @@ the error domain the function throws; negative codes are the runtime's
 sees depends on the declaration:
 
 - A function declared `throws: KvError` (a `Result<T, KvError>` in Rust)
-  surfaces the domain's codes as typed errors in every language, and a code
-  added after the bindings were generated as the domain's base error.
+  surfaces the domain's codes as typed errors in every language. A code added
+  after the bindings were generated surfaces as the domain's base error.
 - A function declared `throws: any` (a `Result` with an untyped error such as
   `String`, `weaveffi::Error`, or `anyhow::Error`) surfaces its failure as the
   package's root error with a message.
@@ -153,9 +153,9 @@ call: that the library has the ABI revision they were generated against, and tha
 every declaration they were generated with still exists and has the same signature
 hash. Most targets then raise a catchable load error naming the declaration that's
 missing or changed. In Swift, Go, and C, call a check function at startup. Without
-it, the first call stops a Swift process or panics in Go, and in C nothing is
-checked. [Errors and Memory](/guides/errors-and-memory/#load-time-checks) has the
-details.
+it, the first call into a mismatched library stops a Swift process or panics in Go,
+and in C nothing is checked. [Errors and
+Memory](/guides/errors-and-memory/#load-time-checks) has the details.
 
 Adding a function, an interface member, a type, or an error code never breaks a deployed
 binding, and neither does editing doc comments. [Change a published
@@ -220,9 +220,9 @@ Memory](/guides/errors-and-memory/#objects).
 
 ## Which executor runs my async functions, and how does cancellation work?
 
-By default, Tokio (the `weaveffi` crate's default `tokio` feature): the current
-runtime when the call is made from inside one, otherwise one the library
-creates. With `default-features = false`, each call runs on a thread of its
+By default, Tokio (the `weaveffi` crate's default `tokio` feature). If the call is
+made inside a Tokio runtime, that runtime runs the function. Otherwise, the library
+creates one. With `default-features = false`, each call runs on a thread of its
 own. `weaveffi::set_spawner` installs any other executor and overrides both.
 
 Consumers see their native async idiom. A function is cancellable when it takes

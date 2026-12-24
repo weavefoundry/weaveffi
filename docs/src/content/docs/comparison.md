@@ -56,7 +56,7 @@ generators*:
   after WeaveFFI, so several WeaveFFI-built libraries can share a process.
   ([Static ones need care](/faq/#can-two-weaveffi-libraries-live-in-one-process).)
 
-The flip side is that WeaveFFI is pre-1.0 and its type system is deliberately
+The disadvantage is that WeaveFFI is pre-1.0 and its type system is deliberately
 [smaller than UniFFI's](#where-competitors-are-stronger). The [roadmap](/roadmap/) lists
 what's planned.
 
@@ -112,11 +112,10 @@ it by hand; *n/a* = not applicable to that tool's scope.
     package, `maturin` builds Python wheels, and `uniffi-bindgen-react-native`
     targets React Native, the web, and Node.js. `weaveffi package` does the
     first two jobs itself, but WeaveFFI has no React Native target.
-- **Diplomat has the more proven C++ and JS story for a Rust library.**
-  It powers ICU4X and the C++ API of the `temporal` crate, which V8 uses. Its
-  bridge-crate model keeps everything in Rust, and its
-  C++ backend is polished for slotting into existing C++ builds. Its opaques
-  support borrowed as well as owned references, which WeaveFFI doesn't
+- **Diplomat's C++ and JS support for a Rust library is better proven.** It powers ICU4X
+  and the C++ API of the `temporal` crate, which V8 uses. Its bridge-crate model keeps
+  everything in Rust, and its C++ backend is polished for slotting into existing C++
+  builds. Its opaques support borrowed as well as owned references, which WeaveFFI doesn't
   model (every WeaveFFI object crossing is a strong reference).
 - **cbindgen is simpler if all you want is a C or C++ header.** It has less ceremony and
   a smaller footprint. You write the object lifecycle, error channel, and any callback

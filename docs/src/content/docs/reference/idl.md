@@ -79,7 +79,7 @@ their sections.
 | `deprecated` | string | Deprecation message propagated to every binding |
 
 A Param has a required `name` and `type` and an optional `doc`. A parameter
-may not be named `self`, `ctx`, `out_err`, `callback`, `context`, or
+can't be named `self`, `ctx`, `out_err`, `callback`, `context`, or
 `cancel_token`, because the C ABI adds parameters (*slots*) with those names;
 validation reports `SlotCollision`.
 
@@ -168,7 +168,7 @@ interface's name.
 | `T?`, `[T]`, `{K:V}` | yes | yes | yes | yes | no | yes | yes |
 | `iter<T>` | no | yes (sync) | no | no | no | no | no |
 
-A record or rich enum may not contain itself by value, whether directly or
+A record or rich enum can't contain itself by value, whether directly or
 through optionals, other records, or variants (`RecursiveType`). A list or map
 of it is fine, because those hold their elements indirectly. In a record
 `Node`, `next: "Node?"` is rejected and `children: "[Node]"` is accepted.
@@ -237,8 +237,8 @@ names are unique within the variant. Validation accepts these, but avoid them:
   Kotlin bindings don't compile ([issue
   140](https://github.com/weavefoundry/weaveffi/issues/140)). Call the variant
   `Joined`, say.
-- **A variant without a `value` after 2147483647,** the largest `i32`. Its value wraps
-  to -2147483648 ([issue
+- **A variant without a `value` right after the value 2147483647,** the largest `i32`. Its
+  value wraps to -2147483648 ([issue
   73](https://github.com/weavefoundry/weaveffi/issues/73)).
 
 **Records and enums are closed.** Unlike an [error domain](#error-domains), a
@@ -290,13 +290,12 @@ A `throws` that names something other than an error domain is rejected:
 {{#include ../../../examples/idl/rejected/UnknownErrorDomain.yml}}
 ```
 
-**Domains are open.** Each code has its own
-[contract function](/reference/abi/#the-contract), so a producer may add codes
-to a domain without breaking a deployed binding. A binding that receives a
-positive code it wasn't generated with reports it as the domain's base error
-type with the code and message preserved, and discards its payload undecoded.
-An object in a discarded payload would never be released, so a payload field
-may not reach an interface, directly or through a record or rich enum:
+**Domains are open.** Each code has its own [contract
+function](/reference/abi/#the-contract), so a producer may add codes to a domain without
+breaking a deployed binding. A binding that receives a positive code it wasn't generated
+with reports it as the domain's base error type with the code and message preserved, and
+discards its payload undecoded. An object in a discarded payload would never be released,
+so a payload field can't reach an interface, directly or through a record or rich enum:
 
 ```yaml
 {{#include ../../../examples/idl/rejected/ObjectInErrorPayload.yml}}
@@ -497,7 +496,7 @@ The rules:
 - A diagnostic points into the file that declares the offending item, with a few
   exceptions:
   - A symbol collision, or two codes with the same value, has no location.
-  - A duplicate, invalid, or reserved name in an imported file has none either, or
+  - A duplicate, invalid, or reserved name in an imported file also has no location, or
     points to another use of the word in the root document ([issue
     122](https://github.com/weavefoundry/weaveffi/issues/122)).
   - A syntax error in an imported file shows the right line under the root document's
@@ -544,7 +543,7 @@ targets leave out the docs of parameters, fields, or error domains. An absent
 `weaveffi validate` (and every generating command) runs every rule and reports
 every violation in one pass, with two exceptions: a document with an unsupported
 `version` reports only `UnsupportedSchemaVersion`, and C symbol collisions are
-checked once every other rule passes. Each violation comes with a message, a
+checked only after every other rule passes. Each violation comes with a message, a
 suggestion, and, where possible, the place in the file that declares the item.
 `--format json` emits the same diagnostics without the place in the file, each with a
 `code` field naming the error alongside its own fields; `--warn` adds advisory warnings.
@@ -595,8 +594,8 @@ Validation misses problems with some names, so check them yourself:
 
 - **An error code's `fields`.** Keep their names valid and unique ([issue
   68](https://github.com/weavefoundry/weaveffi/issues/68)).
-- **Functions.** One named `str`, `bytes`, `reader`, or `writer`, or a type's name and
-  `_take`, breaks the C value-buffer helpers ([issue
+- **Functions.** A function named `str`, `bytes`, `reader`, `writer`, or a type's name
+  plus `_take`, breaks the C value-buffer helpers ([issue
   84](https://github.com/weavefoundry/weaveffi/issues/84)).
 - **Types.** Nothing can refer to one named after a built-in type, such as `i32` ([issue
   123](https://github.com/weavefoundry/weaveffi/issues/123)), and one named

@@ -44,9 +44,9 @@ there.
 
 All multi-byte values are little-endian, packed back to back with no padding
 or alignment. Lengths and counts are `u32`, so a string or `bytes` value holds
-at most 2<sup>32</sup>&nbsp;&minus;&nbsp;1 bytes, and a list or map that many
-entries. An encoder refuses to write more rather than truncate, except that
-Dart doesn't check, nor do Node.js and WebAssembly for `bytes` ([issue
+at most 2<sup>32</sup>&nbsp;&minus;&nbsp;1 bytes, and a list or map at most that
+many entries. An encoder must fail rather than write more or truncate. Dart never
+checks, and Node.js and WebAssembly don't check `bytes` ([issue
 125](https://github.com/weavefoundry/weaveffi/issues/125)).
 
 | IDL type | Encoding |
@@ -137,7 +137,7 @@ exactly one strong reference, in either direction.
   is handed over. The Rust runtime doesn't release the tokens after the bad value, so
   those objects leak ([issue 154](https://github.com/weavefoundry/weaveffi/issues/154)).
 - **Single use.** Because each token is one reference, a buffer holding
-  objects is decoded exactly once. Bindings encode a fresh buffer per call.
+  objects must be decoded exactly once. Bindings encode a fresh buffer per call.
 
 A zero token is invalid in a non-optional position; `Interface?` inside a
 buffer uses the optional flag byte followed by the token.
@@ -168,8 +168,8 @@ For a large array of numbers, use a parameter or return of its own rather than a
 field. It then crosses as a [typed array](/generators/#terms), without a value buffer.
 
 Inside a buffer, the bindings go through a list one element at a time, except that Python
-packs a list of fixed-width numbers in a single call. (The Rust runtime copies one at once
-where the platform is little-endian.)
+packs a list of fixed-width numbers in a single call. (On a little-endian platform,
+the Rust runtime copies the whole list at once.)
 
 ## Codecs in the bindings
 

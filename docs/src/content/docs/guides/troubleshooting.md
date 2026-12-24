@@ -69,8 +69,9 @@ usually needs neither. Dart is the exception: a compiled program or a mobile Flu
 app needs the library [shipped with it](/generators/dart/#packaging).
 
 **Where a package looks.** When `{P}_LIBRARY` is set, a package that loads the
-library at run time tries only that path, so a wrong one fails even if there's a
-good copy elsewhere. Otherwise, it looks in these places, in order:
+library at run time tries only that path, so a wrong path fails even if there's a
+good copy elsewhere. If the variable isn't set, the package looks in these places, in
+order:
 
 - **Python, Node.js, and Ruby:** inside the package, then the system loader's search
   path. On Windows, Python leaves `PATH` out of that search.
@@ -80,11 +81,11 @@ good copy elsewhere. Otherwise, it looks in these places, in order:
 - **Kotlin on a desktop JVM:** `jna.library.path`, the search path, then the copy in
   the JAR. A stale library in either of the first two wins.
 
-Whoever controls these places chooses the code that your program runs. Start the program in
-a directory that only trusted users can write to, because Dart, for one, looks there. If
-the program has more privileges than the person who starts it, as a setuid one does, that
-person controls the variable too. So have the program set `{P}_LIBRARY` to the library's
-full path itself, before it loads the package.
+Whoever controls these places chooses the code that your program runs. Start the program
+in a directory that only trusted users can write to, because Dart, for example, looks in
+the current directory. If the program has more privileges than the person who starts it,
+as a setuid one does, that person controls the variable too. So have the program set
+`{P}_LIBRARY` to the library's full path itself, before it loads the package.
 
 ### C, C++, Swift, and Go can't find the library
 
@@ -109,8 +110,8 @@ binary (`/bin/sh`, `/usr/bin/env`, the system `python3`).
 
 On macOS, an rpath applies only to a library whose install name starts with
 `@rpath`, as the output of `weaveffi build` does. The library in `target/debug`
-records Cargo's own absolute path, so a program linked against it, or against a
-copy of it, loads that file unless `DYLD_LIBRARY_PATH` names a directory with another
+records Cargo's own absolute path. A program linked against it, or against a copy of it,
+loads the original file, unless `DYLD_LIBRARY_PATH` names a directory with another
 copy. Link against the output of `weaveffi build` instead. `otool -D` prints a library's
 install name.
 
@@ -131,7 +132,7 @@ real reason is in the parentheses after "tried" ([issue
 ### "version `GLIBC_2.x' not found"
 
 The library was linked on a newer Linux distribution than this one. Build it on
-the oldest distribution you support, or use a newer one here (see
+the oldest distribution you support, or run it on a newer distribution (see
 [Linux and glibc](/guides/packaging/#linux-and-glibc)). For a library that contains C++, the
 name may be `GLIBCXX_3.4.x` instead. A library built for glibc usually doesn't
 load on Alpine either, because Alpine uses musl.
@@ -364,8 +365,8 @@ Cancellation](/guides/async/#choosing-an-executor)).
 ### "async function suspended with no executor on wasm32"
 
 On `wasm32` there are no threads, so the runtime polls the future inline
-before the launcher returns. A future that's still pending once nothing can
-wake it is dropped, and the call fails with `-1` and this message instead of
+before the launcher returns. If nothing can wake a pending future, the runtime
+drops the future, and the call fails with `-1` and this message instead of
 hanging the module. On `wasm32`, async exports must finish after bounded work.
 
 Awaiting a Tokio timer or socket there is worse: it panics, which

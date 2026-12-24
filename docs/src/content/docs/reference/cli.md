@@ -73,8 +73,8 @@ crate has the call but exports nothing, `init` wrongly says it's ready ([issue
 
 Build a Rust producer (unless `--library` is given) or load an IDL, validate
 the API, and render bindings for every selected target. Only files whose
-contents changed are rewritten, and files a previous run wrote for a selected
-target that it no longer produces are removed, using the generation records in
+contents changed are rewritten. If a previous run wrote a file that a selected
+target no longer produces, the file is removed, using the generation records in
 `{out}/.weaveffi/{target}.json`.
 
 ```text

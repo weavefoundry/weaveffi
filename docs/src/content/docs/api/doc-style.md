@@ -145,9 +145,9 @@ pub struct FfiError {
 
 /// How a value crosses the ABI boundary.
 pub enum Ownership {
-    /// The callee owns the value; the caller must not free it.
+    /// The owner lends the value; the receiver must not free it.
     Borrowed,
-    /// Ownership transfers to the caller, who must free it.
+    /// Ownership transfers to the receiver, who must free it.
     Owned,
 }
 ```

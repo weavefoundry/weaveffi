@@ -60,8 +60,7 @@ Keep the CLI and the `weaveffi` crate on the same version, and change them toget
    - Functions have new names, such as `kvstore_open_store` and `kvstore_run_free`. One
      that you didn't rename still compiles, so [import the Python
      bindings](/guides/c-producer/#change-the-api) to find it.
-   - A function must zero `*out_err` before anything else, because the caller may not
-     have.
+   - A function must zero `*out_err` first, because the caller might not have done so.
    - A list of numbers that's a parameter or a return no longer starts with a count. One
      inside a record still does.
 8. Rebuild and publish every package together. When the ABI revision changes, new

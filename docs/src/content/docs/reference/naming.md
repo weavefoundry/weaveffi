@@ -179,17 +179,18 @@ generator add it. The exceptions to the rule:
 - **C** uses the IDL's names as they are (`kvstore_KvError_KeyNotFound`).
 - **Swift's enum cases** (`.keyNotFound`), and the code classes that **Kotlin, .NET, and
   Ruby** nest in their domain (`KvException.KeyNotFound`), take no suffix. These four
-  don't strip one from a code, either.
+  keep a suffix that the code already has.
 - **In Python**, a code that would hide a builtin gets the domain's name in front, so
   `Timeout` in `KvError` becomes `KvTimeoutError`.
-- **In Python, Go, Node.js, and WebAssembly**, so does a code whose class would have the
-  same name as another type. For example, `Parse` in `DocErrors` becomes `DocParseError`
-  beside a record named `ParseError`. In C++, that pair doesn't compile ([issue
+- **In Python, Go, Node.js, and WebAssembly**, a code whose class would have
+  another type's name also gets the domain's name in front. For example, `Parse` in
+  `DocErrors` becomes `DocParseError` beside a record named `ParseError`. In C++, that
+  pair doesn't compile ([issue
   143](https://github.com/weavefoundry/weaveffi/issues/143)).
 
 Don't name any type just `Error`: it clashes with the root type or the language's
-own, and the C++, Go, and Swift bindings don't compile. If it's an error domain, .NET's
-don't either, and TypeScript reports errors ([issue
+own, and the C++, Go, and Swift bindings don't compile. If it's an error domain, the .NET
+bindings don't compile either, and TypeScript reports errors ([issue
 69](https://github.com/weavefoundry/weaveffi/issues/69)). [C++](/generators/cpp/#known-limitations),
 [Swift](/generators/swift/#known-limitations),
 [Go](/generators/go/#known-limitations),
