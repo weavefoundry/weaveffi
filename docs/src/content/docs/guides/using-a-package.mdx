@@ -56,7 +56,8 @@ targets: [
 
 If you were given a folder and a file named `CKvstore.xcframework.zip`, unzip the
 file inside the folder. Then depend on the folder instead, with
-`.package(path: "../Kvstore")` and `package: "Kvstore"`.
+`.package(path: "../Kvstore")` and `package: "Kvstore"`. If the build tries to download it
+from `example.invalid`, the unzipped file isn't in the folder.
 
   </TabItem>
   <TabItem label="Kotlin">
@@ -349,7 +350,7 @@ into your app.
 | `the native library libkvstore.dylib was not found` | Node.js |
 | `no such file or directory` or `failed to fetch`, naming `kvstore.wasm` | WebAssembly |
 | `could not load the kvstore library` | Ruby |
-| `can't load the kvstore library`, then `NoClassDefFoundError` on later calls | Kotlin |
+| `can't load the kvstore library`, then `NoClassDefFoundError: Could not initialize class` on later calls | Kotlin |
 | `couldn't find the kvstore native library` | .NET |
 | `the native library 'kvstore' isn't loaded` | Dart on macOS |
 | `can't open 'libkvstore.so'` (or `'kvstore.dll'`) | Dart on Linux (or Windows) |
@@ -358,8 +359,15 @@ into your app.
 | `0xc0000135`, or a message that `kvstore.dll` wasn't found | Go, C, and C++ on Windows |
 
 These all mean that the package couldn't find the library, or found a file that
-doesn't work on this computer, such as one built for another processor. The rest
-of the message often says which.
+doesn't work on this computer. The rest of the message often says which. For a library
+that was built for another processor or operating system, it includes one of these:
+
+- **macOS.** `incompatible architecture`.
+- **Linux.** `wrong ELF class`, `invalid ELF header`, or `cannot open shared object file:
+  No such file or directory`, even though the file is there. On Alpine, `Error loading
+  shared library`.
+- **Windows.** `is not a valid Win32 application`, or `An attempt was made to load a
+  program with an incorrect format`.
 
 1. **Check that the package includes your platform.** The file's name or the
    package's README says which platforms it's for. A Linux package usually doesn't work
@@ -377,7 +385,9 @@ of the message often says which.
    [Dart](/generators/dart/#packaging) pages say where it goes. A single-file .NET
    program needs it too, unless you publish with
    `-p:IncludeNativeLibrariesForSelfExtract=true`. If you distribute
-   a signed macOS app, sign the package's `.dylib` along with it.
+   a signed macOS app, sign the package's `.dylib` along with it. Otherwise, macOS can
+   refuse to load it, because the `mapping process and mapped file (non-platform) have
+   different Team IDs`.
 
 ### "version `GLIBC_2.x' not found"
 

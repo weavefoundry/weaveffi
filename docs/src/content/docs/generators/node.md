@@ -79,6 +79,10 @@ supports):
 npm install ./bindings/node
 ```
 
+If the directory is outside your project, npm only links to it and doesn't fetch koffi, so
+the import fails with `Cannot find package 'koffi'`. Run `npm install` in `bindings/node`
+too.
+
 Importing the package loads the library. If the `{P}_LIBRARY` environment
 variable (`KVSTORE_LIBRARY`) names the library file, or the directory holding
 it, only that path is tried. Otherwise, the first of these that loads wins:

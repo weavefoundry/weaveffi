@@ -93,6 +93,11 @@ of:
 2. the system loader's search path, by platform file name
    (`libkvstore.dylib`, `libkvstore.so`, or `kvstore.dll`).
 
+On a Python older than 3.10, such as the 3.9 that comes with Apple's Command Line Tools,
+`pip install` says that the package `requires a different Python`. If you import the
+generated files without installing them, you may instead see
+`dataclass() got an unexpected keyword argument 'slots'`.
+
 On macOS, the system `python3` strips `DYLD_LIBRARY_PATH`, so prefer
 `{P}_LIBRARY` there. On Windows, Python doesn't search `PATH` for libraries, so use
 `{P}_LIBRARY` there too.

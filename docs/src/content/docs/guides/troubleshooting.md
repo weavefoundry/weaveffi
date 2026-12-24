@@ -14,12 +14,16 @@ contract](/reference/abi/) explain the rules behind them.
 ### "command not found: weaveffi"
 
 Cargo installs programs in `~/.cargo/bin`, which isn't on your `PATH`. Add it, and
-open a new terminal. If you haven't installed the CLI yet, see [Getting
+open a new terminal. In PowerShell, the message is "The term 'weaveffi' is not
+recognized", and the directory is `$HOME\.cargo\bin`.
+
+If you haven't installed the CLI yet, see [Getting
 Started](/getting-started/).
 
 ### "unknown field" or "unrecognized subcommand" after an upgrade
 
-A key, attribute, or command from an older WeaveFFI was renamed or removed. In Rust, the
+A key, attribute, or command from an older WeaveFFI was renamed or removed. For an option
+such as `--release`, the message is "unexpected argument '--release' found". In Rust, the
 message is like "cannot find `module` in `weaveffi`" or "conflicting implementations of
 trait `std::fmt::Display`". [What changed in 0.26](/stability/#what-changed-in-026) lists
 the replacements.
@@ -38,7 +42,8 @@ messages each language prints, and what to do without the library's source.
 
 The language can't find the generated package, so it hasn't looked for the library
 yet. Python raises `ModuleNotFoundError: No module named 'kvstore'`, and Swift
-reports `no such module 'Kvstore'`. Install the package in the environment that
+reports `no such module 'Kvstore'` or, in recent versions, `unable to resolve module
+dependency: 'Kvstore'`. Install the package in the environment that
 runs your program, or add it to the project's dependencies, as your [language's
 page](/generators/) shows. The name you import can differ from the package's name:
 a crate named `key-store` installs as `key-store` in Python, but imports as
@@ -82,13 +87,17 @@ These languages link the library when they're built, and load it when the progra
 
 **When you build,** a linker that can't find the library says
 `library 'kvstore' not found` (macOS), `cannot find -lkvstore` (Linux), or
-`cannot open input file 'kvstore.lib'` (Windows).
+`cannot open input file 'kvstore.lib'` (Windows). In Swift on macOS, that's only a
+warning, `Could not find or use auto-linked library 'kvstore'`, and the error after it is
+`Undefined symbols`.
 Pass the library's directory as `-L/path/to/lib`. In Go, put that in `CGO_LDFLAGS`; in
 Swift, run `swift build -Xlinker -L/path/to/lib`. With MSVC, link the import library,
 `kvstore.dll.lib`.
 
-**When the program starts,** the system's loader needs to find the library too. On
-Windows, it looks beside the program and on `PATH`. On macOS and Linux, set an rpath at
+**When the program starts,** the system's loader needs to find the library too. If it
+can't, it says `Library not loaded` (macOS), `error while loading shared libraries`
+(Linux), or that `kvstore.dll` was not found (Windows). On Windows, it looks beside the
+program and on `PATH`. On macOS and Linux, set an rpath at
 link time (`-Wl,-rpath,/path/to/lib`). On macOS, `DYLD_LIBRARY_PATH` is less reliable,
 because System Integrity Protection strips it from any process started through a protected
 binary (`/bin/sh`, `/usr/bin/env`, the system `python3`).
@@ -110,6 +119,9 @@ The message names the function in full, such as `kvstore_abi_version`, and may s
 In Dart, the message is "the native library ... isn't loaded", even if the variable is set
 and names the wrong library ([issue
 165](https://github.com/weavefoundry/weaveffi/issues/165)).
+In Node.js, it's "was not found", even if the file is there and couldn't be loaded. The
+real reason is in the parentheses after "tried" ([issue
+200](https://github.com/weavefoundry/weaveffi/issues/200)).
 
 ### "version `GLIBC_2.x' not found"
 

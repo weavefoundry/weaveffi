@@ -192,6 +192,11 @@ pip install -e ./bindings/python
 
 (On Windows, activate the environment with `.venv\Scripts\Activate.ps1`.)
 
+If pip says `File "setup.py" or "setup.cfg" not found. Directory cannot be installed in
+editable mode`, your Python is probably too old. Apple's Command Line Tools come with 3.9,
+for example. Delete `.venv`, and create it again with a newer one, as in
+`python3.13 -m venv .venv`.
+
 Save this as `main.py` and run `python main.py`:
 
 ```python

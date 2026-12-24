@@ -114,7 +114,7 @@ and `string` for characters). A reference to a name nothing declares is
 
 The parser reads outside in: `[Contact?]` is a list of optional contacts and
 `[Contact]?` an optional list. Quote anything YAML would otherwise interpret
-(`"[i32]"`, `"{string:i32}"`).
+(`"[i32]"`, `"{string:i32}"`). Without the quotes, the error is `expected string scalar`.
 
 Composites nest to any depth, but don't make an optional of an optional.
 Although `T??` passes validation, the Dart and .NET bindings for it don't
