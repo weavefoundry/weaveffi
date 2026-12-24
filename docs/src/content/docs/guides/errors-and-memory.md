@@ -501,9 +501,10 @@ of memory in Rust code also ends it, because Rust aborts instead of panicking.
 
 ## Leak checks
 
-`{p}_debug_live(kind)` reports how many resources are live, so a test
-harness can assert that a consumer released everything. A Rust producer counts only with
-the `weaveffi` crate's `leak-check` feature; without it every kind returns `0`. [Finding
+`{p}_debug_live(kind)` reports how many resources are live, so a test harness can assert
+that a consumer released everything. A Rust producer counts only with the `weaveffi`
+crate's `leak-check` feature; without it every kind returns `0`. Releasing something twice
+isn't reported, and can hide a leak. [Finding
 leaks](/guides/troubleshooting/#finding-leaks) lists the kinds and the usual cause of each
 leak.
 

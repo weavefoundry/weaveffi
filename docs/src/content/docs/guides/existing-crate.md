@@ -101,7 +101,8 @@ like this:
 In the conversions, name every field and variant instead of writing `..` or `_`, so that
 the compiler tells you when the original changes. (An enum marked `#[non_exhaustive]`
 needs a `_` arm anyway.) The exported functions are still ordinary Rust functions, so
-`cargo test` can call them.
+`cargo test` can call them. Test an async one with `#[tokio::test]`, and pass
+`CancelToken::default()` for its token.
 
 ## Name the packages
 
@@ -155,7 +156,7 @@ features`](/guides/producer-macro/#conditional-compilation-and-features) in
 `#[weaveffi(skip)]` and `#[weaveffi(message = "...")]` don't work inside `cfg_attr`
 ([issue 194](https://github.com/weavefoundry/weaveffi/issues/194)). Move a method that
 you'd skip to an `impl` block without the attribute, and write an error's message as its
-doc comment.
+doc comment. If the message needs a field's value, write your own `Display` instead.
 
 Any `#[no_mangle] extern "C"` functions you wrote by hand keep working beside the
 exports, but they aren't in the generated header or bindings.

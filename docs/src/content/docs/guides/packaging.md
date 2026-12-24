@@ -28,7 +28,7 @@ and need no compiler (Go is the exception, because cgo needs one). Send them to
 :::note[Is your library in C, C++, or another language?]
 `weaveffi build`, and `package` without `--binaries`, compile only Rust crates. Build each
 platform with your own tools and [the options in the C
-guide](/guides/c-producer/#build-it). Put each library where [`build` puts it](#build)
+guide](/guides/c-producer/#build-it). Put each library where [`build` puts it](#build),
 such as `prebuilt/linux-x64/libkvstore.so`, and run
 `weaveffi package --binaries prebuilt`. Check that each library is for the right
 processor, because `package` doesn't ([issue

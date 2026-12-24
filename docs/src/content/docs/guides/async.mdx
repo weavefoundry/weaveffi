@@ -43,19 +43,21 @@ every parameter type. It has a few limits:
   async function or static that returns the interface. In Rust, an `async fn`
   in an exported `impl` that returns `Self` (or the interface) is exported as
   such a static, and a free `async fn` returning the object works too.
-- **Async functions can't return iterators** (`AsyncIteratorReturn`). To deliver
-  values over time, as a Rust `Stream` does, return an object with an async method that
-  gives one value per call, such as
-  `pub async fn next(self: Arc<Self>) -> Option<Event>`. The consumer awaits it in a loop
-  until it gets null. To report progress, take a callback
-  interface.
+- **Async functions can't return iterators** (`AsyncIteratorReturn`). To deliver values
+  over time, as a Rust `Stream` does, return an object with an async method that gives one
+  value per call, such as
+  `pub async fn next(self: Arc<Self>, _cancel: CancelToken) -> Option<Event>`. The
+  consumer awaits it in a loop until it gets null. Without the token, a consumer that
+  stops waiting can lose a value, because the call still takes it. To report progress,
+  take a callback interface.
 - **`cancellable` needs `async`** (`CancellableNotAsync`).
 - **A Rust `async fn` can't borrow an optional parameter** (`Option<&T>`); take
-  `Option<T>`.
-- **A Rust `async fn`'s future must be `Send`**, because it runs on another thread.
-  If you hold a value that isn't `Send` across an `.await`, such as a
-  `std::sync::MutexGuard` or an `Rc`, the compiler says "future cannot be sent
-  between threads safely". Drop the value before the `.await`, or use an async lock.
+  `Option<T>`, or `Option<Arc<T>>` for an interface.
+- **A Rust `async fn`'s future must be `Send`**, because it runs on another thread. If you
+  hold a value that isn't `Send` across an `.await`, such as a `std::sync::MutexGuard` or
+  an `Rc`, the compiler says "future cannot be sent between threads safely". Use the value
+  in a block that ends before the `.await` (after you've used it, calling `drop` isn't
+  enough), or use an async lock.
 
 ## Choosing an executor
 
@@ -83,7 +85,9 @@ tokio = { version = "1", features = ["time"] }
 ```
 
 Wrap synchronous I/O or a long computation inside a future in
-`tokio::task::spawn_blocking`. Otherwise it holds a runtime thread.
+`tokio::task::spawn_blocking`. Otherwise it holds a runtime thread. Do the same for a
+callback that may wait for another of the library's async calls, or both can hang ([issue
+214](https://github.com/weavefoundry/weaveffi/issues/214)).
 
 **Forking.** A forked process doesn't get the runtime's threads. If a process makes
 an async call and then forks, async calls in the child can wait forever. In a server that
@@ -130,12 +134,13 @@ platforms only:
 tokio = { version = "1", features = ["rt-multi-thread"] }
 ```
 
-The spawner can be any `Fn(BoxFuture) + Send + Sync + 'static`. The first call to
-`set_spawner` wins; later calls return an error. The spawner must not block,
-because it runs on the consumer's thread. It doesn't have to handle
-failures: a future that panics, a future the spawner drops, and a spawner that
-panics all still complete the call, as [the completion
-contract](#the-completion-contract) describes.
+The spawner can be any `Fn(BoxFuture) + Send + Sync + 'static` that passes the future to
+an async executor. A plain thread pool isn't one, because it doesn't poll the future again
+when it wakes. Tokio's timers and I/O need a Tokio runtime. The first call to
+`set_spawner` wins; later calls return an error. The spawner must not block, because it
+runs on the consumer's thread. It doesn't have to handle failures: a future that panics, a
+future the spawner drops, and a spawner that panics all still complete the call, as [the
+completion contract](#the-completion-contract) describes.
 
 ### WebAssembly
 
@@ -223,8 +228,10 @@ native call always runs to completion, but the caller's wait depends on the lang
 - In the other languages, the function takes no token or signal, so there's
   nothing to cancel.
 
-The work can continue after the wait ends, so make a function cancellable if
-stopping it matters.
+The work can continue after the wait ends, so make a function cancellable if stopping it
+matters. In Python, await calls that aren't cancellable before the program ends, because
+one that completes during shutdown can crash the process ([issue
+215](https://github.com/weavefoundry/weaveffi/issues/215)).
 
 ## The C ABI shape
 
@@ -265,7 +272,8 @@ macro_tour_cancel_token_destroy(token);   /* drops the consumer's reference */
 
 The launcher takes its own reference on the token, so the consumer may cancel the
 token or destroy its own reference at any point after the launch, even before the
-call completes. A null token means "never cancelled."
+call completes. A cancelled token stays cancelled, so don't reuse it. A null token means
+"never cancelled."
 
 ## The completion contract
 
@@ -280,7 +288,8 @@ language [must follow them itself](/guides/c-producer/#async-functions):
    [traps](/generators/wasm/#traps) instead. The callback may fire before the
    launcher returns, and a null `callback` discards the result.
 2. **From any thread.** It runs on whatever thread completes the future: an
-   executor thread, a Tokio worker, or (on `wasm32`) the caller's own stack.
+   executor thread, a Tokio worker, or the caller's own (on `wasm32`, or when the call
+   fails before it starts).
    Each binding hands the result back in its language's own way: it resumes a
    coroutine, task, or event loop, fulfills a C++ future, or wakes the blocked
    goroutine or Ruby thread. In C, your callback runs on that thread itself.
