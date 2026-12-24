@@ -25,7 +25,7 @@ on:
         required: false
 
 permissions:
-  contents: write
+  contents: read
 
 # Deploys push to one branch, so they run one at a time. Without `queue: max`,
 # a push to `main` would cancel a release's deploy that hasn't started.
@@ -35,9 +35,13 @@ concurrency:
   queue: max
 
 jobs:
-  deploy:
+  # Runs npm packages and build scripts, so it can't write to the repository.
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      dir: ${{ steps.version.outputs.dir }}
+      root: ${{ steps.version.outputs.root }}
     steps:
       - name: Resolve the version
         id: version
@@ -87,6 +91,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ steps.version.outputs.ref }}
+          persist-credentials: false
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -186,20 +191,46 @@ jobs:
           '
           cat site/meta/versions.json
 
-      - name: Deploy under /${{ steps.version.outputs.dir }}/
+      - name: Hand the site to the deploy job
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      # The deploy action works inside a checkout.
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: site
+
+      - name: Deploy under /${{ needs.build.outputs.dir }}/
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
           publish_dir: site/versioned
-          destination_dir: ${{ steps.version.outputs.dir }}
+          destination_dir: ${{ needs.build.outputs.dir }}
           # Clears only `destination_dir`, so old pages and assets don't pile up.
           keep_files: false
           cname: weaveffi.com
-          commit_message: "docs: deploy ${{ steps.version.outputs.dir }}"
+          commit_message: "docs: deploy ${{ needs.build.outputs.dir }}"
 
       - name: Deploy as the site root
-        if: steps.version.outputs.root == 'true'
+        if: needs.build.outputs.root == 'true'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -208,7 +239,7 @@ jobs:
           # Keeps /dev/ and every /v{major}.{minor}/ next to the root.
           keep_files: true
           cname: weaveffi.com
-          commit_message: "docs: deploy ${{ steps.version.outputs.dir }} as the root"
+          commit_message: "docs: deploy ${{ needs.build.outputs.dir }} as the root"
 
       - name: Publish versions.json at the site root
         uses: peaceiris/actions-gh-pages@v4
@@ -218,4 +249,4 @@ jobs:
           publish_dir: site/meta
           keep_files: true
           cname: weaveffi.com
-          commit_message: "docs: update versions.json for ${{ steps.version.outputs.dir }}"
+          commit_message: "docs: update versions.json for ${{ needs.build.outputs.dir }}"
