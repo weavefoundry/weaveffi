@@ -69,7 +69,7 @@ Configuration](/guides/config/#generatorstarget)):
 
 | `[generators.wasm]` key | Default | Meaning |
 |---|---|---|
-| `name` | the package name | npm package name, such as `@acme/kvstore-wasm` |
+| `name` | the package name | npm package name, such as `@acme/kvstore-wasm`; it must differ from the Node.js package's |
 
 ## Build the module
 

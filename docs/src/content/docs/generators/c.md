@@ -615,7 +615,8 @@ kvstore_Store_KeysIterator_destroy(keys);
 - the library of every platform built, under `lib/<platform>/` (with the import
   library on Windows);
 - a README and a `CMakeLists.txt` (CMake 3.15 or later) that exposes the host's
-  library as the imported target `{library}::{library}`.
+  library as the imported target `{library}::{library}`. It never selects an iOS, Android,
+  or `wasm32` library, so link those by path.
 
 See [Packaging](/guides/packaging/).
 

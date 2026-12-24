@@ -78,13 +78,14 @@ target_link_libraries(app PRIVATE kvstore::cpp)
 CMake needs a build directory too when the path is outside your project, as in
 `add_subdirectory(../bindings/cpp kvstore)`.
 
-The target adds the directory to the include path, requires the configured C++
-standard (C++17 by default), and links the producer library. To link a specific
-file, set the CMake cache variable or environment variable `{P}_LIBRARY`
-(`KVSTORE_LIBRARY`) to its full path. CMake reads the environment variable only the first
-time it configures a build directory, so pass `-DKVSTORE_LIBRARY=...` after that.
-Otherwise, the target links `kvstore` by name, which resolves to a CMake target of that
-name or to `libkvstore` on the linker search path.
+The target adds the directory to the include path, requires the configured C++ standard
+(C++17 by default), and links the producer library. To link a specific file, set the CMake
+cache variable or environment variable `{P}_LIBRARY` (`KVSTORE_LIBRARY`) to its full path.
+CMake reads the environment variable only the first time it configures a build directory,
+so pass `-DKVSTORE_LIBRARY=...` after that ([issue
+208](https://github.com/weavefoundry/weaveffi/issues/208)). Otherwise, the target links
+`kvstore` by name, which resolves to a CMake target of that name or to `libkvstore` on the
+linker search path.
 
 With MSVC, set the CMake variable to the import library, `kvstore.dll.lib`. MSVC can't
 link the DLL itself. Without the variable, it looks for `kvstore.lib`, which

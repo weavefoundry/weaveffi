@@ -253,6 +253,9 @@ and tools each one needs.
 - **"... is a directory without a Cargo.toml"** and **"... is a virtual workspace
   manifest".** Pass the directory of the crate that defines the API, not one above
   it.
+- **"unsupported input ...".** Check the path first, because the message is the same if
+  the directory doesn't exist ([issue
+  201](https://github.com/weavefoundry/weaveffi/issues/201)).
 - **The output has the wrong name or targets.** The CLI may not have found your
   `weaveffi.toml`. Start a relative input with `./` (see
   [Discovery](/guides/config/#discovery)).

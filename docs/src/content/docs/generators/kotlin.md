@@ -406,11 +406,11 @@ iterate it from one thread at a time.
 
 ## Packaging
 
-`weaveffi package` writes the Gradle project, plus a README, to
-`kotlin/{name}/`, with the Android libraries under `src/main/jniLibs/` and the
-desktop ones under `src/main/resources/`. Building the AAR or JAR then needs
-only Gradle (`gradle assembleRelease` or `gradle jar`). The AAR includes the R8
-(ProGuard) rules it needs, so the app doesn't have to add any. See
+`weaveffi package` writes the Gradle project, plus a README, to `kotlin/{name}/` (the
+library's package name, not the Kotlin package), with the Android libraries under
+`src/main/jniLibs/` and the desktop ones under `src/main/resources/`. Building the AAR or
+JAR then needs only Gradle (`gradle assembleRelease` or `gradle jar`). The AAR includes
+the R8 (ProGuard) rules it needs, so the app doesn't have to add any. See
 [Packaging](/guides/packaging/).
 
 ## Known limitations

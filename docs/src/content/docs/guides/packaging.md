@@ -27,9 +27,13 @@ and need no compiler (Go is the exception, because cgo needs one). Send them to
 
 :::note[Is your library in C, C++, or another language?]
 `weaveffi build`, and `package` without `--binaries`, compile only Rust crates. Build each
-platform with your own tools, put each library where [`build` puts it](#build), such as
-`prebuilt/linux-x64/libkvstore.so`, and run `weaveffi package --binaries prebuilt`. If you
-have no `weaveffi.toml`, name the IDL too, as in
+platform with your own tools and [the options in the C
+guide](/guides/c-producer/#build-it). Put each library where [`build` puts it](#build)
+such as `prebuilt/linux-x64/libkvstore.so`, and run
+`weaveffi package --binaries prebuilt`. Check that each library is for the right
+processor, because `package` doesn't ([issue
+212](https://github.com/weavefoundry/weaveffi/issues/212)). If you have no
+`weaveffi.toml`, name the IDL too, as in
 `weaveffi package kvstore.yml --binaries prebuilt`. Most of this page, starting at
 [Package](#package), applies to you too.
 :::
@@ -340,7 +344,7 @@ tag. (On Windows, use Git Bash, which has `grep`.)
 
 ```bash
 weaveffi generate --target c
-git diff v1.0.0:bindings/c/kvstore.h bindings/c/kvstore.h |
+git diff v1.0.0:./bindings/c/kvstore.h bindings/c/kvstore.h |
   grep -E '^-.*(_contract_.*/\*|define .*_ABI_VERSION)'
 ```
 
@@ -373,7 +377,10 @@ instead), regenerate, build, and package.
   option, the new package goes to `bin/Release/`, and the one beside the project stays as
   it was.
 - **npm.** npm publishes a scoped package as private unless you pass
-  `--access public`. Pass it for each platform package too.
+  `--access public`. Pass it for each platform package too. If you ship both `node` and
+  `wasm`, set a different `name` in `[generators.wasm]`. By default, both packages have
+  the same name and version, and npm accepts only one of them ([issue
+  211](https://github.com/weavefoundry/weaveffi/issues/211)).
 - **Go.** The module path (`[generators.go] name`) must be the repository's, and
   from version 2 it must end in `/v2`, `/v3`, and so on. Publish by tagging the
   commit with the version, such as `v1.2.0`.
@@ -404,6 +411,9 @@ Build each platform on a runner that can, upload `target/weaveffi/`, then
 package once:
 
 ```yaml
+on:
+  push: { tags: ["v*"] }
+
 env:
   WEAVEFFI_VERSION: "{{version}}"   # the version of `weaveffi` in Cargo.toml
 
@@ -449,6 +459,8 @@ jobs:
       - run: >-
           weaveffi package --binaries prebuilt --strict
           --platforms darwin-arm64,darwin-x64,ios-arm64,ios-sim-arm64,linux-x64,linux-arm64,windows-x64,android-arm64,android-x64,wasm32
+      - uses: actions/upload-artifact@v7   # download `dist`, and publish it
+        with: { name: dist, path: dist/ }
 ```
 
 The Linux runner finds the NDK through `ANDROID_NDK_HOME` (or the SDK

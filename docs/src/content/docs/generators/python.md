@@ -439,7 +439,7 @@ for Android, iOS, or `wasm32`, so it skips those builds. See
   Mixing up `str` and `bytes` raises `string argument without an encoding` or
   `object has no attribute 'encode'`. A `str` passed as a list of strings becomes a list
   of its characters ([issue 93](https://github.com/weavefoundry/weaveffi/issues/93)). A
-  type checker such as mypy reports the first two mistakes, but not the last.
+  type checker such as mypy reports all of these mistakes except the last.
 - A function named after a builtin or module that the bindings use, such as `len` or
   `platform`, replaces it and breaks other calls ([issue
   160](https://github.com/weavefoundry/weaveffi/issues/160)).
