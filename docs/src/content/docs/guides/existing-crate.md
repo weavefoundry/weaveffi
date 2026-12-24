@@ -109,14 +109,15 @@ The bindings take their names and version from the binding crate. To ship `geome
 as `geometry`, set [`[package] name`](/guides/config/#package) to `geometry` in its
 `weaveffi.toml` before the first release. That alone changes what users install, but
 Python users, for example, still write `import geometry_ffi`. So also change the crate's
-library name, and rename the dependency, in `Cargo.toml`:
+library name, and rename the `geometry` dependency, in `Cargo.toml` (for a crate from
+crates.io, keep its `version` instead of the `path`):
 
 ```toml
 [lib]
 name = "geometry"
 
 [dependencies]
-geometry-core = { package = "geometry", version = "1" }
+geometry-core = { package = "geometry", path = "../geometry" }
 ```
 
 Your Rust code then calls `geometry_core::midpoint`. Without the renamed dependency,
@@ -135,13 +136,26 @@ Tagging a crate affects the Rust programs that depend on it:
   C symbols, and the program may not link ([issue
   196](https://github.com/weavefoundry/weaveffi/issues/196)).
 
-To spare them the dependencies, make `weaveffi` an optional one, and write each
-attribute as `#[cfg_attr(feature = "ffi", weaveffi::export)]`. Put `#[cfg(feature =
-"ffi")]` on `weaveffi::export_runtime!()`, and `ffi` in [`[build]
-features`](/guides/producer-macro/#conditional-compilation-and-features). `cfg_attr`
-doesn't work around `#[weaveffi(skip)]` or `#[weaveffi(message = "...")]` ([issue
-194](https://github.com/weavefoundry/weaveffi/issues/194)), so move a method that you'd
-skip to an `impl` block without the attribute.
+To spare them the dependencies, make `weaveffi` an optional one that a feature turns on:
+
+```toml
+[dependencies]
+weaveffi = { version = "{{version}}", optional = true }
+
+[features]
+ffi = ["dep:weaveffi"]
+```
+
+Write each attribute as `#[cfg_attr(feature = "ffi", weaveffi::export)]`, and put
+`#[cfg(feature = "ffi")]` on `weaveffi::export_runtime!()`. Then add `ffi` to [`[build]
+features`](/guides/producer-macro/#conditional-compilation-and-features) in
+`weaveffi.toml`. If an error enum already has its own `Display`, write
+`weaveffi::error(no_display)`.
+
+`#[weaveffi(skip)]` and `#[weaveffi(message = "...")]` don't work inside `cfg_attr`
+([issue 194](https://github.com/weavefoundry/weaveffi/issues/194)). Move a method that
+you'd skip to an `impl` block without the attribute, and write an error's message as its
+doc comment.
 
 Any `#[no_mangle] extern "C"` functions you wrote by hand keep working beside the
 exports, but they aren't in the generated header or bindings.

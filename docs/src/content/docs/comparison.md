@@ -180,6 +180,9 @@ is ahead of WeaveFFI today.
   its Dart consumers have to stay on 3.13 or earlier. Even there, some ordinary
   uses [crash the process](/generators/dart/#callback-crashes), and a callback that
   returns a value fails if the producer calls it from another thread.
+- **Node.js, Go, and Ruby have limits too.** In Node.js, a callback from another thread
+  [waits for the event loop](/generators/node/#threading) and can deadlock. In Go and
+  Ruby, an async call blocks the goroutine or thread that makes it.
 - **No formal stability guarantee yet.** WeaveFFI is pre-1.0, and its
   schema and C ABI may change between minor releases (see
   [Stability](/stability/)). Revision 6 is designed to grow additively. napi-rs
@@ -201,9 +204,10 @@ WeaveFFI is the right pick when you want:
    *and* a Go module *and* a Gradle artifact, that's the WeaveFFI sweet spot.
    UniFFI and Diplomat cover a smaller set out of the box, though third-party generators
    add the rest for UniFFI. The single-language bridges don't try.
-2. **A native library that isn't (only) Rust.** WeaveFFI works against
-   anything that exposes a C ABI: Rust (with WeaveFFI's attributes
-   generating the ABI for you), C, C++, Zig, and so on. UniFFI, Diplomat,
+2. **A native library that isn't (only) Rust.** You can write the producer in Rust
+   (with WeaveFFI's attributes generating the ABI for you), C, C++, Zig, or any other
+   language that exports C symbols. A library you already have [needs
+   wrappers](/guides/c-producer/). UniFFI, Diplomat,
    swift-bridge, napi-rs, and wasm-bindgen assume Rust; autocxx assumes C++.
 3. **Objects that behave the same everywhere.** Interfaces are reference
    counted, with deterministic release (`close()`, `Dispose()`, `deinit`, RAII)

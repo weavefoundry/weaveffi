@@ -125,7 +125,8 @@ macro_tour_opt_f64 macro_tour_mean(macro_tour_run values, macro_tour_error* out_
 A parameter is a plain name, and its type is a value (`T`), a borrow (`&str`, `&[f64]`,
 `&Contact`, `&Book`, `Option<&T>`), or a [callback interface](#callback-interfaces). The
 function returns nothing, a value, an [iterator](#iterators) (`weaveffi::Iter<T>`), or a
-`Result` of one.
+`Result` of one. (In the tour, `Contact` is a [record](#records-and-enums), and `Book` is
+an [object](#interfaces).)
 
 An exported function can't be generic, and a parameter named `self`, `ctx`,
 `out_err`, `callback`, `context`, or `cancel_token` collides with a slot the C
@@ -255,8 +256,8 @@ IDL, and every binding raises a typed error for each code, with the code's
 fields as properties. `Book::add` below returns
 `Result<Contact, BookError>`.
 
-- **Codes.** Each variant's discriminant is its stable code: explicit, positive, and
-  unique within the domain. Two domains may both use `1`.
+- **Codes.** Each variant's discriminant is its stable code: an explicit, positive integer
+  literal, unique within the domain. Two domains may both use `1`.
 - **Names.** Code names must be unique across the whole library
   (`DuplicateErrorCodeName`), because several targets flatten them into one namespace.
 - **Fields.** A variant may carry named fields, which travel as the error's payload (a
@@ -638,8 +639,8 @@ returns `0` for every kind.
 
 ## What the macros reject
 
-Each rejection is a compile error on the offending item. The sections above give
-the main rules, and these tables have the rest. If the message says that a type "can't
+Except for raw names, each rejection is a compile error on the offending item. The
+sections above give the main rules, and these tables have the rest. If the message says that a type "can't
 cross the WeaveFFI C ABI", see [Types that don't cross](#types-that-dont-cross).
 
 ### Items and the crate
