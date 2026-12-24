@@ -128,9 +128,8 @@ impl Identity {
         self.prefix.to_ascii_uppercase()
     }
 
-    /// The name as a lower-snake identifier (a Python import package, a Ruby
-    /// `require` path, a Dart package). `"my-kv.store"` becomes
-    /// `"my_kv_store"`.
+    /// The name as a lower-snake identifier, which the Node.js and WebAssembly
+    /// READMEs import the package as. `"my-kv.store"` becomes `"my_kv_store"`.
     #[must_use]
     pub fn snake_name(&self) -> String {
         c_ident(&self.name)

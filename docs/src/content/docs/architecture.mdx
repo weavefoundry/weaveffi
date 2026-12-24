@@ -1,0 +1,482 @@
+---
+title: "Architecture"
+description: "Contributor guide to the WeaveFFI workspace crates, compilation pipeline, shared emitters, and how to add a new generator."
+---
+
+import PipelineDiagram from '../../components/diagrams/PipelineDiagram.astro';
+
+This page is for contributors: how the workspace is organized, how a definition
+becomes bindings, how to add a generator, and how changes are tested. The [C ABI
+contract](/reference/abi/) is the specification everything here implements. In C
+names, `{p}` is the library's prefix, `{P}` the prefix uppercased, and
+`{library}` its native library's base name.
+
+## The pipeline
+
+<PipelineDiagram caption="End-to-end compilation pipeline from Rust producer or IDL to standalone bindings." />
+
+`generate` runs four stages:
+
+1. **Read.** An IDL is parsed by `weaveffi_model::parse::load_api`, which
+   merges the root document and every file it imports. For a Rust producer, the
+   CLI builds the crate with `cargo rustc --crate-type cdylib` and the
+   project's features (the `cargo` module), reads the library's metadata frames
+   (`library`), and assembles them (`weaveffi_model::meta::assemble`). Either way
+   the result is an `Api`.
+2. **Validate.** `weaveffi_model::validate::validate(&api, &identity, sources)`
+   checks every rule, including the C symbol table under the library's real
+   `Identity` (from `weaveffi.toml` or `cargo metadata`). It builds the `Model`
+   once, or reports every violation in one pass ([with two
+   exceptions](/reference/idl/#validation)).
+3. **Render.** `Target::render(&Model)` returns a target's files in memory,
+   through the shared emitters in `codegen/`. It does no I/O and never sees the
+   `Api`. The [`Model`](#the-model) it gets has every C name, lowered signature,
+   and call shape already resolved.
+4. **Orchestrate.** `Orchestrator::plan` compares the rendered files with the
+   output directory to build a `Changeset`. Applying it writes changed files,
+   removes stale ones, and keeps generation records in `{out}/.weaveffi/`.
+
+The `Api` is the intermediate representation (IR): the definition as written,
+before any type reference is resolved. `weaveffi validate` stops once the model
+is built; `generate --check` and `--diff` plan without applying; and `package`
+takes the model and renders installable artifacts (wheels, npm tarballs, gems,
+...) around the per-platform libraries `build` compiled.
+
+The **producer macros** run inside the producer's build, one item at a time.
+Each attribute (`#[weaveffi::export]`, `#[weaveffi::record]`, and the rest)
+expands on its own. `#[weaveffi::custom]` emits only a type's conversions; the others
+emit:
+
+- the item's `extern "C"` functions, typed through the runtime's value traits
+  so rustc resolves every type wherever it's declared;
+- one contract function per declaration, whose hash is computed at compile time
+  from the canonical signature (`weaveffi_model::contract::Sig`), with each
+  type's spelling filled in from its trait's `NAME`;
+- one metadata frame (`weaveffi_model::meta::Frame`) per declaration,
+  describing it in an exported `{P}_META_{HASH16}` static (on `wasm32`, in the
+  `weaveffi_meta` custom section).
+
+Every generated item repeats the declaration's `#[cfg]`.
+
+The CLI reads the frames back out of the built library (see [Library
+Mode](/guides/extract/)) and validates the assembled API with the same
+validator an IDL gets. The rules that span items (unique names, symbol
+collisions) are therefore checked once, for the whole library, and the contract
+a producer exports is the one its generated bindings expect.
+
+## Crates
+
+```text
+weaveffi-cli ─────────────────► weaveffi-model
+                                     ▲
+weaveffi ──► weaveffi-macros ────────┘   (proc macro, build time only)
+
+weaveffi-fuzz ──► weaveffi, weaveffi-model   (unpublished)
+
+weaveffi-playground ──► weaveffi, weaveffi-cli, weaveffi-model   (unpublished)
+```
+
+The runtime (`weaveffi`'s hidden `__rt` module) depends on no other
+workspace crate at run time, so a producer never links the generators, and
+the generators never link the runtime. The ABI revision is therefore
+declared twice, in the runtime's `ABI_VERSION` and in the model
+(`weaveffi_model::model::ABI_VERSION`), and
+`crates/weaveffi-cli/tests/abi_version.rs` keeps them equal.
+
+| Crate | Role |
+|-------|------|
+| `weaveffi-model` | Everything between a definition and code generation: parsing, validation, the resolved model, and the contract |
+| `weaveffi-cli` | The generators, the library behind the CLI, and the `weaveffi` binary |
+| `weaveffi-macros` | The producer attributes and `export_runtime!` |
+| `weaveffi` | What a producer depends on: the attributes, a few public types, and the hidden runtime |
+| `weaveffi-fuzz` | `cargo-fuzz` targets for the YAML and JSON parsers, `parse_type_ref`, the validator, metadata frames, and the value-buffer decoder |
+| `weaveffi-playground` | The docs site's [playground](/playground/): a producer, built with WeaveFFI's own attributes, that exposes the IDL parser, the validator, and every generator. `scripts/build-playground.sh` builds it for `wasm32` and generates its bindings with the WebAssembly target |
+| `xtask` | The task runner behind `cargo xtask fixtures`, `conformance`, and `skew` (unpublished) |
+
+### `weaveffi-model`
+
+It doesn't depend on `syn`, and the macros use it without the default `idl`
+feature.
+
+| Module | Holds |
+|--------|-------|
+| `ir` | The IR |
+| `parse` | IDL parsing for YAML and JSON, with `imports:` resolution (behind the `idl` feature) |
+| `meta` | Library metadata frames |
+| `validate` | Validation and diagnostics |
+| `ty` | Resolved types and their families: `Ty`, `ParamTy`, `RetTy`, `Family`, `RunKind` |
+| `pkg` | Package identity |
+| `model` | The model and its symbol table |
+| `abi` | The C type algebra and lowered signatures: `CType`, `AbiFn`, `AbiParam` |
+| `errors` | Error-type naming |
+| `contract` | Canonical signatures and contract hashes |
+
+### `weaveffi-cli`
+
+The binary (`src/main.rs`) parses arguments, dispatches, and renders errors.
+Everything else is in the library.
+
+| Public module | Holds |
+|---------------|-------|
+| `targets` | The `Target` trait, its hook types, the `REGISTRY`, one module per target, and `js`, the JavaScript layer that Node.js and WebAssembly share |
+| `codegen` | The `Orchestrator`, its `Changeset`, `OutputFile`, the `CodeWriter`, and the internal shared emitters (`values`, `codecs`, `contract`, `errors`, `docs`, `common`) |
+| `config` | `weaveffi.toml` |
+| `project` | Locating a project, resolving its identity, and loading its API |
+| `package` | The artifact types |
+
+| Internal module | Holds |
+|-----------------|-------|
+| `commands` | One module per subcommand |
+| `cabi` | The shared C declaration renderer |
+| `record` | Generation records |
+| `lang` | Keyword tables and escaping |
+| `manifest` | JSON and XML escaping for package manifests |
+| `cargo` | Resolving a producer crate with `cargo metadata`, its Cargo features, and building its library |
+| `build` | Cross-compiling a producer per platform |
+| `platform` | The platform matrix and the glibc reader for manylinux tags |
+| `library` | Reading a built library's metadata |
+| `report` | Diagnostic rendering |
+| `utils` | Generated-file banners |
+
+### `weaveffi-macros`
+
+| Module | Holds |
+|--------|-------|
+| `function` | `#[weaveffi::export]` on a function or an `impl` block |
+| `types` | `record`, `enumeration`, `error`, `interface`, and `custom` |
+| `callback` | `callback_interface` |
+| `runtime` | `export_runtime!` |
+| `shape` | The little syntax still read from a signature: borrows, callback parameters, the cancel token, and iterator returns |
+| `common` | What every expansion shares: the prefix, docs, `#[cfg]`, frames, and contract functions |
+
+### `weaveffi`
+
+The crate re-exports the attributes and the few runtime types a producer names
+(`Iter`, `CancelToken`, `ForeignError`, `Error`, and `set_spawner` with its `Spawner`
+and `BoxFuture`). Its hidden
+`__rt` module is the runtime:
+
+- the error struct and codes, and runs and `Opt` (with 8-aligned allocation);
+- the value traits (`FfiType`, `FfiRef`, `FfiReturn`, `ErrorType`, `CEnum`,
+  `Codec`) and the value-buffer codec;
+- reference-counted objects, iterators, and cancel tokens;
+- callback vtables (open, with the thread-affinity check) and foreign errors;
+- the async spawner: Tokio with the default `tokio` feature, else a thread per
+  call (on `wasm32`, which has no threads, calls are polled inline);
+- metadata and contract hashing, and leak counters (the `leak-check` feature).
+
+### Unsafe code
+
+The workspace denies `unsafe_code`; the runtime opts in, and the functions
+the attributes emit carry a scoped allowance, so a macro-based producer
+needs no `unsafe` of its own.
+
+## Key invariants
+
+- **Generators consume the model only, and never re-derive it.** Symbol names
+  and signatures come from the bindings on the `Model` (`abi.symbol`, `c_tag`,
+  `shape`); names come from its `Identity`.
+- **One crossing per value.** In ABI revision 6 a value's C type is a pure
+  function of its type (`CType::of`), apart from the `const` on an object
+  parameter's pointer. A target's call layer therefore matches on
+  `codegen::values::Crossing` (scalar, enum, optional scalar, optional enum,
+  UTF-8, bytes, typed array, buffer, object), and the same per-crossing code
+  marshals a parameter, a return, an async result, an iterator item, and a
+  callback argument or return. Only the ownership differs.
+- **One namespace.** Declaration names are unique across the library, so a `Ty`
+  carries the bare name (`Store`) and every name a validated model mentions
+  resolves through the `TypeIndex` (`Model::interface`, `Model::record`,
+  `Model::error_domain`, and so on).
+- **One symbol table.** `Model::c_symbols` lists every C identifier with its
+  `SymbolOwner`, and validation rejects duplicates and reserved families
+  (`SymbolCollision`).
+- **One naming rule for error types.** `weaveffi_model::errors::type_name`
+  turns a domain name into a target's type name (`KitchenErrors` plus
+  `Error` is `KitchenError`), and every target but C uses it. Most use it for codes too.
+- **Fixed runtime code is real source.** A target's codec, error base types,
+  and loader live as source files under `targets/<t>/runtime/`, included with
+  `include_str!` and filled in with `{{PLACEHOLDER}}` substitution, so they
+  read and lint as normal code.
+- **No generated glue.** Every target binds the C ABI with its language's own
+  foreign-function interface (Node.js through koffi, Kotlin through JNA, and so
+  on), so no target emits a separate C library to build. Go's files do hold a
+  short cgo preamble (callback vtables and their declarations), which `go build`
+  compiles with the system's C compiler.
+- **Determinism.** No hash-map iteration reaches output; output is
+  byte-identical across runs and platforms.
+- **No branding.** Nothing generated is named after WeaveFFI except the
+  generated-file header and runtime-version comments, the `.weaveffi/` record
+  directory, and the Swift runtime's file name (`WeaveFFIRuntime.swift`).
+
+## The model
+
+`validate` indexes every declaration, checks every rule, and then lowers the
+document once into the `Model`: the identity, the schema version, the
+library's doc, the `TypeIndex`, and flat lists of `functions`, `records`,
+`enums`, `errors`, `interfaces`, and `callbacks`.
+
+Types are split by position, so nothing downstream handles a type where it
+can't occur:
+
+- `Ty` is a value type, legal everywhere including inside buffers: a primitive,
+  a record, a C-style or rich enum, an interface, or an optional, list, or map
+  of value types. `Ty::family()` says how it crosses a call: `Direct`,
+  `OptDirect`, `Run(RunKind)` (where `RunKind` is `Utf8`, `Bytes`,
+  `Slice(prim)`, or `Buffer`), or `Object { nullable }`. `Ty::wire()` says how
+  it's encoded inside a value buffer. Both are defined for every `Ty`.
+- `ParamTy` is a value or a callback interface, legal only as a parameter of a
+  function or interface member.
+- `RetTy` is a value or an iterator, legal only as the outermost return of a
+  synchronous callable.
+
+Every callable is an `FnBinding`, which holds:
+
+- its parameters (`ParamBinding`) and its return;
+- its `ErrorStrategy`: `Trap`, `Domain(name)`, or `Untyped`;
+- its `abi: AbiFn`: the C symbol with its ordered `AbiParam`s and return
+  `CType`;
+- its `shape: Shape`: synchronous, async (an `AsyncBinding` with the
+  completion's type and the optional cancel-token slot), or an iterator (an
+  `IteratorBinding` with its type, `_next`, and `_destroy`).
+
+Callback methods are `CallbackMethodBinding`s with their vtable slot, and error
+codes carry their payload's C tag. The contract rows a binding embeds come from
+`codegen::contract::rows(model)`, computed with the same
+`weaveffi_model::contract` signatures the macros hash.
+
+## Targets and the orchestrator
+
+A generator implements `weaveffi_cli::targets::Target`, an object-safe trait
+whose implementing struct owns its configuration (its `[generators.<t>]`
+table, deserialized with `serde`):
+
+```rust
+pub trait Target: Send + Sync {
+    fn name(&self) -> &'static str;
+    // Paths are relative to {out}/{name}/.
+    fn render(&self, model: &Model) -> Vec<OutputFile>;
+    fn package(&self, model: &Model, ctx: &PackageContext<'_>)
+        -> Result<Vec<Artifact>> { .. }
+    fn finish_package(&self, dist: &Utf8Path, artifacts: &[Artifact],
+        ctx: &PackageContext<'_>) -> Result<Vec<Utf8PathBuf>> { .. }
+    fn dev_bundle_dir(&self, model: &Model) -> Option<Utf8PathBuf> { None }
+    fn linkage(&self) -> Linkage { Linkage::Runtime }
+    fn fixed_files(&self) -> &'static [&'static str] { &[] }
+}
+```
+
+`targets::REGISTRY` lists every target once: its name, description, whether
+it's generated by default, and how to build it from its config table. It drives
+`weaveffi.toml` parsing, the `--target` flag's validation, help, and
+completions, the determinism and property tests, and the benchmarks. Tests check
+that the CI matrices, the lists in `xtask/src/main.rs`, and the list of snapshot
+tests name the registry's targets.
+
+The hooks carry everything a command needs to know about a target (what
+`package` builds, where `generate --dev` copies the library, and whether the
+bindings load it at run time, link it, or need a `wasm32` build), so no command
+matches on a target's name.
+
+Targets render through the **shared emitters** in `codegen/` instead of
+keeping their own copies:
+
+- `values::crossing(ty)` gives the `Crossing` every call layer matches on;
+  its module docs have the ownership table for each direction.
+- `codecs` lists every optional, list, and map that crosses inside a value
+  buffer, deduplicated and in dependency order, with its one canonical stem
+  (`list_i32`, `opt_Item`, `map_string_list_i64`).
+- `contract::rows(model)` gives the contract rows (id, hash, path, and
+  canonical signature) every binding embeds and checks at load.
+- `errors` gives every domain with its codes and their type names under the
+  shared naming rule.
+- `docs` renders doc and deprecation text with backticked API identifiers
+  rewritten to the target's spelling.
+- `common` holds doc-comment emission, prose wrapping, and `PascalCase`;
+  `CodeWriter` is the indentation-aware writer.
+
+The `Orchestrator` runs the selected targets:
+
+1. **Render.** Every target renders in parallel (rayon), in memory.
+2. **Plan.** Each file is compared with the output directory, and each
+   target's file list with its record from the previous run,
+   `{out}/.weaveffi/{target}.json`, giving a `Changeset`: the files that
+   would be added, modified, or removed.
+3. **Apply.** Each file is written only if its contents differ, files
+   recorded by the previous run but no longer produced are deleted, and the
+   record is updated.
+
+## The CLI
+
+The library's `config` module holds `ProjectConfig` (the `[project]`,
+`[package]`, `[build]`, and `[generators.*]` tables, with discovery and path
+resolution).
+
+Its `project` module is the front half of every command that takes an input.
+`Project` locates the project and its input (an IDL, a crate, or a library
+alone), resolves the identity, and validates the API into the `Model` once. For
+a crate, it first builds the library with `cargo rustc --lib --crate-type cdylib
+--profile <p>` and the project's Cargo features, then reads its frames. A
+`build.rs` can use `Project` and the `Orchestrator` too (see [Library
+Mode](/guides/extract/#generating-from-a-build-script)).
+
+The commands live in the library's hidden `commands` module, one per
+subcommand: `init`, `generate`, `validate`, `extract`, `build`, and `package`
+(`schema` and `completions` are handled in the binary). Every command that
+takes an input shares one argument group (the input and `--config`), and every
+command that builds the producer takes `--profile` and the feature flags.
+Commands return an exit code; the library reports errors with `miette`, and the
+binary renders them.
+
+To add a flag, define it in `src/main.rs`, pass it to its command, test it in
+`tests/cli/`, and add it to the [CLI reference](/reference/cli/). Help and
+completions come from the definition, but no test checks the reference.
+
+## Adding a generator
+
+1. Add `crates/weaveffi-cli/src/targets/<lang>/` following an existing target's
+   layout: `mod.rs` (the config struct, the generator struct that owns it, and
+   the `Target` impl), the files that render types, calls, codecs, and
+   packaging, a `runtime/` directory of fixed source, and `tests.rs`.
+2. Implement `Target`:
+   - Take every name from the model and the identity, marshal every value by
+     its `Crossing`, and render composites, contract rows, error tables, and
+     doc text through the shared emitters.
+   - Bind to `{library}` and, if the language loads it at run time, accept a
+     full path in `{P}_LIBRARY`.
+   - Check `{p}_abi_version()` and every contract row once at load, reporting a
+     failure as a catchable error that names the row's path.
+   - Read the error message as `(ptr, len)`, map an unknown positive code of a
+     domain to the domain's base error, follow the [trap
+     policy](/guides/errors-and-memory/#the-trap-policy), and surface
+     cancellation idiomatically.
+   - Keep objects alive across calls.
+   - Allocate callback returns with `{p}_alloc`, and set the vtable's `size`,
+     and its thread-affine flag only if the language needs it.
+   - Implement `package` if the ecosystem has an installable artifact, and the
+     other hooks the target needs.
+   - Start every file with the banner from `utils::render_prelude` (JSON files put
+     it under a `"//"` key). If the language's comments don't start with `//` or `#`,
+     add its style to `CommentStyle` in the same file, `utils.rs`.
+   - Leave no `todo!()` or `unimplemented!()`, and no text such as "not
+     implemented" in the output. A test rejects them.
+3. Register it with a `mod` line and one entry in `REGISTRY` in
+   `crates/weaveffi-cli/src/targets/mod.rs`, and update the lists that don't
+   follow the registry:
+   - `snapshot_tests!` in `crates/weaveffi-cli/tests/snapshots.rs`;
+   - the number of targets that `renders_all_targets` expects, in
+     `crates/weaveffi-playground/src/lib.rs`;
+   - the playground's tabs, in `docs/src/components/PlaygroundApp.astro`;
+   - the language's reserved words, in `crates/weaveffi-cli/src/lang.rs`. Sort them,
+     because the lookup is a binary search, and add the table to the
+     `tables_are_sorted_for_binary_search` test there.
+4. Run the snapshot tests, and review and accept the new `kitchen_sink` snapshots.
+   List runtimes and manifests in `fixed_files` so they aren't snapshotted. Every
+   pattern there must match a file.
+5. Add `scripts/fixtures/<lang>.sh`, which compiles or type-checks a generated
+   tree with the language's toolchain. Source `scripts/fixtures/lib.sh`, whose
+   `require` skips the check when a tool is missing. Add the target to the CI fixture
+   matrix and to `TARGETS` in `xtask/src/main.rs`. Install the language's tools in
+   `.github/actions/toolchains/action.yml`, which the fixture and conformance jobs
+   use.
+6. Add consumers under `conformance/<lang>/` with a `run.sh` that declares one
+   lane per sample with the helpers in `conformance/lib.sh`, and add the language to the CI conformance matrix and to
+   `LANGS` in `xtask/src/main.rs`. (The registry test fails until the
+   matrices, `TARGETS`, and `LANGS` match.)
+7. Write `docs/src/content/docs/generators/<lang>.md` (including its tier), add
+   it to the sidebar in `docs/astro.config.mjs`, and add a row to the
+   [capability matrix](/generators/). Then update the other pages that list the
+   targets. To find them, search the repository for `eleven`, for `11 languages`,
+   and for an existing target (`git grep -iw ruby`). If you change
+   `docs/src/assets/og-image.svg`, export it again as `docs/public/og-image.png`.
+
+## Testing
+
+Each layer catches a different class of regression; an ABI or IR change
+usually has to pass all of them.
+
+| Layer | Where | What it pins |
+|-------|-------|--------------|
+| Unit tests | `#[cfg(test)]` modules; `tests.rs` in each target (`mod.rs` for C) | Parsing and imports, validation rules, `Ty` classification and lowering, contract signatures, naming helpers, metadata frames; per target, its naming, escaping, and configuration |
+| Validation tests | `crates/weaveffi-model/src/validate/tests.rs` | Every `ValidationError`, and where diagnostics point in the source |
+| Macro tests | `crates/weaveffi-macros/tests/ui/` (`trybuild`) | Which producer code compiles, and the exact compiler error for code that doesn't |
+| Runtime tests | `crates/weaveffi/tests/` | Exported runtime symbols, run alignment, value traits, thread-affine vtables, cancellation and dropped futures, foreign-error routing, leak counters, and codec laws (property tests) |
+| Miri | `MIRIFLAGS=-Zmiri-ignore-leaks cargo +nightly miri test -p weaveffi --lib` | The runtime's unsafe code has no undefined behavior that its unit tests can reach |
+| Snapshots | `crates/weaveffi-cli/tests/snapshots.rs` (`insta`) | Every registered target renders all six fixtures; the `kitchen_sink` output is snapshotted file by file (except each target's `fixed_files`), and any copy of the C header must equal the C target's own |
+| Generator property tests | `crates/weaveffi-cli/tests/generator_proptest.rs` | Every target renders random valid APIs without panicking, with the same output each time |
+| CLI tests | `crates/weaveffi-cli/tests/cli/`, `abi_version.rs`, `c_buffer.rs` | Every subcommand's behavior and exit codes, library mode (the `tests/fixtures/producer` crate extracts to its `expected.yml`, generating from its library equals generating from that IDL, and feature flags reach the build), determinism, the registry against the CI matrices and `xtask`, the ABI revision lockstep, the C buffer helpers |
+| Examples | `examples/` | The documentation's examples: each producer crate's tests call its C functions, and `examples/idl`'s tests validate every IDL the docs include. The C conformance run also builds and runs the C and C++ producers there, and Getting Started's C consumer, with sanitizers |
+| Fixture compile checks | `scripts/check-fixtures.sh <target>` | Every fixture's generated tree compiles or type-checks with the target's toolchain |
+| Conformance | `conformance/run.sh` | Real consumers in every language against every sample, with leak counters at zero |
+| Package smoke test | `scripts/package-smoke.sh` | The packaged wheel, npm tarballs, and SwiftPM package install and run |
+| Version skew | `cargo xtask skew` | The C bindings load a library that only added declarations, and report one that changed |
+| Fuzzing | `crates/weaveffi-fuzz` | Parsers, the validator, and frame decoding never panic; value-buffer decoders reject malformed bytes cleanly |
+
+There are six fixtures:
+
+- `kitchen_sink`: most features, including optional scalars and typed arrays in
+  every position, several error domains, and `throws: any`;
+- `edge_cases`: reserved words, deep nesting, and objects and callbacks in
+  every legal position;
+- `imports`: an API split across three files, with references in every
+  direction;
+- `docs_everywhere`: doc-comment emission;
+- `shapes`: rich enums and the full numeric primitive set;
+- `recursive`: value types that contain themselves or each other.
+
+Only `kitchen_sink` is snapshotted; the other five are covered by the fixture
+compile checks, the determinism test, and targeted assertions. Snapshots
+redact the CLI version, so a version bump doesn't touch them.
+
+[CONTRIBUTING.md](https://github.com/weavefoundry/weaveffi/blob/main/CONTRIBUTING.md)
+lists the commands you run day to day.
+
+### Fixture compile checks
+
+Snapshot tests pin the generated text; the fixture check proves it's valid code.
+`scripts/check-fixtures.sh <target>` generates every fixture in
+`crates/weaveffi-cli/tests/fixtures/` together with the C header, then runs
+`scripts/fixtures/<target>.sh`, which compiles or type-checks the output with the target's
+own toolchain. CI runs one job per target. A missing tool skips the check with a note, or
+fails it when `CI=true`.
+
+### Conformance lanes
+
+`conformance/run.sh` is the behavioral gate. It builds the three
+[sample](/samples/) producers with leak counting enabled, runs
+`weaveffi generate` on each sample crate, reading the API from that same build
+with `--library`, and then runs `conformance/<lang>/run.sh` for every language.
+
+Each language declares one lane per sample (`python-calculator`,
+`python-codec`, `python-kvstore`, and so on); a lane compiles and runs that
+sample's consumer under a timeout. The consumer binds only through the
+generated package, asserts concrete results, and checks that every
+`{p}_debug_live` counter is zero at exit after forcing its garbage collector:
+
+- **calculator**: the getting-started surface (a call, typed and untyped
+  errors, a string in and out, an optional scalar, and typed arrays).
+- **codec**: the wire format. The consumer fetches each of the producer's test
+  vectors, decodes it, passes it back to `check_vector`, and echoes each
+  primitive through a matching `echo_*` function, which passes it without a
+  value buffer. It then checks a few vectors built from literals.
+- **kvstore**: nearly every feature, including callbacks implemented in the
+  consumer's language, cancellation, and iterators.
+
+The C lanes also implement a producer by hand (`c-producer-exports`) and check
+that it exports every symbol the header requires. The `c-examples` lane builds
+and calls the three [C and C++ producers these docs show](/samples/#examples),
+and runs Getting Started's C consumer, `main.c`.
+
+Run every lane, one language, or a language and a single lane:
+
+```bash
+bash conformance/run.sh
+ONLY=python bash conformance/run.sh
+ONLY=c,go-kvstore bash conformance/run.sh
+```
+
+`SKIP` excludes lanes, `SKIP_GEN=1` reuses the bindings that the last run generated (only
+for the languages that it covered), and `LANE_TIMEOUT` sets the per-lane limit in seconds
+(default 300). A missing toolchain skips its language with a note, or fails that language
+when `CI=true`. The WebAssembly lanes fail without the `wasm32-unknown-unknown` Rust
+target. CI runs every language on Linux and macOS, and the Python, .NET, and Node.js lanes
+on Windows too.

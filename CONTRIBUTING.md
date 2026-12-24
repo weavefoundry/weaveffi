@@ -4,7 +4,10 @@
 
 1. Install the [Rust toolchain](https://rustup.rs/) (stable channel),
    [`just`](https://github.com/casey/just), and `cargo-insta`
-   (`cargo install just cargo-insta --locked`).
+   (`cargo install just cargo-insta --locked`). If you already have Rust, run
+   `rustup update stable` first. The macro UI tests compare exact compiler
+   messages, so they fail on an older compiler ([issue
+   80](https://github.com/weavefoundry/weaveffi/issues/80)).
 2. Clone the repository:
 
 ```bash
@@ -18,10 +21,11 @@ cd weaveffi
 cargo build --workspace
 ```
 
-4. Run all tests:
+4. Run all tests (without `just`, run `cargo insta test --workspace --check`). Like the
+   build, the first run can take several minutes:
 
 ```bash
-just test        # or: cargo insta test --workspace --check
+just test
 ```
 
 
@@ -39,41 +43,99 @@ Unsolicited pull requests for issues that are already assigned or already have a
 
 The `justfile` wraps the commands CI runs:
 
-```bash
-just check                       # cargo fmt --check, clippy -D warnings (with the doc lints), rustdoc -D warnings
-just test                        # cargo insta test --workspace --check: every test, failing on snapshot drift
-just snapshots                   # accept snapshot changes after reviewing them
-just fixtures [targets...]       # compile-check generated fixtures with each language's toolchain
-just conformance                 # end-to-end conformance harness (ONLY=python just conformance)
-just docs                        # build the mdBook
-```
+| Command | What it does |
+|---------|--------------|
+| `just check` | Runs `cargo fmt --check`, Clippy (with the doc lints), and rustdoc, denying warnings |
+| `just test` | Runs every test with `cargo insta test --workspace --check`, which fails on snapshot drift |
+| `just snapshots` | Accepts snapshot changes after you review them |
+| `just fixtures [targets...]` | Compile-checks the generated fixtures with each language's toolchain |
+| `just conformance` | Runs the end-to-end conformance harness (for one language, `ONLY=python just conformance`) |
+| `just docs` | Builds the playground and the Starlight docs site |
 
 Run `just check` and `just test` before every push. Changes to a generator
-should also pass that target's fixture check and conformance lanes.
+should also pass that target's fixture check and conformance lanes. Some code
+is shared, so check every target it reaches: `targets/js/` renders both Node.js
+and WebAssembly, `cabi.rs` renders the C header that C, C++, Swift, and Go ship,
+and `codegen/` can affect them all.
+
+To try a change by hand, use `cargo run --` in place of `weaveffi`:
+
+```bash
+cargo run -- generate samples/kvstore -o bindings
+```
 
 ### Snapshot tests
 
-Snapshot tests (`crates/weaveffi-cli/tests/snapshots.rs`) render every
-registered target for every fixture in `crates/weaveffi-cli/tests/fixtures/`
-and pin the exact output for the `kitchen_sink` fixture, file by file, using
-[`cargo-insta`](https://insta.rs/). Fixed files (runtimes, package
-manifests, and READMEs, listed per target by `Target::fixed_files`) aren't
-snapshotted, and a target's copy of the C header is asserted byte-equal to
-the C target's own header instead. The other fixtures are covered by the
-fixture compile checks, the determinism test, and targeted assertions in
-each target's `tests.rs` (which should test only target-specific naming,
-escaping, and configuration, not what the snapshot already pins). When
-output changes on purpose:
+Snapshot tests (`crates/weaveffi-cli/tests/snapshots.rs`) pin the exact output of every
+target for the `kitchen_sink` fixture, file by file, using
+[`cargo-insta`](https://insta.rs/). When output changes on purpose, write the new output
+to `.snap.new` files, then review it (`a` accepts, `r` rejects, and `s` skips):
 
 ```bash
-cargo install cargo-insta --locked
-cargo insta test --workspace     # writes .snap.new files for changed output
-cargo insta review               # a accepts, r rejects, s skips
+cargo insta test --workspace
+cargo insta review
+```
+
+To check one target quickly, name it:
+
+```bash
+cargo insta test -p weaveffi-cli --test snapshots -- python
 ```
 
 Review every diff. Commit accepted `.snap` files in the same commit as the
 code that produced them, and never commit `.snap.new` files; CI rejects
-pending snapshots.
+pending snapshots. If you rename or remove a generated file, delete its old snapshot
+yourself, because CI doesn't notice one that no test uses.
+
+Snapshots leave out each target's fixed files (runtimes, package manifests, and READMEs,
+listed by `Target::fixed_files`) and its copy of the C header, which must equal the C
+target's own. The other fixtures have no snapshots, but the [fixture compile
+checks](#fixture-compile-checks) cover them. In a target's unit tests (`tests.rs`, or
+`mod.rs` for C), test its naming, escaping, and configuration, not what the snapshot
+already pins.
+
+### The JSON Schema
+
+CI also checks that `weaveffi.schema.json` matches the IR, but `just check` and
+`just test` don't. After changing `crates/weaveffi-model/src/ir.rs`, even just a doc
+comment, regenerate it:
+
+```bash
+cargo test -p weaveffi-model --test regen_schema -- --ignored
+```
+
+### Changing the IDL
+
+A new IDL feature touches every layer, in this order:
+
+1. Change the types in `crates/weaveffi-model/src/ir.rs`. Add any validation rule to
+   `src/validate/`, with a test.
+2. Carry the change through the model (`src/model/`), the signatures in
+   `contract.rs` if it affects a call, and the producer macros. A new type or kind of
+   call also needs support in the runtime (`crates/weaveffi/src/rt/`). If the change
+   breaks the C ABI, raise `ABI_VERSION` in both `crates/weaveffi-model/src/model/mod.rs`
+   and `crates/weaveffi/src/rt/mod.rs`.
+3. If the previous release would reject or misread the new format, bump
+   `CURRENT_SCHEMA_VERSION`, and update the `version:` of every IDL in the repository
+   and the docs (`git grep -F` finds the old one).
+4. Regenerate the JSON Schema.
+5. Use the feature in the `kitchen_sink` fixture, update every generator, and review
+   the snapshots.
+6. Use it in `samples/kvstore`, and assert it in every language's consumer.
+7. Document it in the [IDL reference](docs/src/content/docs/reference/idl.md) and the
+   [producer macro guide](docs/src/content/docs/guides/producer-macro.md). If it changes
+   the C ABI, update the [ABI contract](docs/src/content/docs/reference/abi.md) too, and
+   for a new revision, everything that names the old one
+   (`git grep -iE "revision 6|ABI-6|ABI_VERSION 6"`).
+
+### Fixing a bug the docs mention
+
+The docs warn about many open bugs and link each one's issue. When you fix a bug, remove
+its warnings in the same pull request. For issue 66, this finds them:
+
+```bash
+git grep -nw "issues/66"
+```
 
 ### Fixture compile checks
 
@@ -82,74 +144,86 @@ Snapshots prove the text didn't change, not that it compiles.
 type-checks it with the target language's toolchain (through
 `scripts/fixtures/<target>.sh`). Run it for any target whose output you
 change; CI runs one job per target. A missing tool (including `mypy` 1.x for
-Python) is reported as a skip locally and fails the check when `CI=true`. The Python
-and Ruby checks (and conformance lanes) need Python 3.10 and Ruby 3.2 or
-newer: they use the `python3` and `ruby` on PATH when those are new enough,
-and otherwise look for a `python3.N` on PATH or Homebrew's Ruby (see
-`scripts/toolchains.sh`).
+Python) is reported as a skip locally and fails the check when `CI=true`.
+
+To see which tools a language needs, look for `require` in
+`scripts/fixtures/<target>.sh`, and for `require_tools` in `conformance/<lang>/run.sh`.
+Some scripts also download a library the first time. The Python and Ruby checks (and
+conformance lanes) need Python 3.10 and Ruby 3.2 or newer: they use the `python3` and
+`ruby` on PATH when those are new enough, and otherwise look for a `python3.N` on PATH or
+Homebrew's Ruby (see `scripts/toolchains.sh`).
 
 ### Conformance
 
 `cargo xtask conformance` (or `conformance/run.sh`) builds the three sample producers (`calculator`,
-`codec`, and `kvstore`; see [Samples](docs/src/samples.md)) with leak counters
-on, generates bindings, and runs real consumers in every language against
-them: one lane per sample per language, named `<lang>-<sample>`, with its
-consumer in `conformance/<lang>/`. Each consumer must exit 0 with every leak
-counter at zero. A new feature belongs in `samples/kvstore` (or in
+`codec`, and `kvstore`; see [Samples](docs/src/content/docs/samples.md)) with leak
+counters on, generates bindings, and runs real consumers in every language against
+them: one lane per sample per language, named `<lang>-<sample>`, with its consumer in
+`conformance/<lang>/` (WebAssembly runs the Node.js ones). C has two more:
+`c-producer-exports`, for a producer written in C, and `c-examples`, for the C and
+C++ code in the docs. Each consumer must exit 0 with every leak counter at zero. A new feature belongs in `samples/kvstore` (or in
 `samples/codec`'s vector table, for a new wire shape), with assertions in
 every language's consumer.
 
+Run one language, run a language and a single lane, skip a language, or reuse the
+bindings that the last run generated (only for the languages that it covered):
+
 ```bash
-cargo xtask conformance --only python            # one language
-cargo xtask conformance --only c,go-kvstore       # a language plus one lane
-cargo xtask conformance --skip wasm --no-gen      # skip lanes; reuse generated bindings
+cargo xtask conformance --only python
+cargo xtask conformance --only c,go-kvstore
+cargo xtask conformance --skip wasm
+cargo xtask conformance --only go-kvstore --no-gen
 ```
 
 `--lane-timeout` (or `LANE_TIMEOUT`) sets the per-lane limit in seconds
 (default 300), and `ONLY`, `SKIP`, and `SKIP_GEN` in the environment work as
 the flags do. A missing toolchain skips its language with a note locally and
-fails it when `CI=true`.
+fails it when `CI=true`. The WebAssembly lanes also need the
+`wasm32-unknown-unknown` Rust target (`rustup target add
+wasm32-unknown-unknown`), and fail without it. The `cpp-kvstore` lane doesn't
+compile with Apple clang 21 ([issue
+144](https://github.com/weavefoundry/weaveffi/issues/144)).
 
-`cargo xtask skew` checks bindings against a library of a different version:
+`cargo xtask skew` checks the C bindings against a library of a different version:
 bindings older than the library load it, a changed declaration is reported
-by its path, and a declaration the library lacks fails to link.
+by its path, and a declaration the library lacks fails to link. (Bindings that load
+the library at run time report a missing one by name instead.)
 
 `crates/weaveffi-cli/tests/generator_proptest.rs` renders random valid APIs
 with every registered target and compiles the C header for each.
 
 ## Documentation
 
-- **Prose docs** live under `docs/src/` and build with
-  [mdBook](https://rust-lang.github.io/mdBook/). Follow `AGENTS.md` for
-  style. `scripts/check-links.sh` (needs `mdbook` and `mdbook-linkcheck2`)
-  fails on broken links, and CI runs it.
+- **Prose docs** live under `docs/src/content/docs/` and build with
+  [Astro Starlight](https://starlight.astro.build/). Follow `AGENTS.md` for
+  style. `scripts/check-links.sh` type-checks Astro components, expands
+  `{{#include}}` examples, and validates every internal link and heading
+  anchor; CI runs it on every PR. In a code block, write a WeaveFFI crate's
+  version as `{{version}}`; the build fills in the workspace version. Add a new page to
+  the sidebar in `docs/astro.config.mjs`; the build doesn't notice if it's missing.
 - **API docs** come from Rust doc comments. Every public item in the library
   crates has one, enforced by `#![deny(missing_docs)]` and the Clippy doc
   lints (`missing_errors_doc`, `missing_panics_doc`, `missing_safety_doc`,
   `doc_markdown`). See the
-  [doc comment style guide](docs/src/api/doc-style.md).
+  [doc comment style guide](docs/src/content/docs/api/doc-style.md).
 
-Preview the book with `mdbook serve docs -p 3000 -n 127.0.0.1`.
+The docs site needs Node.js 22.12 or later. Install its dependencies once
+with `npm --prefix docs ci`, then preview it with `just docs-dev` or build it
+with `just docs`. The playground's Wasm bundle needs the
+`wasm32-unknown-unknown` Rust target (`rustup target add
+wasm32-unknown-unknown`); `just docs` builds it, and for `just docs-dev` run
+`bash scripts/build-playground.sh` first if you want the playground working
+in preview.
 
 ## Adding a new generator
 
-Read the [architecture guide](docs/src/architecture.md) first; its "Adding a
-generator" section is the checklist. In short: add
-`crates/weaveffi-cli/src/targets/<lang>/` implementing `Target` (rendering
-from the bindings stored on the model, dispatching each value on its
-`Crossing` from `codegen/values.rs`, and using the shared emitters in
-`codegen/`), register
-it with one entry in `REGISTRY` in `crates/weaveffi-cli/src/targets/mod.rs`
-(which also adds it to `--target`, the config tables, and the snapshot
-tests), add `scripts/fixtures/<lang>.sh` and `conformance/<lang>/` and list
-the target in the CI matrices and in `TARGETS` and `LANGS` in
-`xtask/src/main.rs` (a test checks that every list matches the registry),
-and document it, with its tier, under `docs/src/generators/`.
+Read the [architecture guide](docs/src/content/docs/architecture.mdx) first; its "Adding a
+generator" section is the checklist.
 
 ## Fuzzing
 
-Fuzz harnesses for the parsers, the validator, and the runtime's
-value-buffer decoders live in `crates/weaveffi-fuzz` and are
+Fuzz harnesses for the parsers, the validator, the library-metadata decoder, and
+the runtime's value-buffer decoders live in `crates/weaveffi-fuzz` and are
 driven by [`cargo-fuzz`](https://github.com/rust-fuzz/cargo-fuzz) +
 `libFuzzer`. They require nightly Rust because the libFuzzer sanitizer flags
 are unstable.
@@ -162,7 +236,8 @@ cargo install cargo-fuzz --locked
 ```
 
 Seed a target's corpus from its committed seeds and the snapshot fixtures
-(needs `pip install pyyaml`), then run it for 60 seconds (swap the target
+(this needs PyYAML: run `pip install pyyaml` in a virtual environment, because
+many systems refuse it elsewhere), then run it for 60 seconds (swap the target
 name for any of `fuzz_parse_yaml`, `fuzz_parse_json`, `fuzz_parse_type_ref`,
 `fuzz_validate`, `fuzz_value_buffer`, `fuzz_meta_frames`):
 
@@ -204,13 +279,13 @@ When libFuzzer finds an input that panics or aborts it writes the bytes to
    ```
 
 3. Convert the minimized input into a regression test in `weaveffi-model`
-   (which owns the parsers and the validator) or `weaveffi` (which owns the
-   value-buffer decoders) **before** fixing the bug, so the failure is
-   locked in and can't regress.
+   (which owns the parsers, the validator, and the metadata decoder) or
+   `weaveffi` (which owns the value-buffer decoders) **before** fixing the bug,
+   so the failure is locked in and can't regress.
 
 ## Commit conventions
 
-This repo uses Conventional Commits for all commits. Keep it simple: we do not use scopes.
+This repo uses Conventional Commits for all commits. Keep it simple: we don't use scopes.
 
 Use the form:
 
@@ -224,8 +299,12 @@ Use the form:
 
 Subject rules:
 
-- Imperative mood, no trailing period, 72 characters or fewer
+- Imperative mood, starting with a lowercase letter, no trailing period, 72
+  characters or fewer
 - UTF-8 allowed; avoid emoji in the subject
+
+Keep every line of the body to 100 characters or fewer. CI checks each commit in the
+pull request, so one long line fails it.
 
 Accepted types:
 
@@ -258,12 +337,11 @@ revert: revert "perf: speed up header parser for large C APIs"
 
 Breaking changes:
 
-- Use `!` after the type or a `BREAKING CHANGE:` footer.
+- Put `!` after the type in the pull request's title. A squash merge keeps only the
+  title, so release-plz never sees a `BREAKING CHANGE:` footer in a commit.
 
 ```text
 feat!: switch JS generator from callbacks to Promises
-
-BREAKING CHANGE: JS bindings now return Promises instead of using callbacks; update call sites.
 ```
 
 ## Versioning and releases
@@ -271,10 +349,10 @@ BREAKING CHANGE: JS bindings now return Promises instead of using callbacks; upd
 - Every published crate shares one version, set once in the root
   `Cargo.toml` (`[workspace.package]`).
 - Releases are automated by [release-plz](https://release-plz.dev/)
-  (`release-plz.toml`, `.github/workflows/release.yml`). On every push to
-  `main` it opens or updates a release PR that bumps the version from the
-  Conventional Commits since the last release and updates `CHANGELOG.md`.
-  CI runs on that PR like any other.
+  (`release-plz.toml`, `.github/workflows/release.yml`). Once a `feat`, `fix`, `perf`,
+  `revert`, or breaking (`!`) commit has changed a published crate, each push to `main`
+  opens or updates a release PR that bumps the version and updates `CHANGELOG.md`. CI
+  runs on that PR, but GitHub doesn't require it to pass, so check it before you merge.
 - Merging the release PR publishes every crate to crates.io, tags
   `v{version}`, and creates the GitHub release, which triggers
   `.github/workflows/release-binaries.yml` to attach prebuilt `weaveffi`
@@ -284,10 +362,28 @@ BREAKING CHANGE: JS bindings now return Promises instead of using callbacks; upd
   `packaging/homebrew/weaveffi.rb.in`), and pushes the formula to
   [weavefoundry/homebrew-tap](https://github.com/weavefoundry/homebrew-tap)
   with the `HOMEBREW_TAP_TOKEN` organization secret.
-- The bump follows release-plz's Conventional Commits rules for `0.x`
-  versions: breaking changes bump the minor version. Only `feat`, `fix`,
+- While the version is `0.x`, breaking changes and `feat` commits bump the minor
+  version, and `fix`, `perf`, and `revert` commits bump the patch version. Only `feat`, `fix`,
   `perf`, and `revert` commits appear in the changelog.
 - Don't bump versions or edit `CHANGELOG.md` by hand.
+- Publishing needs `CARGO_REGISTRY_TOKEN`, a repository secret, and `RELEASE_TOKEN`, an
+  organization secret. With GitHub's built-in token instead, the release would start
+  neither the binaries nor the docs.
+- The release also publishes the docs, once any docs run ahead of it finishes.
+
+### If a release stops partway
+
+- **A crate didn't publish:** rerun the failed job, which skips the crates that did. If
+  the fix needs a commit, merge it from a branch whose name starts with `release-plz-`.
+  Other merges don't publish. Don't merge anything else first, because release-plz takes
+  that pull request for its own, and can overwrite or close it.
+- **Every crate is published, but there's no GitHub release:** a rerun doesn't make one.
+  Run `gh release create v{version} --target <commit> --title v{version} --notes "<notes>"`
+  with the release commit and its changelog entry.
+- **The binaries or the Homebrew formula failed:** rerun the failed jobs. After 30 days,
+  run `gh workflow run release-binaries.yml -f tag=v{version}`, which replaces every
+  archive.
+- **The docs didn't deploy:** run `gh workflow run docs.yml -f tag=v{version}`.
 
 ### Branching rules
 
@@ -308,26 +404,14 @@ BREAKING CHANGE: JS bindings now return Promises instead of using callbacks; upd
   - `perf/<short-desc>`
   - `build/<short-desc>`
 
-Examples:
-
-```text
-feat/struct-codegen
-fix/swift-string-ownership
-docs/contributing-guidelines
-ci/add-wasm-workflow
-build/update-clap
-refactor/extract-template-engine
-test/calculator-fixtures
-fix/android-load-crash
-```
-
 ## CI
 
 - **CI** (`ci.yml`): formatting, clippy, rustdoc, and a build of
   `weaveffi-model` without its IDL features; the test suite with snapshot
   checks on Linux, macOS, and Windows; `weaveffi generate --check` on
   every sample, the JSON Schema drift check, and a `wasm32` build of every sample
-  whose embedded metadata must match the native build's; the fixture compile
+  whose embedded metadata must match the native build's, along with a build of the
+  docs playground; the fixture compile
   check per target; the conformance harness per language on Linux and macOS
   (and, for Python, .NET, and Node.js, on Windows); the version-skew check;
   an MSRV build; Miri over the runtime's unit tests; an Android job that
@@ -335,7 +419,9 @@ fix/android-load-crash
   (`scripts/package-smoke.sh`) on Linux and macOS.
 - **Quality** (`quality.yml`): `cargo deny`, `cargo audit`, `cargo machete`,
   coverage with `cargo llvm-cov`, and the docs link check.
-- **Docs** (`docs.yml`): builds and deploys the mdBook and rustdoc, under `/dev/` from `main` and under `/v<major>.<minor>/` (and the site root) from a release tag.
+- **Docs** (`docs.yml`): builds and deploys the docs site and rustdoc. A push to `main`
+  updates `/dev/`. A release updates `/v<major>.<minor>/` and, if it's the newest, the
+  site root, so a docs change reaches the root with the next release.
 - **Bench** (`bench.yml`): a weekly sampled benchmark run, uploaded as an
   artifact. Pull requests run each benchmark once in `ci.yml`.
 - **Fuzz** (`fuzz.yml`): a daily 60-second run of every fuzz target from a

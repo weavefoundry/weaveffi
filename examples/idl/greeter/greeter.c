@@ -1,12 +1,12 @@
 /* A producer written in C: it implements the header `weaveffi generate`
    wrote for greeter.yml (bindings/c/greeter.h). */
+/* ANCHOR: api */
 #define GREETER_BUILD /* export the symbols on Windows */
 #include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 #include "greeter.h"
 
-/* ANCHOR: api */
 /* One contract function per declaration, as the header computed them. */
 GREETER_DEFINE_CONTRACT
 
@@ -19,7 +19,8 @@ greeter_run greeter_greet(greeter_run name, greeter_error* out_err) {
     memset(out_err, 0, sizeof *out_err);
     static const char hello[] = "Hello, ";
     size_t len = sizeof hello - 1 + name.len + 1;
-    uint8_t* text = greeter_alloc(len); /* the consumer frees it with greeter_run_free */
+    /* The consumer frees it with greeter_run_free. */
+    uint8_t* text = greeter_alloc(len);
     if (text == NULL) {
         static const char oom[] = "out of memory";
         greeter_error_set(out_err, -1, (const uint8_t*)oom, sizeof oom - 1);
@@ -62,8 +63,9 @@ void greeter_error_free(greeter_error* err) {
     free(err);
 }
 
-void greeter_error_set(greeter_error* err, int32_t code, const uint8_t* message_ptr,
-                       size_t message_len) {
+void greeter_error_set(
+    greeter_error* err, int32_t code, const uint8_t* message_ptr,
+    size_t message_len) {
     if (err == NULL) return;
     greeter_error_clear(err);
     err->code = code;
@@ -73,7 +75,8 @@ void greeter_error_set(greeter_error* err, int32_t code, const uint8_t* message_
     }
 }
 
-void greeter_error_set_payload(greeter_error* err, const uint8_t* ptr, size_t len) {
+void greeter_error_set_payload(
+    greeter_error* err, const uint8_t* ptr, size_t len) {
     if (err == NULL) return;
     free((void*)err->payload_ptr);
     err->payload_ptr = ptr != NULL && len != 0 ? copy(ptr, len) : NULL;
@@ -101,7 +104,8 @@ void greeter_cancel_token_cancel(greeter_cancel_token* token) {
 }
 
 bool greeter_cancel_token_is_cancelled(const greeter_cancel_token* token) {
-    return token != NULL && atomic_load(&((greeter_cancel_token*)token)->cancelled);
+    return token != NULL &&
+           atomic_load(&((greeter_cancel_token*)token)->cancelled);
 }
 
 void greeter_cancel_token_destroy(greeter_cancel_token* token) {

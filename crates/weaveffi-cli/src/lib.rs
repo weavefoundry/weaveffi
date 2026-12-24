@@ -6,6 +6,16 @@
 //! [`Orchestrator`](codegen::Orchestrator), and the [`package`] artifacts
 //! `weaveffi package` writes.
 //!
+//! To use the command itself, run `cargo install weaveffi-cli` and see the [CLI
+//! reference](https://weaveffi.com/reference/cli/). To write a library to
+//! generate bindings for, depend on [`weaveffi`](https://docs.rs/weaveffi), not
+//! on this crate.
+//!
+//! As a dependency, this crate drives the generators from Rust. Start with
+//! [`project`], which has an example of a build script. [Generating from a build
+//! script](https://weaveffi.com/guides/extract/#generating-from-a-build-script)
+//! explains it.
+//!
 //! Every target renders from the validated
 //! [`Model`](weaveffi_model::model::Model) alone, so symbol names and
 //! parameter lowering are computed once and shared.

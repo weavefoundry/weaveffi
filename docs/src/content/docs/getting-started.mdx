@@ -1,0 +1,353 @@
+---
+title: "Getting Started"
+description: "Build a Rust or C producer library, generate bindings, call it from C and Python, and package it for distribution."
+next:
+  link: /guides/producer-macro/
+  label: The Rust Producer Macros
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+:::note[Were you given a package built with WeaveFFI?]
+You don't need Rust or the CLI. See [Using a Package](/guides/using-a-package/).
+:::
+
+This quick start builds a small Rust library (the *producer*), generates bindings for it,
+and calls it from C and from Python (the *consumers*). A second, shorter path at the end
+starts from an IDL (an interface definition in YAML or JSON) instead and implements the
+generated header in C. The code on this page is the
+[`examples/getting-started`](https://github.com/weavefoundry/weaveffi/tree/main/examples/getting-started)
+crate and the
+[`examples/idl/greeter`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl/greeter)
+project, which CI builds and calls on Linux and macOS.
+
+## Install the CLI
+
+You need a stable [Rust toolchain](https://rustup.rs/), 1.89 or newer. The
+steps that call the library also need a C compiler and Python 3.10 or newer.
+Their shell commands are written for macOS and Linux, so see [On
+Windows](#on-windows) for what differs there.
+
+Install the `weaveffi` CLI with Cargo, `cargo-binstall`, or Homebrew:
+
+<Tabs>
+  <TabItem label="Cargo">
+
+```bash
+cargo install weaveffi-cli
+weaveffi --version
+```
+
+  </TabItem>
+  <TabItem label="cargo-binstall">
+
+```bash
+cargo binstall weaveffi-cli
+weaveffi --version
+```
+
+  </TabItem>
+  <TabItem label="Homebrew (macOS and Linux)">
+
+```bash
+brew install weavefoundry/tap/weaveffi
+weaveffi --version
+```
+
+  </TabItem>
+</Tabs>
+
+To set up tab completion in your shell, see
+[Shell Completions](/reference/completions/).
+
+## Write the producer
+
+Create a library crate and add the `weaveffi` crate. (For a crate you already have, read
+this page first, and then [Export an Existing
+Crate](/guides/existing-crate/).)
+
+```bash
+cargo new --lib mathlib
+cd mathlib
+cargo add weaveffi
+```
+
+Replace `src/lib.rs` with this. Everything here is safe Rust; the attributes
+write the `extern "C"` layer.
+
+```rust
+{{#include ../../examples/getting-started/src/lib.rs:lib}}
+```
+
+A few things to notice:
+
+- `weaveffi::export_runtime!()` exports the runtime functions. Call it exactly
+  once, at the crate root.
+- `Result<i32, MathError>` makes `div` throw the `MathError` error domain (a named set of
+  codes). Each variant's discriminant is its stable code, and the first line of its doc
+  comment is the message consumers see.
+- To throw a message without a code to match on, use `String`, `std::io::Error`, or
+  `weaveffi::Error` as the error type.
+- Every C symbol starts with the crate's name, so this crate exports `mathlib_add`,
+  `mathlib_div`, and `mathlib_greet`, plus the runtime (`mathlib_error_clear`,
+  `mathlib_run_free`, and so on).
+- `Cargo.toml` needs no `crate-type`, because WeaveFFI builds the C dynamic library
+  itself.
+
+The [producer macro guide](/guides/producer-macro/) covers records, enums,
+objects, callbacks, iterators, async functions, and custom types.
+
+## Configure and generate
+
+Run `weaveffi init` in the directory that holds the crate's `Cargo.toml`. It
+writes a `weaveffi.toml` whose `[project]` table points at the crate itself, then
+lists anything the crate still needs (the `weaveffi` dependency, an exported
+item, the `export_runtime!` call):
+
+```bash
+weaveffi init
+```
+
+With this file, `weaveffi generate` writes the C header and the Python package. Edit
+`targets` to pick the languages you ship (without `targets`, every target is
+generated):
+
+```toml
+{{#include ../../examples/getting-started/weaveffi.toml:config}}
+```
+
+Generate the bindings. With a `[project]` table, `weaveffi generate` needs
+no arguments and works from any directory in the project:
+
+```bash
+weaveffi generate
+```
+
+The output has one directory per target: the C target writes `bindings/c/mathlib.h`, and
+the Python target writes an installable package named `mathlib`. Run `weaveffi generate`
+again after you change the API. It tracks the files it writes in `bindings/.weaveffi/`, so
+commit that directory with the bindings.
+
+`weaveffi generate` builds the library with Cargo's `dev` profile and reads the API
+from it, so the bindings match the compiled code exactly, `#[cfg]` included.
+[Library Mode](/guides/extract/) shows how to pick another profile or Cargo
+features, and how to print the API as an IDL.
+
+## Call it from C
+
+The header is the contract every other binding is built on. Each value crosses
+as one C value. A string is a `mathlib_run`, a pointer and a byte length with
+no NUL terminator. When the library returns a run, release it with
+`mathlib_run_free`. Every call overwrites a `mathlib_error` that you provide.
+Save this as `main.c` in the crate root:
+
+```c
+{{#include ../../examples/getting-started/main.c}}
+```
+
+Build it against the library that `weaveffi generate` built, and run it. On
+Linux, use `LD_LIBRARY_PATH` in place of `DYLD_LIBRARY_PATH`:
+
+```bash
+cc -I bindings/c main.c -L target/debug -lmathlib -o main
+DYLD_LIBRARY_PATH=target/debug ./main
+```
+
+On Windows, use Visual Studio's x64 Native Tools Command Prompt (the plain Developer
+prompts build 32-bit programs), and put the program beside the DLL:
+
+```bat
+cl /I bindings\c main.c target\debug\mathlib.dll.lib /Fe:target\debug\main.exe
+target\debug\main
+```
+
+The program prints this:
+
+```text
+2 + 3 = 5
+error 1: division by zero
+Hello, C!
+```
+
+The check at the top of `main` comes before the first call.
+`mathlib_abi_version()` must equal the header's `MATHLIB_ABI_VERSION`, and
+`mathlib_contract_check()` returns the name of the first declaration the library
+has changed since the header was generated, or `NULL` if nothing changed. Every other
+generated binding makes this check for you.
+[Errors and Memory](/guides/errors-and-memory/) states every ownership rule the
+generated bindings follow for you.
+
+## Call it from Python
+
+Generate again with `--dev`, which also copies the library into the Python package. Then
+install the package into a virtual environment:
+
+```bash
+weaveffi generate --dev
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ./bindings/python
+```
+
+(On Windows, activate the environment with `.venv\Scripts\Activate.ps1`.)
+
+If pip says `File "setup.py" or "setup.cfg" not found. Directory cannot be installed in
+editable mode`, your Python is probably too old. Apple's Command Line Tools come with 3.9,
+for example. Delete `.venv`, and create it again with a newer one, as in
+`python3.13 -m venv .venv`.
+
+Save this as `main.py` and run `python main.py`:
+
+```python
+import mathlib
+
+print(mathlib.add(2, 3))          # 5
+print(mathlib.greet("Python"))    # Hello, Python!
+
+try:
+    mathlib.div(1, 0)
+except mathlib.MathError as e:
+    print(e)                      # (1) division by zero
+```
+
+After each change to the crate, run `weaveffi generate --dev` again. You don't need to
+reinstall the package, because `-e` makes Python load it from `bindings/python`. Without
+`-e`, Python keeps using the old copy of the library.
+
+If you commit the bindings, ignore the copied library and pip's build output:
+
+```text title=".gitignore"
+/bindings/python/build/
+/bindings/python/*.egg-info/
+/bindings/python/mathlib/libmathlib.*
+/bindings/python/mathlib/mathlib.dll
+```
+
+To load a library from somewhere else, set `MATHLIB_LIBRARY` to its full path;
+every target that loads the library at run time honors the same variable, named
+after the library's prefix. The [Python page](/generators/python/) documents the
+generated surface.
+
+## Ship it
+
+```bash
+weaveffi package --target python
+```
+
+`weaveffi package` builds the library in release mode for this machine
+(that's `weaveffi build`), then writes installable artifacts to `dist/`:
+here a wheel with the library inside, which needs neither `MATHLIB_LIBRARY`
+nor a compiler. Install it in place of the development package:
+
+```bash
+pip install --force-reinstall dist/python/mathlib-*.whl
+```
+
+[Packaging](/guides/packaging/) covers more platforms (iOS, Android,
+Windows, `wasm32`), every target's artifacts, and publishing.
+
+## Implementing an IDL in C
+
+A producer doesn't have to be Rust. Start from an IDL, generate the C header,
+and implement it in any language that can export C symbols. Outside a Rust
+crate, `weaveffi init` writes a starter IDL, here `greeter.yml`, and a
+`weaveffi.toml`:
+
+```bash
+cd .. && mkdir greeter && cd greeter
+weaveffi init
+```
+
+Edit `greeter.yml` to declare the API (the [IDL reference](/reference/idl/)
+has the full schema):
+
+```yaml
+{{#include ../../examples/idl/greeter/greeter.yml}}
+```
+
+For an IDL, the names come from `[package]` in `weaveffi.toml`, so the
+prefix and the library are both `greeter`:
+
+```toml
+{{#include ../../examples/idl/greeter/weaveffi.toml:config}}
+```
+
+Generate the header, `bindings/c/greeter.h`, then implement it in `greeter.c`:
+
+```bash
+weaveffi generate --target c
+```
+
+The file defines `GREETER_BUILD` and includes the header, then implements
+the API's own functions. `GREETER_DEFINE_CONTRACT` defines the contract functions,
+which return a hash of each declaration's signature for bindings to check. A
+synchronous function stores a cleared error in `out_err` on success:
+
+```c
+{{#include ../../examples/idl/greeter/greeter.c:api}}
+```
+
+To stay short, `greeter_greet` doesn't check `name`. A real producer must [reject invalid
+arguments](/guides/c-producer/#what-to-check-yourself), such as text that isn't UTF-8.
+
+Every producer also exports the runtime surface: the ABI revision, one
+allocator for every run it hands out (8-aligned, and released by
+`greeter_run_free`), the error helpers, cancel tokens, and the leak counter:
+
+```c
+{{#include ../../examples/idl/greeter/greeter.c:runtime}}
+```
+
+Build it as `libgreeter.so` (`libgreeter.dylib` on macOS, `greeter.dll` on
+Windows; the commands below use the Linux name):
+
+```bash
+cc -shared -fPIC -I bindings/c greeter.c -o libgreeter.so
+```
+
+On Windows, use the MinGW command in [Build it](/guides/c-producer/#on-windows).
+
+If a C, C++, Swift, or Go program will link the library, also name it: add
+`-Wl,-soname,libgreeter.so` on Linux or `-install_name @rpath/libgreeter.dylib` on macOS.
+
+Then run `weaveffi generate` for the other targets; they load it exactly as
+they load a Rust producer. From Python, for example, this prints `5` (in the
+virtual environment from earlier):
+
+```bash
+weaveffi generate --target python
+pip install ./bindings/python
+GREETER_LIBRARY=$PWD/libgreeter.so python3 -c "import greeter; print(greeter.add(2, 3))"
+```
+
+[Writing a Producer in C or C++](/guides/c-producer/) continues from here with
+records, typed errors, objects, callbacks, iterators, and async functions.
+
+## On Windows
+
+The `cargo` and `weaveffi` commands on this page work as written in PowerShell. For the
+others:
+
+- **File names.** The library is `mathlib.dll`, without the `lib` prefix. Visual Studio
+  links programs with the `mathlib.dll.lib` beside it.
+- **Variables.** Where a command starts with `NAME=value`, set the variable on a line of
+  its own first, as in `$Env:GREETER_LIBRARY = "$PWD\greeter.dll"`.
+- **Commands joined with `&&`.** Windows PowerShell 5.1 doesn't have `&&`, so run each
+  command on its own line.
+- **C, C++, and Go programs.** Windows looks for the DLL beside the program and on `PATH`.
+- **Wildcards.** PowerShell doesn't expand the `*` in a file name, so type the wheel's
+  whole name, such as `mathlib-0.1.0-py3-none-win_amd64.whl`.
+
+## Next steps
+
+- [The Rust Producer Macros](/guides/producer-macro/): adding records, typed
+  errors, objects, callbacks, and async functions to your crate.
+- [Project Configuration](/guides/config/): `[package]` metadata, `[build]`
+  settings, per-target options, and how regeneration cleans up stale files.
+- [Samples and Examples](/samples/): the tested example crates, and three
+  complete producers from the minimal `calculator` to the feature-complete
+  `kvstore`.
+- [Generators](/generators/): what each language gets.
+- [Troubleshooting](/guides/troubleshooting/): what to do when a library won't
+  load or a build fails.
+- [Stability and Versioning](/stability/#ci-workflow): gating CI on `weaveffi
+  generate --check` so committed bindings can't drift.

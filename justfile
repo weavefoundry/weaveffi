@@ -28,9 +28,14 @@ fixtures *targets:
 skew:
     cargo xtask skew
 
-# Build the mdBook site
+# Build the Starlight docs site and Wasm playground
 docs:
-    mdbook build docs
+    bash scripts/build-playground.sh
+    npm --prefix docs run build
+
+# Preview the Starlight docs site locally
+docs-dev:
+    npm --prefix docs run dev
 
 # Format all code
 fmt:

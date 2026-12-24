@@ -104,6 +104,11 @@ impl Project {
     /// The project of the nearest `weaveffi.toml` at or above `dir`, whose
     /// `[project] input` names the API; without one, the crate at `dir`.
     ///
+    /// Pass an absolute path, such as `env!("CARGO_MANIFEST_DIR")`. With a
+    /// relative one, the search stops at the path's first component instead of
+    /// going on above the current directory ([issue
+    /// 110](https://github.com/weavefoundry/weaveffi/issues/110)).
+    ///
     /// # Errors
     ///
     /// Returns an error when there is neither, when the config doesn't
@@ -276,6 +281,9 @@ impl Project {
     }
 
     /// Read the API and resolve the library's identity.
+    ///
+    /// For a Rust crate, this builds the crate with Cargo first, unless
+    /// [`library`](Self::library) named a built library.
     ///
     /// # Errors
     ///

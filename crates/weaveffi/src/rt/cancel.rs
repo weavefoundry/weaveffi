@@ -151,11 +151,27 @@ pub unsafe fn cancel_token_destroy(token: *mut FfiCancelToken) {
 /// parameter of a cancellable `async fn`.
 ///
 /// The handle holds its own reference to the token, so it stays valid after
-/// the consumer destroys its reference. Cancellation is enforced by the
-/// runtime (the producer's future is dropped as soon as the token fires); a
-/// producer polls [`is_cancelled`](Self::is_cancelled) only when it wants to
-/// clean up cooperatively, for example between batches of work on another
-/// thread.
+/// the consumer destroys its reference. When the token fires, the runtime
+/// drops the producer's future at its next suspension point. Poll
+/// [`is_cancelled`](Self::is_cancelled) only for work that doesn't stop, such
+/// as a thread the function spawned or a long loop that never waits.
+///
+/// # Examples
+///
+/// ```
+/// #[weaveffi::export]
+/// pub async fn process(steps: u32, _cancel: weaveffi::CancelToken) -> u32 {
+///     let mut done = 0;
+///     while done < steps {
+///         do_step(done).await; // If this waits, a cancelled call stops here.
+///         done += 1;
+///     }
+///     done
+/// }
+/// # async fn do_step(_n: u32) {}
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 #[derive(Debug, Default)]
 pub struct CancelToken {
     state: Option<Arc<FfiCancelToken>>,
@@ -216,7 +232,8 @@ impl Clone for CancelToken {
 }
 
 /// A future that resolves to `Some(output)` when `inner` completes, or to
-/// `None` as soon as the token is cancelled, dropping `inner` first.
+/// `None` the next time it's polled after the token is cancelled, dropping
+/// `inner` first.
 ///
 /// Async launchers for `cancellable` functions wrap the producer's future in
 /// one of these. The waker is registered on the token before the flag is

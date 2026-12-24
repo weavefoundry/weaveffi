@@ -1,0 +1,6 @@
+[project]
+input = "wordlist.yml"
+
+[package]
+name = "wordlist"
+version = "0.1.0"

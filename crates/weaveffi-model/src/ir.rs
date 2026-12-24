@@ -28,7 +28,7 @@ use crate::ty::Prim;
 ///
 /// Pre-1.0 there is exactly one supported schema version: the current one. A
 /// document declaring any other `version` is rejected; update the field and
-/// the document by hand. See the stability policy in the WeaveFFI book.
+/// the document by hand. See the [stability policy](https://weaveffi.com/stability/).
 pub const CURRENT_SCHEMA_VERSION: &str = "0.13.0";
 
 /// `skip_serializing_if` predicate for `bool` fields that default to `false`,
@@ -51,10 +51,10 @@ fn is_false(b: &bool) -> bool {
     schemars(description = "A WeaveFFI API definition: one library's namespace.")
 )]
 pub struct Api {
-    /// The IR schema version this document targets (`0.13.0`).
+    /// The IDL schema version, which must be `0.13.0`.
     pub version: String,
-    /// Documentation for the library as a whole, propagated to each
-    /// package's top-level doc comment.
+    /// Documentation for the library as a whole, which the Kotlin, Node.js,
+    /// WebAssembly, and Dart output carries.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub doc: Option<String>,
     /// Other IDL files whose declarations join this library's namespace,
@@ -225,9 +225,8 @@ impl Function {
 ///
 /// An interface value lives behind the FFI boundary and crosses it as a
 /// pointer that carries one strong reference; consumers see a class whose
-/// methods call into the producer. An interface value may appear anywhere a
-/// type can: as a parameter, a return, an iterator element, a record field, a
-/// list element, or a map value.
+/// methods call into the producer. An interface value may appear in every
+/// position except a map key and an error's payload.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "idl", derive(JsonSchema))]
 #[serde(deny_unknown_fields)]
@@ -258,7 +257,7 @@ pub struct InterfaceDef {
 /// A consumer passes an implementation wherever the type appears as a
 /// parameter (bare, or optional as `Listener?`); the producer may keep it and
 /// call its methods from any thread. Methods are synchronous, may return any
-/// value type, and may declare `throws`.
+/// type but an iterator or a callback interface, and may declare `throws`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "idl", derive(JsonSchema))]
 #[serde(deny_unknown_fields)]
@@ -674,7 +673,8 @@ pub struct ErrorCode {
     pub name: String,
     /// The stable positive value carried across the C ABI.
     pub code: i32,
-    /// The default human-readable message.
+    /// The default message, which may name the code's fields in braces, as in
+    /// `no note with id {id}`.
     pub message: String,
     /// Documentation, propagated to the bindings.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -235,7 +235,7 @@ impl<'a> BufferReader<'a> {
     /// reading an interface value fails instead. Decoding through such a
     /// reader is sound for any input, which is how the runtime reads a
     /// callback's error payload (see
-    /// [`ErrorType::from_foreign`](crate::rt::ErrorType::from_foreign)).
+    /// [`ErrorType::from_code`](crate::rt::ErrorType::from_code)).
     #[must_use]
     pub fn token_free(data: &'a [u8]) -> Self {
         Self {
@@ -412,11 +412,10 @@ impl<'a> BufferReader<'a> {
 
     /// Read a collection's element count (a `u32`).
     ///
-    /// Unlike [`read_len`](Self::read_len) this doesn't bound the count by
-    /// the bytes remaining: an element's encoding can be empty (a record with
-    /// no fields), so a large count is legitimate. Decoders bound their
-    /// preallocation by [`remaining`](Self::remaining) instead, and a hostile
-    /// count fails as soon as the elements run out.
+    /// Unlike [`read_len`](Self::read_len), this doesn't check the count
+    /// against the bytes remaining. Decoders bound their preallocation by
+    /// [`remaining`](Self::remaining) instead, and a hostile count fails as
+    /// soon as the elements run out.
     ///
     /// # Errors
     ///

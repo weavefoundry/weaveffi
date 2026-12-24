@@ -6,7 +6,9 @@
 //!
 //! Validation collects *every* rule violation before failing, so a document
 //! with several problems reports them all in one run rather than one per
-//! invocation.
+//! invocation. There are two exceptions: an unsupported schema version is
+//! reported on its own, and C symbol collisions are checked only once every other
+//! rule passes.
 
 use crate::ir::{Api, CURRENT_SCHEMA_VERSION};
 use crate::model::{Model, SymbolOwner, RESERVED_SYMBOL_FAMILIES};
@@ -42,7 +44,7 @@ pub enum ValidationError {
         feature = "idl",
         diagnostic(help(
             "set the version field to the current schema version and update the \
-         document to match the current schema (see docs/src/reference/idl.md)"
+             document to match the current schema (see https://weaveffi.com/reference/idl/)"
         ))
     )]
     UnsupportedSchemaVersion {
@@ -98,7 +100,7 @@ pub enum ValidationError {
     #[cfg_attr(
         feature = "idl",
         diagnostic(help(
-            "error code names must be unique across the library; qualify one of them          (for example 'OrderNotFound')"
+            "error code names must be unique across the library; qualify one of them (for example 'OrderNotFound')"
         ))
     )]
     DuplicateErrorCodeName {
@@ -132,7 +134,7 @@ pub enum ValidationError {
         second: String,
     },
     /// A parameter's name is a slot the ABI adds to the signature (`self`,
-    /// `out_err`, `callback`, `context`, `cancel_token`).
+    /// `ctx`, `out_err`, `callback`, `context`, `cancel_token`).
     #[error("parameter '{slot}' of '{function}' has the name of a slot the C ABI adds")]
     #[cfg_attr(
         feature = "idl",

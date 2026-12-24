@@ -24,10 +24,9 @@
 //! Two questions about a value type are answered once here:
 //!
 //! * [`Ty::family`]: how the type crosses a **call boundary** (by value, as
-//!   a presence flag plus a value, as a typed array, as a `(ptr, len)` byte
-//!   pair, as a serialized value buffer, or as an object pointer). The ABI
-//!   lowering dispatches on it, and the model stores the result on every
-//!   binding so backends never have to.
+//!   a struct of a presence flag and a value, as a run of bytes, or as an
+//!   object pointer). The ABI lowering dispatches on it, and the model stores
+//!   the result on every binding so backends never have to.
 //! * [`Ty::wire`]: how the type is encoded **inside a value buffer**. Every
 //!   backend's codec emitter dispatches on it.
 
@@ -210,9 +209,10 @@ impl fmt::Display for Prim {
 }
 
 /// A fully resolved **value type**: the shape generators render and the ABI
-/// lowers, legal in every position (parameters, returns, async results,
-/// iterator items, callback-method parameters and returns, record fields,
-/// list elements, map keys and values, and error payloads).
+/// lowers, legal as a parameter, return, async result, iterator item,
+/// callback-method parameter or return, record field, list element, or map
+/// value. Error payloads take any value type that holds no object, and map
+/// keys only integers, `bool`, `string`, and C-style enums.
 ///
 /// User types carry their bare declared name; [`TypeIndex`] (on the
 /// [`Model`](crate::model::Model)) maps the name to its declaration.

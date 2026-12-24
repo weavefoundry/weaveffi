@@ -1,4 +1,4 @@
-//! Every IDL document the book includes is checked here, the way
+//! Every IDL document the docs site includes is checked here, the way
 //! `weaveffi validate` checks it: loaded with its imports, then validated
 //! against an identity named after the file.
 
@@ -9,7 +9,13 @@ use weaveffi_model::pkg::Identity;
 use weaveffi_model::validate::{validate, ValidationDiagnostics};
 
 /// The documents that must validate (each with the files it imports).
-const ACCEPTED: &[&str] = &["contacts.yml", "drawing/drawing.yml", "greeter/greeter.yml"];
+const ACCEPTED: &[&str] = &[
+    "contacts.yml",
+    "drawing/drawing.yml",
+    "greeter/greeter.yml",
+    "notebook/notebook.yml",
+    "wordlist/wordlist.yml",
+];
 
 /// Files only ever read as another document's import.
 const IMPORTED: &[&str] = &["drawing/shapes.yml", "drawing/units.yml"];

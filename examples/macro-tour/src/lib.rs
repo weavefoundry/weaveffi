@@ -5,12 +5,19 @@
 //! compiled, and `src/tests.rs` calls the C functions the attributes
 //! generate the way a consumer does.
 
+// ANCHOR: prelude
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use weaveffi::{CancelToken, ForeignError};
+
+/// Lock `m`, even if a call panicked while it held the lock.
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}
+// ANCHOR_END: prelude
 
 // ANCHOR: functions
 /// Add two integers, wrapping on overflow.
@@ -235,7 +242,12 @@ impl Book {
     pub fn new_default() -> Self {
         Self::new(Self::default_capacity())
     }
+}
+// ANCHOR_END: interface
 
+// ANCHOR: methods
+#[weaveffi::export]
+impl Book {
     /// Add a contact, returning it with its new id. Fails with `EmptyName`,
     /// `Full`, or `Rejected`, or with a listener's own error.
     pub fn add(
@@ -309,14 +321,24 @@ impl Book {
     pub fn share(self: Arc<Self>) -> Arc<Book> {
         self
     }
+}
+// ANCHOR_END: methods
 
+// ANCHOR: skip
+#[weaveffi::export]
+impl Book {
     /// Lock the contacts for Rust callers. Its return type can't cross the
     /// boundary, so `skip` leaves it out of the bindings.
     #[weaveffi(skip)]
     pub fn contacts_mut(&self) -> MutexGuard<'_, BTreeMap<u64, Contact>> {
         lock(&self.contacts)
     }
+}
+// ANCHOR_END: skip
 
+// ANCHOR: conditional
+#[weaveffi::export]
+impl Book {
     /// Remove every contact (exported only when the crate is built with
     /// its `admin` feature).
     #[cfg(feature = "admin")]
@@ -326,7 +348,7 @@ impl Book {
         u32::try_from(removed.len()).unwrap_or(u32::MAX)
     }
 }
-// ANCHOR_END: interface
+// ANCHOR_END: conditional
 
 // ANCHOR: iterator
 #[weaveffi::export]
@@ -372,17 +394,34 @@ pub async fn greet_later(name: String, delay: Timeout, _cancel: CancelToken) -> 
 // ANCHOR_END: async
 
 // ANCHOR: spawner
-/// Run every async export on `handle`'s runtime instead of the default
-/// executor. Call it once, before the first async call.
-pub fn run_async_exports_on(handle: tokio::runtime::Handle) {
-    let installed = weaveffi::set_spawner(move |future| {
-        handle.spawn(future);
+/// Start the library's async runtime. Call this before any async function.
+#[weaveffi::export]
+pub fn start() {
+    #[cfg(not(target_arch = "wasm32"))]
+    start_runtime();
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn start_runtime() {
+    // A static, because dropping the runtime would cancel every call.
+    static RUNTIME: std::sync::OnceLock<tokio::runtime::Runtime> = std::sync::OnceLock::new();
+    RUNTIME.get_or_init(|| {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .expect("can't start the async runtime");
+        let handle = runtime.handle().clone();
+        weaveffi::set_spawner(move |future| {
+            handle.spawn(future);
+        })
+        .expect("another spawner is installed");
+        runtime
     });
-    // Only the first spawner installed in a process takes effect.
-    let _ = installed;
 }
 // ANCHOR_END: spawner
 
+// ANCHOR: helpers
 impl Book {
     fn listeners(&self) -> Vec<Arc<dyn Listener>> {
         lock(&self.listeners).clone()
@@ -396,10 +435,7 @@ impl Book {
         }
     }
 }
-
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(PoisonError::into_inner)
-}
+// ANCHOR_END: helpers
 
 // ANCHOR: runtime
 weaveffi::export_runtime!();

@@ -110,7 +110,7 @@ pub trait Target: Send + Sync {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Linkage {
     /// The bindings load the library at run time, from a bundled copy or
-    /// the path in `{LIBRARY}_LIBRARY`.
+    /// the path in `{PREFIX}_LIBRARY`.
     Runtime,
     /// The bindings link the library when the consumer builds them.
     Link,

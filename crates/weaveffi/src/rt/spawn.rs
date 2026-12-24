@@ -12,8 +12,10 @@
 //! * Without the `tokio` feature (`default-features = false`), each call
 //!   runs on a thread of its own, named `weaveffi-async`, which drives the
 //!   future with [`block_on`] and exits when it completes. There's no
-//!   reactor, so a future that awaits Tokio's I/O or timers never wakes;
-//!   a future woken from another thread resumes on its own thread.
+//!   reactor, so a future that awaits Tokio's I/O or timers panics, and
+//!   the call completes with
+//!   [`PANIC_ERROR_CODE`](crate::rt::PANIC_ERROR_CODE). A future woken
+//!   from another thread resumes on its own thread.
 //! * On `wasm32`, which has no threads, the future is polled inline before
 //!   the launcher returns. A future still pending once nothing wakes it
 //!   completes with [`GENERIC_ERROR_CODE`]
@@ -37,8 +39,9 @@
 //! unwinding future. A spawner may also drop a future without finishing it
 //! (a runtime shutting down, say): the completion still fires, with
 //! [`CANCELLED_ERROR_CODE`](crate::rt::CANCELLED_ERROR_CODE). A spawner that
-//! panics, or a default executor that can't start, completes the call with
-//! [`GENERIC_ERROR_CODE`].
+//! panics, or a thread-per-call executor that can't start a thread, completes
+//! the call with [`GENERIC_ERROR_CODE`]. If Tokio can't start its threads, it
+//! panics, and the process aborts.
 
 use std::future::Future;
 use std::pin::Pin;
@@ -84,17 +87,47 @@ impl std::fmt::Display for SpawnerAlreadySet {
 
 impl std::error::Error for SpawnerAlreadySet {}
 
-/// Install the process-wide spawner async exports run on.
+/// Install the process-wide executor exported `async fn`s run on.
 ///
-/// Call once, before the first async export is launched (an initialization
-/// export or a library constructor is the natural place). Until it's called,
-/// and forever after if it never is, the default executor is used (see the
-/// [module docs](self)).
+/// Call it once, before the first async export is launched, from a function
+/// you export for consumers to call first. Keep the runtime behind `spawner`
+/// for as long as the library is loaded: if it's dropped, every async call
+/// completes as cancelled. Without a spawner, async exports run on the default
+/// executor, which the crate's `tokio` feature chooses.
+///
+/// The example needs a dependency on `tokio` with its `rt-multi-thread` feature.
+/// That feature doesn't compile for WebAssembly, so if you build for it, [turn the
+/// feature on for the other
+/// platforms](https://weaveffi.com/guides/async/#a-custom-spawner) only.
 ///
 /// # Errors
 ///
-/// Returns [`SpawnerAlreadySet`] if a spawner was installed already; the
-/// first one wins.
+/// Returns an error if a spawner was installed already; the first one wins.
+///
+/// # Examples
+///
+/// ```
+/// use std::sync::OnceLock;
+/// use tokio::runtime::Runtime;
+///
+/// /// Start the runtime. Call this before any async function.
+/// #[weaveffi::export]
+/// pub fn start() {
+///     // A static, because dropping the runtime would cancel every call.
+///     static RUNTIME: OnceLock<Runtime> = OnceLock::new();
+///     RUNTIME.get_or_init(|| {
+///         let runtime = Runtime::new().expect("can't start the async runtime");
+///         let handle = runtime.handle().clone();
+///         weaveffi::set_spawner(move |future| {
+///             handle.spawn(future);
+///         })
+///         .expect("another spawner is installed");
+///         runtime
+///     });
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 pub fn set_spawner(spawner: impl Spawner) -> Result<(), SpawnerAlreadySet> {
     SPAWNER
         .set(Box::new(spawner))
@@ -309,9 +342,9 @@ impl<T, C: FnOnce(Result<T, FfiError>)> Drop for Guard<T, C> {
 /// * with `fut`'s result when it resolves;
 /// * with a [`PANIC_ERROR_CODE`](crate::rt::PANIC_ERROR_CODE) error when
 ///   polling it panics;
-/// * with [`CANCELLED_ERROR_CODE`](crate::rt::CANCELLED_ERROR_CODE) as soon
-///   as `cancel` fires, after dropping `fut`, or when the executor drops the
-///   task before it resolves;
+/// * with [`CANCELLED_ERROR_CODE`](crate::rt::CANCELLED_ERROR_CODE) the
+///   next time the task is polled after `cancel` fires, after dropping `fut`,
+///   or when the executor drops the task before it resolves;
 /// * with [`GENERIC_ERROR_CODE`] when the executor can't take the task (see
 ///   [`spawn`]).
 pub fn run_async<T, Fut, C>(fut: Fut, cancel: Option<CancelToken>, complete: C)

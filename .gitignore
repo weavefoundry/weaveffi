@@ -34,8 +34,11 @@ node_modules/
 # macOS
 .DS_Store
 
-# mdBook build outputs (do not commit generated docs)
+# Docs site build outputs (do not commit generated docs or Wasm bundle)
 /docs/book/
+/docs/dist/
+/docs/.astro/
+/docs/public/playground/
 /docs/site/
 /docs/api/
 /site/

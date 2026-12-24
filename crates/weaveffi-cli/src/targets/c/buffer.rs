@@ -354,7 +354,7 @@ impl<'a> Codecs<'a> {
 
         let units = self.units();
         w.line("/* ---------------------------------------------------------------------------");
-        w.line(" * Codecs. Each value type T above, and each optional shape, has four");
+        w.line(" * Codecs. Each value type T above, and each optional shape, has five");
         w.line(" * functions:");
         w.line(" *");
         w.line(" *   T_write(w, v)            appends the value at `v` to writer `w`");

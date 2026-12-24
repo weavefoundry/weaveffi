@@ -1,0 +1,310 @@
+---
+title: "Async and Cancellation"
+description: "Declare async and cancellable functions, choose an executor (Tokio, thread-per-call, or custom spawner), and understand the completion contract."
+---
+
+import AsyncFlowDiagram from '../../../components/diagrams/AsyncFlowDiagram.astro';
+
+An async function returns immediately and delivers its result later, through
+the language's own async idiom: `async`/`await` in Swift, Python, JavaScript,
+C#, and Dart; a `suspend fun` in Kotlin; a `std::future` in C++; and a blocking
+call in Go and Ruby. A cancellable async function is also cancelled the
+language's own way: by cancelling the awaiting task or coroutine, or through an
+`AbortSignal`, a `context.Context`, or a cancel token.
+
+## Declaring async functions
+
+Make a function async when it waits for I/O or could take long enough for a user to
+notice. An ordinary function holds the consumer's thread until it returns, and in an
+app that's often the UI thread.
+
+In Rust, write an `async fn` (a free function, method, or static). A final
+`weaveffi::CancelToken` parameter makes it cancellable. From the
+[macro tour](/guides/producer-macro/):
+
+```rust
+{{#include ../../../examples/macro-tour/src/lib.rs:async}}
+```
+
+`Book` and `Contact` are the tour's own types, and `Timeout` is its [custom
+type](/guides/producer-macro/#custom-types) for `std::time::Duration`.
+
+In an IDL, set `async: true`, and optionally `cancellable: true`, on a
+function, method, or static:
+
+```yaml
+{{#include ../../../examples/idl/contacts.yml:async}}
+```
+
+`async` composes with `throws`, with object and buffered results, and with
+every parameter type. It has a few limits:
+
+- **Constructors can't be async** (`AsyncConstructor`). An async factory is an
+  async function or static that returns the interface. In Rust, an `async fn`
+  in an exported `impl` that returns `Self` (or the interface) is exported as
+  such a static, and a free `async fn` returning the object works too.
+- **Async functions can't return iterators** (`AsyncIteratorReturn`). To deliver values
+  over time, as a Rust `Stream` does, return an object with an async method that gives one
+  value per call, such as
+  `pub async fn next(self: Arc<Self>, _cancel: CancelToken) -> Option<Event>`. The
+  consumer awaits it in a loop until it gets null. Without the token, a consumer that
+  stops waiting can lose a value, because the call still takes it. To report progress,
+  take a callback interface.
+- **`cancellable` needs `async`** (`CancellableNotAsync`).
+- **A Rust `async fn` can't borrow an optional parameter** (`Option<&T>`); take
+  `Option<T>`, or `Option<Arc<T>>` for an interface.
+- **A Rust `async fn`'s future must be `Send`**, because it runs on another thread. If you
+  hold a value that isn't `Send` across an `.await`, such as a `std::sync::MutexGuard` or
+  an `Rc`, the compiler says "future cannot be sent between threads safely". Use the value
+  in a block that ends before the `.await` (after you've used it, calling `drop` isn't
+  enough), or use an async lock.
+
+## Choosing an executor
+
+Something has to drive each future between launch and completion. The
+runtime routes every future to one process-wide executor: Tokio by default, or
+one of the alternatives below.
+
+### Tokio
+
+The `weaveffi` crate's `tokio` feature is on by default, and with it the
+executor is Tokio. If the function is called inside a Tokio runtime, that runtime
+runs the future. Otherwise, the library creates a multi-thread runtime on first use (its
+threads are named `weaveffi-async`). This new runtime starts one worker thread per CPU
+core, or as many as the `TOKIO_WORKER_THREADS` environment variable says, and keeps them
+until the process ends. Later calls reuse them.
+
+The new runtime enables every Tokio driver the build compiles in, so turn on the
+Tokio features your futures need (`time`, `net`, and so on) in your own
+dependency on `tokio`, as the macro tour does for `tokio::time::sleep`:
+
+```toml
+[dependencies]
+weaveffi = "{{version}}"
+tokio = { version = "1", features = ["time"] }
+```
+
+Wrap synchronous I/O or a long computation inside a future in
+`tokio::task::spawn_blocking`. Otherwise it holds a runtime thread. Do the same for a
+callback that may wait for another of the library's async calls, or both can hang ([issue
+214](https://github.com/weavefoundry/weaveffi/issues/214)).
+
+**Forking.** A forked process doesn't get the runtime's threads. If a process makes
+an async call and then forks, async calls in the child can wait forever. In a server that
+forks its workers, such as Gunicorn with `--preload` or Puma with `preload_app!`,
+make the first async call after the fork, or don't preload the app. With Python's
+`multiprocessing`, use the `spawn` start method.
+
+### A thread per call
+
+With `default-features = false`, there's no Tokio dependency, and each async
+call runs on a thread of its own (also named `weaveffi-async`), which drives
+the future with a minimal blocking executor and exits when the call completes:
+
+```toml
+[dependencies]
+weaveffi = { version = "{{version}}", default-features = false }
+```
+
+A future woken from another thread resumes on its own thread. Use this for
+futures that wait only on channels, other threads, or nothing at all. There's
+no Tokio reactor, so a future that awaits Tokio's I/O or timers panics, and the
+call completes with `-2`, the [code](/guides/errors-and-memory/#error-codes) for a
+panic. For those futures, keep the default feature or install
+a Tokio spawner.
+
+### A custom spawner
+
+Call `weaveffi::set_spawner` once at startup, before the first async launch; it
+overrides both defaults. A library has no `main`, so export a function that builds
+your runtime and calls `set_spawner`, and have consumers call it first. If the
+runtime is dropped, every async call completes as cancelled, so keep it for as long
+as the library is loaded:
+
+```rust
+{{#include ../../../examples/macro-tour/src/lib.rs:spawner}}
+```
+
+This needs `tokio`'s `rt-multi-thread` feature, which doesn't compile for
+WebAssembly, where a library has no use for a runtime. Turn it on for the other
+platforms only:
+
+```toml
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+tokio = { version = "1", features = ["rt-multi-thread"] }
+```
+
+The spawner can be any `Fn(BoxFuture) + Send + Sync + 'static` that passes the future to
+an async executor. A plain thread pool isn't one, because it doesn't poll the future again
+when it wakes. Tokio's timers and I/O need a Tokio runtime. The first call to
+`set_spawner` wins; later calls return an error. The spawner must not block, because it
+runs on the consumer's thread. It doesn't have to handle failures: a future that panics, a
+future the spawner drops, and a spawner that panics all still complete the call, as [the
+completion contract](#the-completion-contract) describes.
+
+### WebAssembly
+
+The `tokio` feature has no effect on `wasm32`, because Tokio is never compiled in
+there. With no threads, the runtime polls the future inline before the call
+returns:
+
+- A future that finishes after bounded work is fine.
+- If nothing can wake a pending future, the runtime drops the future, and the call
+  completes with `-1` instead of hanging the module. The message is
+  `async function suspended with no executor on wasm32`.
+- A future that awaits a Tokio timer or socket panics, because there's no
+  reactor. On `wasm32` a panic [traps](/generators/wasm/#traps), and the module
+  can't be used again.
+
+A call usually completes before an `AbortSignal` can fire, so on this target
+cancellation mostly matters for a signal that's already aborted when the call
+starts.
+
+## Cancellation
+
+When the consumer cancels a call, the runtime drops the future and completes the
+call with code `-5` and the message `cancelled`, unless that call had already completed.
+
+Producer code doesn't need to check the token: dropping the future cancels
+it at its next suspension point, and RAII guards run as usual. Poll
+`cancel.is_cancelled()` only for work that dropping the future doesn't stop, such
+as a thread or Tokio task it spawned (the `kvstore` sample's `Store::compact` stops its
+background pause that way).
+
+Work that you pass to `spawn_blocking` is another example, so move the token into the
+closure:
+
+```rust
+#[weaveffi::export]
+pub async fn import_rows(total: u32, cancel: CancelToken) -> Result<u32, weaveffi::Error> {
+    let work = tokio::task::spawn_blocking(move || {
+        let mut done = 0;
+        while done < total && !cancel.is_cancelled() {
+            // Import one row here.
+            done += 1;
+        }
+        done
+    });
+    Ok(work.await?)
+}
+```
+
+A future that never suspends can't be interrupted, so a long synchronous loop
+should yield, or check `is_cancelled()` itself. Otherwise it runs to completion,
+and the call completes with its result. Some bindings return that result, but
+Python and Kotlin still raise their cancellation error.
+
+## Per-target surface
+
+| Target | Async surface | Cancellation |
+|--------|---------------|--------------|
+| [C](/generators/c/) | a [completion callback](#the-c-abi-shape) | a cancel-token argument |
+| [C++](/generators/cpp/) | `std::future<T>` | a cancel-token argument |
+| [Swift](/generators/swift/) | `async` (`async throws`) | cancelling the `Task` |
+| [Kotlin](/generators/kotlin/) | `suspend fun` | cancelling the coroutine |
+| [Node.js](/generators/node/) | `Promise<T>` | an `AbortSignal` |
+| [WebAssembly](/generators/wasm/) | `Promise<T>` | an `AbortSignal` |
+| [Python](/generators/python/) | awaitable | cancelling the awaiting task |
+| [.NET](/generators/dotnet/) | `Task<T>` | a `CancellationToken` |
+| [Dart](/generators/dart/) | `Future<T>` | a cancel-token object |
+| [Go](/generators/go/) | blocking call with a `context.Context` | the context's cancellation |
+| [Ruby](/generators/ruby/) | blocking call | a cancel-token keyword argument |
+
+A cancelled call raises a cancellation error: the language's own in Swift, Kotlin,
+Python, .NET, and Go, and one the package defines in C++, Ruby, Dart, Node.js, and
+WebAssembly. Catching the package's root error also catches a cancellation error that
+the package defines, but not the language's own.
+
+Go and Ruby block the calling goroutine or thread until the completion fires (the native work
+still runs off-thread). For concurrency, call them from a separate goroutine or
+`Thread`. The exact types and signatures are on each language page.
+
+Some of these idioms can also end the wait for a function that *isn't* cancellable. The
+native call always runs to completion, but the caller's wait depends on the language:
+
+- In Kotlin, Python, .NET, and Go, the wait ends at once with the usual
+  cancellation error, and the call's result is dropped.
+- In Swift, the `await` lasts until the call finishes, and returns its result.
+- In the other languages, the function takes no token or signal, so there's
+  nothing to cancel.
+
+The work can continue after the wait ends, so make a function cancellable if stopping it
+matters. In Python, await calls that aren't cancellable before the program ends, because
+one that completes during shutdown can crash the process ([issue
+215](https://github.com/weavefoundry/weaveffi/issues/215)).
+
+## The C ABI shape
+
+In C, an async function becomes two things: a **launcher**, named after the
+function itself, which starts the call and returns at once, and a **completion
+callback** type, named `{symbol}_callback`. (In C names on this page, `{p}` is
+the library's prefix, here `macro_tour`.)
+
+```c
+typedef void (*macro_tour_greet_later_callback)(void* context, macro_tour_error* err,
+                                                macro_tour_run result);
+
+void macro_tour_greet_later(macro_tour_run name, uint64_t delay,
+                            macro_tour_cancel_token* cancel_token,  /* cancellable only */
+                            macro_tour_greet_later_callback callback, void* context);
+```
+
+`result` is the return's one C value, exactly as for a synchronous return: a
+scalar, a `{p}_opt_*` struct, a [run](/guides/errors-and-memory/#runs) (a
+pointer and a byte length), or an object pointer. On failure it's the zero
+value. A function that returns nothing has no `result`, so its completion is
+`void (*)(void* context, {p}_error* err)`. The launcher has no `out_err`: every
+failure, including a marshalling failure of an input, arrives through the
+callback.
+
+<AsyncFlowDiagram />
+
+### Cancel tokens
+
+The runtime surface provides reference-counted cancel tokens:
+
+```c
+macro_tour_cancel_token* token = macro_tour_cancel_token_create();  /* refcount 1 */
+macro_tour_greet_later(name, 60000, token, on_done, ctx);
+macro_tour_cancel_token_cancel(token);    /* any thread, any time; idempotent */
+macro_tour_cancel_token_destroy(token);   /* drops the consumer's reference */
+```
+
+The launcher takes its own reference on the token, so the consumer may cancel the
+token or destroy its own reference at any point after the launch, even before the
+call completes. A cancelled token stays cancelled, so don't reuse it. A null token means
+"never cancelled."
+
+## The completion contract
+
+The Rust runtime follows these rules for every launch. A producer in another
+language [must follow them itself](/guides/c-producer/#async-functions):
+
+1. **Exactly once.** The callback fires exactly once, with success or one of the
+   [error codes](/guides/errors-and-memory/#error-codes): positive for a domain
+   error, `-1` for an untyped one, `-2` for a panic (even one while the launcher
+   converts its inputs), `-3` for a marshalling failure, or `-5` for
+   cancellation. The exception is a panic on `wasm32`, which
+   [traps](/generators/wasm/#traps) instead. The callback may fire before the
+   launcher returns, and a null `callback` discards the result.
+2. **From any thread.** It runs on whatever thread completes the future: an
+   executor thread, a Tokio worker, or the caller's own (on `wasm32`, or when the call
+   fails before it starts).
+   Each binding hands the result back in its language's own way: it resumes a
+   coroutine, task, or event loop, fulfills a C++ future, or wakes the blocked
+   goroutine or Ruby thread. In C, your callback runs on that thread itself.
+3. **Inputs taken at launch.** The launcher copies runs and retains objects and
+   `self` before it returns, so the consumer may release its arguments as soon
+   as the launcher returns.
+4. **Owned results.** `err` is `NULL` on success; otherwise it's heap-boxed,
+   owned by the consumer, and released with `{p}_error_free`
+   (`{p}_error_clear` would leak the box). A run result is owned by the consumer
+   and released with `{p}_run_free` after it's decoded or copied, and an object
+   result is one strong reference that the consumer now owns.
+5. **Dropped futures complete.** If the executor drops a future before it
+   finishes (a runtime shutting down, say), the call completes with `-5`.
+6. **Spawn failures complete.** If the executor can't take the future (a custom
+   spawner panics, or the thread-per-call executor can't start a thread), the call
+   completes with `-1` and a message saying why. The exception is the default Tokio
+   runtime: if the system can't start its threads, the process aborts ([issue
+   164](https://github.com/weavefoundry/weaveffi/issues/164)).

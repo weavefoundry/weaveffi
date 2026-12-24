@@ -1,0 +1,429 @@
+---
+title: "Using a Package"
+description: "For app developers: install a package someone built with WeaveFFI, handle its errors, use it from several threads, and fix a library that won't load."
+---
+
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+This page is for people who were given a package that someone else built with
+WeaveFFI. You don't need Rust, the `weaveffi` command, or the library's source.
+The package is ordinary code in your language, wrapped around a native library
+that comes with it.
+
+The examples use a package named `kvstore`. In yours, the names come from the
+library you were given.
+
+## Install it
+
+If the package is in your language's registry, install it as you would any
+other. To install files you were handed directly, do this:
+
+<Tabs syncKey="lang">
+  <TabItem label="Python">
+
+You need Python 3.10 or later and the wheel for your platform:
+
+```bash
+pip install kvstore-1.0.0-py3-none-macosx_11_0_arm64.whl
+```
+
+  </TabItem>
+  <TabItem label="Node.js">
+
+You need Node.js 18 or later. Install the main package together with the one for
+your platform. npm also fetches [koffi](https://koffi.dev), which the package
+uses to call the library:
+
+```bash
+npm install ./kvstore-1.0.0.tgz ./kvstore-darwin-arm64-1.0.0.tgz
+```
+
+  </TabItem>
+  <TabItem label="Swift">
+
+If the package is in a repository, add that in Xcode, or to your `Package.swift`:
+
+```swift
+dependencies: [
+    .package(url: "https://example.com/kvstore-swift.git", from: "1.0.0"),
+],
+targets: [
+    .executableTarget(
+        name: "App",
+        dependencies: [.product(name: "Kvstore", package: "kvstore-swift")]),
+]
+```
+
+If you were given a folder and a file named `CKvstore.xcframework.zip`, unzip the
+file inside the folder. Then depend on the folder instead, with
+`.package(path: "../Kvstore")` and `package: "Kvstore"`. If the build tries to download it
+from `example.invalid`, the unzipped file isn't in the folder.
+
+  </TabItem>
+  <TabItem label="Kotlin">
+
+You were given a Gradle project. It has no `gradlew` script, so you need JDK 17
+or 21 and [Gradle](https://gradle.org/releases/) itself. A package for Android also needs
+the Android SDK, and Gradle 8.9 through 9.5, because later versions can't run the Android
+plugin it uses ([issue 180](https://github.com/weavefoundry/weaveffi/issues/180)).
+
+In the project's directory, publish it to your local Maven repository:
+
+```bash
+gradle publishToMavenLocal
+```
+
+Then add `mavenLocal()` to your app's repositories, and the package to its
+dependencies. The project's `build.gradle.kts` has the exact coordinates:
+
+```kotlin
+implementation("kvstore:kvstore:1.0.0")
+```
+
+To call its async functions with `launch` or `withTimeout`, also add
+`org.jetbrains.kotlinx:kotlinx-coroutines-core`. The package uses it, but doesn't pass it
+on to your code.
+
+In an Android app, set `minSdk` to 24 or higher, even if the package allows 21. On older
+versions of Android, the app crashes when it calls the library ([issue
+179](https://github.com/weavefoundry/weaveffi/issues/179)).
+
+  </TabItem>
+  <TabItem label=".NET">
+
+You need .NET 8 or later. Add the `.nupkg` from the folder that holds it:
+
+```bash
+dotnet add package Kvstore --source /path/to/folder
+```
+
+If other people build your app, list the folder in its `nuget.config` too.
+
+  </TabItem>
+  <TabItem label="Go">
+
+You need Go 1.24 or later and a C compiler, because the package uses cgo. On Windows,
+that means GCC, such as MinGW-w64, and `kvstore.dll` must be [on your
+`PATH`](/generators/go/#packaging). Point
+your module at the directory you were given. Its name is on the `module` line of
+the package's `go.mod`:
+
+```bash
+go mod edit -replace kvstore=../kvstore
+go get kvstore
+```
+
+  </TabItem>
+  <TabItem label="Ruby">
+
+You need Ruby 3.2 or later and the gem for your platform:
+
+```bash
+gem install ./kvstore-1.0.0-arm64-darwin.gem
+```
+
+  </TabItem>
+  <TabItem label="Dart">
+
+You need Dart 3.10 or later. If the package takes [callback
+objects](#use-callbacks), you also need a version before 3.14 ([issue
+67](https://github.com/weavefoundry/weaveffi/issues/67)). Add the directory you
+were given to `pubspec.yaml`, and run `dart pub get`:
+
+```yaml
+dependencies:
+  kvstore:
+    path: ../kvstore
+```
+
+  </TabItem>
+  <TabItem label="C++">
+
+You need C++17 and CMake 3.14 or later. Unpack the archive inside your project:
+
+```cmake
+add_subdirectory(kvstore-1.0.0)
+target_link_libraries(app PRIVATE kvstore::cpp)
+```
+
+For the C archive, use CMake 3.15 or later and link `kvstore::kvstore` instead.
+To ship your program, or to run it at all on Windows, see
+[where the library goes](/generators/cpp/#ship-the-library-with-your-program).
+
+  </TabItem>
+  <TabItem label="WebAssembly">
+
+```bash
+npm install ./kvstore-1.0.0.tgz
+```
+
+Before you call anything else, await the package's `init()`.
+
+  </TabItem>
+</Tabs>
+
+A package contains the library only for the platforms its author built. If your platform
+is missing, ask the author to add it. You might see one of these signs:
+
+- **Python.** pip says that the wheel "is not a supported wheel on this platform". On
+  Linux, you also see this if your distribution's glibc is older than the one the
+  package needs, or if the distribution uses musl instead of glibc, as Alpine does.
+- **Go, C, and C++.** The build can't find the library.
+
+## Learn your language's conventions
+
+Your language's page describes the package in full. These are the parts you'll
+use first:
+
+| Language | Release an object | Catch one error | Catch any error |
+|---|---|---|---|
+| [Python](/generators/python/) | `with`, or `close()` | `KvError.KeyNotFound` | `Error` |
+| [Node.js](/generators/node/) and [WebAssembly](/generators/wasm/) | `close()`, or `using` in TypeScript | `KeyNotFoundError` | `KvstoreError` |
+| [Swift](/generators/swift/) | automatic | `KvError.keyNotFound` | `KvError` or `KvstoreRuntimeError` |
+| [Kotlin](/generators/kotlin/) | `use { }`, or `close()` | `KvException.KeyNotFound` | `FfiException` |
+| [.NET](/generators/dotnet/) | `using`, or `Dispose()` | `KvException.KeyNotFound` | `NativeException` |
+| [Go](/generators/go/) | `defer store.Close()` | `*KeyNotFoundError` | the returned `error` |
+| [Ruby](/generators/ruby/) | `close` | `KvError::KeyNotFound` | `Error` |
+| [Dart](/generators/dart/) | `dispose()` | `KeyNotFoundException` | `NativeException` |
+| [C++](/generators/cpp/) | automatic | `KeyNotFoundError` | `Error` |
+
+In [C](/generators/c/), you must check an error code after each call, and free what
+the library gives you. [Errors and Memory](/guides/errors-and-memory/) has the
+rules.
+
+In languages with a garbage collector, an object you forget to release is
+released eventually, but maybe not before your program ends. Release it yourself
+when the timing matters, such as when it holds a file open or saves data as it closes.
+
+**If you passed a [callback](#use-callbacks) to an object, always release that object
+yourself.** The library keeps the callback, so if the callback also refers to the object,
+neither is released automatically. In Dart, remove the callback before you call
+`dispose()`, because an object that still has one [can crash your
+app](/generators/dart/#callback-crashes).
+In Ruby, remove it before you call `close`, or the callback can leak. In Swift and C++,
+which release objects automatically, remove the callback when you're done with it.
+
+## Catch errors
+
+Most functions that can fail say so in their documentation, and throw an error type of the
+library's own. Catch the specific error you can handle, and then catch a more general type
+too: a newer version of the library may add errors that your package doesn't have a class
+for. An argument that the package itself refuses can raise a built-in error instead, which
+neither one catches: `OverflowError` or `UnicodeEncodeError` in Python, for example, and
+`TypeError` in Node.js.
+
+**In Swift, check for an error after a `for` loop.** If the sequence fails partway, the
+loop ends without throwing, so check the sequence's `error` property afterward.
+
+Every error that the library reports has a code. A positive code is one of the
+library's own errors, and a negative one [comes from the
+runtime](/guides/errors-and-memory/#error-codes). Code `-2` means that the
+library *panicked*: it hit a bug and stopped that call. Code `-3` usually means that the
+library couldn't accept an argument, such as text that isn't valid UTF-8, so check what
+you passed.
+
+### "producer panicked"
+
+This message means there's a bug in the library, which WeaveFFI calls the
+*producer*, and not in your app. In most languages, the call fails, but your
+process keeps running and you can call the library again. An object that was being
+changed at that moment may be left half changed, so create a new one if you can.
+
+Send the library's author:
+
+- the full text of the error;
+- the line that starts with `thread` and contains `panicked at`, which a library
+  written in Rust prints in the terminal or your IDE's console with the source
+  file and line (WebAssembly prints none);
+- the stack trace that's printed when you set the environment variable
+  `RUST_BACKTRACE=1` and run your app again.
+
+In three languages, your app can't always continue:
+
+- **Swift.** If the function isn't marked `throws`, the process stops. It also stops if
+  the function is marked `throws` only because you can cancel it.
+- **Go.** If the function doesn't return an `error`, it panics with an `*Error`,
+  which ends the program unless you `recover`.
+- **WebAssembly.** The message is `the native library trapped` instead, and every
+  later call fails too. Reload the page or restart the process.
+
+To catch a panic from a function that declares errors, use the type in the last column of
+[the table above](#learn-your-languages-conventions). Python, Kotlin, .NET, and Dart have
+a separate type for a function that declares none: `InternalError` in Python,
+`NativeBugException` in Kotlin and .NET, and `NativeError` in Dart.
+
+## Use it from several threads
+
+Objects are thread-safe: you can share one between threads and call it from any of
+them, unless the library's documentation says otherwise. There are a few limits:
+
+- Don't share an iterator. Loop over it in one thread at a time.
+- In Dart, Node.js, and WebAssembly, an object stays in the isolate or worker that
+  created it.
+- In C and C++, don't release an object, or assign to its variable, while another
+  thread is using it.
+
+**An ordinary call runs on the thread that makes it**, which waits until the call returns.
+A slow call on your main thread freezes the UI, and one in a JavaScript or `asyncio` event
+loop blocks everything else there. If the library has an async version, use that, except
+in WebAssembly, where it blocks too. Otherwise, make the call on another thread: use
+`asyncio.to_thread` in Python, `Dispatchers.IO` in Kotlin, `Task.Run` in .NET, or a
+detached task in Swift. In Dart, Node.js, and WebAssembly, use an isolate or a worker, and
+create the object there (after `init()`, in WebAssembly).
+
+**An ordinary call can't be interrupted.** A timeout or Ctrl-C can end only your
+wait: the thread stays busy until the call returns. To stop a call early, run it in a
+process that you can end. (In Python, [some errors break a process
+pool](/generators/python/#known-limitations).)
+
+**Results of async calls arrive where you'd expect** in most languages: in your
+event loop, coroutine, or task. In Go and Ruby, an async function blocks the
+goroutine or thread that called it. In C++, `get()` on the `std::future` blocks in the
+same way. To keep working in the meantime, call from another goroutine or thread.
+In C, your completion function can run on any thread, as a callback can.
+
+**Cancelling an async call** stops the library's work only if the library's author
+made that function cancellable. Your language's page shows how to cancel.
+
+## Use callbacks
+
+Some libraries take an object that you write, and call its methods to ask you
+something or to tell you that something changed. Those methods are *callbacks*.
+
+**Callbacks can arrive on any thread.** The library may call your object from a
+thread of its own. Make the object safe to use from several threads, and move to
+your main thread or event loop before you touch anything that belongs there:
+
+- In Python, use `loop.call_soon_threadsafe`.
+- In Swift, start a `Task { @MainActor in ... }`, or use
+  `DispatchQueue.main.async`.
+- In Kotlin, launch on `Dispatchers.Main`.
+- In .NET, post to your `SynchronizationContext` or dispatcher.
+- In Go, Ruby, C, and C++, hand the work to a thread or queue of your own.
+- In Node.js, WebAssembly, and Dart, your code already runs on the right thread.
+
+**Catch and log exceptions in your callbacks.** An exception that leaves a
+callback goes to the library, which decides what to do with it. It may fail the
+call that led to the callback, or it may ignore the exception without printing
+anything.
+
+**Node.js runs callbacks only from its event loop.** A callback from one of the
+library's threads waits until your current JavaScript finishes. If that JavaScript
+is a synchronous call that's waiting for the same thread, neither ever finishes, so
+[use an async function](/generators/node/#threading) if the library has one.
+
+**Dart differs in two ways.** A method that returns nothing runs later, on your
+event loop, so an exception in it never reaches the library: it's an uncaught
+error, which ends a command-line program. A method that returns a value works only
+when the library calls it on the thread that passed in your object, such as during
+your own call to the library. From another thread, the library gets an error and your
+code doesn't run. Callbacks in Dart [can also crash your
+app](/generators/dart/#callback-crashes).
+
+## Save records as JSON
+
+A record is plain data, unless it holds an object, which JSON can't save. (Python raises
+`cannot pickle '_thread.lock' object`, and Go writes `{}`.) Support depends on the
+language:
+
+- **Python.** Use `dataclasses.asdict`, and convert `bytes` values yourself. For an enum
+  with data, the result doesn't name the variant, so save that name too.
+- **Node.js and WebAssembly.** `JSON.stringify` throws on a 64-bit integer, which is a
+  `bigint`, and writes bytes as an object, so convert both first.
+- **.NET and Go.** The standard JSON packages write a record and read it back, but not an
+  enum whose variants hold data. .NET writes one as `{}`, without an error.
+- **Other languages.** Copy the fields to a type of your own (in Ruby, a hash).
+
+## Test your app
+
+Your tests can call the real library if the package includes your computer's
+platform. For a Kotlin package built for Android, run those tests on a device or an
+emulator.
+
+To replace the library with a fake, define your own interface or protocol with the
+methods you use, and write one implementation that calls the package. In Swift, Kotlin,
+.NET, and Dart, you can't subclass the package's classes.
+
+Tests can create the package's records and errors directly. In Kotlin, .NET, Dart,
+WebAssembly, and C++, that doesn't need the library. In the other languages, it does.
+
+## When the library won't load
+
+Python, Node.js, Ruby, and WebAssembly load the library when you import the
+package or call `init()`. Kotlin, .NET, and Dart load it on the first call.
+C, C++, and Go programs need it when they start. Swift packages usually build it
+into your app.
+
+| What you see | Language |
+|---|---|
+| `cannot load the kvstore native library` (or `the bundled kvstore ...`) | Python |
+| `the native library libkvstore.dylib was not found` | Node.js |
+| `no such file or directory` or `failed to fetch`, naming `kvstore.wasm`, or [`expected magic word`](/generators/wasm/#install-and-load) | WebAssembly |
+| `could not load the kvstore library` | Ruby |
+| `can't load the kvstore library`, then `NoClassDefFoundError: Could not initialize class` on later calls | Kotlin |
+| `couldn't find the kvstore native library`, or `couldn't load` and a path | .NET |
+| `the native library 'kvstore' isn't loaded` | Dart on macOS |
+| `can't open`, and a file name or path | Dart |
+| `Library not loaded: @rpath/libkvstore.dylib` | Go, C, and C++ on macOS |
+| `error while loading shared libraries` | Go, C, and C++ on Linux |
+| `0xc0000135`, or a message that `kvstore.dll` wasn't found | Go, C, and C++ on Windows |
+
+These all mean that the package couldn't find the library, or found a file that
+doesn't work on this computer. The rest of the message often says which. For a library
+that was built for another processor or operating system, it usually includes one of these
+(.NET says which only if you set `KVSTORE_LIBRARY`):
+
+- **macOS.** `incompatible architecture`, or `slice is not valid mach-o file`.
+- **Linux.** `wrong ELF class`, `invalid ELF header`, or `cannot open shared object file:
+  No such file or directory`, even though the file is there. On Alpine, `Error loading
+  shared library`.
+- **Windows.** `is not a valid Win32 application`, or `An attempt was made to load a
+  program with an incorrect format`. A Go, C, or C++ program stops with `0xc000007b`.
+
+1. **Check that the package includes your platform.** The file's name or the
+   package's README says which platforms it's for. A Linux package usually doesn't work
+   on Alpine, so base a container on Debian or Ubuntu instead (`python:3.13-slim`, for
+   example, and not `python:3.13-alpine`). On Windows, the library may also
+   need Microsoft's [Visual C++
+   Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
+2. **Point to the library yourself** if you have the file. Set an environment
+   variable named after the library, such as `KVSTORE_LIBRARY`, to its full path.
+   (C, C++, Swift, and Go don't read this variable. In a browser, pass a URL to
+   `init()`.)
+3. **Ship the library with your app.** A compiled Go, C, C++, or Dart program
+   doesn't contain it, so copy the file along with the program. The
+   [Go](/generators/go/#packaging), [C and
+   C++](/generators/cpp/#ship-the-library-with-your-program), and
+   [Dart](/generators/dart/#packaging) pages say where it goes. A single-file .NET
+   program needs it too, unless you publish with
+   `-p:IncludeNativeLibrariesForSelfExtract=true`. If you distribute
+   a signed macOS app, sign the package's `.dylib` along with it. Otherwise, macOS can
+   refuse to load it, because the `mapping process and mapped file (non-platform) have
+   different Team IDs`.
+
+### "version `GLIBC_2.x' not found"
+
+The library was built on a newer version of Linux than yours. (The name may also
+be `GLIBCXX_3.4.x`.) Use a newer distribution, or ask the author for a build that
+supports yours.
+
+### "... changed since these bindings were generated" or "... is missing from the library"
+
+The package's code (its *bindings*) found a library from a different version.
+Install the package and the library from the same release, and unset the
+environment variable (`KVSTORE_LIBRARY`) if it names an old copy.
+
+These messages have the same cause and the same fix:
+
+- `implements C ABI revision 5, but these bindings need revision 6`, or similar;
+- `the library doesn't export kvstore_abi_version`, or similar (it's another library);
+- `Symbol not found` or `undefined symbol` as a C, C++, Swift, or Go program
+  starts or runs, or `Undefined symbols` as you build it.
+
+### "build constraints exclude all Go files"
+
+Go is building without cgo, which it does when you build for another platform or
+have no C compiler. Install a compiler, and set `CGO_ENABLED=1`.
+
+[Troubleshooting](/guides/troubleshooting/) covers more messages, and is written
+for the library's author.

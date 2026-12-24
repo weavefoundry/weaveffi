@@ -1,0 +1,130 @@
+---
+// Starlight's Markdown wrapper, plus search weights, a search box that's ready
+// for typing, and keyboard access to tables and code blocks that scroll.
+import Default from '@astrojs/starlight/components/MarkdownContent.astro';
+
+// Some pages crowd the page that defines a term out of the search results: the
+// language pages cover the same topics in the same words, the shell completions
+// page repeats "install" for every shell, and two pages are for contributors.
+// Weigh their text less. Their titles still match at full weight. The pages that
+// list every error message and every command count for more, and so does the one
+// that says how to install.
+const { id } = Astro.locals.starlightRoute;
+const contributor = id === 'architecture' || id === 'api/doc-style';
+const lookup = id === 'guides/troubleshooting' || id === 'reference/cli' || id === 'getting-started';
+const weight = contributor
+  ? 0.4
+  : lookup
+    ? 2
+    : id.startsWith('generators/') || id === 'reference/completions'
+      ? 0.7
+      : 1;
+
+// Name each tab's panel after its tab. Print and browsers without JavaScript
+// show every panel, each under its name (see custom.css).
+const tabNames = new Map<string, string>();
+const html = (await Astro.slots.render('default'))
+  .replace(/role="tab" href="#([^"]+)"[^>]*>([^<]+)/g, (tab, panel, name) => {
+    tabNames.set(panel, name.trim().replaceAll('"', '&quot;'));
+    return tab;
+  })
+  .replace(/id="(tab-panel-[^"]+)"/g, (id, panel) => {
+    const name = tabNames.get(panel);
+    if (!name) throw new Error(`No tab names the panel ${panel}. Has Starlight's markup changed?`);
+    return `${id} data-label="${name}"`;
+  });
+---
+
+<div data-pagefind-weight={weight}><Default><Fragment set:html={html} /></Default></div>
+
+<script>
+  // A table that overflows its container (see scripts/table-scroll.mjs) becomes
+  // a focusable region named after its section, so the arrow keys can scroll
+  // it. One that fits stays out of the tab order.
+  const tables = document.querySelectorAll<HTMLElement>('.wf-table');
+
+  function sectionTitle(node: Element): string {
+    for (let el: Element | null = node; el; el = el.previousElementSibling ?? el.parentElement) {
+      const heading = el.matches('.sl-heading-wrapper')
+        ? el.querySelector('h1, h2, h3, h4, h5, h6')
+        : el.matches('h1, h2, h3, h4, h5, h6')
+          ? el
+          : null;
+      if (heading) return heading.textContent?.trim() ?? '';
+    }
+    return document.querySelector('h1')?.textContent?.trim() ?? '';
+  }
+
+  // "Setup table", then "Setup table 2" for the section's second one.
+  function regionName(node: Element, kind: string, all: Iterable<Element>): string {
+    const title = sectionTitle(node);
+    const nth = [...all].filter((el) => sectionTitle(el) === title).indexOf(node);
+    return `${title} ${kind}${nth > 0 ? ` ${nth + 1}` : ''}`;
+  }
+
+  function update(table: HTMLElement) {
+    if (table.scrollWidth > table.clientWidth) {
+      if (table.tabIndex === 0) return;
+      table.tabIndex = 0;
+      table.setAttribute('role', 'region');
+      table.setAttribute('aria-label', regionName(table, 'table', tables));
+    } else {
+      table.removeAttribute('tabindex');
+      table.removeAttribute('role');
+      table.removeAttribute('aria-label');
+    }
+  }
+
+  if (tables.length > 0) {
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) update(entry.target as HTMLElement);
+    });
+    for (const table of tables) observer.observe(table);
+  }
+
+  // Expressive Code makes a code block that scrolls a focusable region, but
+  // doesn't name it.
+  const blocks = document.querySelectorAll<HTMLElement>('.expressive-code pre');
+
+  function nameBlock(block: HTMLElement) {
+    if (block.getAttribute('role') === 'region') {
+      block.setAttribute('aria-label', regionName(block, 'code', blocks));
+    } else {
+      block.removeAttribute('aria-label');
+    }
+  }
+
+  if (blocks.length > 0) {
+    const observer = new MutationObserver((records) => {
+      for (const { target } of records) nameBlock(target as HTMLElement);
+    });
+    for (const block of blocks) {
+      nameBlock(block);
+      observer.observe(block, { attributeFilter: ['role'] });
+    }
+  }
+
+  // Starlight adds the search box once the page is idle. If the reader opens
+  // search before that, focus the box when it arrives, so typing goes there.
+  const search = document.querySelector('#starlight__search');
+  if (search && !search.querySelector('input')) {
+    new MutationObserver((_, observer) => {
+      const input = search.querySelector('input');
+      if (!input) return;
+      observer.disconnect();
+      if (search.closest('dialog')?.open) input.focus();
+    }).observe(search, { childList: true, subtree: true });
+  }
+
+  // The search box shows how many results it found; tell screen readers too.
+  if (search) {
+    const status = document.createElement('p');
+    status.className = 'sr-only';
+    status.setAttribute('role', 'status');
+    search.after(status);
+    new MutationObserver(() => {
+      const message = search.querySelector('.pagefind-ui__message')?.textContent ?? '';
+      if (status.textContent !== message) status.textContent = message;
+    }).observe(search, { childList: true, subtree: true, characterData: true });
+  }
+</script>

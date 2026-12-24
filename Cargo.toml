@@ -9,6 +9,7 @@ members = [
     "samples/codec",
     "crates/weaveffi-cli/tests/fixtures/producer",
     "crates/weaveffi-fuzz",
+    "crates/weaveffi-playground",
     "xtask",
     "examples/getting-started",
     "examples/macro-tour",

@@ -76,6 +76,7 @@ unsafe extern "C" {
         context: *mut c_void,
     );
 
+    fn macro_tour_start(out_err: *mut FfiError);
     fn macro_tour_cancel_token_create() -> Ptr;
     fn macro_tour_cancel_token_cancel(token: Ptr);
     fn macro_tour_cancel_token_destroy(token: Ptr);
@@ -380,6 +381,12 @@ fn async_methods_complete_through_a_callback() {
 
 #[test]
 fn cancellable_functions_take_a_token() {
+    // The runtime outlives the call that starts it, and a second call is harmless.
+    let mut err = FfiError::default();
+    for _ in 0..2 {
+        unsafe { macro_tour_start(&mut err) };
+        assert_eq!(err.code, 0);
+    }
     let (tx, rx) = mpsc::channel();
     let tx = Box::new(tx);
     let context = std::ptr::from_ref(&*tx).cast_mut().cast();

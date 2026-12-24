@@ -527,7 +527,7 @@ struct kitchen_sink_PantryError_OutOfStock_payload {
 };
 
 /* ---------------------------------------------------------------------------
- * Codecs. Each value type T above, and each optional shape, has four
+ * Codecs. Each value type T above, and each optional shape, has five
  * functions:
  *
  *   T_write(w, v)            appends the value at `v` to writer `w`

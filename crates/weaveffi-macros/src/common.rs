@@ -115,8 +115,13 @@ pub(crate) fn deprecated(attrs: &[syn::Attribute]) -> Option<String> {
         syn::Meta::List(list) => {
             let mut note = None;
             let _ = list.parse_nested_meta(|meta| {
+                // Consume every key's value (`since = "..."` included), or
+                // parsing stops before it reaches `note`.
+                let value = meta.value()?;
                 if meta.path.is_ident("note") {
-                    note = meta.value()?.parse::<syn::LitStr>().ok().map(|s| s.value());
+                    note = value.parse::<syn::LitStr>().ok().map(|s| s.value());
+                } else {
+                    value.parse::<syn::Expr>()?;
                 }
                 Ok(())
             });
@@ -338,4 +343,41 @@ pub(crate) fn replace_self(ty: &syn::Type, with: &syn::Type) -> syn::Type {
     let mut ty = ty.clone();
     syn::visit_mut::VisitMut::visit_type_mut(&mut Replace(with), &mut ty);
     ty
+}
+
+#[cfg(test)]
+mod tests {
+    use super::deprecated;
+
+    fn note(attr: syn::Attribute) -> Option<String> {
+        deprecated(&[attr])
+    }
+
+    #[test]
+    fn deprecation_notes_survive_every_attribute_form() {
+        assert_eq!(
+            note(syn::parse_quote!(#[deprecated])).as_deref(),
+            Some("deprecated")
+        );
+        assert_eq!(
+            note(syn::parse_quote!(#[deprecated = "use a"])).as_deref(),
+            Some("use a")
+        );
+        assert_eq!(
+            note(syn::parse_quote!(#[deprecated(note = "use b")])).as_deref(),
+            Some("use b")
+        );
+        assert_eq!(
+            note(syn::parse_quote!(#[deprecated(since = "1.0", note = "use c")])).as_deref(),
+            Some("use c")
+        );
+        assert_eq!(
+            note(syn::parse_quote!(#[deprecated(note = "use d", since = "1.0")])).as_deref(),
+            Some("use d")
+        );
+        assert_eq!(
+            note(syn::parse_quote!(#[deprecated(since = "1.0")])).as_deref(),
+            Some("deprecated")
+        );
+    }
 }

@@ -6,12 +6,12 @@
 //! the single source of truth for the supported platforms and the
 //! per-ecosystem identifiers each one maps to:
 //!
-//! * the Rust target triple (`aarch64-apple-darwin`, …);
-//! * the shared-library file name (`libfoo.dylib`, `foo.dll`, …);
-//! * the NuGet runtime identifier (`osx-arm64`, …);
+//! * the Rust target triple (`aarch64-apple-darwin`, and so on);
+//! * the shared-library file name (`libfoo.dylib`, `foo.dll`, and so on);
+//! * the NuGet runtime identifier (`osx-arm64`, and so on);
 //! * the Node.js `process.platform`/`process.arch` tokens;
-//! * the Python wheel platform tag (`macosx_11_0_arm64`, …); and
-//! * the RubyGems platform string (`arm64-darwin`, …).
+//! * the Python wheel platform tag (`macosx_11_0_arm64`, and so on); and
+//! * the RubyGems platform string (`arm64-darwin`, and so on).
 //!
 //! A [`BinarySet`] records, per [`Platform`], the files `weaveffi build` laid
 //! out in `target/weaveffi/<platform>/`: the producer library plus the
@@ -55,8 +55,9 @@ pub enum Arch {
 /// prebuilt library into a published package.
 ///
 /// The desktop matrix is macOS (arm64 and x64), Linux glibc (x64 and arm64),
-/// and Windows (x64); the mobile and web additions are Android (arm64 and x64)
-/// and `wasm32`. Each variant carries a stable [`id`](Self::id) used both as
+/// and Windows (x64); the mobile and web additions are iOS (arm64 devices, and
+/// arm64 and x64 simulators), Android (arm64 and x64), and `wasm32`. Each
+/// variant carries a stable [`id`](Self::id) used both as
 /// the `--platforms` token and as the per-platform subdirectory name in the
 /// `--binaries` input layout (`<dir>/<id>/<library>`).
 ///
@@ -132,8 +133,9 @@ impl Platform {
 
     /// The stable WeaveFFI platform identifier, used as the `--platforms` token
     /// and the `--binaries` subdirectory name (`darwin-arm64`, `darwin-x64`,
-    /// `linux-x64`, `linux-arm64`, `windows-x64`, `android-arm64`,
-    /// `android-x64`, `wasm32`).
+    /// `linux-x64`, `linux-arm64`, `windows-x64`, `ios-arm64`,
+    /// `ios-sim-arm64`, `ios-sim-x64`, `android-arm64`, `android-x64`,
+    /// `wasm32`).
     pub fn id(self) -> &'static str {
         match self {
             Platform::MacosArm64 => "darwin-arm64",
@@ -191,7 +193,7 @@ impl Platform {
     }
 
     /// The Rust target triple used to cross-compile a producer for this
-    /// platform with `weaveffi package --build`.
+    /// platform with `weaveffi build`.
     pub fn rust_target(self) -> &'static str {
         match self {
             Platform::MacosArm64 => "aarch64-apple-darwin",
@@ -408,7 +410,7 @@ impl Platform {
         }
     }
 
-    /// A short human-readable label (`macOS arm64`, `Linux x64`, …) for
+    /// A short human-readable label (`macOS arm64`, `Linux x64`, and so on) for
     /// progress and diagnostic messages.
     pub fn display_name(self) -> &'static str {
         match self {
@@ -637,7 +639,7 @@ impl BinarySet {
     }
 
     /// The bundled filename for `platform` under this set's `lib_name`
-    /// (`libcontacts.dylib`, `contacts.dll`, …).
+    /// (`libcontacts.dylib`, `contacts.dll`, and so on).
     pub fn bundled_filename(&self, platform: Platform) -> String {
         platform.lib_filename(&self.lib_name)
     }

@@ -1,0 +1,182 @@
+---
+title: "Value Buffers"
+description: "Normative binary wire format for records, rich enums, optionals, lists, maps, error payloads, and object tokens in the C ABI."
+---
+
+import ValueBufferDiagram from '../../../components/diagrams/ValueBufferDiagram.astro';
+
+Records, rich enums, optionals, lists, maps, and error payloads cross the C
+ABI *by value*, serialized in one compact binary format. This page is the
+normative wire format every generator and the Rust runtime implement.
+
+A buffered value is one `{p}_run` (a pointer and a byte length) however deeply
+it nests. `{p}` is the library's
+[C symbol prefix](/reference/naming/#identity), and the
+[C ABI contract](/reference/abi/#vocabulary) defines the other terms used
+here.
+
+## Which types are buffered
+
+At a call boundary (a parameter, a return, an async result, an iterator
+item, a callback argument or return), these types cross as a value buffer
+in a run:
+
+- a record;
+- a rich enum (any variant has fields);
+- `{K:V}`;
+- `[T]`, except `[u8]` (which is `bytes`) and a list of a fixed-width
+  number (`[i8]`, `[i16]`, `[i32]`, `[i64]`, `[u16]`, `[u32]`, `[u64]`,
+  `[f32]`, `[f64]`), which is a typed array: a run of the packed elements;
+- `T?`, except an optional scalar or C-style enum (a `{p}_opt_*` struct),
+  `Interface?` (a nullable object pointer), and an optional callback
+  interface (a struct whose null vtable means none).
+
+Everything else keeps
+[its own C value](/reference/abi/#one-value-one-c-value) at a call boundary:
+scalars by value, strings, bytes, and typed arrays as runs of their own bytes,
+and objects as pointers. Any of these types may also appear *inside* a buffer,
+where it uses the encoding below: a record's `i64?` field is a flag byte and a
+value, and its `[f64]` field is a count and packed elements. Iterators and
+callback interfaces never appear inside a buffer; validation rejects them
+there.
+
+## Encoding
+
+All multi-byte values are little-endian, packed back to back with no padding
+or alignment. Lengths and counts are `u32`, so a string or `bytes` value holds
+at most 2<sup>32</sup>&nbsp;&minus;&nbsp;1 bytes, and a list or map at most that
+many entries. An encoder must fail rather than write more or truncate. Dart never
+checks, and Node.js and WebAssembly don't check `bytes` ([issue
+125](https://github.com/weavefoundry/weaveffi/issues/125)).
+
+| IDL type | Encoding |
+|----------|----------|
+| `bool` | 1 byte: `0` or `1` |
+| `i8`, `u8` | 1 byte |
+| `i16`, `u16` | 2 bytes |
+| `i32`, `u32` | 4 bytes |
+| `i64`, `u64` | 8 bytes |
+| `f32`, `f64` | 4 or 8 bytes of IEEE 754 bits (infinities and `-0` round-trip; a NaN stays a NaN, but Ruby, Node.js, and WebAssembly may change its payload) |
+| C-style enum | `i32` value |
+| interface | `u64` object token |
+| `string` | `u32` byte length, then UTF-8 bytes (no terminator) |
+| `bytes` | `u32` length, then raw bytes |
+| `T?` | 1 flag byte (`0` absent, `1` present), then the value if present |
+| `[T]` | `u32` count, then each element |
+| `{K:V}` | `u32` count, then alternating key and value, in any order; no key appears twice |
+| record | each field, in declaration order |
+| rich enum | `i32` tag (the variant's `value`), then the variant's fields in order |
+| error payload | the code's fields, in declaration order |
+
+The format is compositional, so `{string:[T?]}`, records inside records, and
+lists of rich enums need no special cases. A map's encoding never repeats a key,
+so no entry can silently disappear between the two sides.
+
+Every value that crosses in a buffer takes at least one byte: an absent optional is a
+single `0` byte, and an empty list or map is a count of zero. An empty run is never a
+valid value buffer.
+
+Example: a `Point { x: f64, y: f64 }` with `x = 1.5`, `y = -2.0` is 16 bytes,
+`00 00 00 00 00 00 F8 3F 00 00 00 00 00 00 00 C0`. A `[string]` of `["hi"]` is
+`01 00 00 00 02 00 00 00 68 69`.
+
+<ValueBufferDiagram />
+
+## Decoding
+
+The Rust runtime rejects a buffer that:
+
+- ends in the middle of a value;
+- holds a `bool` or optional flag byte other than `0` or `1`;
+- holds invalid UTF-8 in a string;
+- declares a string or byte length larger than the bytes remaining;
+- holds an enum value or rich-enum tag that isn't declared;
+- holds a zero object token where an object is required;
+- repeats a key in a map;
+- has bytes left over after the complete value.
+
+Every generated decoder rejects a truncated value, an oversized length, a bad
+flag byte, and leftover bytes too. The other checks vary ([issue
+71](https://github.com/weavefoundry/weaveffi/issues/71)), since a conforming
+producer never writes what they catch:
+
+- a repeated map key goes undetected in C, Swift, Kotlin, Node.js, WebAssembly,
+  and Ruby;
+- an undeclared C-style enum value passes through in C, C++, .NET, Go, Node.js,
+  WebAssembly, and Ruby;
+- C++ doesn't validate UTF-8;
+- Dart, Node.js, and WebAssembly accept a zero object token.
+
+Most decoders don't check a collection count against the bytes remaining. They
+cap how much they preallocate from it instead, so a hostile count fails when
+the elements run out; the C decoder rejects a count the remaining bytes can't
+hold.
+
+Decoders don't limit how deep a value nests, either, and a very deep one [can overflow
+the stack](/reference/idl/#type-positions).
+
+A malformed buffer is a contract violation between two sides generated from
+one definition, so it's never a domain error. The Rust runtime and most bindings
+report it as the marshalling code `-3`. Swift stops the process, Go panics (an async
+call returns the error), Dart throws a `StateError`, a `FormatException`, or an
+`ArgumentError`, and the C helpers return `false`.
+
+## Objects
+
+An interface value inside a buffer is an **object token**: the object
+pointer widened to `u64` (zero-extended on 32-bit targets). A token carries
+exactly one strong reference, in either direction.
+
+- **Writing.** The encoder owns the reference it writes. A consumer holding a
+  wrapper calls `_clone` and writes the returned pointer, keeping its own
+  reference; a Rust producer writes a cloned `Arc`.
+- **Reading.** The decoder adopts the reference: a consumer wraps it in a new
+  object wrapper, a Rust producer turns it back into an `Arc`.
+- **Failure.** If decoding fails partway, the reader releases every token it
+  already adopted; the writer has no further responsibility once the buffer
+  is handed over. The Rust runtime doesn't release the tokens after the bad value, so
+  those objects leak ([issue 154](https://github.com/weavefoundry/weaveffi/issues/154)).
+- **Single use.** Because each token is one reference, a buffer holding
+  objects must be decoded exactly once. Bindings encode a fresh buffer per call.
+
+A zero token is invalid in a non-optional position; `Interface?` inside a
+buffer uses the optional flag byte followed by the token.
+
+An error payload never carries object tokens: validation rejects an error
+code whose fields reach an interface (`ObjectInErrorPayload`), because a
+consumer that doesn't know a code discards its payload undecoded, and a
+Rust producer decodes a callback's payload with a reader that refuses every
+token.
+
+## Runs and ownership
+
+A value buffer is a run, so it follows the [ownership rules for
+runs](/guides/errors-and-memory/#ownership-by-position). In short, a parameter or a
+callback's argument is borrowed for the call, and the consumer releases a returned
+buffer with `{p}_run_free`. An error's payload is released with the error.
+
+The run of a return, an iterator item, or an async result has alignment 8. A
+parameter's buffer needs no alignment, because values inside a buffer are packed
+and read byte by byte.
+
+Object tokens inside any of these move their reference to whoever decodes them,
+including the consumer decoding a callback argument.
+
+## Large arrays
+
+For a large array of numbers, use a parameter or return of its own rather than a record
+field. It then crosses as a [typed array](/generators/#terms), without a value buffer.
+
+Inside a buffer, the bindings go through a list one element at a time, except that Python
+packs a list of fixed-width numbers in a single call. (On a little-endian platform,
+the Rust runtime copies the whole list at once.)
+
+## Codecs in the bindings
+
+Each binding has its own small codec, a writer and a reader for the [encoding
+table](#encoding), and takes the order of the fields from the definition when you generate
+it. The C buffer header names the codec of an optional, list, or map `{p}_buf_{stem}`, as
+in `{p}_buf_list_i32`, `{p}_buf_opt_Item`, or `{p}_buf_map_string_list_i64`.
+
+The conformance lane of the [`codec` sample](/samples/#codec) checks every
+binding's codec against the Rust runtime's, in both directions.

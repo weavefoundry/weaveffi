@@ -73,9 +73,51 @@ c_producer_exports() {
             LD_LIBRARY_PATH="$OUT:${LD_LIBRARY_PATH:-}" "$OUT/c_producer_check"
 }
 
+# The producers the docs show (examples/idl/greeter and examples/idl/notebook
+# in C, and examples/idl/wordlist in C++): generate each one's headers from its
+# IDL, build it with its check program under the address and undefined-behavior
+# sanitizers, and run it. The greeter also builds as the shared library Getting
+# Started describes, and that page's C consumer (examples/getting-started/main.c)
+# runs against its Rust producer.
+c_examples() {
+    local name dir
+    for name in greeter notebook; do
+        dir="$OUT/c_example_$name"
+        cargo run -q --bin weaveffi -- generate "examples/idl/$name/$name.yml" \
+            --target c --out "$dir" --quiet || return 1
+        clang -std=c11 -Wall -Wextra -Werror -g -fsanitize=address,undefined \
+            -I "$dir/c" "examples/idl/$name/$name.c" "examples/idl/$name/check.c" \
+            -lpthread -o "$dir/check" \
+            && "$dir/check" || return 1
+    done
+
+    dir="$OUT/c_example_wordlist"
+    cargo run -q --bin weaveffi -- generate examples/idl/wordlist/wordlist.yml \
+        --target c --out "$dir" --quiet || return 1
+    local san=(-Wall -Wextra -Werror -g -fsanitize=address,undefined -I "$dir/c")
+    clang -std=c11 "${san[@]}" -c examples/idl/wordlist/runtime.c -o "$dir/runtime.o" \
+        && clang++ -std=c++17 "${san[@]}" examples/idl/wordlist/wordlist.cpp \
+            examples/idl/wordlist/check.cpp "$dir/runtime.o" -lpthread -o "$dir/check" \
+        && "$dir/check" || return 1
+
+    clang -shared -fPIC -I "$OUT/c_example_greeter/c" examples/idl/greeter/greeter.c \
+        -o "$OUT/c_example_greeter/libgreeter.$EXT" || return 1
+
+    dir="$OUT/c_example_mathlib"
+    cargo rustc -q -p mathlib --lib --crate-type cdylib \
+        && cargo run -q --bin weaveffi -- generate --library "$LIBDIR/libmathlib.$EXT" \
+            --target c --out "$dir" --quiet \
+        && clang -std=c11 "${san[@]}" -I "$dir/c" examples/getting-started/main.c \
+            -L "$LIBDIR" -lmathlib -o "$dir/main" \
+        && [ "$("$dir/main" 2>&1 | sort)" = "$(printf '%s\n' '2 + 3 = 5' \
+            'Hello, C!' 'error 1: division by zero' | sort)" ] \
+        && echo "getting-started: ok"
+}
+
 lane c-calculator c_calculator
 lane c-codec c_codec
 lane c-kvstore c_kvstore
 lane c-producer-exports c_producer_exports
+lane c-examples c_examples
 
 finish_lanes

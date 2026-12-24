@@ -1,7 +1,7 @@
 //! The shared error **naming policy**.
 //!
-//! The error *model* (which domains exist, which codes they carry, which
-//! module owns them) lives in the model as
+//! The error *model* (which domains exist and which codes they carry) lives in
+//! the model as
 //! [`ErrorBinding`](crate::model::ErrorBinding). This module holds only the
 //! idiomatic naming rules every backend applies to those names, centralized so
 //! no target drifts into `KEY_NOT_FOUNDError` (raw SCREAMING_SNAKE with a
@@ -10,8 +10,9 @@
 //!
 //! Backends pick the suffix that matches their ecosystem (`Error` or
 //! `Exception`) and case-convert each code's name through the helpers below.
-//! Every generator names domain and code types through [`type_name`] (or
-//! [`exception_type_name`]), never by hand.
+//! Every generator but C's, which keeps the IDL's names, names domains
+//! through [`type_name`] (or [`exception_type_name`]). Codes go through that
+//! or [`pascal`], except in Swift, whose enum cases are camelCase.
 
 use heck::ToUpperCamelCase;
 
@@ -21,7 +22,7 @@ const ERROR_SUFFIXES: &[&str] = &["Exceptions", "Exception", "Errors", "Error"];
 
 /// PascalCase form of a raw error code name, with no suffix.
 /// `KEY_NOT_FOUND` -> `KeyNotFound`. Use for languages whose error variants
-/// are nested types or cases (Kotlin sealed subclasses, Swift enum cases)
+/// are nested types (Kotlin sealed subclasses, .NET nested classes)
 /// rather than standalone `*Error` classes.
 #[must_use]
 pub fn pascal(raw: &str) -> String {

@@ -1,0 +1,66 @@
+version: "0.13.0"
+doc: A notebook whose producer is written in C.
+
+records:
+  - name: Note
+    doc: One note.
+    fields:
+      - { name: id, type: u64, doc: Identifies the note. }
+      - { name: text, type: string, doc: What the note says. }
+      - { name: tags, type: "[string]", doc: Free-form labels. }
+
+errors:
+  - name: NotebookError
+    doc: Why the notebook refused.
+    codes:
+      - name: NotFound
+        code: 1
+        message: "no note with id {id}"
+        fields:
+          - { name: id, type: u64, doc: The ID that was looked up. }
+      - name: Rejected
+        code: 2
+        message: the reviewer rejected the note
+
+callbacks:
+  - name: Reviewer
+    doc: Decides which notes a notebook accepts.
+    methods:
+      - name: approve
+        doc: Whether to keep `note`.
+        params:
+          - { name: note, type: Note }
+        return: bool
+
+interfaces:
+  - name: Notebook
+    doc: A shared, thread-safe list of notes.
+    constructors:
+      - name: new
+        doc: An empty notebook.
+    methods:
+      - name: add
+        doc: Add a note, unless the reviewer rejects it.
+        params:
+          - { name: note, type: Note }
+        throws: NotebookError
+      - name: get
+        doc: The note with `id`.
+        params:
+          - { name: id, type: u64 }
+        return: Note
+        throws: NotebookError
+      - name: notes
+        doc: Every note, oldest first.
+        return: iter<Note>
+      - name: review_with
+        doc: Ask `reviewer` about every new note, or nobody when it's absent.
+        params:
+          - { name: reviewer, type: "Reviewer?" }
+      - name: export_all
+        doc: Every note, after a pause on a background thread.
+        params:
+          - { name: delay_ms, type: u32 }
+        return: "[Note]"
+        async: true
+        cancellable: true

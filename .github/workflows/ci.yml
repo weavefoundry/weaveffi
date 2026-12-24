@@ -139,6 +139,9 @@ jobs:
               --library "target/wasm32-unknown-unknown/debug/$sample.wasm" > "wasm-$sample.yml"
             diff -u "native-$sample.yml" "wasm-$sample.yml"
           done
+      # The docs deploy builds the playground on `main`; catch a break here first.
+      - name: The docs playground builds for wasm32
+        run: bash scripts/build-playground.sh
 
   fixtures:
     # Snapshot tests pin the generated text; this compiles or type-checks it
@@ -187,7 +190,7 @@ jobs:
         # current ubuntu-latest) yet, so Swift's Linux lane stays on 24.04.
         exclude:
           - { lang: swift, os: ubuntu-latest }
-        # The targets whose consumers load the library at run time, on
+        # Three of the targets that load the library at run time also run on
         # Windows (where the lane scripts run under Git Bash).
         include:
           - { lang: swift, os: ubuntu-24.04 }

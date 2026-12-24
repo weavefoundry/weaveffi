@@ -7,14 +7,28 @@ use crate::rt::error::{ErrorType, FfiError, MARSHAL_ERROR_CODE};
 use crate::rt::meta::Name;
 use crate::rt::types::FfiType;
 
-/// An owned, type-erased iterator returned by a producer function whose IDL
-/// return type is `iter<T>`.
+/// An owned, lazily pulled iterator, returned by a function whose bindings
+/// see `iter<T>`.
 ///
-/// Build one from any iterator with [`Iter::new`]. The `#[weaveffi::export]`
-/// expansion boxes it behind an opaque [`IterHandle`], pulls one element per
-/// `_next` call, and drops it in `_destroy`. Pulling elements lazily (rather
-/// than materializing a `Vec`) is what distinguishes an `iter<T>` return from
-/// a `[T]` (list) return.
+/// Build one with [`Iter::new`], from any iterator that's `Send` and doesn't borrow
+/// (collect the items of one that does). The consumer pulls one element per call,
+/// and the iterator is dropped when the consumer releases it, so the whole sequence
+/// is never in memory at once, as it is when a function returns a `Vec<T>`.
+///
+/// An `Iter` can only be the return of a synchronous function or method, on its
+/// own or in a `Result`. It can't be a parameter, a field, or an item of another
+/// type, and neither an `async fn` nor a callback interface's method can return one.
+///
+/// # Examples
+///
+/// ```
+/// #[weaveffi::export]
+/// pub fn countdown(n: u32) -> weaveffi::Iter<u32> {
+///     weaveffi::Iter::new((0..n).rev())
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 pub struct Iter<T> {
     inner: Box<dyn Iterator<Item = T> + Send>,
 }
@@ -87,8 +101,8 @@ impl<UT, T: FfiType<UT>, E: ErrorType<UT>> IterReturn<UT> for Result<Iter<T>, E>
     }
 }
 
-/// The opaque iterator handle a launcher returns (`{prefix}_..._Iterator*`
-/// in C).
+/// The opaque iterator handle a launcher returns (such as
+/// `kvstore_Store_KeysIterator*` in C).
 ///
 /// The handle never holds its lock while the producer's `next` runs: `_next`
 /// takes the iterator out, advances it, and puts it back. A `_next` that

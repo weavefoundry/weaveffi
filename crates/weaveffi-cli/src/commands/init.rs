@@ -70,7 +70,7 @@ fn init_rust(dir: &Utf8Path, config_path: &Utf8Path, crate_name: &str, quiet: bo
     write(
         config_path,
         &format!(
-            "# WeaveFFI project configuration. See https://weaveffi.com/guides/config.html\n\
+            "# WeaveFFI project configuration. See https://weaveffi.com/guides/config/\n\
              [project]\n\
              input = \".\"\n\
              out = \"bindings\"\n\
@@ -139,7 +139,7 @@ fn init_idl(dir: &Utf8Path, config_path: &Utf8Path, name: Option<&str>, quiet: b
     write(
         config_path,
         &format!(
-            "# WeaveFFI project configuration. See https://weaveffi.com/guides/config.html\n\
+            "# WeaveFFI project configuration. See https://weaveffi.com/guides/config/\n\
              [project]\n\
              input = \"{idl_name}\"\n\
              out = \"bindings\"\n\

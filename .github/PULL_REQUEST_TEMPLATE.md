@@ -5,7 +5,7 @@
 ## Test plan
 
 - [ ] Added or updated tests where appropriate
-- [ ] Ran `cargo test --workspace`
+- [ ] Ran `just check` and `just test`
 - [ ] Reviewed and accepted intentional snapshot changes with `cargo insta review`
 - [ ] Updated documentation for user-facing changes
 - [ ] PR title follows Conventional Commits (`feat:`, `fix:`, `docs:`, etc.)

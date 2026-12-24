@@ -1,0 +1,824 @@
+/* WeaveFFI documentation theme tokens and layout enhancements. */
+
+:root {
+  /* Comfortable reading width that gives dense ABI and comparison tables room. */
+  --sl-content-width: 52rem;
+
+  /* The diagrams' light colors, which print uses too. */
+  --wf-diagram-bg: #f8fafc;
+  --wf-diagram-card: #ffffff;
+  --wf-diagram-border: #cbd5e1;
+  --wf-diagram-accent: #b45309;
+  --wf-diagram-secondary: #0369a1;
+  --wf-diagram-muted: #475569;
+  --wf-diagram-text: #0f172a;
+}
+
+/* From 72rem, Starlight shows the outline beside the page. Two full sidebars
+ * would leave a small laptop a column too narrow for most tables, so they grow
+ * with the window, up to Starlight's own 18.75rem at 90rem. */
+@media screen and (min-width: 72rem) {
+  :root {
+    --sl-sidebar-width: clamp(14rem, 14rem + (100vw - 72rem) * 0.264, 18.75rem);
+  }
+}
+
+/* The palettes apply to screens only: on paper, Starlight switches to its own
+ * light colors whichever theme is on, and these would override them. */
+@media screen {
+  /* Warm amber/copper accent for dark mode (Starlight's default theme). */
+  :root {
+    --sl-color-accent-low: #3b2307;
+    --sl-color-accent: #d97706;
+    --sl-color-accent-high: #fcd34d;
+
+    --sl-color-white: #f8fafc;
+    --sl-color-gray-1: #e2e8f0;
+    --sl-color-gray-2: #cbd5e1;
+    --sl-color-gray-3: #94a3b8;
+    --sl-color-gray-4: #64748b;
+    --sl-color-gray-5: #283347;
+    --sl-color-gray-6: #182030;
+    --sl-color-black: #0f141e;
+  }
+
+  :root[data-theme='light'] {
+    --sl-color-accent-low: #fef3c7;
+    --sl-color-accent: #b45309;
+    --sl-color-accent-high: #78350f;
+
+    --sl-color-white: #0f172a;
+    --sl-color-gray-1: #1e293b;
+    --sl-color-gray-2: #334155;
+    --sl-color-gray-3: #475569;
+    --sl-color-gray-4: #64748b;
+    --sl-color-gray-5: #cbd5e1;
+    --sl-color-gray-6: #f1f5f9;
+    --sl-color-gray-7: #f8fafc;
+    --sl-color-black: #ffffff;
+  }
+
+  :root:not([data-theme='light']) {
+    --wf-diagram-bg: #141a27;
+    --wf-diagram-card: #1c2538;
+    --wf-diagram-border: #303e59;
+    --wf-diagram-accent: #f59e0b;
+    --wf-diagram-secondary: #38bdf8;
+    --wf-diagram-muted: #94a3b8;
+    --wf-diagram-text: #f1f5f9;
+  }
+}
+
+/* Starlight sizes headings for airy pages. These are dense, so step down enough
+ * to tell a subheading from the section it belongs to. */
+.sl-markdown-content {
+  --sl-text-h2: 1.625rem;
+  --sl-text-h3: 1.25rem;
+  --sl-text-h4: 1.0625rem;
+}
+
+@media (min-width: 72rem) {
+  .sl-markdown-content {
+    --sl-text-h2: 1.875rem;
+    --sl-text-h3: 1.4375rem;
+    --sl-text-h4: 1.125rem;
+  }
+}
+
+/* A monospace face looks larger than the text face at the same size, which
+ * makes a heading that names code outrank its siblings. */
+.sl-markdown-content :is(h1, h2, h3, h4) code {
+  font-size: 0.875em;
+}
+
+/* Keep short inline code, and each word of longer code, whole
+ * (scripts/inline-code.mjs picks them out). In a
+ * heading it's large enough to overflow a phone, so it may still wrap there. So
+ * may all of it when large text leaves little room. */
+@media (min-width: 18rem) {
+  .sl-markdown-content :not(h1, h2, h3, h4) > code.wf-nowrap,
+  .sl-markdown-content :not(h1, h2, h3, h4) > code > .wf-nowrap {
+    white-space: nowrap;
+  }
+}
+
+/* Starlight leaves no room between a heading and a subheading right below it. */
+.sl-markdown-content .level-h2 + .level-h3 {
+  margin-top: 1.25rem;
+}
+
+/* Nobody can select a tab on paper or without JavaScript, so show every panel
+ * there, each under its tab's name (from MarkdownContent.astro). */
+@media print, (scripting: none) {
+  starlight-tabs {
+    break-inside: auto;
+  }
+
+  starlight-tabs > .tablist-wrapper {
+    display: none;
+  }
+
+  starlight-tabs > [role='tabpanel'] {
+    display: block;
+    margin-top: 1rem;
+  }
+
+  starlight-tabs > [role='tabpanel']::before {
+    content: attr(data-label);
+    display: block;
+    break-after: avoid;
+    font-weight: 600;
+    color: var(--sl-color-white);
+  }
+}
+
+/* Tables scroll inside the wrapper that scripts/table-scroll.mjs adds, so they
+ * keep their own `display: table`. */
+.sl-markdown-content .wf-table {
+  overflow-x: auto;
+}
+
+/* Shade the edge that a table or a row of tabs scrolls past, because phones and
+ * macOS hide the scrollbar. The two gradients in the page's color scroll with
+ * the content and cover the shading at either end. */
+@media screen {
+  .sl-markdown-content :is(.wf-table, .tablist-wrapper) {
+    --wf-scroll-shadow: rgb(148 163 184 / 0.4);
+    background:
+      linear-gradient(to right, var(--sl-color-bg) 40%, transparent) left / 2.5rem 100% no-repeat
+        local,
+      linear-gradient(to left, var(--sl-color-bg) 40%, transparent) right / 2.5rem 100% no-repeat
+        local,
+      linear-gradient(to right, var(--wf-scroll-shadow), transparent) left / 0.9rem 100% no-repeat
+        scroll,
+      linear-gradient(to left, var(--wf-scroll-shadow), transparent) right / 0.9rem 100% no-repeat
+        scroll;
+  }
+
+  :root[data-theme='light'] .sl-markdown-content :is(.wf-table, .tablist-wrapper) {
+    --wf-scroll-shadow: rgb(15 23 42 / 0.18);
+  }
+}
+
+.sl-markdown-content [role='tab'] {
+  white-space: nowrap;
+}
+
+.sl-markdown-content .wf-table > table {
+  display: table;
+  overflow: visible;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.sl-markdown-content th,
+.sl-markdown-content td {
+  padding: 0.55rem 0.75rem;
+  vertical-align: top;
+}
+
+.sl-markdown-content thead th {
+  white-space: nowrap;
+}
+
+/* Wide tables scroll sideways; keep each row's label in view while they do. */
+.sl-markdown-content .wf-table--wide :is(th, td):first-child {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background-color: var(--sl-color-bg);
+  box-shadow: inset -1px 0 0 var(--sl-color-gray-5);
+}
+
+/* The comparison matrix has ten columns: give each one room to read. */
+.sl-markdown-content .wf-table--matrix :is(th, td) {
+  min-width: 9.5rem;
+}
+
+/* On a phone, keep the pinned labels narrow enough to leave room for data. */
+@media (max-width: 50rem) {
+  .sl-markdown-content .wf-table--wide :is(th, td):first-child {
+    min-width: 6rem;
+    max-width: 7rem;
+  }
+}
+
+/* Diagrams embedded in Markdown and MDX pages. They're HTML rather than SVG,
+ * so their text stays at reading size and reflows in narrow columns. */
+.wf-diagram {
+  container-type: inline-size;
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-bg);
+  color: var(--wf-diagram-text);
+  font-size: var(--sl-text-sm);
+  line-height: 1.45;
+}
+
+.wf-diagram code {
+  font-family: var(--__sl-font-mono);
+  font-size: 0.92em;
+  background: none;
+  padding: 0;
+  border: 0;
+}
+
+.wf-diagram figcaption {
+  margin-top: 1rem;
+  font-size: var(--sl-text-xs);
+  color: var(--wf-diagram-muted);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.wf-node {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.6rem;
+  border: 1.5px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-card);
+}
+
+.wf-node--accent {
+  border-color: var(--wf-diagram-accent);
+}
+
+.wf-node--secondary {
+  border-color: var(--wf-diagram-secondary);
+}
+
+.wf-node__kicker {
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--wf-diagram-accent);
+}
+
+.wf-node--secondary .wf-node__kicker {
+  color: var(--wf-diagram-secondary);
+}
+
+.wf-diagram .wf-node__title {
+  font-size: var(--sl-text-base);
+  font-weight: 700;
+}
+
+.wf-diagram code.wf-node__title {
+  font-size: var(--sl-text-sm);
+}
+
+@media (min-width: 18rem) {
+  .wf-diagram code.wf-node__title {
+    white-space: nowrap;
+  }
+}
+
+.wf-node__subtitle {
+  font-weight: 600;
+}
+
+.wf-node__meta {
+  font-size: var(--sl-text-xs);
+  color: var(--wf-diagram-muted);
+}
+
+.wf-node hr {
+  width: 100%;
+  margin: 0.35rem 0;
+  border: 0;
+  border-top: 1px solid var(--wf-diagram-border);
+}
+
+/* Pipeline: inputs -> model -> targets, stacked when the column is narrow. */
+.wf-pipeline__grid {
+  display: grid;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.wf-pipeline__inputs {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.wf-pipeline__model {
+  text-align: center;
+  align-items: center;
+}
+
+.wf-pipeline__arrow {
+  justify-self: center;
+  width: 2px;
+  height: 1.5rem;
+  background: var(--wf-diagram-muted);
+  position: relative;
+}
+
+.wf-pipeline__arrow::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -2px;
+  translate: -50% 0;
+  border: 6px solid transparent;
+  border-top: 8px solid var(--wf-diagram-muted);
+  border-bottom: 0;
+}
+
+.wf-pipeline__tier {
+  margin-top: 0.4rem;
+  font-size: var(--sl-text-xs);
+  font-weight: 700;
+  color: var(--wf-diagram-muted);
+}
+
+.wf-pipeline__targets .wf-node__meta {
+  margin-top: 0.5rem;
+}
+
+.wf-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wf-chip {
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.4rem;
+  border: 1px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-bg);
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+}
+
+.wf-chip--accent {
+  border-color: var(--wf-diagram-accent);
+}
+
+.wf-chip--secondary {
+  border-color: var(--wf-diagram-secondary);
+}
+
+@container (min-width: 40rem) {
+  .wf-pipeline__grid {
+    grid-template-columns: minmax(0, 1fr) 1.5rem minmax(0, 1fr) 1.5rem minmax(0, 1.25fr);
+  }
+
+  .wf-pipeline__arrow {
+    width: 100%;
+    height: 2px;
+  }
+
+  .wf-pipeline__arrow::after {
+    left: auto;
+    right: -2px;
+    bottom: 50%;
+    translate: 0 50%;
+    border: 6px solid transparent;
+    border-left: 8px solid var(--wf-diagram-muted);
+    border-right: 0;
+  }
+}
+
+/* Value buffers: one row of byte cells per example, sized by byte count. */
+.wf-buffers__row + .wf-buffers__row {
+  margin-top: 1.1rem;
+}
+
+.wf-buffers__title {
+  margin: 0 0 0.4rem;
+  font-weight: 600;
+}
+
+.wf-buffers__title span {
+  color: var(--wf-diagram-muted);
+  font-weight: 400;
+}
+
+.wf-buffers__cells {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.wf-buffers__cell {
+  flex-basis: 0;
+  min-width: max-content;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.4rem;
+  border: 1.5px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-card);
+}
+
+.wf-buffers__cell--accent {
+  border-color: var(--wf-diagram-accent);
+}
+
+.wf-buffers__cell--secondary {
+  border-color: var(--wf-diagram-secondary);
+}
+
+.wf-buffers__label {
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  font-weight: 700;
+  color: var(--wf-diagram-muted);
+}
+
+.wf-buffers__cell--accent .wf-buffers__label {
+  color: var(--wf-diagram-accent);
+}
+
+.wf-buffers__cell--secondary .wf-buffers__label {
+  color: var(--wf-diagram-secondary);
+}
+
+.wf-buffers__text {
+  font-size: var(--sl-text-xs);
+}
+
+.wf-buffers__note {
+  margin: 0.4rem 0 0;
+  font-size: var(--sl-text-xs);
+  color: var(--wf-diagram-muted);
+}
+
+/* Sequence diagram: three lanes with dashed lifelines under their headers,
+ * and each message an arrow between two lifelines. */
+.wf-seq__grid {
+  --lanes: 3;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: repeat(var(--lanes), minmax(0, 1fr));
+  row-gap: 1.1rem;
+  padding-bottom: 0.5rem;
+}
+
+.wf-seq__lane {
+  position: relative;
+  z-index: 1;
+  margin: 0 0.35rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: 0.5rem;
+  border: 1.5px solid var(--wf-diagram-border);
+  background: var(--wf-diagram-card);
+  font-weight: 700;
+  text-align: center;
+}
+
+/* The lifeline hangs from the header; the grid clips it at the bottom. */
+.wf-seq__lane::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  height: 100vh;
+  border-left: 1.5px dashed var(--wf-diagram-muted);
+  opacity: 0.45;
+}
+
+.wf-seq__lane:first-child {
+  border-color: var(--wf-diagram-accent);
+}
+
+.wf-seq__lane:nth-child(3) {
+  border-color: var(--wf-diagram-secondary);
+}
+
+.wf-seq__msg {
+  --tone: var(--wf-diagram-text);
+  position: relative;
+  z-index: 2;
+  /* From one lane's center to another's: half a lane in from each end. */
+  margin-inline: calc(100% / (2 * var(--span)));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.wf-seq__msg--accent {
+  --tone: var(--wf-diagram-accent);
+}
+
+.wf-seq__msg--secondary {
+  --tone: var(--wf-diagram-secondary);
+}
+
+.wf-seq__msg--muted {
+  --tone: var(--wf-diagram-muted);
+}
+
+.wf-seq__label,
+.wf-seq__detail {
+  /* A label may run past its arrow's ends, up to the lanes the arrow spans. */
+  width: max-content;
+  max-width: calc(100% + 100% / (var(--span) - 1));
+}
+
+.wf-seq__label {
+  padding-inline: 0.5rem;
+  font-family: var(--__sl-font-mono);
+  font-size: var(--sl-text-xs);
+  font-weight: 600;
+  background: var(--wf-diagram-bg);
+}
+
+.wf-seq__detail {
+  padding-inline: 0.5rem;
+  font-size: var(--sl-text-xs);
+  color: var(--wf-diagram-muted);
+  background: var(--wf-diagram-bg);
+  text-wrap: balance;
+}
+
+.wf-seq__line {
+  position: relative;
+  align-self: stretch;
+  height: 0;
+  border-top: 2px solid var(--tone);
+}
+
+.wf-seq__msg--dashed .wf-seq__line {
+  border-top-style: dashed;
+}
+
+.wf-seq__line::after {
+  content: '';
+  position: absolute;
+  top: -7px;
+  right: -1px;
+  border: 6px solid transparent;
+  border-left: 9px solid var(--tone);
+  border-right: 0;
+}
+
+.wf-seq__msg--back .wf-seq__line::after {
+  right: auto;
+  left: -1px;
+  border-left: 0;
+  border-right: 9px solid var(--tone);
+}
+
+/* Landing page enhancements. */
+.hero {
+  padding-block: clamp(2rem, 5vw, 3.75rem);
+}
+
+.wf-tier__title {
+  margin: 1.5rem 0 0.75rem;
+  font-size: var(--sl-text-lg);
+  color: var(--sl-color-white);
+}
+
+.wf-tier__note {
+  margin-inline-start: 0.5rem;
+  font-size: var(--sl-text-sm);
+  font-weight: 400;
+  color: var(--sl-color-gray-3);
+}
+
+@media (max-width: 30rem) {
+  .wf-tier__note {
+    display: block;
+    margin-inline-start: 0;
+    line-height: 1.5;
+  }
+}
+
+.wf-target-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+
+/* Two short cards per row on a phone, rather than one long column. */
+@media (max-width: 30rem) {
+  .wf-target-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+}
+
+.wf-target-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.85rem 1rem;
+  border-radius: 0.65rem;
+  border: 1px solid var(--sl-color-gray-5);
+  background: var(--sl-color-gray-6);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+
+.wf-target-card:hover,
+.wf-target-card:focus-visible {
+  border-color: var(--sl-color-accent);
+  transform: translateY(-1px);
+}
+
+.wf-target-card__name {
+  font-weight: 700;
+  color: var(--sl-color-white);
+}
+
+.wf-target-card__meta {
+  font-size: 0.8rem;
+  color: var(--sl-color-gray-3);
+}
+
+/* These controls do nothing without JavaScript. */
+@media (scripting: none) {
+  site-search,
+  starlight-theme-select,
+  .wf-version-switcher {
+    display: none !important;
+  }
+}
+
+/* Paper doesn't scroll: fit wide tables to the page and keep diagrams whole. */
+@page wf-landscape {
+  size: landscape;
+}
+
+/* Browser text set to twice its usual size leaves a phone about this wide: let
+ * the diagrams wrap and stack the cards where they'd run off the page. */
+@media (max-width: 17.99rem) {
+  .wf-node,
+  .wf-pipeline__inputs {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .wf-buffers__cell {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .wf-target-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Pages without a sidebar (the home page and the playground) have no menu on a
+ * phone, and Starlight puts the header's links and theme picker in that menu.
+ * Keep what fits in the header itself. */
+@media screen and (max-width: 49.99rem) {
+  :root:not([data-has-sidebar]) .header > .right-group {
+    display: flex;
+  }
+
+  :root:not([data-has-sidebar]) .header > :has(site-search) {
+    margin-inline-start: auto;
+  }
+
+  :root:not([data-has-sidebar]) .right-group :is(.wf-nav-pill, .wf-version-switcher),
+  :root:not([data-has-sidebar]) .right-group .social-icons::after {
+    display: none;
+  }
+}
+
+/* The theme picker would cut off the site's name on the narrowest phones. */
+@media (max-width: 23.49rem) {
+  :root:not([data-has-sidebar]) .right-group > starlight-theme-select {
+    display: none;
+  }
+}
+
+/* Forced colors drop the background that draws an arrow's line, and paint the
+ * transparent borders that shape its head. */
+@media (forced-colors: active) {
+  .wf-pipeline__arrow,
+  .wf-seq__line {
+    --wf-diagram-muted: CanvasText;
+    --tone: CanvasText;
+    forced-color-adjust: none;
+  }
+}
+
+@media print {
+  /* Paper is white, so print the light version of an image from either theme. */
+  .light\:sl-hidden {
+    display: none !important;
+  }
+
+  .dark\:sl-hidden {
+    display: revert !important;
+  }
+
+  /* The dark theme would otherwise print black page margins. */
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    background: #fff;
+  }
+
+  :root {
+    --sl-color-accent-low: #fef3c7;
+    --sl-color-accent: #b45309;
+    --sl-color-accent-high: #78350f;
+  }
+
+  .sl-markdown-content .wf-table {
+    overflow: visible;
+  }
+
+  /* Starlight breaks words anywhere in a printed table; keep short names whole. */
+  .sl-markdown-content .wf-table :is(th, td):first-child,
+  .sl-markdown-content .wf-table :is(th, td):first-child * {
+    overflow-wrap: break-word;
+  }
+
+  .sl-markdown-content .wf-table--wide > table {
+    font-size: 0.7rem;
+  }
+
+  .sl-markdown-content .wf-table--wide :is(th, td) {
+    padding: 0.35rem 0.4rem;
+    white-space: normal;
+  }
+
+  .sl-markdown-content .wf-table--wide :is(th, td):first-child {
+    position: static;
+    min-width: 0;
+  }
+
+  /* The heading above goes along, so it doesn't sit alone on a page. */
+  .sl-markdown-content .wf-table--matrix,
+  .sl-markdown-content .sl-heading-wrapper:has(+ .wf-table--matrix) {
+    page: wf-landscape;
+  }
+
+  .sl-markdown-content .wf-table--matrix > table {
+    font-size: 0.6rem;
+  }
+
+  .sl-markdown-content .wf-table--matrix :is(th, td),
+  .sl-markdown-content .wf-table--matrix :is(th, td) * {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .sl-markdown-content tr,
+  .wf-diagram,
+  .wf-target-card {
+    break-inside: avoid;
+  }
+
+  /* Don't strand a heading at the bottom of a page. */
+  .sl-markdown-content :is(.sl-heading-wrapper, h2, h3, h4) {
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
+  .wf-pipeline__arrow {
+    print-color-adjust: exact;
+  }
+
+  /* Print code in the light theme's colors (`--1`) even from the dark theme. */
+  .expressive-code .frame pre {
+    background: #fff;
+    border-color: var(--sl-color-gray-5);
+  }
+
+  .expressive-code .frame {
+    --ec-frm-edTabBarBg: #f6f8fa;
+    --ec-frm-edTabBarBrdCol: #d0d7de;
+    --ec-frm-edTabBarBrdBtmCol: #d0d7de;
+    --ec-frm-edActTabBg: #fff;
+    --ec-frm-edActTabFg: #1f2328;
+    --ec-frm-trmTtbBg: #fff;
+    --ec-frm-trmTtbFg: #1f2328;
+    --ec-frm-trmTtbBrdBtmCol: #d0d7de;
+    --ec-brdCol: #d0d7de;
+    box-shadow: none;
+  }
+
+  .expressive-code .ec-line .code {
+    color: #1f2328;
+  }
+
+  .expressive-code .ec-line :is(span, a)[style^='--'] {
+    color: var(--1);
+  }
+}

@@ -8,11 +8,11 @@
   ],
   "properties": {
     "version": {
-      "description": "The IR schema version this document targets (`0.13.0`).",
+      "description": "The IDL schema version, which must be `0.13.0`.",
       "type": "string"
     },
     "doc": {
-      "description": "Documentation for the library as a whole, propagated to each package's top-level doc comment.",
+      "description": "Documentation for the library as a whole, which the Kotlin, Node.js, WebAssembly, and Dart output carries.",
       "type": [
         "string",
         "null"
@@ -261,7 +261,7 @@
           "format": "int32"
         },
         "message": {
-          "description": "The default human-readable message.",
+          "description": "The default message, which may name the code's fields in braces, as in `no note with id {id}`.",
           "type": "string"
         },
         "doc": {
@@ -282,7 +282,7 @@
       "additionalProperties": false
     },
     "InterfaceDef": {
-      "description": "An interface: an opaque, reference-counted object type with constructors, instance methods, and static functions.\n\nAn interface value lives behind the FFI boundary and crosses it as a pointer that carries one strong reference; consumers see a class whose methods call into the producer. An interface value may appear anywhere a type can: as a parameter, a return, an iterator element, a record field, a list element, or a map value.",
+      "description": "An interface: an opaque, reference-counted object type with constructors, instance methods, and static functions.\n\nAn interface value lives behind the FFI boundary and crosses it as a pointer that carries one strong reference; consumers see a class whose methods call into the producer. An interface value may appear in every position except a map key and an error's payload.",
       "type": "object",
       "required": [
         "name"
@@ -431,7 +431,7 @@
       "type": "string"
     },
     "CallbackDef": {
-      "description": "A callback interface: a set of methods the **consumer** implements and the **producer** calls.\n\nA consumer passes an implementation wherever the type appears as a parameter (bare, or optional as `Listener?`); the producer may keep it and call its methods from any thread. Methods are synchronous, may return any value type, and may declare `throws`.",
+      "description": "A callback interface: a set of methods the **consumer** implements and the **producer** calls.\n\nA consumer passes an implementation wherever the type appears as a parameter (bare, or optional as `Listener?`); the producer may keep it and call its methods from any thread. Methods are synchronous, may return any type but an iterator or a callback interface, and may declare `throws`.",
       "type": "object",
       "required": [
         "methods",

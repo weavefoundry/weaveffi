@@ -2,14 +2,14 @@
 //! vtable contract.
 //!
 //! A callback-interface argument is one [`CallbackArg`] (`{prefix}_{Cb}` in
-//! C): a `void* ctx` the consumer owns and a pointer to its vtable. Every
-//! vtable starts with the same header ([`VtableHeader`]: its `size`, its
-//! `flags`, and the `free(ctx)` release hook), followed by one function
-//! pointer per method, in declaration order. The
-//! `#[weaveffi::callback_interface]` expansion wraps the argument in a
-//! [`ForeignCallback`], implements the producer's trait on it, and hands
-//! the producer an `Arc<dyn Trait>`. When the last `Arc` drops,
-//! [`ForeignCallback`] calls `free(ctx)` exactly once.
+//! C): a `void* ctx` that stays valid until the producer calls the vtable's
+//! `free` on it, and a pointer to that vtable. Every vtable starts with the
+//! same header ([`VtableHeader`]: its `size`, its `flags`, and the
+//! `free(ctx)` release hook), followed by one function pointer per method,
+//! in declaration order. The `#[weaveffi::callback_interface]` expansion
+//! wraps the argument in a [`ForeignCallback`], implements the producer's
+//! trait on it, and hands the producer an `Arc<dyn Trait>`. When the last
+//! `Arc` drops, [`ForeignCallback`] calls `free(ctx)` exactly once.
 //!
 //! **Vtables are open.** A consumer generated from an older contract passes
 //! a shorter vtable (its `size` says how long), and a newer one may pass
@@ -25,7 +25,8 @@
 //! fails with [`FOREIGN_ERROR_CODE`] and [`OFF_THREAD_MESSAGE`] without
 //! calling the consumer.
 //!
-//! A callback method returns `Result<T, E>` with `E: From<ForeignError>`.
+//! A callback method returns `Result<T, E>`, where `E` is an error domain that
+//! implements `From<ForeignError>`, or an untyped error that does.
 //! A failure the consumer reports becomes the `Err`: a code of `E`'s own
 //! domain (with a payload that decodes) arrives typed, and every other
 //! failure is a [`ForeignError`] converted with `From`.
@@ -268,10 +269,45 @@ impl<V: Vtable> Drop for ForeignCallback<V> {
 ///
 /// A callback method's error type converts from it (`E:
 /// From<ForeignError>`), and it's a valid error type itself (`throws any`).
-/// `code` is [`FOREIGN_ERROR_CODE`] for a consumer failure, and
-/// [`MARSHAL_ERROR_CODE`] for a return the producer couldn't accept. A
-/// declared code of the method's own domain never arrives as a
-/// `ForeignError`; it's decoded into the typed error instead.
+/// `code` is `-4` for a consumer failure, a method the binding doesn't
+/// implement, or a call off its thread, and `-3` for a return the producer
+/// couldn't accept. A declared code of the method's own domain never arrives
+/// as a `ForeignError`; it's decoded into the typed error instead.
+///
+/// When an exported function returns a `ForeignError`, its caller gets the
+/// message with code `-1`, as with any untyped error.
+///
+/// # Examples
+///
+/// Give a domain a code for the failures that it doesn't declare:
+///
+/// ```
+/// use weaveffi::ForeignError;
+///
+/// #[weaveffi::error]
+/// #[derive(Debug)]
+/// #[repr(i32)]
+/// pub enum SaveError {
+///     /// the disk is full
+///     DiskFull = 1,
+///     #[weaveffi(message = "the store failed: {reason}")]
+///     StoreFailed { reason: String } = 2,
+/// }
+///
+/// impl From<ForeignError> for SaveError {
+///     fn from(e: ForeignError) -> Self {
+///         Self::StoreFailed { reason: e.message }
+///     }
+/// }
+///
+/// #[weaveffi::callback_interface]
+/// pub trait Store: Send + Sync {
+///     /// Save `text`.
+///     fn save(&self, text: &str) -> Result<(), SaveError>;
+/// }
+/// # weaveffi::export_runtime!();
+/// # fn main() {}
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ForeignError {
     /// The failure's code.

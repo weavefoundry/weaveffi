@@ -61,7 +61,7 @@ pub enum KotlinFlavor {
     Android,
     /// A plain Kotlin/JVM library whose producer library is a classpath
     /// resource of a packaged build, or loads from the system's library
-    /// path or `{LIBRARY}_LIBRARY`.
+    /// path or `{PREFIX}_LIBRARY`.
     Jvm,
 }
 

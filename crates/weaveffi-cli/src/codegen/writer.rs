@@ -1,11 +1,5 @@
 //! A small, deterministic code-emission toolkit shared by every generator.
 //!
-//! Before this module existed, all eleven generators built their output by hand
-//! with thousands of `out.push_str(&format!(...))` calls, threading the current
-//! indentation through every call site as literal spaces. That made the *shape*
-//! of the emitted code invisible in the Rust source and turned indentation and
-//! block nesting into a manual, bug-prone bookkeeping chore.
-//!
 //! [`CodeWriter`] owns the indentation and block scoping so a backend writes
 //! intent (`line`, `block`, `scope`) instead of whitespace. It is intentionally
 //! tiny and unopinionated: it does not reflow or pretty-print, so a backend
@@ -109,10 +103,8 @@ impl CodeWriter {
 
     /// Write one line at the current indentation, followed by a newline.
     ///
-    /// An empty (or whitespace-only-after-trim is *not* applied here; only a
-    /// truly empty string) argument emits a bare newline with no trailing
-    /// whitespace, so callers can use `line("")` interchangeably with
-    /// [`blank`](Self::blank).
+    /// An empty string emits a bare newline with no trailing whitespace, the
+    /// same as [`blank`](Self::blank). A string of spaces is written as it is.
     pub fn line(&mut self, s: impl AsRef<str>) -> &mut Self {
         let s = s.ref_str();
         if s.is_empty() {
@@ -145,8 +137,8 @@ impl CodeWriter {
     /// indentation. A trailing newline on the fragment is honored; blank lines
     /// stay blank (no trailing whitespace).
     ///
-    /// This is the migration workhorse: a backend can keep a large literal
-    /// snippet as a raw string and let the writer place it at the right depth.
+    /// A backend can keep a large literal snippet as a raw string and let the
+    /// writer place it at the right depth.
     pub fn block_raw(&mut self, s: impl AsRef<str>) -> &mut Self {
         let s = s.ref_str();
         if s.is_empty() {

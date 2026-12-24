@@ -1,0 +1,44 @@
+---
+// Starlight's banner, plus a notice on the `/dev/` and `/v{major}.{minor}/`
+// builds that points readers to the latest release at the site root.
+import Default from '@astrojs/starlight/components/Banner.astro';
+
+const kind = process.env.DOCS_VERSION_KIND ?? 'latest';
+const label = process.env.DOCS_VERSION_LABEL ?? '';
+const notice =
+  kind === 'dev'
+    ? "You're reading the unreleased documentation for <code>main</code>."
+    : kind === 'archived'
+      ? `You're reading the documentation for <strong>${label}</strong>.`
+      : null;
+const { banner } = Astro.locals.starlightRoute.entry.data;
+---
+
+{
+  notice && !banner ? (
+    <div class="wf-version-banner" data-pagefind-ignore>
+      <Fragment set:html={notice} /> <a href="/" data-root-link>Go to the latest release</a>.
+    </div>
+  ) : (
+    <Default />
+  )
+}
+
+<style>
+  /* Matches the look of Starlight's own banner, whose styles are scoped to it. */
+  .wf-version-banner {
+    padding: var(--sl-nav-pad-y) var(--sl-nav-pad-x);
+    background-color: var(--sl-color-banner-bg, var(--sl-color-bg-accent));
+    color: var(--sl-color-banner-text, var(--sl-color-text-invert));
+    line-height: var(--sl-line-height-headings);
+    text-align: center;
+    text-wrap: balance;
+    box-shadow: var(--sl-shadow-sm);
+  }
+
+  .wf-version-banner a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+  }
+</style>
