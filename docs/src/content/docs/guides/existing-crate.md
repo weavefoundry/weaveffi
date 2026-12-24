@@ -94,9 +94,9 @@ like this:
   interface](/guides/producer-macro/#callback-interfaces) with the same methods, each
   returning a `Result`, and implement the original trait for a struct that holds one, such
   as `struct AppSnap(Arc<dyn SnapCallback>)`. Decide there what happens if the callback
-  fails. If the original calls it while your `Mutex` is locked, a callback that uses the
-  same object [deadlocks](/guides/producer-macro/#locks-and-callbacks), so say so in its
-  documentation.
+  fails. If the original calls the callback while your `Mutex` is locked, a callback that
+  uses the same object [deadlocks](/guides/producer-macro/#locks-and-callbacks). Say so
+  in the callback interface's documentation.
 
 In the conversions, name every field and variant instead of writing `..` or `_`, so that
 the compiler tells you when the original changes. (An enum marked `#[non_exhaustive]`
@@ -133,10 +133,10 @@ Tagging a crate affects the Rust programs that depend on it:
 - **API.** Some of it has to change before it can cross. For example, an exported method
   can't take `&mut self`, and an error code can't hold a `std::io::Error`.
 - **Linking.** If a program ends up with two versions of the crate, both define the same
-  C symbols, and the program may not link ([issue
+  C symbols, and the program might not link ([issue
   196](https://github.com/weavefoundry/weaveffi/issues/196)).
 
-To spare them the dependencies, make `weaveffi` an optional one that a feature turns on:
+To avoid the extra dependencies, make `weaveffi` an optional one that a feature turns on:
 
 ```toml
 [dependencies]

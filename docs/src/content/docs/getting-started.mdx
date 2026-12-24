@@ -12,10 +12,10 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 You don't need Rust or the CLI. See [Using a Package](/guides/using-a-package/).
 :::
 
-This quick start builds a small Rust library (the *producer*), generates bindings
-for it, and calls it from C and from Python. A second, shorter path at the end
-starts from an IDL (an interface definition in YAML or JSON) instead and
-implements the generated header in C. The code on this page is the
+This quick start builds a small Rust library (the *producer*), generates bindings for it,
+and calls it from C and from Python (the *consumers*). A second, shorter path at the end
+starts from an IDL (an interface definition in YAML or JSON) instead and implements the
+generated header in C. The code on this page is the
 [`examples/getting-started`](https://github.com/weavefoundry/weaveffi/tree/main/examples/getting-started)
 crate and the
 [`examples/idl/greeter`](https://github.com/weavefoundry/weaveffi/tree/main/examples/idl/greeter)
@@ -108,8 +108,8 @@ item, the `export_runtime!` call):
 weaveffi init
 ```
 
-The file it writes generates the C header and the Python package; edit
-`targets` to pick the languages you ship (without it, every target is
+With this file, `weaveffi generate` writes the C header and the Python package. Edit
+`targets` to pick the languages you ship (without `targets`, every target is
 generated):
 
 ```toml
@@ -137,7 +137,7 @@ features, and how to print the API as an IDL.
 
 The header is the contract every other binding is built on. Each value crosses
 as one C value. A string is a `mathlib_run`, a pointer and a byte length with
-no NUL terminator, and you release a run the library returns with
+no NUL terminator. When the library returns a run, release it with
 `mathlib_run_free`. Every call overwrites a `mathlib_error` that you provide.
 Save this as `main.c` in the crate root:
 
@@ -172,8 +172,8 @@ Hello, C!
 The check at the top of `main` comes before the first call.
 `mathlib_abi_version()` must equal the header's `MATHLIB_ABI_VERSION`, and
 `mathlib_contract_check()` returns the name of the first declaration the library
-has changed since the header was generated, or `NULL`. Every other generated
-binding makes this check for you.
+has changed since the header was generated, or `NULL` if nothing changed. Every other
+generated binding makes this check for you.
 [Errors and Memory](/guides/errors-and-memory/) states every ownership rule the
 generated bindings follow for you.
 
@@ -264,7 +264,7 @@ has the full schema):
 {{#include ../../examples/idl/greeter/greeter.yml}}
 ```
 
-For an IDL the identity comes from `[package]` in `weaveffi.toml`, so the
+For an IDL, the names come from `[package]` in `weaveffi.toml`, so the
 prefix and the library are both `greeter`:
 
 ```toml

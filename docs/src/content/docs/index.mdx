@@ -299,7 +299,7 @@ try {
 
 <PipelineDiagram />
 
-**One definition, two front doors.** A Rust producer tags ordinary items
+**One definition, two ways to write it.** A Rust producer tags ordinary items
 (`#[weaveffi::export]` on a function or an `impl` block, `#[weaveffi::record]`
 on a struct, and so on). Each attribute emits the item's `extern "C"` functions
 and embeds a description of the item in the compiled library. The CLI reads
@@ -335,7 +335,7 @@ call a library from any language that speaks C.
 
 <CardGrid>
   <Card title="Real reference-counted objects" icon="puzzle">
-    Interfaces become native classes over reference-counted objects (`Arc<T>` in Rust), with deterministic disposal (`close()`, `Dispose()`, `deinit`, RAII) and a backstop in languages that have a garbage collector. Objects work inside records, optionals, lists, maps, iterators, and async results.
+    Interfaces become native classes over reference-counted objects (`Arc<T>` in Rust), with deterministic disposal (`close()`, `Dispose()`, `deinit`, RAII) and automatic cleanup in languages that have a garbage collector. Objects work inside records, optionals, lists, maps, iterators, and async results.
   </Card>
   <Card title="Open, typed error domains" icon="warning">
     Error domains become native exception hierarchies, Swift `Error` enums, or Go error types, with structured payload fields. Domains are open: adding an error code never breaks a deployed binding, which reports an unknown code as the domain's base error.
@@ -347,7 +347,7 @@ call a library from any language that speaks C.
     Declare a callback interface once and consumers implement it as a protocol, interface, or abstract class. Your library can retain the implementation and call it from any thread (with [limits in some languages](/guides/errors-and-memory/#thread-safety)), with typed returns and typed errors flowing back to the producer.
   </Card>
   <Card title="Bindings that refuse to drift" icon="approve-check-circle">
-    Every declaration exports a contract hash that the bindings check, along with the ABI revision, before the first call (in C, you call the check yourself). Stale bindings fail loudly, naming the declaration that changed, instead of misreading memory. A library that only added declarations, error codes, or callback methods keeps loading.
+    Every declaration exports a contract hash that the bindings check, along with the ABI revision, before the first call (in C, you call the check yourself). Stale bindings report an error naming the declaration that changed, instead of misreading memory. A library that only added declarations, error codes, or callback methods keeps loading.
   </Card>
   <Card title="Standalone publishable packages" icon="open-book">
     Each package carries its own helpers (the value-buffer codec, error types, object wrappers, and loader), and no target needs compiled glue, so consumers never install WeaveFFI. `weaveffi package` bundles your prebuilt libraries into wheels, npm tarballs, gems, an XCFramework, a NuGet package, and more.

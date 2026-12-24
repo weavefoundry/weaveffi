@@ -21,7 +21,8 @@ What you get, in every language:
 
 - **Real objects.** Interfaces become classes backed by a reference-counted
   native object, released deterministically (`close()`, `Dispose()`,
-  `deinit`, RAII), with a backstop in languages that have a garbage collector.
+  `deinit`, RAII), with automatic cleanup in languages that
+  have a garbage collector.
   Except in C and C++, an object is safe to close while another thread is
   mid-call.
 - **Typed errors.** An error domain becomes an exception hierarchy, a Swift

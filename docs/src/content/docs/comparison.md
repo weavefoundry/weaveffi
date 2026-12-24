@@ -184,7 +184,7 @@ WeaveFFI is the right pick when you want:
    swift-bridge, napi-rs, and wasm-bindgen assume Rust; autocxx assumes C++.
 3. **Objects that behave the same everywhere.** Interfaces are reference
    counted, with deterministic release (`close()`, `Dispose()`, `deinit`, RAII)
-   and a garbage-collector backstop on every managed target. On all eleven
+   and automatic cleanup on every garbage-collected target. On all eleven
    targets, an object can go inside a record, a list, a map, an optional, an
    iterator, or an async result.
 4. **Callback interfaces without hand-written trampolines.** Declare the

@@ -40,9 +40,9 @@ values are always copied; for the rest:
 | Callback method's argument | borrowed for the call | one strong reference moves to the consumer | never |
 | Callback method's return | allocated by the consumer with `{p}_alloc`; moves to the producer | one strong reference (a fresh `_clone`) moves to the producer | never |
 
-*Borrowed* means the callee may read the value only until the call returns
-and copies anything it keeps. Everything a producer hands back belongs to the
-receiver, who releases it exactly once.
+*Borrowed* means that the callee may read the value only until the call returns, and must
+copy anything it keeps. To *adopt* a value is to take ownership of it. Everything a
+producer returns belongs to the receiver, who must release it exactly once.
 
 ## Runs
 
@@ -170,8 +170,8 @@ parameter is only borrowed, so the producer takes its own reference if it keeps
 the object. A token inside a value buffer carries one strong reference, in either
 direction, and the reader adopts it. Two consequences follow:
 
-- A consumer that encodes an object into a buffer must call `_clone` and write
-  the new pointer, never the one its wrapper holds.
+- A consumer that encodes an object into a buffer must write the pointer
+  that `_clone` returns, because the wrapper still needs its own reference.
 - A buffer that contains objects is decoded exactly once, because each token is
   one reference.
 
@@ -258,7 +258,7 @@ for you:
   abandons the iteration early.
 
 Check `err` after the loop, because `0` can mean either. Check it before the loop
-too: if the launch failed, `iter` is `NULL`, and `_next` would overwrite the
+too: if creating the iterator failed, `iter` is `NULL`, and `_next` would overwrite the
 error. `_next` checks that the item pointer is non-null before it pulls an
 element, so a bad call never loses one.
 
@@ -375,17 +375,16 @@ way:
 - **Domain** (`throws: KvError`). A positive code is a typed domain error:
   an exception subclass, a Swift `Error` case, a Go `error` value, carrying
   the code, the producer's message, and the payload fields as properties.
-  Domains are open: a positive code the binding wasn't generated with
-  (the producer gained a code since) surfaces as the domain's base error
-  type with the code and message preserved, and its payload is discarded
-  undecoded. A negative code surfaces as the package's root error type with
-  that code.
+  Domains are open. If the producer added a code after the binding was
+  generated, the binding reports it as the domain's base error type. It keeps
+  the code and message, and discards the payload without decoding it. A
+  negative code surfaces as the package's root error type with that code.
 - **Untyped** (`throws: any`). Failure is `-1` with a message, and surfaces
   as the package's root error type carrying the message. There's no code to
   match on. Negative runtime codes surface the same way.
 - **Trap** (no `throws`). The function can't report an error, so any
   non-zero code is a bug, and the binding traps on it (see
-  [the trap policy](#the-trap-policy)). It never dresses the code up as a
+  [the trap policy](#the-trap-policy)). It never reports the code as a
   domain error.
 
 Under every strategy, `-5` on an async call surfaces as a cancellation error, the
@@ -405,15 +404,15 @@ consumer-side constructors use.
 ### The trap policy
 
 When a function that declares no errors fails anyway, that's a producer bug: it
-panicked, it couldn't convert an argument, or it let a callback's failure
-through. Every binding traps, which means it reports the failure as a bug, with
+panicked, it couldn't convert an argument, or it passed on a callback's
+failure. Every binding traps, which means it reports the failure as a bug, with
 the runtime code and the producer's message to help you diagnose it:
 
 - In **C**, the caller reads `err.code` itself.
 - **Swift**, which has no unchecked errors, stops with `fatalError`.
 - **Go** panics, except in an async function, which returns the error.
-- **Python, Kotlin, .NET, and Dart** throw a type that catching the library's root
-  error doesn't catch.
+- **Python, Kotlin, .NET, and Dart** throw a separate type, which a handler for the
+  library's root error doesn't catch.
 - **C++ and Ruby** throw a subclass of the root error, so catching the root error
   catches it too.
 - **Node.js and WebAssembly** throw the root error itself, as they do for a
@@ -426,9 +425,9 @@ and the [contract](/reference/abi/#load-time-checks) of every declaration it was
 generated with. A failed check is a **catchable** error, so an application can
 report a stale or mismatched library and carry on:
 
-- **Where loading can fail**, it's the language's load or import error.
-- **In Swift and Go**, where it can't, it's a check function. Call it at
-  startup: without it, the first call into a mismatched library stops a Swift
+- **In most languages**, you get a load or import error.
+- **In Swift and Go**, loading can't report an error, so call the binding's check
+  function at startup. Without it, the first call into a mismatched library stops a Swift
   process and panics in Go.
 - **In C++**, the first call throws `LoadError`. To check at startup, call
   `check_library()`.
@@ -437,8 +436,8 @@ report a stale or mismatched library and carry on:
   Started](/getting-started/#call-it-from-c) shows.
 
 The message names the declaration that's missing or changed ("`Store.get`
-changed since these bindings were generated"). Declarations the library has
-and the bindings don't are fine.
+changed since these bindings were generated"). The library may have declarations
+that the bindings don't know.
 
 C, C++, Swift, and Go link the library, so a *missing* declaration never reaches
 the check. The linker or the system's loader reports an undefined symbol instead.
@@ -463,7 +462,7 @@ the method's strategy:
 
 - A method that throws a domain (`throws: KvError`) may report a positive
   code of that domain, attaching the code's fields encoded as a value buffer
-  with `{p}_error_set_payload`. Any other failure it reports as `-1` with a
+  with `{p}_error_set_payload`. It reports any other failure as `-1` with a
   message.
 - A method that throws `any` reports `-1` with a message.
 - A method that declares no errors reports `-4` with a message (any non-zero
@@ -497,8 +496,8 @@ instead: the call fails with `-2`, and the instance can't be used again (see
 [Traps](/generators/wasm/#traps)).
 
 Catching a panic needs the default `panic = "unwind"`. With `panic = "abort"` in
-the Cargo profile, a panic ends the consumer's process. So does running out of memory in
-Rust code, with either setting, because Rust aborts instead of panicking.
+the Cargo profile, a panic ends the consumer's process. With either setting, running out
+of memory in Rust code also ends it, because Rust aborts instead of panicking.
 
 ## Leak checks
 
@@ -538,8 +537,8 @@ honor the vtable flag.
   callback's reference, or remove the callback.
 - **Freeing borrowed inputs.** Parameters are the caller's; never pass them to
   `{p}_run_free` or `_destroy`.
-- **Encoding an object without `_clone`.** The token hands away a reference
-  your wrapper still needs; the later `_destroy` over-releases.
+- **Encoding an object without `_clone`.** The token takes your wrapper's only
+  reference, and the wrapper's `_destroy` then releases it again.
 - **Decoding an object-carrying buffer twice.** The second decode adopts
   references that no longer exist.
 - **Calling `{p}_error_clear` on an async error.** It leaks the box; use

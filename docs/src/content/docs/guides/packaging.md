@@ -27,11 +27,11 @@ and need no compiler (Go is the exception, because cgo needs one). Send them to
 
 :::note[Is your library in C, C++, or another language?]
 `weaveffi build`, and `package` without `--binaries`, compile only Rust crates. Build each
-platform with your own tools, put each library where [`build` would](#build), such as
+platform with your own tools, put each library where [`build` puts it](#build), such as
 `prebuilt/linux-x64/libkvstore.so`, and run `weaveffi package --binaries prebuilt`. If you
 have no `weaveffi.toml`, name the IDL too, as in
-`weaveffi package kvstore.yml --binaries prebuilt`. From [Package](#package) on, most of
-this page applies to you too.
+`weaveffi package kvstore.yml --binaries prebuilt`. Most of this page, starting at
+[Package](#package), applies to you too.
 :::
 
 :::caution[Start a release from empty directories]
@@ -55,8 +55,8 @@ own `crate-type` doesn't matter.
   call](/guides/errors-and-memory/#panics).
 - **Size.** For a smaller library, set `opt-level = "z"`, `lto = true`,
   `codegen-units = 1`, and `strip = true` in that profile, with two exceptions:
-  - For a Swift package, use `lto = "thin"`, or an app with two such packages [may not
-    link](/faq/#can-two-weaveffi-libraries-live-in-one-process).
+  - For a Swift package, use `lto = "thin"`. Otherwise, an app with two such packages
+    [might not link](/faq/#can-two-weaveffi-libraries-live-in-one-process).
   - On Linux and Android, leave out `strip` if you want to [read crash
     reports](/guides/producer-macro/#logs-and-crash-reports).
 - **Cargo features.** The project's: `-F`/`--features`, `--all-features`,
@@ -154,7 +154,7 @@ time.
 
 A target skips platforms it has no package format for (`python` writes no Android or
 iOS wheels, and NuGet has no `wasm32` runtime), and a target with nothing to ship is
-named in a note. `--strict` doesn't count either as skipped.
+named in a note. `--strict` ignores both cases.
 
 ## Platforms
 
@@ -195,8 +195,8 @@ directory with such a name, without a warning ([issue
 ### 32-bit Android phones
 
 To keep your app off 32-bit phones, set the ABIs you ship in the app's `build.gradle.kts`.
-Otherwise, installing it on one can succeed, because JNA ships its own library for every
-ABI, and the first call then fails to load yours:
+Otherwise, a 32-bit phone can install the app, because JNA includes its own library for
+every ABI. The first call then fails, because your library isn't there:
 
 ```kotlin
 android {
@@ -211,7 +211,7 @@ android {
 To support older distributions, build on an old one. A Linux library needs a glibc at
 least as new as the newest version its symbols ask for, which depends on the machine that
 links it. `package` reads that version from the library and puts it in the wheel's tag
-(`manylinux_2_17` at the oldest), so `pip` refuses a wheel the system is too old for. The
+(`manylinux_2_17` at the oldest), so `pip` on an older system refuses the wheel. The
 other targets find out only when the library fails to load.
 
 A library that contains C++ also needs a new enough libstdc++, which the wheel's
@@ -263,8 +263,8 @@ URL and commit the package to the repository consumers depend on.
   the app, so there's no framework to embed or sign.
 - **macOS apps in other languages.** The packaged `.dylib` is unsigned for Intel, and
   has only the linker's ad hoc signature for Apple silicon. An app with the hardened
-  runtime refuses to load either. Whoever ships the app signs the library with the app's
-  own Developer ID before notarization.
+  runtime refuses to load it in both cases. Whoever ships the app must sign the
+  library with the app's own Developer ID before notarization.
 - **Windows.** The DLL is unsigned. To sign it, run `weaveffi build`, sign the file
   in `target/weaveffi/windows-x64/`, and then run `weaveffi package --binaries
   target/weaveffi`.
@@ -296,7 +296,7 @@ whether existing bindings still load after each change:
 | Add a callback method anywhere but the end, or reorder them | no |
 | Change a function's parameters, return type, or `throws` | no |
 | Make a function async or cancellable | no |
-| Rename the crate (unless you keep its library name) | no |
+| Rename the crate, if its library name changes too | no |
 | Rename or remove anything else | no |
 
 When the library calls an appended callback method on an object from an older
@@ -345,9 +345,9 @@ git diff v1.0.0:bindings/c/kvstore.h bindings/c/kvstore.h |
 ```
 
 Each line it prints means that existing bindings won't load: a declaration changed or is
-gone, or a WeaveFFI upgrade changed the ABI revision. If it prints nothing, they still
-will. It can't see swapped parameters or fields; to find those, compare the output of
-`weaveffi extract` for each release (or the IDL itself, if you write one).
+gone, or a WeaveFFI upgrade changed the ABI revision. If it prints nothing, existing
+bindings still load. It can't see swapped parameters or fields; to find those, compare the
+output of `weaveffi extract` for each release (or the IDL itself, if you write one).
 
 Then set the new version in `[package] version` (a Rust producer can use the crate's
 instead), regenerate, build, and package.
@@ -455,7 +455,7 @@ The Linux runner finds the NDK through `ANDROID_NDK_HOME` (or the SDK
 preinstalled on GitHub's images). If you can't build a platform, drop it from
 both the matrix and the last command's `--platforms`.
 
-GitHub's newest Ubuntu image has a recent glibc, so the libraries it links may
+GitHub's newest Ubuntu image has a recent glibc, so the libraries it links might
 not load on older distributions (see [Linux and glibc](#linux-and-glibc)). To support those,
 build in a container that has an older one:
 

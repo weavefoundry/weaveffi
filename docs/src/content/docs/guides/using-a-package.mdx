@@ -158,12 +158,12 @@ Before you call anything else, await the package's `init()`.
   </TabItem>
 </Tabs>
 
-A package contains the library only for the platforms its author built. If yours
-is missing, ask the author to add it. You might find out this way:
+A package contains the library only for the platforms its author built. If your platform
+is missing, ask the author to add it. The signs are:
 
 - **Python.** pip says that the wheel "is not a supported wheel on this platform". On
-  Linux, it also says that when your distribution's glibc is older than the one the
-  package needs, or when it uses musl instead, as Alpine does.
+  Linux, you also see this if your distribution's glibc is older than the one the
+  package needs, or if the distribution uses musl instead of glibc, as Alpine does.
 - **Go, C, and C++.** The build can't find the library.
 
 ## Learn your language's conventions
@@ -183,30 +183,31 @@ use first:
 | [Dart](/generators/dart/) | `dispose()` | `KeyNotFoundException` | `NativeException` |
 | [C++](/generators/cpp/) | automatic | `KeyNotFoundError` | `Error` |
 
-In [C](/generators/c/), you check an error code after each call and free what
-you're given yourself. [Errors and Memory](/guides/errors-and-memory/) has the
+In [C](/generators/c/), you must check an error code after each call, and free what
+the library gives you. [Errors and Memory](/guides/errors-and-memory/) has the
 rules.
 
 In languages with a garbage collector, an object you forget to release is
 released eventually, but maybe not before your program ends. Release it yourself
 when the timing matters, such as when it holds a file open or saves data as it closes.
 
-**Always release an object that you gave a [callback](#use-callbacks).** The
-library keeps the callback, so if the callback also refers to the object, neither
-is ever released. In Dart, remove the callback before you call `dispose()`, because an
-object that's left holding one [can crash your app](/generators/dart/#callback-crashes).
+**If you passed a [callback](#use-callbacks) to an object, always release that object
+yourself.** The library keeps the callback, so if the callback also refers to the object,
+neither is released automatically. In Dart, remove the callback before you call
+`dispose()`, because an object that still has one [can crash your
+app](/generators/dart/#callback-crashes).
 In Ruby, remove it before you call `close`, or the callback can leak. In Swift and C++,
 which release objects automatically, remove the callback when you're done with it.
 
 ## Catch errors
 
 Most functions that can fail say so in their documentation, and throw an error type of the
-library's own. Catch the specific error you can handle, and let a broader one catch the
-rest: a newer version of the library may add errors that your package doesn't have a class
+library's own. Catch the specific error you can handle, and then catch a more general type
+too: a newer version of the library may add errors that your package doesn't have a class
 for.
 
-**In Swift, check for an error after a `for` loop.** A loop over a sequence that
-fails partway just ends, so check the sequence's `error` property afterward.
+**In Swift, check for an error after a `for` loop.** If the sequence fails partway, the
+loop ends without throwing, so check the sequence's `error` property afterward.
 
 Every error that the library reports has a code. A positive code is one of the
 library's own errors, and a negative one [comes from the
@@ -229,10 +230,10 @@ Send the library's author:
 - the stack trace that's printed when you set the environment variable
   `RUST_BACKTRACE=1` and run your app again.
 
-In three languages, your app can't always carry on:
+In three languages, your app can't always continue:
 
-- **Swift.** If the function isn't marked `throws`, the process stops. So does one
-  that's marked `throws` only because you can cancel it.
+- **Swift.** If the function isn't marked `throws`, the process stops. It also stops if
+  the function is marked `throws` only because you can cancel it.
 - **Go.** If the function doesn't return an `error`, it panics with an `*Error`,
   which ends the program unless you `recover`.
 - **WebAssembly.** The message is `the native library trapped` instead, and every
@@ -256,22 +257,22 @@ them, unless the library's documentation says otherwise. There are a few limits:
 
 **An ordinary call runs on the thread that makes it**, which waits until the call
 returns. A slow call on your main thread freezes the UI, and one in a JavaScript or
-`asyncio` event loop holds up everything else there. If the library has an async
+`asyncio` event loop blocks everything else there. If the library has an async
 version, use that. Otherwise, make the call on another thread: use
 `asyncio.to_thread` in Python, `Dispatchers.IO` in Kotlin, `Task.Run` in .NET, or a
 detached task in Swift. In Dart, Node.js, and WebAssembly, use an
 isolate or a worker, and create the object there.
 
-**An ordinary call can't be interrupted.** A timeout or Ctrl-C can end your wait at most,
-and the thread stays busy until the call returns. To stop one early, run it in a process
-that you can end. (In Python, [some errors break a process
+**An ordinary call can't be interrupted.** A timeout or Ctrl-C can end only your
+wait: the thread stays busy until the call returns. To stop a call early, run it in a
+process that you can end. (In Python, [some errors break a process
 pool](/generators/python/#known-limitations).)
 
 **Results of async calls arrive where you'd expect** in most languages: in your
 event loop, coroutine, or task. In Go and Ruby, an async function blocks the
-goroutine or thread that called it, and in C++, `get()` on the `std::future` you
-receive does. Call it from a thread of your own to keep working in the meantime.
-In C, your completion function runs on any thread, as a callback does.
+goroutine or thread that called it. In C++, `get()` on the `std::future` blocks in the
+same way. To keep working in the meantime, call from another goroutine or thread.
+In C, your completion function can run on any thread, as a callback can.
 
 **Cancelling an async call** stops the library's work only if the library's author
 made that function cancellable. Your language's page shows how to cancel.
@@ -306,17 +307,17 @@ is a synchronous call that's waiting for the same thread, neither ever finishes,
 **Dart differs in two ways.** A method that returns nothing runs later, on your
 event loop, so an exception in it never reaches the library: it's an uncaught
 error, which ends a command-line program. A method that returns a value works only
-when the library calls it on the thread that passed it in, such as during a call
-of yours. From another thread, the library gets an error and your code doesn't
-run. Callbacks in Dart [can also crash your
+when the library calls it on the thread that passed in your object, such as during
+your own call to the library. From another thread, the library gets an error and your
+code doesn't run. Callbacks in Dart [can also crash your
 app](/generators/dart/#callback-crashes).
 
 ## Save records as JSON
 
 A record is plain data, but JSON support depends on the language:
 
-- **Python.** Use `dataclasses.asdict`, and convert `bytes` values yourself. It leaves
-  out which variant an enum with data was, so save that too.
+- **Python.** Use `dataclasses.asdict`, and convert `bytes` values yourself. For an enum
+  with data, the result doesn't name the variant, so save that name too.
 - **Node.js and WebAssembly.** `JSON.stringify` throws on a 64-bit integer, which is a
   `bigint`, and writes bytes as an object, so convert both first.
 - **.NET and Go.** The standard JSON packages write a record and read it back, but not an
@@ -334,8 +335,7 @@ methods you use, and write one implementation that calls the package. In Swift, 
 .NET, and Dart, you can't subclass the package's classes.
 
 Tests can create the package's records and errors directly. In Kotlin, .NET, Dart,
-WebAssembly, and C++, that doesn't need the library. In the other languages, even those tests
-do.
+WebAssembly, and C++, that doesn't need the library. In the other languages, it does.
 
 ## When the library won't load
 
@@ -411,7 +411,7 @@ These messages have the same cause and the same fix:
 ### "build constraints exclude all Go files"
 
 Go is building without cgo, which it does when you build for another platform or
-have no C compiler. Install one, and set `CGO_ENABLED=1`.
+have no C compiler. Install a compiler, and set `CGO_ENABLED=1`.
 
 [Troubleshooting](/guides/troubleshooting/) covers more messages, and is written
 for the library's author.

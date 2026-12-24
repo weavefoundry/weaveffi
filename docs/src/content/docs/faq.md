@@ -214,7 +214,7 @@ on), then publish with each ecosystem's own tools. See [Packaging](/guides/packa
 
 The producer reference-counts it. Each wrapper holds one strong reference and
 releases it through the language's disposal idiom (`close()`, `Dispose()`,
-`deinit`, a destructor), with a backstop in languages that have a garbage
+`deinit`, a destructor), with automatic cleanup in languages that have a garbage
 collector. The object is freed when the last reference anywhere goes. See [Errors and
 Memory](/guides/errors-and-memory/#objects).
 

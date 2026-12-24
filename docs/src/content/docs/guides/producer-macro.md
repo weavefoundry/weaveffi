@@ -8,7 +8,7 @@ export with WeaveFFI's attributes, wherever they are in the crate, and call
 `weaveffi::export_runtime!()` once at the crate root. The attributes write the
 `extern "C"` functions, so your crate contains no `unsafe` glue. They also embed a
 description of the API in the compiled library. `weaveffi generate` builds the crate
-and reads it, so the bindings describe exactly what the library was compiled with.
+and reads that description, so the bindings match the compiled library exactly.
 
 Most examples on this page come from
 [`examples/macro-tour`](https://github.com/weavefoundry/weaveffi/tree/main/examples/macro-tour),
@@ -82,7 +82,7 @@ defined` error on the second one.
 | `#[weaveffi::record]` | a struct with named fields | A record, crossing by value in a [value buffer](/reference/value-buffers/). |
 | `#[weaveffi::enumeration]` | an enum | A C-style enum (unit variants, crossing as an `int32_t`) or a rich enum (variants with named fields, crossing in a value buffer). |
 | `#[weaveffi::error]` | an enum with explicit positive discriminants | An error domain. Generates `Display` and `std::error::Error` unless written `#[weaveffi::error(no_display)]`. |
-| `#[weaveffi::interface]` | a struct | A reference-counted object type, which must be `Send + Sync`. Export its methods with `#[weaveffi::export]` on its `impl` blocks. |
+| `#[weaveffi::interface]` | a struct | A class that your library implements: a reference-counted object type, which must be `Send + Sync`. Export its methods with `#[weaveffi::export]` on its `impl` blocks. |
 | `#[weaveffi::callback_interface]` | a `Send + Sync` trait | A method set the consumer implements, accepted as `Arc<dyn Trait>` or `Option<Arc<dyn Trait>>`. |
 | `#[weaveffi::custom(repr = R, lift = f, lower = g)]` | a type alias or a struct | A type that crosses the ABI as `R`. |
 | `weaveffi::export_runtime!()` | the crate root, once | The runtime symbols and the crate's tag type. |
@@ -168,9 +168,9 @@ an `Arc<T>` record field, and `weaveffi::Iter<Arc<T>>` all work.
 
 ### References
 
-A reference (`&str`, `&[u8]`, `&[f64]`, `&Contact`, `&Book`) is a calling
-convention, not an IDL distinction: the generated function lends the converted
-argument for the call. A `&[T]` of a typed-array element reads the caller's
+A reference (`&str`, `&[u8]`, `&[f64]`, `&Contact`, `&Book`) doesn't change the
+IDL type. The generated function lends your function the converted argument for the
+call. A `&[T]` of a typed-array element reads the caller's
 array in place, except `&[usize]` and `&[isize]`, which are converted into a
 copy.
 
@@ -266,9 +266,9 @@ fields as properties. `Book::add` below returns
   rich enum; the CLI's validator reports it as `ObjectInErrorPayload`.
 - **Messages.** The macro generates `Display` and `std::error::Error`, so the
   enum must implement `Debug`. A variant's message is its
-  `#[weaveffi(message = "...")]` template, which may interpolate the variant's
-  fields by name (`{id}`, or `{id:?}` for `Debug`), else the first line of its
-  doc comment, else the variant name.
+  `#[weaveffi(message = "...")]` template, which may include the variant's
+  fields by name (`{id}`, or `{id:?}` for `Debug`). Without a template, it's the doc
+  comment's first line, or the variant name if there's no comment.
   `BookError::NotFound { id: 99 }.to_string()` is `no contact with id 99`, the
   message every binding's error carries.
 - **Your own `Display`.** To write `Display` yourself (with thiserror, say),
@@ -300,7 +300,7 @@ message, write `weaveffi::Error::msg("...")`.
 ```
 
 A record or rich enum crosses as a value buffer. A C-style enum crosses as its
-`int32_t` discriminant, and one that isn't declared fails the call with `-3`.
+`int32_t` discriminant. If the enum doesn't declare that number, the call fails with `-3`.
 
 - **Discriminants.** A variant's discriminant is its `= value`, an integer
   literal that fits in an `i32`, or one more than the previous variant's
@@ -434,8 +434,8 @@ void macro_tour_Book_destroy(macro_tour_Book* self);
 ## Iterators
 
 Return `weaveffi::Iter<T>` (built with `Iter::new` from anything
-`IntoIterator` whose iterator is `Send + 'static`) when the consumer should
-pull elements lazily instead of receiving a materialized list:
+`IntoIterator` whose iterator is `Send + 'static`) to give the consumer one element
+at a time instead of a complete list:
 
 ```rust
 {{#include ../../../examples/macro-tour/src/lib.rs:iterator}}
@@ -443,8 +443,8 @@ pull elements lazily instead of receiving a materialized list:
 
 It may be wrapped in a `Result`, and `T` may be any value type, including an
 object, an optional scalar, or a typed array (`weaveffi::Iter<Option<i64>>`,
-`weaveffi::Iter<Vec<i32>>`). Iterators are returns of synchronous callables
-only: an `Iter` parameter, a nested `Iter`, and an async function returning
+`weaveffi::Iter<Vec<i32>>`). Only synchronous callables can return an
+iterator: an `Iter` parameter, a nested `Iter`, and an async function returning
 one are rejected. Each binding pulls one element per step of its own
 iteration idiom and releases the iterator exactly once.
 
@@ -485,8 +485,8 @@ The rules:
   `weaveffi::Error`, `Box<dyn std::error::Error>` (with or without `Send + Sync`), or
   `anyhow::Error`. [Callback errors](#callback-errors) says how they differ.
 - **Parameters.** A parameter may be any value type, borrowed (`&str`, `&Contact`) or
-  owned, but not `&mut`. The consumer only borrows what you pass, except an object: that
-  moves one strong reference to the consumer, so write it as `Arc<T>` or
+  owned, but not `&mut`. The consumer only borrows what you pass, except an object.
+  Passing an object moves one strong reference to the consumer, so write it as `Arc<T>` or
   `Option<Arc<T>>`. ([Ownership by
   position](/guides/errors-and-memory/#ownership-by-position) has the whole table.)
 - **The trait.** It isn't generic, has at least one method, and has no associated types or
@@ -575,7 +575,7 @@ under `[features]`:
 Put the features you ship in [`[build] features`](/guides/config/#build) in
 `weaveffi.toml`, so that `generate`, `build`, and `package` all use them.
 
-If the features differ, the bindings may not load the library. After
+If the library and the bindings have different features, loading can fail. After
 `weaveffi generate -F admin`, the bindings have `purge`, and a library built without
 `admin` fails their contract check with "`Book.purge` is missing from the library". The
 reverse is fine: a library may have declarations that the bindings don't.
@@ -634,7 +634,7 @@ weaveffi = { version = "{{version}}", features = ["leak-check"] }
 
 `{p}_debug_live(kind)` then reports each count, which should be zero when the consumer is
 done. [Finding leaks](/guides/troubleshooting/#finding-leaks) lists the kinds and what
-usually causes a count that isn't. Without the feature, the symbol still exists and
+usually causes a non-zero count. Without the feature, the symbol still exists and
 returns `0` for every kind.
 
 ## What the macros reject

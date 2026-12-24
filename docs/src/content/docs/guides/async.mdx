@@ -66,13 +66,13 @@ one of the alternatives below.
 ### Tokio
 
 The `weaveffi` crate's `tokio` feature is on by default, and with it the
-executor is Tokio: the current runtime when the function is called from inside
-one, otherwise a multi-thread runtime the library creates on first use (its
-threads are named `weaveffi-async`). That runtime starts one worker thread per CPU core,
-or as many as the `TOKIO_WORKER_THREADS` environment variable says, and keeps them until
-the process ends. Later calls reuse them.
+executor is Tokio. If the function is called inside a Tokio runtime, that runtime
+runs the future. Otherwise, the library creates a multi-thread runtime on first use (its
+threads are named `weaveffi-async`). This new runtime starts one worker thread per CPU
+core, or as many as the `TOKIO_WORKER_THREADS` environment variable says, and keeps them
+until the process ends. Later calls reuse them.
 
-That runtime enables every Tokio driver the build compiles in, so turn on the
+The new runtime enables every Tokio driver the build compiles in, so turn on the
 Tokio features your futures need (`time`, `net`, and so on) in your own
 dependency on `tokio`, as the macro tour does for `tokio::time::sleep`:
 
@@ -144,8 +144,8 @@ there. With no threads, the runtime polls the future inline before the call
 returns:
 
 - A future that finishes after bounded work is fine.
-- A future that's still pending once nothing can wake it is dropped, and the
-  call completes with `-1` rather than hanging the module. The message is
+- If nothing can wake a pending future, the runtime drops the future, and the call
+  completes with `-1` instead of hanging the module. The message is
   `async function suspended with no executor on wasm32`.
 - A future that awaits a Tokio timer or socket panics, because there's no
   reactor. On `wasm32` a panic [traps](/generators/wasm/#traps), and the module
@@ -158,7 +158,7 @@ starts.
 ## Cancellation
 
 When the consumer cancels a call, the runtime drops the future and completes the
-call with code `-5` and the message `cancelled`, unless it had already completed.
+call with code `-5` and the message `cancelled`, unless that call had already completed.
 
 Producer code doesn't need to check the token: dropping the future cancels
 it at its next suspension point, and RAII guards run as usual. Poll
@@ -207,11 +207,11 @@ Python and Kotlin still raise their cancellation error.
 
 A cancelled call raises a cancellation error: the language's own in Swift, Kotlin,
 Python, .NET, and Go, and one the package defines in C++, Ruby, Dart, Node.js, and
-WebAssembly. Catching the package's root error catches the second kind too.
+WebAssembly. Catching the package's root error also catches its cancellation error.
 
 Go and Ruby block the calling goroutine or thread until the completion fires (the native work
-still runs off-thread), so call them from a goroutine or `Thread` for
-concurrency. The exact types and signatures are on each language page.
+still runs off-thread). For concurrency, call them from a separate goroutine or
+`Thread`. The exact types and signatures are on each language page.
 
 Some of these idioms can also end the wait for a function that *isn't* cancellable. The
 native call always runs to completion, but the caller's wait depends on the language:
@@ -222,8 +222,8 @@ native call always runs to completion, but the caller's wait depends on the lang
 - In the other languages, the function takes no token or signal, so there's
   nothing to cancel.
 
-Don't assume that the work stopped because the wait did: make a function
-cancellable if stopping it matters.
+The work can continue after the wait ends, so make a function cancellable if
+stopping it matters.
 
 ## The C ABI shape
 
@@ -262,14 +262,14 @@ macro_tour_cancel_token_cancel(token);    /* any thread, any time; idempotent */
 macro_tour_cancel_token_destroy(token);   /* drops the consumer's reference */
 ```
 
-The launcher takes its own reference on the token, so the consumer may cancel
-and destroy its reference at any point after the launch, even before the
+The launcher takes its own reference on the token, so the consumer may cancel the
+token or destroy its own reference at any point after the launch, even before the
 call completes. A null token means "never cancelled."
 
 ## The completion contract
 
-The Rust runtime guarantees these for every launch. A producer in another
-language [makes them itself](/guides/c-producer/#async-functions):
+The Rust runtime follows these rules for every launch. A producer in another
+language [must follow them itself](/guides/c-producer/#async-functions):
 
 1. **Exactly once.** The callback fires exactly once, with success or one of the
    [error codes](/guides/errors-and-memory/#error-codes): positive for a domain
