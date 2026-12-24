@@ -1,0 +1,691 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Architecture | WeaveFFI (dev)</title><link rel="canonical" href="https://weaveffi.com/dev/architecture/"/><link rel="sitemap" href="/dev/sitemap-index.xml"/><link rel="apple-touch-icon" href="/dev/apple-touch-icon.png"/><link rel="shortcut icon" href="/dev/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.3.8"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="Architecture"/><meta property="og:type" content="article"/><meta property="og:url" content="https://weaveffi.com/dev/architecture/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Contributor guide to the WeaveFFI workspace crates, compilation pipeline, shared emitters, and how to add a new generator."/><meta property="og:site_name" content="WeaveFFI (dev)"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Contributor guide to the WeaveFFI workspace crates, compilation pipeline, shared emitters, and how to add a new generator."/><meta property="og:image" content="https://weaveffi.com/dev/og-image.png"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image:alt" content="WeaveFFI: one API definition, eleven idiomatic languages."/><meta name="twitter:image" content="https://weaveffi.com/dev/og-image.png"/><meta name="robots" content="noindex, follow"/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/dev/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/dev/_astro/middleware.DkHVIBCg.css"><style>@layer starlight.components.icon{svg[data-astro-cid-hkc32dio]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+</style><script type="module" src="/dev/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/dev/" class="site-title sl-flex" data-astro-cid-6rvad3va><img alt src="/dev/_astro/logo.3PbL8HrC.svg" width="64" height="64" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>WeaveFFI (dev)</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;,&quot;zero_results&quot;:&quot;No results for [SEARCH_TERM]. Try fewer words, and leave out your own names and paths.&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/dev/_astro/Search.astro_astro_type_script_index_0_lang.D5NZx2JZ.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj><a class="wf-nav-pill" href="/dev/playground/" data-astro-cid-o2gh7vpa>Playground</a><div class="wf-version-switcher" data-current-base="/dev/" data-astro-cid-g3bouzgm><select class="wf-version-select" aria-label="Documentation version" data-astro-cid-g3bouzgm><option value="/dev/" selected data-astro-cid-g3bouzgm>dev (main)</option></select></div><script type="module">var e=e=>e.endsWith(`/`)?e:`${e}/`;async function t(){try{let e=await fetch(`/versions.json`,{cache:`no-cache`});if(!e.ok)return;let t=await e.json();return Array.isArray(t.versions)&&t.versions.length>0?t.versions:void 0}catch{return}}async function n(e,t){let n=window.location.pathname,r=n.startsWith(e)?n.slice(e.length):``,i=`${t}${r}`,a=t;if(r)for(let e of[i,i.replace(/\/$/,``)])try{if(!(await fetch(e,{method:`HEAD`})).ok)continue;a=`${e}${window.location.hash}`;break}catch{}window.location.href=a}var r=document.querySelectorAll(`.wf-version-switcher`),i=r.length>0?t():Promise.resolve(void 0);for(let t of r){let r=t.querySelector(`select`);if(!r)continue;let a=t.dataset.currentBase||`/`,o=r.options[0];i.then(t=>{if(!t)return;let n=t.map(({label:t,base:n})=>{let r=new Option(t,e(n));return r.selected=e(n)===a,r});o&&!n.some(e=>e.selected)&&n.unshift(o),r.replaceChildren(...n)}),r.addEventListener(`change`,()=>{r.disabled=!0,n(a,e(r.value))}),window.addEventListener(`pageshow`,()=>{r.disabled=!1,r.value=a})}</script><a href="https://github.com/weavefoundry/weaveffi" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="107o476" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Start Here</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/getting-started/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Getting Started</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/using-a-package/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Using a Package</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/playground/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Playground</span><span class="sl-badge tip small" data-astro-cid-rmhv4bp6="true" data-astro-cid-f4zorn72>Wasm</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Guides</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/guides/producer-macro/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>The Rust Producer Macros</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/existing-crate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Export an Existing Crate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/c-producer/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Writing a Producer in C or C++</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/errors-and-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Errors and Memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/async/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Async and Cancellation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/config/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Project Configuration</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/packaging/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Packaging</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/extract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Library Mode</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/troubleshooting/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Troubleshooting</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Reference</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/reference/cli/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>CLI Reference</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/idl/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>IDL Schema</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/abi/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C ABI Contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/value-buffers/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Value Buffers</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/naming/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Naming</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/completions/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Shell Completions</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Generators</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/generators/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Capability Matrix</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/c/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/cpp/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C++</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/swift/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Swift</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/kotlin/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Kotlin</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/node/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Node.js</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/wasm/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>WebAssembly</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/python/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Python</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/dotnet/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>.NET</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/dart/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Dart</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/go/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Go</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/ruby/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Ruby</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Project</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/architecture/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Architecture</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/samples/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Samples and Examples</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/comparison/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Comparison</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/faq/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>FAQ</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/stability/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Stability and Versioning</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/roadmap/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Roadmap</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>API</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/api/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rust Crates</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/rust-map/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rust API Map</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/doc-style/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Doc Comment Style</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/rust/weaveffi/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rustdoc Reference</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh><a class="wf-nav-pill" href="/dev/playground/" data-astro-cid-o2gh7vpa>Playground</a><div class="wf-version-switcher" data-current-base="/dev/" data-astro-cid-g3bouzgm><select class="wf-version-select" aria-label="Documentation version" data-astro-cid-g3bouzgm><option value="/dev/" selected data-astro-cid-g3bouzgm>dev (main)</option></select></div><a href="https://github.com/weavefoundry/weaveffi" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><aside class="right-sidebar-container print:hidden" data-astro-cid-lrzkfocr><div class="right-sidebar" data-astro-cid-lrzkfocr><div class="lg:sl-hidden" data-astro-cid-qok35upx><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-66cqc7ze="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-66cqc7ze><details id="starlight__mobile-toc" data-astro-cid-66cqc7ze><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-66cqc7ze><span class="toggle sl-flex" data-astro-cid-66cqc7ze>On this page<svg class="caret" data-astro-cid-66cqc7ze="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-66cqc7ze></span></summary><div class="dropdown" data-astro-cid-66cqc7ze><ul class="isMobile" style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#the-pipeline" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>The pipeline</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#crates" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Crates</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-model" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi-model</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-cli" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi-cli</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-macros" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi-macros</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#unsafe-code" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Unsafe code</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#key-invariants" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Key invariants</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#the-model" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>The model</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#targets-and-the-orchestrator" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Targets and the orchestrator</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#the-cli" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>The CLI</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#adding-a-generator" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Adding a generator</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#testing" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Testing</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#fixture-compile-checks" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Fixture compile checks</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#conformance-lanes" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Conformance lanes</span></a></li></ul></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/dev/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-qok35upx><div class="sl-container" data-astro-cid-qok35upx><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#the-pipeline" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>The pipeline</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#crates" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Crates</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-model" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi-model</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-cli" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi-cli</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-macros" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi-macros</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#unsafe-code" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Unsafe code</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#key-invariants" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Key invariants</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#the-model" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>The model</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#targets-and-the-orchestrator" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Targets and the orchestrator</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#the-cli" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>The CLI</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#adding-a-generator" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Adding a generator</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#testing" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Testing</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#fixture-compile-checks" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Fixture compile checks</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#conformance-lanes" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Conformance lanes</span></a></li></ul></li></ul></nav></starlight-toc><script type="module" src="/dev/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="wf-version-banner" data-pagefind-ignore data-astro-cid-uljtwisc>You're reading the unreleased documentation for <code>main</code>. <a href="/" data-root-link data-astro-cid-uljtwisc>Go to the latest release</a>.</div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>Architecture</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div data-pagefind-weight="0.4"><div class="sl-markdown-content">
+<p>This page is for contributors: how the workspace is organized, how a definition
+becomes bindings, how to add a generator, and how changes are tested. The <a href="/dev/reference/abi/">C ABI
+contract</a> is the specification everything here implements. In C
+names, <code class="wf-nowrap" dir="auto">{p}</code> is the library’s prefix, <code class="wf-nowrap" dir="auto">{P}</code> the prefix uppercased, and
+<code class="wf-nowrap" dir="auto">{library}</code> its native library’s base name.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="the-pipeline">The pipeline</h2><a class="sl-anchor-link" href="#the-pipeline"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The pipeline”</span></a></div>
+<figure class="wf-diagram wf-pipeline not-content"><div class="wf-pipeline__grid"><div class="wf-pipeline__inputs"><div class="wf-node wf-node--accent"><span class="wf-node__kicker">Rust producer</span><code class="wf-node__title">#[weaveffi::export]</code><span class="wf-node__meta">API embedded in the compiled library</span></div><div class="wf-node wf-node--secondary"><span class="wf-node__kicker">Any C ABI language</span><span class="wf-node__title">YAML or JSON IDL</span><span class="wf-node__meta">Implemented in C, C++, Zig,&nbsp;...</span></div></div><span class="wf-pipeline__arrow" aria-hidden="true"></span><div class="wf-node wf-pipeline__model"><span class="wf-node__kicker">weaveffi-model</span><span class="wf-node__title">Validated model</span><hr><span class="wf-node__subtitle">C ABI revision 6</span><span class="wf-node__meta">One namespace, contract hashes, value buffers, ref-counted objects</span></div><span class="wf-pipeline__arrow" aria-hidden="true"></span><div class="wf-node wf-pipeline__targets"><span class="wf-node__kicker">Eleven standalone targets</span><span class="wf-pipeline__tier">Tier 1</span><ul class="wf-chips"><li class="wf-chip wf-chip--accent">C</li><li class="wf-chip wf-chip--accent">C++</li><li class="wf-chip wf-chip--accent">Swift</li><li class="wf-chip wf-chip--accent">Kotlin</li><li class="wf-chip wf-chip--accent">Python</li><li class="wf-chip wf-chip--accent">Node.js</li><li class="wf-chip wf-chip--accent">.NET</li></ul><span class="wf-pipeline__tier">Tier 2</span><ul class="wf-chips"><li class="wf-chip wf-chip--secondary">Go</li><li class="wf-chip wf-chip--secondary">Ruby</li><li class="wf-chip wf-chip--secondary">Dart</li><li class="wf-chip wf-chip--secondary">Wasm</li></ul><span class="wf-node__meta"><code>weaveffi package</code> builds wheels, npm tarballs, an XCFramework, NuGet, Gradle, gems, pub, Go modules, and CMake packages</span></div></div><figcaption>End-to-end compilation pipeline from Rust producer or IDL to standalone bindings.</figcaption></figure>
+<p><code class="wf-nowrap" dir="auto">generate</code> runs four stages:</p>
+<ol>
+<li><strong>Read.</strong> An IDL is parsed by <code dir="auto">weaveffi_model::parse::load_api</code>, which
+merges the root document and every file it imports. For a Rust producer, the
+CLI builds the crate with <code dir="auto"><span class="wf-nowrap">cargo</span> <span class="wf-nowrap">rustc</span> <span class="wf-nowrap">--crate-type</span> <span class="wf-nowrap">cdylib</span></code> and the
+project’s features (the <code class="wf-nowrap" dir="auto">cargo</code> module), reads the library’s metadata frames
+(<code class="wf-nowrap" dir="auto">library</code>), and assembles them (<code class="wf-nowrap" dir="auto">weaveffi_model::meta::assemble</code>). Either way
+the result is an <code class="wf-nowrap" dir="auto">Api</code>.</li>
+<li><strong>Validate.</strong> <code dir="auto">weaveffi_model::validate::validate(&amp;api, <span class="wf-nowrap">&amp;identity,</span> <span class="wf-nowrap">sources)</span></code>
+checks every rule, including the C symbol table under the library’s real
+<code class="wf-nowrap" dir="auto">Identity</code> (from <code class="wf-nowrap" dir="auto">weaveffi.toml</code> or <code class="wf-nowrap" dir="auto">cargo metadata</code>). It builds the <code class="wf-nowrap" dir="auto">Model</code>
+once, or reports every violation in one pass (<a href="/dev/reference/idl/#validation">with two
+exceptions</a>).</li>
+<li><strong>Render.</strong> <code class="wf-nowrap" dir="auto">Target::render(&amp;Model)</code> returns a target’s files in memory,
+through the shared emitters in <code class="wf-nowrap" dir="auto">codegen/</code>. It does no I/O and never sees the
+<code class="wf-nowrap" dir="auto">Api</code>. The <a href="#the-model"><code class="wf-nowrap" dir="auto">Model</code></a> it gets has every C name, lowered signature,
+and call shape already resolved.</li>
+<li><strong>Orchestrate.</strong> <code class="wf-nowrap" dir="auto">Orchestrator::plan</code> compares the rendered files with the
+output directory to build a <code class="wf-nowrap" dir="auto">Changeset</code>. Applying it writes changed files,
+removes stale ones, and keeps generation records in <code class="wf-nowrap" dir="auto">{out}/.weaveffi/</code>.</li>
+</ol>
+<p>The <code class="wf-nowrap" dir="auto">Api</code> is the intermediate representation (IR): the definition as written,
+before any type reference is resolved. <code class="wf-nowrap" dir="auto">weaveffi validate</code> stops once the model
+is built; <code class="wf-nowrap" dir="auto">generate --check</code> and <code class="wf-nowrap" dir="auto">--diff</code> plan without applying; and <code class="wf-nowrap" dir="auto">package</code>
+takes the model and renders installable artifacts (wheels, npm tarballs, gems,
+…) around the per-platform libraries <code class="wf-nowrap" dir="auto">build</code> compiled.</p>
+<p>The <strong>producer macros</strong> run inside the producer’s build, one item at a time.
+Each attribute (<code class="wf-nowrap" dir="auto">#[weaveffi::export]</code>, <code class="wf-nowrap" dir="auto">#[weaveffi::record]</code>, and the rest)
+expands on its own. <code class="wf-nowrap" dir="auto">#[weaveffi::custom]</code> emits only a type’s conversions; the others
+emit:</p>
+<ul>
+<li>the item’s <code class="wf-nowrap" dir="auto">extern "C"</code> functions, typed through the runtime’s value traits
+so rustc resolves every type wherever it’s declared;</li>
+<li>one contract function per declaration, whose hash is computed at compile time
+from the canonical signature (<code class="wf-nowrap" dir="auto">weaveffi_model::contract::Sig</code>), with each
+type’s spelling filled in from its trait’s <code class="wf-nowrap" dir="auto">NAME</code>;</li>
+<li>one metadata frame (<code class="wf-nowrap" dir="auto">weaveffi_model::meta::Frame</code>) per declaration,
+describing it in an exported <code class="wf-nowrap" dir="auto">{P}_META_{HASH16}</code> static (on <code class="wf-nowrap" dir="auto">wasm32</code>, in the
+<code class="wf-nowrap" dir="auto">weaveffi_meta</code> custom section).</li>
+</ul>
+<p>Every generated item repeats the declaration’s <code class="wf-nowrap" dir="auto">#[cfg]</code>.</p>
+<p>The CLI reads the frames back out of the built library (see <a href="/dev/guides/extract/">Library
+Mode</a>) and validates the assembled API with the same
+validator an IDL gets. The rules that span items (unique names, symbol
+collisions) are therefore checked once, for the whole library, and the contract
+a producer exports is the one its generated bindings expect.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="crates">Crates</h2><a class="sl-anchor-link" href="#crates"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Crates”</span></a></div>
+<div class="expressive-code"><link rel="stylesheet" href="/dev/_astro/ec.baynh.css"><script type="module" src="/dev/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi-cli ─────────────────► weaveffi-model</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#e6edf3;--1:#1f2328">                                     </span></span><span style="--0:#e6edf3;--1:#1f2328">▲</span></div></div><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi ──► weaveffi-macros ────────┘   (proc macro, build time only)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi-fuzz ──► weaveffi, weaveffi-model   (unpublished)</span></div></div><div class="ec-line"><div class="code">
+</div></div><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi-playground ──► weaveffi, weaveffi-cli, weaveffi-model   (unpublished)</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="weaveffi-cli ─────────────────► weaveffi-model                                     ▲weaveffi ──► weaveffi-macros ────────┘   (proc macro, build time only)weaveffi-fuzz ──► weaveffi, weaveffi-model   (unpublished)weaveffi-playground ──► weaveffi, weaveffi-cli, weaveffi-model   (unpublished)"><div></div></button></div></figure></div>
+<p>The runtime (<code class="wf-nowrap" dir="auto">weaveffi</code>’s hidden <code class="wf-nowrap" dir="auto">__rt</code> module) depends on no other
+workspace crate at run time, so a producer never links the generators, and
+the generators never link the runtime. The ABI revision is therefore
+declared twice, in the runtime’s <code class="wf-nowrap" dir="auto">ABI_VERSION</code> and in the model
+(<code dir="auto">weaveffi_model::model::ABI_VERSION</code>), and
+<code dir="auto">crates/weaveffi-cli/tests/abi_version.rs</code> keeps them equal.</p>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">weaveffi-model</code></td>
+<td>Everything between a definition and code generation: parsing, validation, the resolved model, and the contract</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">weaveffi-cli</code></td>
+<td>The generators, the library behind the CLI, and the <code class="wf-nowrap" dir="auto">weaveffi</code> binary</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">weaveffi-macros</code></td>
+<td>The producer attributes and <code class="wf-nowrap" dir="auto">export_runtime!</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">weaveffi</code></td>
+<td>What a producer depends on: the attributes, a few public types, and the hidden runtime</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">weaveffi-fuzz</code></td>
+<td><code class="wf-nowrap" dir="auto">cargo-fuzz</code> targets for the YAML and JSON parsers, <code class="wf-nowrap" dir="auto">parse_type_ref</code>, the validator, metadata frames, and the value-buffer decoder</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">weaveffi-playground</code></td>
+<td>The docs site’s <a href="/dev/playground/">playground</a>: a producer, built with WeaveFFI’s own attributes, that exposes the IDL parser, the validator, and every generator. <code class="wf-nowrap" dir="auto">scripts/build-playground.sh</code> builds it for <code class="wf-nowrap" dir="auto">wasm32</code> and generates its bindings with the WebAssembly target</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">xtask</code></td>
+<td>The task runner behind <code class="wf-nowrap" dir="auto">cargo xtask fixtures</code>, <code class="wf-nowrap" dir="auto">conformance</code>, and <code class="wf-nowrap" dir="auto">skew</code> (unpublished)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-model"><code class="wf-nowrap" dir="auto">weaveffi-model</code></h3><a class="sl-anchor-link" href="#weaveffi-model"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi-model”</span></a></div>
+<p>It doesn’t depend on <code class="wf-nowrap" dir="auto">syn</code>, and the macros use it without the default <code class="wf-nowrap" dir="auto">idl</code>
+feature.</p>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">ir</code></td>
+<td>The IR</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">parse</code></td>
+<td>IDL parsing for YAML and JSON, with <code class="wf-nowrap" dir="auto">imports:</code> resolution (behind the <code class="wf-nowrap" dir="auto">idl</code> feature)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">meta</code></td>
+<td>Library metadata frames</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">validate</code></td>
+<td>Validation and diagnostics</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">ty</code></td>
+<td>Resolved types and their families: <code class="wf-nowrap" dir="auto">Ty</code>, <code class="wf-nowrap" dir="auto">ParamTy</code>, <code class="wf-nowrap" dir="auto">RetTy</code>, <code class="wf-nowrap" dir="auto">Family</code>, <code class="wf-nowrap" dir="auto">RunKind</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">pkg</code></td>
+<td>Package identity</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">model</code></td>
+<td>The model and its symbol table</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">abi</code></td>
+<td>The C type algebra and lowered signatures: <code class="wf-nowrap" dir="auto">CType</code>, <code class="wf-nowrap" dir="auto">AbiFn</code>, <code class="wf-nowrap" dir="auto">AbiParam</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">errors</code></td>
+<td>Error-type naming</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">contract</code></td>
+<td>Canonical signatures and contract hashes</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-cli"><code class="wf-nowrap" dir="auto">weaveffi-cli</code></h3><a class="sl-anchor-link" href="#weaveffi-cli"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi-cli”</span></a></div>
+<p>The binary (<code class="wf-nowrap" dir="auto">src/main.rs</code>) parses arguments, dispatches, and renders errors.
+Everything else is in the library.</p>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Public module</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">targets</code></td>
+<td>The <code class="wf-nowrap" dir="auto">Target</code> trait, its hook types, the <code class="wf-nowrap" dir="auto">REGISTRY</code>, one module per target, and <code class="wf-nowrap" dir="auto">js</code>, the JavaScript layer that Node.js and WebAssembly share</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">codegen</code></td>
+<td>The <code class="wf-nowrap" dir="auto">Orchestrator</code>, its <code class="wf-nowrap" dir="auto">Changeset</code>, <code class="wf-nowrap" dir="auto">OutputFile</code>, the <code class="wf-nowrap" dir="auto">CodeWriter</code>, and the internal shared emitters (<code class="wf-nowrap" dir="auto">values</code>, <code class="wf-nowrap" dir="auto">codecs</code>, <code class="wf-nowrap" dir="auto">contract</code>, <code class="wf-nowrap" dir="auto">errors</code>, <code class="wf-nowrap" dir="auto">docs</code>, <code class="wf-nowrap" dir="auto">common</code>)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">config</code></td>
+<td><code class="wf-nowrap" dir="auto">weaveffi.toml</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">project</code></td>
+<td>Locating a project, resolving its identity, and loading its API</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">package</code></td>
+<td>The artifact types</td>
+</tr>
+</tbody>
+</table></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Internal module</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">commands</code></td>
+<td>One module per subcommand</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">cabi</code></td>
+<td>The shared C declaration renderer</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">record</code></td>
+<td>Generation records</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">lang</code></td>
+<td>Keyword tables and escaping</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">manifest</code></td>
+<td>JSON and XML escaping for package manifests</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">cargo</code></td>
+<td>Resolving a producer crate with <code class="wf-nowrap" dir="auto">cargo metadata</code>, its Cargo features, and building its library</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">build</code></td>
+<td>Cross-compiling a producer per platform</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">platform</code></td>
+<td>The platform matrix and the glibc reader for manylinux tags</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">library</code></td>
+<td>Reading a built library’s metadata</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">report</code></td>
+<td>Diagnostic rendering</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">utils</code></td>
+<td>Generated-file banners</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-macros"><code class="wf-nowrap" dir="auto">weaveffi-macros</code></h3><a class="sl-anchor-link" href="#weaveffi-macros"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi-macros”</span></a></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">function</code></td>
+<td><code class="wf-nowrap" dir="auto">#[weaveffi::export]</code> on a function or an <code class="wf-nowrap" dir="auto">impl</code> block</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">types</code></td>
+<td><code class="wf-nowrap" dir="auto">record</code>, <code class="wf-nowrap" dir="auto">enumeration</code>, <code class="wf-nowrap" dir="auto">error</code>, <code class="wf-nowrap" dir="auto">interface</code>, and <code class="wf-nowrap" dir="auto">custom</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">callback</code></td>
+<td><code class="wf-nowrap" dir="auto">callback_interface</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">runtime</code></td>
+<td><code class="wf-nowrap" dir="auto">export_runtime!</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">shape</code></td>
+<td>The little syntax still read from a signature: borrows, callback parameters, the cancel token, and iterator returns</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">common</code></td>
+<td>What every expansion shares: the prefix, docs, <code class="wf-nowrap" dir="auto">#[cfg]</code>, frames, and contract functions</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi"><code class="wf-nowrap" dir="auto">weaveffi</code></h3><a class="sl-anchor-link" href="#weaveffi"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi”</span></a></div>
+<p>The crate re-exports the attributes and the few runtime types a producer names
+(<code class="wf-nowrap" dir="auto">Iter</code>, <code class="wf-nowrap" dir="auto">CancelToken</code>, <code class="wf-nowrap" dir="auto">ForeignError</code>, <code class="wf-nowrap" dir="auto">Error</code>, and <code class="wf-nowrap" dir="auto">set_spawner</code> with its <code class="wf-nowrap" dir="auto">Spawner</code>
+and <code class="wf-nowrap" dir="auto">BoxFuture</code>). Its hidden
+<code class="wf-nowrap" dir="auto">__rt</code> module is the runtime:</p>
+<ul>
+<li>the error struct and codes, and runs and <code class="wf-nowrap" dir="auto">Opt</code> (with 8-aligned allocation);</li>
+<li>the value traits (<code class="wf-nowrap" dir="auto">FfiType</code>, <code class="wf-nowrap" dir="auto">FfiRef</code>, <code class="wf-nowrap" dir="auto">FfiReturn</code>, <code class="wf-nowrap" dir="auto">ErrorType</code>, <code class="wf-nowrap" dir="auto">CEnum</code>,
+<code class="wf-nowrap" dir="auto">Codec</code>) and the value-buffer codec;</li>
+<li>reference-counted objects, iterators, and cancel tokens;</li>
+<li>callback vtables (open, with the thread-affinity check) and foreign errors;</li>
+<li>the async spawner: Tokio with the default <code class="wf-nowrap" dir="auto">tokio</code> feature, else a thread per
+call (on <code class="wf-nowrap" dir="auto">wasm32</code>, which has no threads, calls are polled inline);</li>
+<li>metadata and contract hashing, and leak counters (the <code class="wf-nowrap" dir="auto">leak-check</code> feature).</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="unsafe-code">Unsafe code</h3><a class="sl-anchor-link" href="#unsafe-code"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Unsafe code”</span></a></div>
+<p>The workspace denies <code class="wf-nowrap" dir="auto">unsafe_code</code>; the runtime opts in, and the functions
+the attributes emit carry a scoped allowance, so a macro-based producer
+needs no <code class="wf-nowrap" dir="auto">unsafe</code> of its own.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="key-invariants">Key invariants</h2><a class="sl-anchor-link" href="#key-invariants"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Key invariants”</span></a></div>
+<ul>
+<li><strong>Generators consume the model only, and never re-derive it.</strong> Symbol names
+and signatures come from the bindings on the <code class="wf-nowrap" dir="auto">Model</code> (<code class="wf-nowrap" dir="auto">abi.symbol</code>, <code class="wf-nowrap" dir="auto">c_tag</code>,
+<code class="wf-nowrap" dir="auto">shape</code>); names come from its <code class="wf-nowrap" dir="auto">Identity</code>.</li>
+<li><strong>One crossing per value.</strong> In ABI revision 6 a value’s C type is a pure
+function of its type (<code class="wf-nowrap" dir="auto">CType::of</code>), apart from the <code class="wf-nowrap" dir="auto">const</code> on an object
+parameter’s pointer. A target’s call layer therefore matches on
+<code class="wf-nowrap" dir="auto">codegen::values::Crossing</code> (scalar, enum, optional scalar, optional enum,
+UTF-8, bytes, typed array, buffer, object), and the same per-crossing code
+marshals a parameter, a return, an async result, an iterator item, and a
+callback argument or return. Only the ownership differs.</li>
+<li><strong>One namespace.</strong> Declaration names are unique across the library, so a <code class="wf-nowrap" dir="auto">Ty</code>
+carries the bare name (<code class="wf-nowrap" dir="auto">Store</code>) and every name a validated model mentions
+resolves through the <code class="wf-nowrap" dir="auto">TypeIndex</code> (<code class="wf-nowrap" dir="auto">Model::interface</code>, <code class="wf-nowrap" dir="auto">Model::record</code>,
+<code class="wf-nowrap" dir="auto">Model::error_domain</code>, and so on).</li>
+<li><strong>One symbol table.</strong> <code class="wf-nowrap" dir="auto">Model::c_symbols</code> lists every C identifier with its
+<code class="wf-nowrap" dir="auto">SymbolOwner</code>, and validation rejects duplicates and reserved families
+(<code class="wf-nowrap" dir="auto">SymbolCollision</code>).</li>
+<li><strong>One naming rule for error types.</strong> <code dir="auto">weaveffi_model::errors::type_name</code>
+turns a domain name into a target’s type name (<code class="wf-nowrap" dir="auto">KitchenErrors</code> plus
+<code class="wf-nowrap" dir="auto">Error</code> is <code class="wf-nowrap" dir="auto">KitchenError</code>), and every target but C uses it. Most use it for codes too.</li>
+<li><strong>Fixed runtime code is real source.</strong> A target’s codec, error base types,
+and loader live as source files under <code class="wf-nowrap" dir="auto">targets/&lt;t&gt;/runtime/</code>, included with
+<code class="wf-nowrap" dir="auto">include_str!</code> and filled in with <code class="wf-nowrap" dir="auto">{{PLACEHOLDER}}</code> substitution, so they
+read and lint as normal code.</li>
+<li><strong>No generated glue.</strong> Every target binds the C ABI with its language’s own
+foreign-function interface (Node.js through koffi, Kotlin through JNA, and so
+on), so no target emits a separate C library to build. Go’s files do hold a
+short cgo preamble (callback vtables and their declarations), which <code class="wf-nowrap" dir="auto">go build</code>
+compiles with the system’s C compiler.</li>
+<li><strong>Determinism.</strong> No hash-map iteration reaches output; output is
+byte-identical across runs and platforms.</li>
+<li><strong>No branding.</strong> Nothing generated is named after WeaveFFI except the
+generated-file header and runtime-version comments, the <code class="wf-nowrap" dir="auto">.weaveffi/</code> record
+directory, and the Swift runtime’s file name (<code class="wf-nowrap" dir="auto">WeaveFFIRuntime.swift</code>).</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="the-model">The model</h2><a class="sl-anchor-link" href="#the-model"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The model”</span></a></div>
+<p><code class="wf-nowrap" dir="auto">validate</code> indexes every declaration, checks every rule, and then lowers the
+document once into the <code class="wf-nowrap" dir="auto">Model</code>: the identity, the schema version, the
+library’s doc, the <code class="wf-nowrap" dir="auto">TypeIndex</code>, and flat lists of <code class="wf-nowrap" dir="auto">functions</code>, <code class="wf-nowrap" dir="auto">records</code>,
+<code class="wf-nowrap" dir="auto">enums</code>, <code class="wf-nowrap" dir="auto">errors</code>, <code class="wf-nowrap" dir="auto">interfaces</code>, and <code class="wf-nowrap" dir="auto">callbacks</code>.</p>
+<p>Types are split by position, so nothing downstream handles a type where it
+can’t occur:</p>
+<ul>
+<li><code class="wf-nowrap" dir="auto">Ty</code> is a value type, legal everywhere including inside buffers: a primitive,
+a record, a C-style or rich enum, an interface, or an optional, list, or map
+of value types. <code class="wf-nowrap" dir="auto">Ty::family()</code> says how it crosses a call: <code class="wf-nowrap" dir="auto">Direct</code>,
+<code class="wf-nowrap" dir="auto">OptDirect</code>, <code class="wf-nowrap" dir="auto">Run(RunKind)</code> (where <code class="wf-nowrap" dir="auto">RunKind</code> is <code class="wf-nowrap" dir="auto">Utf8</code>, <code class="wf-nowrap" dir="auto">Bytes</code>,
+<code class="wf-nowrap" dir="auto">Slice(prim)</code>, or <code class="wf-nowrap" dir="auto">Buffer</code>), or <code class="wf-nowrap" dir="auto">Object { nullable }</code>. <code class="wf-nowrap" dir="auto">Ty::wire()</code> says how
+it’s encoded inside a value buffer. Both are defined for every <code class="wf-nowrap" dir="auto">Ty</code>.</li>
+<li><code class="wf-nowrap" dir="auto">ParamTy</code> is a value or a callback interface, legal only as a parameter of a
+function or interface member.</li>
+<li><code class="wf-nowrap" dir="auto">RetTy</code> is a value or an iterator, legal only as the outermost return of a
+synchronous callable.</li>
+</ul>
+<p>Every callable is an <code class="wf-nowrap" dir="auto">FnBinding</code>, which holds:</p>
+<ul>
+<li>its parameters (<code class="wf-nowrap" dir="auto">ParamBinding</code>) and its return;</li>
+<li>its <code class="wf-nowrap" dir="auto">ErrorStrategy</code>: <code class="wf-nowrap" dir="auto">Trap</code>, <code class="wf-nowrap" dir="auto">Domain(name)</code>, or <code class="wf-nowrap" dir="auto">Untyped</code>;</li>
+<li>its <code class="wf-nowrap" dir="auto">abi: AbiFn</code>: the C symbol with its ordered <code class="wf-nowrap" dir="auto">AbiParam</code>s and return
+<code class="wf-nowrap" dir="auto">CType</code>;</li>
+<li>its <code class="wf-nowrap" dir="auto">shape: Shape</code>: synchronous, async (an <code class="wf-nowrap" dir="auto">AsyncBinding</code> with the
+completion’s type and the optional cancel-token slot), or an iterator (an
+<code class="wf-nowrap" dir="auto">IteratorBinding</code> with its type, <code class="wf-nowrap" dir="auto">_next</code>, and <code class="wf-nowrap" dir="auto">_destroy</code>).</li>
+</ul>
+<p>Callback methods are <code class="wf-nowrap" dir="auto">CallbackMethodBinding</code>s with their vtable slot, and error
+codes carry their payload’s C tag. The contract rows a binding embeds come from
+<code class="wf-nowrap" dir="auto">codegen::contract::rows(model)</code>, computed with the same
+<code class="wf-nowrap" dir="auto">weaveffi_model::contract</code> signatures the macros hash.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="targets-and-the-orchestrator">Targets and the orchestrator</h2><a class="sl-anchor-link" href="#targets-and-the-orchestrator"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Targets and the orchestrator”</span></a></div>
+<p>A generator implements <code class="wf-nowrap" dir="auto">weaveffi_cli::targets::Target</code>, an object-safe trait
+whose implementing struct owns its configuration (its <code class="wf-nowrap" dir="auto">[generators.&lt;t&gt;]</code>
+table, deserialized with <code class="wf-nowrap" dir="auto">serde</code>):</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="rust"><code><div class="ec-line"><div class="code"><span style="--0:#FF7B72;--1:#CA212D">pub</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">trait</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">Target</span><span style="--0:#FF7B72;--1:#CA212D">:</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">Send</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">+</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">Sync</span><span style="--0:#E6EDF3;--1:#1F2328"> {</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#FF7B72;--1:#CA212D">fn</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#D2A8FF;--1:#7A4BD1">name</span><span style="--0:#E6EDF3;--1:#1F2328">(</span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#79C0FF;--1:#0550AE">self</span><span style="--0:#E6EDF3;--1:#1F2328">) </span><span style="--0:#FF7B72;--1:#CA212D">-&gt;</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#E6EDF3;--1:#1F2328">'</span><span style="--0:#FFA657;--1:#953800">static</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">str</span><span style="--0:#E6EDF3;--1:#1F2328">;</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#8B949E;--1:#616972">// Paths are relative to {out}/{name}/.</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#FF7B72;--1:#CA212D">fn</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#D2A8FF;--1:#7A4BD1">render</span><span style="--0:#E6EDF3;--1:#1F2328">(</span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#79C0FF;--1:#0550AE">self</span><span style="--0:#E6EDF3;--1:#1F2328">, model</span><span style="--0:#FF7B72;--1:#CA212D">:</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#FFA657;--1:#953800">Model</span><span style="--0:#E6EDF3;--1:#1F2328">) </span><span style="--0:#FF7B72;--1:#CA212D">-&gt;</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">Vec</span><span style="--0:#E6EDF3;--1:#1F2328">&lt;</span><span style="--0:#FFA657;--1:#953800">OutputFile</span><span style="--0:#E6EDF3;--1:#1F2328">&gt;;</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#FF7B72;--1:#CA212D">fn</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#D2A8FF;--1:#7A4BD1">package</span><span style="--0:#E6EDF3;--1:#1F2328">(</span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#79C0FF;--1:#0550AE">self</span><span style="--0:#E6EDF3;--1:#1F2328">, model</span><span style="--0:#FF7B72;--1:#CA212D">:</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#FFA657;--1:#953800">Model</span><span style="--0:#E6EDF3;--1:#1F2328">, ctx</span><span style="--0:#FF7B72;--1:#CA212D">:</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#FFA657;--1:#953800">PackageContext</span><span style="--0:#E6EDF3;--1:#1F2328">&lt;'</span><span style="--0:#FFA657;--1:#953800">_</span><span style="--0:#E6EDF3;--1:#1F2328">&gt;)</span></div></div><div class="ec-line"><div class="code"><span class="indent">        </span><span style="--0:#FF7B72;--1:#CA212D">-&gt;</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">Result</span><span style="--0:#E6EDF3;--1:#1F2328">&lt;</span><span style="--0:#FFA657;--1:#953800">Vec</span><span style="--0:#E6EDF3;--1:#1F2328">&lt;</span><span style="--0:#FFA657;--1:#953800">Artifact</span><span style="--0:#E6EDF3;--1:#1F2328">&gt;&gt; { </span><span style="--0:#FF7B72;--1:#CA212D">..</span><span style="--0:#E6EDF3;--1:#1F2328"> }</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#FF7B72;--1:#CA212D">fn</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#D2A8FF;--1:#7A4BD1">finish_package</span><span style="--0:#E6EDF3;--1:#1F2328">(</span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#79C0FF;--1:#0550AE">self</span><span style="--0:#E6EDF3;--1:#1F2328">, dist</span><span style="--0:#FF7B72;--1:#CA212D">:</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#FFA657;--1:#953800">Utf8Path</span><span style="--0:#E6EDF3;--1:#1F2328">, artifacts</span><span style="--0:#FF7B72;--1:#CA212D">:</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#E6EDF3;--1:#1F2328">[</span><span style="--0:#FFA657;--1:#953800">Artifact</span><span style="--0:#E6EDF3;--1:#1F2328">],</span></div></div><div class="ec-line"><div class="code"><span class="indent"><span style="--0:#E6EDF3;--1:#1F2328">        </span></span><span style="--0:#E6EDF3;--1:#1F2328">ctx</span><span style="--0:#FF7B72;--1:#CA212D">:</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#FFA657;--1:#953800">PackageContext</span><span style="--0:#E6EDF3;--1:#1F2328">&lt;'</span><span style="--0:#FFA657;--1:#953800">_</span><span style="--0:#E6EDF3;--1:#1F2328">&gt;) </span><span style="--0:#FF7B72;--1:#CA212D">-&gt;</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">Result</span><span style="--0:#E6EDF3;--1:#1F2328">&lt;</span><span style="--0:#FFA657;--1:#953800">Vec</span><span style="--0:#E6EDF3;--1:#1F2328">&lt;</span><span style="--0:#FFA657;--1:#953800">Utf8PathBuf</span><span style="--0:#E6EDF3;--1:#1F2328">&gt;&gt; { </span><span style="--0:#FF7B72;--1:#CA212D">..</span><span style="--0:#E6EDF3;--1:#1F2328"> }</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#FF7B72;--1:#CA212D">fn</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#D2A8FF;--1:#7A4BD1">dev_bundle_dir</span><span style="--0:#E6EDF3;--1:#1F2328">(</span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#79C0FF;--1:#0550AE">self</span><span style="--0:#E6EDF3;--1:#1F2328">, model</span><span style="--0:#FF7B72;--1:#CA212D">:</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#FFA657;--1:#953800">Model</span><span style="--0:#E6EDF3;--1:#1F2328">) </span><span style="--0:#FF7B72;--1:#CA212D">-&gt;</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">Option</span><span style="--0:#E6EDF3;--1:#1F2328">&lt;</span><span style="--0:#FFA657;--1:#953800">Utf8PathBuf</span><span style="--0:#E6EDF3;--1:#1F2328">&gt; { </span><span style="--0:#FFA657;--1:#953800">None</span><span style="--0:#E6EDF3;--1:#1F2328"> }</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#FF7B72;--1:#CA212D">fn</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#D2A8FF;--1:#7A4BD1">linkage</span><span style="--0:#E6EDF3;--1:#1F2328">(</span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#79C0FF;--1:#0550AE">self</span><span style="--0:#E6EDF3;--1:#1F2328">) </span><span style="--0:#FF7B72;--1:#CA212D">-&gt;</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">Linkage</span><span style="--0:#E6EDF3;--1:#1F2328"> { </span><span style="--0:#FFA657;--1:#953800">Linkage</span><span style="--0:#FF7B72;--1:#CA212D">::</span><span style="--0:#FFA657;--1:#953800">Runtime</span><span style="--0:#E6EDF3;--1:#1F2328"> }</span></div></div><div class="ec-line"><div class="code"><span class="indent">    </span><span style="--0:#FF7B72;--1:#CA212D">fn</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#D2A8FF;--1:#7A4BD1">fixed_files</span><span style="--0:#E6EDF3;--1:#1F2328">(</span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#79C0FF;--1:#0550AE">self</span><span style="--0:#E6EDF3;--1:#1F2328">) </span><span style="--0:#FF7B72;--1:#CA212D">-&gt;</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#E6EDF3;--1:#1F2328">'</span><span style="--0:#FFA657;--1:#953800">static</span><span style="--0:#E6EDF3;--1:#1F2328"> [</span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#E6EDF3;--1:#1F2328">'</span><span style="--0:#FFA657;--1:#953800">static</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">str</span><span style="--0:#E6EDF3;--1:#1F2328">] { </span><span style="--0:#FF7B72;--1:#CA212D">&amp;</span><span style="--0:#E6EDF3;--1:#1F2328">[] }</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E6EDF3;--1:#1F2328">}</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="pub trait Target: Send + Sync {    fn name(&amp;self) -> &amp;&#x27;static str;    // Paths are relative to {out}/{name}/.    fn render(&amp;self, model: &amp;Model) -> Vec<OutputFile>;    fn package(&amp;self, model: &amp;Model, ctx: &amp;PackageContext<&#x27;_>)        -> Result<Vec<Artifact>> { .. }    fn finish_package(&amp;self, dist: &amp;Utf8Path, artifacts: &amp;[Artifact],        ctx: &amp;PackageContext<&#x27;_>) -> Result<Vec<Utf8PathBuf>> { .. }    fn dev_bundle_dir(&amp;self, model: &amp;Model) -> Option<Utf8PathBuf> { None }    fn linkage(&amp;self) -> Linkage { Linkage::Runtime }    fn fixed_files(&amp;self) -> &amp;&#x27;static [&amp;&#x27;static str] { &amp;[] }}"><div></div></button></div></figure></div>
+<p><code class="wf-nowrap" dir="auto">targets::REGISTRY</code> lists every target once: its name, description, whether
+it’s generated by default, and how to build it from its config table. It drives
+<code class="wf-nowrap" dir="auto">weaveffi.toml</code> parsing, the <code class="wf-nowrap" dir="auto">--target</code> flag’s validation, help, and
+completions, the determinism and property tests, and the benchmarks. Tests check
+that the CI matrices, the lists in <code class="wf-nowrap" dir="auto">xtask/src/main.rs</code>, and the list of snapshot
+tests name the registry’s targets.</p>
+<p>The hooks carry everything a command needs to know about a target (what
+<code class="wf-nowrap" dir="auto">package</code> builds, where <code class="wf-nowrap" dir="auto">generate --dev</code> copies the library, and whether the
+bindings load it at run time, link it, or need a <code class="wf-nowrap" dir="auto">wasm32</code> build), so no command
+matches on a target’s name.</p>
+<p>Targets render through the <strong>shared emitters</strong> in <code class="wf-nowrap" dir="auto">codegen/</code> instead of
+keeping their own copies:</p>
+<ul>
+<li><code class="wf-nowrap" dir="auto">values::crossing(ty)</code> gives the <code class="wf-nowrap" dir="auto">Crossing</code> every call layer matches on;
+its module docs have the ownership table for each direction.</li>
+<li><code class="wf-nowrap" dir="auto">codecs</code> lists every optional, list, and map that crosses inside a value
+buffer, deduplicated and in dependency order, with its one canonical stem
+(<code class="wf-nowrap" dir="auto">list_i32</code>, <code class="wf-nowrap" dir="auto">opt_Item</code>, <code class="wf-nowrap" dir="auto">map_string_list_i64</code>).</li>
+<li><code class="wf-nowrap" dir="auto">contract::rows(model)</code> gives the contract rows (id, hash, path, and
+canonical signature) every binding embeds and checks at load.</li>
+<li><code class="wf-nowrap" dir="auto">errors</code> gives every domain with its codes and their type names under the
+shared naming rule.</li>
+<li><code class="wf-nowrap" dir="auto">docs</code> renders doc and deprecation text with backticked API identifiers
+rewritten to the target’s spelling.</li>
+<li><code class="wf-nowrap" dir="auto">common</code> holds doc-comment emission, prose wrapping, and <code class="wf-nowrap" dir="auto">PascalCase</code>;
+<code class="wf-nowrap" dir="auto">CodeWriter</code> is the indentation-aware writer.</li>
+</ul>
+<p>The <code class="wf-nowrap" dir="auto">Orchestrator</code> runs the selected targets:</p>
+<ol>
+<li><strong>Render.</strong> Every target renders in parallel (rayon), in memory.</li>
+<li><strong>Plan.</strong> Each file is compared with the output directory, and each
+target’s file list with its record from the previous run,
+<code class="wf-nowrap" dir="auto">{out}/.weaveffi/{target}.json</code>, giving a <code class="wf-nowrap" dir="auto">Changeset</code>: the files that
+would be added, modified, or removed.</li>
+<li><strong>Apply.</strong> Each file is written only if its contents differ, files
+recorded by the previous run but no longer produced are deleted, and the
+record is updated.</li>
+</ol>
+<div class="sl-heading-wrapper level-h2"><h2 id="the-cli">The CLI</h2><a class="sl-anchor-link" href="#the-cli"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “The CLI”</span></a></div>
+<p>The library’s <code class="wf-nowrap" dir="auto">config</code> module holds <code class="wf-nowrap" dir="auto">ProjectConfig</code> (the <code class="wf-nowrap" dir="auto">[project]</code>,
+<code class="wf-nowrap" dir="auto">[package]</code>, <code class="wf-nowrap" dir="auto">[build]</code>, and <code class="wf-nowrap" dir="auto">[generators.*]</code> tables, with discovery and path
+resolution).</p>
+<p>Its <code class="wf-nowrap" dir="auto">project</code> module is the front half of every command that takes an input.
+<code class="wf-nowrap" dir="auto">Project</code> locates the project and its input (an IDL, a crate, or a library
+alone), resolves the identity, and validates the API into the <code class="wf-nowrap" dir="auto">Model</code> once. For
+a crate, it first builds the library with <code dir="auto"><span class="wf-nowrap">cargo</span> <span class="wf-nowrap">rustc</span> <span class="wf-nowrap">--lib</span> <span class="wf-nowrap">--crate-type</span> <span class="wf-nowrap">cdylib</span> <span class="wf-nowrap">--profile</span> <span class="wf-nowrap">&lt;p&gt;</span></code> and the project’s Cargo features, then reads its frames. A
+<code class="wf-nowrap" dir="auto">build.rs</code> can use <code class="wf-nowrap" dir="auto">Project</code> and the <code class="wf-nowrap" dir="auto">Orchestrator</code> too (see <a href="/dev/guides/extract/#generating-from-a-build-script">Library
+Mode</a>).</p>
+<p>The commands live in the library’s hidden <code class="wf-nowrap" dir="auto">commands</code> module, one per
+subcommand: <code class="wf-nowrap" dir="auto">init</code>, <code class="wf-nowrap" dir="auto">generate</code>, <code class="wf-nowrap" dir="auto">validate</code>, <code class="wf-nowrap" dir="auto">extract</code>, <code class="wf-nowrap" dir="auto">build</code>, and <code class="wf-nowrap" dir="auto">package</code>
+(<code class="wf-nowrap" dir="auto">schema</code> and <code class="wf-nowrap" dir="auto">completions</code> are handled in the binary). Every command that
+takes an input shares one argument group (the input and <code class="wf-nowrap" dir="auto">--config</code>), and every
+command that builds the producer takes <code class="wf-nowrap" dir="auto">--profile</code> and the feature flags.
+Commands return an exit code; the library reports errors with <code class="wf-nowrap" dir="auto">miette</code>, and the
+binary renders them.</p>
+<p>To add a flag, define it in <code class="wf-nowrap" dir="auto">src/main.rs</code>, pass it to its command, test it in
+<code class="wf-nowrap" dir="auto">tests/cli/</code>, and add it to the <a href="/dev/reference/cli/">CLI reference</a>. Help and
+completions come from the definition, but no test checks the reference.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="adding-a-generator">Adding a generator</h2><a class="sl-anchor-link" href="#adding-a-generator"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Adding a generator”</span></a></div>
+<ol>
+<li>Add <code dir="auto">crates/weaveffi-cli/src/targets/&lt;lang&gt;/</code> following an existing target’s
+layout: <code class="wf-nowrap" dir="auto">mod.rs</code> (the config struct, the generator struct that owns it, and
+the <code class="wf-nowrap" dir="auto">Target</code> impl), the files that render types, calls, codecs, and
+packaging, a <code class="wf-nowrap" dir="auto">runtime/</code> directory of fixed source, and <code class="wf-nowrap" dir="auto">tests.rs</code>.</li>
+<li>Implement <code class="wf-nowrap" dir="auto">Target</code>:
+<ul>
+<li>Take every name from the model and the identity, marshal every value by
+its <code class="wf-nowrap" dir="auto">Crossing</code>, and render composites, contract rows, error tables, and
+doc text through the shared emitters.</li>
+<li>Bind to <code class="wf-nowrap" dir="auto">{library}</code> and, if the language loads it at run time, accept a
+full path in <code class="wf-nowrap" dir="auto">{P}_LIBRARY</code>.</li>
+<li>Check <code class="wf-nowrap" dir="auto">{p}_abi_version()</code> and every contract row once at load, reporting a
+failure as a catchable error that names the row’s path.</li>
+<li>Read the error message as <code class="wf-nowrap" dir="auto">(ptr, len)</code>, map an unknown positive code of a
+domain to the domain’s base error, follow the <a href="/dev/guides/errors-and-memory/#the-trap-policy">trap
+policy</a>, and surface
+cancellation idiomatically.</li>
+<li>Keep objects alive across calls.</li>
+<li>Allocate callback returns with <code class="wf-nowrap" dir="auto">{p}_alloc</code>, and set the vtable’s <code class="wf-nowrap" dir="auto">size</code>,
+and its thread-affine flag only if the language needs it.</li>
+<li>Implement <code class="wf-nowrap" dir="auto">package</code> if the ecosystem has an installable artifact, and the
+other hooks the target needs.</li>
+<li>Start every file with the banner from <code class="wf-nowrap" dir="auto">utils::render_prelude</code> (JSON files put
+it under a <code class="wf-nowrap" dir="auto">"//"</code> key). If the language’s comments don’t start with <code class="wf-nowrap" dir="auto">//</code> or <code class="wf-nowrap" dir="auto">#</code>,
+add its style to <code class="wf-nowrap" dir="auto">CommentStyle</code> in the same file, <code class="wf-nowrap" dir="auto">utils.rs</code>.</li>
+<li>Leave no <code class="wf-nowrap" dir="auto">todo!()</code> or <code class="wf-nowrap" dir="auto">unimplemented!()</code>, and no text such as “not
+implemented” in the output. A test rejects them.</li>
+</ul>
+</li>
+<li>Register it with a <code class="wf-nowrap" dir="auto">mod</code> line and one entry in <code class="wf-nowrap" dir="auto">REGISTRY</code> in
+<code dir="auto">crates/weaveffi-cli/src/targets/mod.rs</code>, and update the lists that don’t
+follow the registry:
+<ul>
+<li><code class="wf-nowrap" dir="auto">snapshot_tests!</code> in <code dir="auto">crates/weaveffi-cli/tests/snapshots.rs</code>;</li>
+<li>the number of targets that <code class="wf-nowrap" dir="auto">renders_all_targets</code> expects, in
+<code dir="auto">crates/weaveffi-playground/src/lib.rs</code>;</li>
+<li>the playground’s tabs, in <code dir="auto">docs/src/components/PlaygroundApp.astro</code>;</li>
+<li>the language’s reserved words, in <code dir="auto">crates/weaveffi-cli/src/lang.rs</code>. Sort them,
+because the lookup is a binary search, and add the table to the
+<code dir="auto">tables_are_sorted_for_binary_search</code> test there.</li>
+</ul>
+</li>
+<li>Run the snapshot tests, and review and accept the new <code class="wf-nowrap" dir="auto">kitchen_sink</code> snapshots.
+List runtimes and manifests in <code class="wf-nowrap" dir="auto">fixed_files</code> so they aren’t snapshotted. Every
+pattern there must match a file.</li>
+<li>Add <code class="wf-nowrap" dir="auto">scripts/fixtures/&lt;lang&gt;.sh</code>, which compiles or type-checks a generated
+tree with the language’s toolchain. Source <code class="wf-nowrap" dir="auto">scripts/fixtures/lib.sh</code>, whose
+<code class="wf-nowrap" dir="auto">require</code> skips the check when a tool is missing. Add the target to the CI fixture
+matrix and to <code class="wf-nowrap" dir="auto">TARGETS</code> in <code class="wf-nowrap" dir="auto">xtask/src/main.rs</code>. Install the language’s tools in
+<code dir="auto">.github/actions/toolchains/action.yml</code>, which the fixture and conformance jobs
+use.</li>
+<li>Add consumers under <code class="wf-nowrap" dir="auto">conformance/&lt;lang&gt;/</code> with a <code class="wf-nowrap" dir="auto">run.sh</code> that declares one
+lane per sample with the helpers in <code class="wf-nowrap" dir="auto">conformance/lib.sh</code>, and add the language to the CI conformance matrix and to
+<code class="wf-nowrap" dir="auto">LANGS</code> in <code class="wf-nowrap" dir="auto">xtask/src/main.rs</code>. (The registry test fails until the
+matrices, <code class="wf-nowrap" dir="auto">TARGETS</code>, and <code class="wf-nowrap" dir="auto">LANGS</code> match.)</li>
+<li>Write <code dir="auto">docs/src/content/docs/generators/&lt;lang&gt;.md</code> (including its tier), add
+it to the sidebar in <code class="wf-nowrap" dir="auto">docs/astro.config.mjs</code>, and add a row to the
+<a href="/dev/generators/">capability matrix</a>. Then update the other pages that list the
+targets. To find them, search the repository for <code class="wf-nowrap" dir="auto">eleven</code>, for <code class="wf-nowrap" dir="auto">11 languages</code>,
+and for an existing target (<code class="wf-nowrap" dir="auto">git grep -iw ruby</code>). If you change
+<code class="wf-nowrap" dir="auto">docs/src/assets/og-image.svg</code>, export it again as <code class="wf-nowrap" dir="auto">docs/public/og-image.png</code>.</li>
+</ol>
+<div class="sl-heading-wrapper level-h2"><h2 id="testing">Testing</h2><a class="sl-anchor-link" href="#testing"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Testing”</span></a></div>
+<p>Each layer catches a different class of regression; an ABI or IR change
+usually has to pass all of them.</p>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Where</th>
+<th>What it pins</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Unit tests</td>
+<td><code class="wf-nowrap" dir="auto">#[cfg(test)]</code> modules; <code class="wf-nowrap" dir="auto">tests.rs</code> in each target (<code class="wf-nowrap" dir="auto">mod.rs</code> for C)</td>
+<td>Parsing and imports, validation rules, <code class="wf-nowrap" dir="auto">Ty</code> classification and lowering, contract signatures, naming helpers, metadata frames; per target, its naming, escaping, and configuration</td>
+</tr>
+<tr>
+<td>Validation tests</td>
+<td><code dir="auto">crates/weaveffi-model/src/validate/tests.rs</code></td>
+<td>Every <code class="wf-nowrap" dir="auto">ValidationError</code>, and where diagnostics point in the source</td>
+</tr>
+<tr>
+<td>Macro tests</td>
+<td><code dir="auto">crates/weaveffi-macros/tests/ui/</code> (<code class="wf-nowrap" dir="auto">trybuild</code>)</td>
+<td>Which producer code compiles, and the exact compiler error for code that doesn’t</td>
+</tr>
+<tr>
+<td>Runtime tests</td>
+<td><code class="wf-nowrap" dir="auto">crates/weaveffi/tests/</code></td>
+<td>Exported runtime symbols, run alignment, value traits, thread-affine vtables, cancellation and dropped futures, foreign-error routing, leak counters, and codec laws (property tests)</td>
+</tr>
+<tr>
+<td>Miri</td>
+<td><code dir="auto"><span class="wf-nowrap">MIRIFLAGS=-Zmiri-ignore-leaks</span> <span class="wf-nowrap">cargo</span> <span class="wf-nowrap">+nightly</span> <span class="wf-nowrap">miri</span> <span class="wf-nowrap">test</span> <span class="wf-nowrap">-p</span> <span class="wf-nowrap">weaveffi</span> <span class="wf-nowrap">--lib</span></code></td>
+<td>The runtime’s unsafe code has no undefined behavior that its unit tests can reach</td>
+</tr>
+<tr>
+<td>Snapshots</td>
+<td><code dir="auto">crates/weaveffi-cli/tests/snapshots.rs</code> (<code class="wf-nowrap" dir="auto">insta</code>)</td>
+<td>Every registered target renders all six fixtures; the <code class="wf-nowrap" dir="auto">kitchen_sink</code> output is snapshotted file by file (except each target’s <code class="wf-nowrap" dir="auto">fixed_files</code>), and any copy of the C header must equal the C target’s own</td>
+</tr>
+<tr>
+<td>Generator property tests</td>
+<td><code dir="auto">crates/weaveffi-cli/tests/generator_proptest.rs</code></td>
+<td>Every target renders random valid APIs without panicking, with the same output each time</td>
+</tr>
+<tr>
+<td>CLI tests</td>
+<td><code class="wf-nowrap" dir="auto">crates/weaveffi-cli/tests/cli/</code>, <code class="wf-nowrap" dir="auto">abi_version.rs</code>, <code class="wf-nowrap" dir="auto">c_buffer.rs</code></td>
+<td>Every subcommand’s behavior and exit codes, library mode (the <code class="wf-nowrap" dir="auto">tests/fixtures/producer</code> crate extracts to its <code class="wf-nowrap" dir="auto">expected.yml</code>, generating from its library equals generating from that IDL, and feature flags reach the build), determinism, the registry against the CI matrices and <code class="wf-nowrap" dir="auto">xtask</code>, the ABI revision lockstep, the C buffer helpers</td>
+</tr>
+<tr>
+<td>Examples</td>
+<td><code class="wf-nowrap" dir="auto">examples/</code></td>
+<td>The documentation’s examples: each producer crate’s tests call its C functions, and <code class="wf-nowrap" dir="auto">examples/idl</code>’s tests validate every IDL the docs include. The C conformance run also builds and runs the C and C++ producers there, and Getting Started’s C consumer, with sanitizers</td>
+</tr>
+<tr>
+<td>Fixture compile checks</td>
+<td><code dir="auto"><span class="wf-nowrap">scripts/check-fixtures.sh</span> <span class="wf-nowrap">&lt;target&gt;</span></code></td>
+<td>Every fixture’s generated tree compiles or type-checks with the target’s toolchain</td>
+</tr>
+<tr>
+<td>Conformance</td>
+<td><code class="wf-nowrap" dir="auto">conformance/run.sh</code></td>
+<td>Real consumers in every language against every sample, with leak counters at zero</td>
+</tr>
+<tr>
+<td>Package smoke test</td>
+<td><code class="wf-nowrap" dir="auto">scripts/package-smoke.sh</code></td>
+<td>The packaged wheel, npm tarballs, and SwiftPM package install and run</td>
+</tr>
+<tr>
+<td>Version skew</td>
+<td><code class="wf-nowrap" dir="auto">cargo xtask skew</code></td>
+<td>The C bindings load a library that only added declarations, and report one that changed</td>
+</tr>
+<tr>
+<td>Fuzzing</td>
+<td><code class="wf-nowrap" dir="auto">crates/weaveffi-fuzz</code></td>
+<td>Parsers, the validator, and frame decoding never panic; value-buffer decoders reject malformed bytes cleanly</td>
+</tr>
+</tbody>
+</table></div>
+<p>There are six fixtures:</p>
+<ul>
+<li><code class="wf-nowrap" dir="auto">kitchen_sink</code>: most features, including optional scalars and typed arrays in
+every position, several error domains, and <code class="wf-nowrap" dir="auto">throws: any</code>;</li>
+<li><code class="wf-nowrap" dir="auto">edge_cases</code>: reserved words, deep nesting, and objects and callbacks in
+every legal position;</li>
+<li><code class="wf-nowrap" dir="auto">imports</code>: an API split across three files, with references in every
+direction;</li>
+<li><code class="wf-nowrap" dir="auto">docs_everywhere</code>: doc-comment emission;</li>
+<li><code class="wf-nowrap" dir="auto">shapes</code>: rich enums and the full numeric primitive set;</li>
+<li><code class="wf-nowrap" dir="auto">recursive</code>: value types that contain themselves or each other.</li>
+</ul>
+<p>Only <code class="wf-nowrap" dir="auto">kitchen_sink</code> is snapshotted; the other five are covered by the fixture
+compile checks, the determinism test, and targeted assertions. Snapshots
+redact the CLI version, so a version bump doesn’t touch them.</p>
+<p><a href="https://github.com/weavefoundry/weaveffi/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>
+lists the commands you run day to day.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="fixture-compile-checks">Fixture compile checks</h3><a class="sl-anchor-link" href="#fixture-compile-checks"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Fixture compile checks”</span></a></div>
+<p>Snapshot tests pin the generated text; the fixture check proves it’s valid code.
+<code dir="auto"><span class="wf-nowrap">scripts/check-fixtures.sh</span> <span class="wf-nowrap">&lt;target&gt;</span></code> generates every fixture in
+<code dir="auto">crates/weaveffi-cli/tests/fixtures/</code> together with the C header, then runs
+<code class="wf-nowrap" dir="auto">scripts/fixtures/&lt;target&gt;.sh</code>, which compiles or type-checks the output with the target’s
+own toolchain. CI runs one job per target. A missing tool skips the check with a note, or
+fails it when <code class="wf-nowrap" dir="auto">CI=true</code>.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="conformance-lanes">Conformance lanes</h3><a class="sl-anchor-link" href="#conformance-lanes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Conformance lanes”</span></a></div>
+<p><code class="wf-nowrap" dir="auto">conformance/run.sh</code> is the behavioral gate. It builds the three
+<a href="/dev/samples/">sample</a> producers with leak counting enabled, runs
+<code class="wf-nowrap" dir="auto">weaveffi generate</code> on each sample crate, reading the API from that same build
+with <code class="wf-nowrap" dir="auto">--library</code>, and then runs <code class="wf-nowrap" dir="auto">conformance/&lt;lang&gt;/run.sh</code> for every language.</p>
+<p>Each language declares one lane per sample (<code class="wf-nowrap" dir="auto">python-calculator</code>,
+<code class="wf-nowrap" dir="auto">python-codec</code>, <code class="wf-nowrap" dir="auto">python-kvstore</code>, and so on); a lane compiles and runs that
+sample’s consumer under a timeout. The consumer binds only through the
+generated package, asserts concrete results, and checks that every
+<code class="wf-nowrap" dir="auto">{p}_debug_live</code> counter is zero at exit after forcing its garbage collector:</p>
+<ul>
+<li><strong>calculator</strong>: the getting-started surface (a call, typed and untyped
+errors, a string in and out, an optional scalar, and typed arrays).</li>
+<li><strong>codec</strong>: the wire format. The consumer fetches each of the producer’s test
+vectors, decodes it, passes it back to <code class="wf-nowrap" dir="auto">check_vector</code>, and echoes each
+primitive through a matching <code class="wf-nowrap" dir="auto">echo_*</code> function, which passes it without a
+value buffer. It then checks a few vectors built from literals.</li>
+<li><strong>kvstore</strong>: nearly every feature, including callbacks implemented in the
+consumer’s language, cancellation, and iterators.</li>
+</ul>
+<p>The C lanes also implement a producer by hand (<code class="wf-nowrap" dir="auto">c-producer-exports</code>) and check
+that it exports every symbol the header requires. The <code class="wf-nowrap" dir="auto">c-examples</code> lane builds
+and calls the three <a href="/dev/samples/#examples">C and C++ producers these docs show</a>,
+and runs Getting Started’s C consumer, <code class="wf-nowrap" dir="auto">main.c</code>.</p>
+<p>Run every lane, one language, or a language and a single lane:</p>
+<div class="expressive-code"><figure class="frame is-terminal not-content"><figcaption class="header"><span class="title"></span><span class="sr-only" data-pagefind-ignore="">Terminal window</span></figcaption><pre data-language="bash"><code><div class="ec-line"><div class="code"><span style="--0:#FFA657;--1:#953800">bash</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#A5D6FF;--1:#0A3069">conformance/run.sh</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E6EDF3;--1:#1F2328">ONLY</span><span style="--0:#FF7B72;--1:#CA212D">=</span><span style="--0:#A5D6FF;--1:#0A3069">python</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">bash</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#A5D6FF;--1:#0A3069">conformance/run.sh</span></div></div><div class="ec-line"><div class="code"><span style="--0:#E6EDF3;--1:#1F2328">ONLY</span><span style="--0:#FF7B72;--1:#CA212D">=</span><span style="--0:#A5D6FF;--1:#0A3069">c,go-kvstore</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#FFA657;--1:#953800">bash</span><span style="--0:#E6EDF3;--1:#1F2328"> </span><span style="--0:#A5D6FF;--1:#0A3069">conformance/run.sh</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="bash conformance/run.shONLY=python bash conformance/run.shONLY=c,go-kvstore bash conformance/run.sh"><div></div></button></div></figure></div>
+<p><code class="wf-nowrap" dir="auto">SKIP</code> excludes lanes, <code class="wf-nowrap" dir="auto">SKIP_GEN=1</code> reuses the bindings that the last run generated (only
+for the languages that it covered), and <code class="wf-nowrap" dir="auto">LANE_TIMEOUT</code> sets the per-lane limit in seconds
+(default 300). A missing toolchain skips its language with a note, or fails that language
+when <code class="wf-nowrap" dir="auto">CI=true</code>. The WebAssembly lanes fail without the <code class="wf-nowrap" dir="auto">wasm32-unknown-unknown</code> Rust
+target. CI runs every language on Linux and macOS, and the Python, .NET, and Node.js lanes
+on Windows too.</p></div></div><script type="module">var e=document.querySelectorAll(`.wf-table`);function t(e){for(let t=e;t;t=t.previousElementSibling??t.parentElement){let e=t.matches(`.sl-heading-wrapper`)?t.querySelector(`h1, h2, h3, h4, h5, h6`):t.matches(`h1, h2, h3, h4, h5, h6`)?t:null;if(e)return e.textContent?.trim()??``}return document.querySelector(`h1`)?.textContent?.trim()??``}function n(e,n,r){let i=t(e),a=[...r].filter(e=>t(e)===i).indexOf(e);return`${i} ${n}${a>0?` ${a+1}`:``}`}function r(t){if(t.scrollWidth>t.clientWidth){if(t.tabIndex===0)return;t.tabIndex=0,t.setAttribute(`role`,`region`),t.setAttribute(`aria-label`,n(t,`table`,e))}else t.removeAttribute(`tabindex`),t.removeAttribute(`role`),t.removeAttribute(`aria-label`)}if(e.length>0){let t=new ResizeObserver(e=>{for(let t of e)r(t.target)});for(let n of e)t.observe(n)}var i=document.querySelectorAll(`.expressive-code pre`);function a(e){e.getAttribute(`role`)===`region`?e.setAttribute(`aria-label`,n(e,`code`,i)):e.removeAttribute(`aria-label`)}if(i.length>0){let e=new MutationObserver(e=>{for(let{target:t}of e)a(t)});for(let t of i)a(t),e.observe(t,{attributeFilter:[`role`]})}var o=document.querySelector(`#starlight__search`);if(o&&!o.querySelector(`input`)&&new MutationObserver((e,t)=>{let n=o.querySelector(`input`);n&&(t.disconnect(),o.closest(`dialog`)?.open&&n.focus())}).observe(o,{childList:!0,subtree:!0}),o){let e=document.createElement(`p`);e.className=`sr-only`,e.setAttribute(`role`,`status`),o.after(e),new MutationObserver(()=>{let t=o.querySelector(`.pagefind-ui__message`)?.textContent??``;e.textContent!==t&&(e.textContent=t)}).observe(o,{childList:!0,subtree:!0,characterData:!0})}</script><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k><a href="https://github.com/weavefoundry/weaveffi/edit/main/docs/src/content/docs/architecture.mdx" class="sl-flex print:hidden" data-astro-cid-qlekgd3o><svg data-astro-cid-qlekgd3o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;" data-astro-cid-hkc32dio><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/dev/generators/ruby/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Ruby</span></span></a><a href="/dev/samples/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Samples and Examples</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>

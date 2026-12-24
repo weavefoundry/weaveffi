@@ -1,0 +1,535 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>CLI Reference | WeaveFFI (dev)</title><link rel="canonical" href="https://weaveffi.com/dev/reference/cli/"/><link rel="sitemap" href="/dev/sitemap-index.xml"/><link rel="apple-touch-icon" href="/dev/apple-touch-icon.png"/><link rel="shortcut icon" href="/dev/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.3.8"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="CLI Reference"/><meta property="og:type" content="article"/><meta property="og:url" content="https://weaveffi.com/dev/reference/cli/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Every weaveffi subcommand, flag, default value, and exit code, from init and generate to build, package, and extract."/><meta property="og:site_name" content="WeaveFFI (dev)"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Every weaveffi subcommand, flag, default value, and exit code, from init and generate to build, package, and extract."/><meta property="og:image" content="https://weaveffi.com/dev/og-image.png"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image:alt" content="WeaveFFI: one API definition, eleven idiomatic languages."/><meta name="twitter:image" content="https://weaveffi.com/dev/og-image.png"/><meta name="robots" content="noindex, follow"/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/dev/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/dev/_astro/middleware.DkHVIBCg.css"><style>@layer starlight.components.icon{svg[data-astro-cid-hkc32dio]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+</style><script type="module" src="/dev/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/dev/" class="site-title sl-flex" data-astro-cid-6rvad3va><img alt src="/dev/_astro/logo.3PbL8HrC.svg" width="64" height="64" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>WeaveFFI (dev)</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;,&quot;zero_results&quot;:&quot;No results for [SEARCH_TERM]. Try fewer words, and leave out your own names and paths.&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/dev/_astro/Search.astro_astro_type_script_index_0_lang.D5NZx2JZ.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj><a class="wf-nav-pill" href="/dev/playground/" data-astro-cid-o2gh7vpa>Playground</a><div class="wf-version-switcher" data-current-base="/dev/" data-astro-cid-g3bouzgm><select class="wf-version-select" aria-label="Documentation version" data-astro-cid-g3bouzgm><option value="/dev/" selected data-astro-cid-g3bouzgm>dev (main)</option></select></div><script type="module">var e=e=>e.endsWith(`/`)?e:`${e}/`;async function t(){try{let e=await fetch(`/versions.json`,{cache:`no-cache`});if(!e.ok)return;let t=await e.json();return Array.isArray(t.versions)&&t.versions.length>0?t.versions:void 0}catch{return}}async function n(e,t){let n=window.location.pathname,r=n.startsWith(e)?n.slice(e.length):``,i=`${t}${r}`,a=t;if(r)for(let e of[i,i.replace(/\/$/,``)])try{if(!(await fetch(e,{method:`HEAD`})).ok)continue;a=`${e}${window.location.hash}`;break}catch{}window.location.href=a}var r=document.querySelectorAll(`.wf-version-switcher`),i=r.length>0?t():Promise.resolve(void 0);for(let t of r){let r=t.querySelector(`select`);if(!r)continue;let a=t.dataset.currentBase||`/`,o=r.options[0];i.then(t=>{if(!t)return;let n=t.map(({label:t,base:n})=>{let r=new Option(t,e(n));return r.selected=e(n)===a,r});o&&!n.some(e=>e.selected)&&n.unshift(o),r.replaceChildren(...n)}),r.addEventListener(`change`,()=>{r.disabled=!0,n(a,e(r.value))}),window.addEventListener(`pageshow`,()=>{r.disabled=!1,r.value=a})}</script><a href="https://github.com/weavefoundry/weaveffi" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="107o476" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Start Here</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/getting-started/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Getting Started</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/using-a-package/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Using a Package</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/playground/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Playground</span><span class="sl-badge tip small" data-astro-cid-rmhv4bp6="true" data-astro-cid-f4zorn72>Wasm</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Guides</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/guides/producer-macro/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>The Rust Producer Macros</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/existing-crate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Export an Existing Crate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/c-producer/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Writing a Producer in C or C++</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/errors-and-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Errors and Memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/async/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Async and Cancellation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/config/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Project Configuration</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/packaging/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Packaging</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/extract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Library Mode</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/troubleshooting/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Troubleshooting</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Reference</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/reference/cli/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>CLI Reference</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/idl/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>IDL Schema</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/abi/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C ABI Contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/value-buffers/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Value Buffers</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/naming/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Naming</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/completions/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Shell Completions</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Generators</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/generators/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Capability Matrix</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/c/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/cpp/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C++</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/swift/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Swift</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/kotlin/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Kotlin</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/node/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Node.js</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/wasm/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>WebAssembly</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/python/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Python</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/dotnet/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>.NET</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/dart/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Dart</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/go/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Go</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/ruby/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Ruby</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Project</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/architecture/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Architecture</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/samples/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Samples and Examples</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/comparison/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Comparison</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/faq/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>FAQ</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/stability/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Stability and Versioning</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/roadmap/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Roadmap</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>API</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/api/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rust Crates</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/rust-map/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rust API Map</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/doc-style/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Doc Comment Style</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/rust/weaveffi/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rustdoc Reference</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh><a class="wf-nav-pill" href="/dev/playground/" data-astro-cid-o2gh7vpa>Playground</a><div class="wf-version-switcher" data-current-base="/dev/" data-astro-cid-g3bouzgm><select class="wf-version-select" aria-label="Documentation version" data-astro-cid-g3bouzgm><option value="/dev/" selected data-astro-cid-g3bouzgm>dev (main)</option></select></div><a href="https://github.com/weavefoundry/weaveffi" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><aside class="right-sidebar-container print:hidden" data-astro-cid-lrzkfocr><div class="right-sidebar" data-astro-cid-lrzkfocr><div class="lg:sl-hidden" data-astro-cid-qok35upx><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-66cqc7ze="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-66cqc7ze><details id="starlight__mobile-toc" data-astro-cid-66cqc7ze><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-66cqc7ze><span class="toggle sl-flex" data-astro-cid-66cqc7ze>On this page<svg class="caret" data-astro-cid-66cqc7ze="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-66cqc7ze></span></summary><div class="dropdown" data-astro-cid-66cqc7ze><ul class="isMobile" style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#global-flags" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Global flags</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#shared-arguments" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Shared arguments</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#commands" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Commands</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-init" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi init</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-generate" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi generate</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-validate" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi validate</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-build" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi build</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-package" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi package</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-extract" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi extract</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-schema" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi schema</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-completions" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi completions</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#exit-codes" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Exit codes</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/dev/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-qok35upx><div class="sl-container" data-astro-cid-qok35upx><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#global-flags" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Global flags</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#shared-arguments" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Shared arguments</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#commands" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Commands</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-init" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi init</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-generate" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi generate</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-validate" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi validate</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-build" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi build</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-package" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi package</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-extract" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi extract</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-schema" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi schema</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffi-completions" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>weaveffi completions</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#exit-codes" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Exit codes</span></a></li></ul></nav></starlight-toc><script type="module" src="/dev/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="wf-version-banner" data-pagefind-ignore data-astro-cid-uljtwisc>You're reading the unreleased documentation for <code>main</code>. <a href="/" data-root-link data-astro-cid-uljtwisc>Go to the latest release</a>.</div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>CLI Reference</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div data-pagefind-weight="2"><div class="sl-markdown-content"><p>Every WeaveFFI workflow runs through the <code class="wf-nowrap" dir="auto">weaveffi</code> binary, which the
+<code class="wf-nowrap" dir="auto">weaveffi-cli</code> crate installs. With a <code class="wf-nowrap" dir="auto">[project] input</code> in
+<a href="/dev/guides/config/"><code class="wf-nowrap" dir="auto">weaveffi.toml</code></a>, commands need no arguments and can run
+from any directory inside the project: they find the nearest <code class="wf-nowrap" dir="auto">weaveffi.toml</code>
+at or above the current directory.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="global-flags">Global flags</h2><a class="sl-anchor-link" href="#global-flags"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Global flags”</span></a></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-q</code>, <code class="wf-nowrap" dir="auto">--quiet</code></td>
+<td>Print only errors and warnings (but <code class="wf-nowrap" dir="auto">validate --warn</code> prints no warnings with it; see <a href="https://github.com/weavefoundry/weaveffi/issues/72">issue 72</a>); accepted before or after any subcommand</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-h</code>, <code class="wf-nowrap" dir="auto">--help</code></td>
+<td>Print help for the CLI or a subcommand (<code class="wf-nowrap" dir="auto">weaveffi help &lt;command&gt;</code> works too)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-V</code>, <code class="wf-nowrap" dir="auto">--version</code></td>
+<td>Print the <code class="wf-nowrap" dir="auto">weaveffi</code> version</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h2"><h2 id="shared-arguments">Shared arguments</h2><a class="sl-anchor-link" href="#shared-arguments"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Shared arguments”</span></a></div>
+<p>Three groups of arguments appear on several subcommands:</p>
+<ul>
+<li><strong>Input and config</strong> (every command that reads a project): an optional
+positional <code class="wf-nowrap" dir="auto">[INPUT]</code>, either a Rust producer crate (its directory or
+<code class="wf-nowrap" dir="auto">Cargo.toml</code>), whose API is read from its built library, or an IDL document
+(<code class="wf-nowrap" dir="auto">.yml</code>, <code class="wf-nowrap" dir="auto">.yaml</code>, or <code class="wf-nowrap" dir="auto">.json</code>). It defaults to <code class="wf-nowrap" dir="auto">[project] input</code>.
+<code class="wf-nowrap" dir="auto">--config &lt;PATH&gt;</code> names the <code class="wf-nowrap" dir="auto">weaveffi.toml</code> to use; by default it’s the
+nearest one at or above the input (or the current directory when there’s no
+input). Start a relative input with <code class="wf-nowrap" dir="auto">./</code>, because <a href="/dev/guides/config/#discovery">a
+bug</a> can otherwise keep the CLI from finding
+<code class="wf-nowrap" dir="auto">weaveffi.toml</code>. <strong>Use only a crate or an IDL that you trust.</strong> Reading a crate compiles
+it, even for <code class="wf-nowrap" dir="auto">validate</code>, and that runs its build scripts and procedural macros. An IDL’s
+<code class="wf-nowrap" dir="auto">imports</code> can read files outside its folder. To read the API of a library without
+running its code, use <code dir="auto"><span class="wf-nowrap">weaveffi</span> <span class="wf-nowrap">extract</span> <span class="wf-nowrap">--library</span> <span class="wf-nowrap">&lt;PATH&gt;</span></code> outside any project.</li>
+<li><strong>Cargo features</strong> (the same commands): <code class="wf-nowrap" dir="auto">-F, --features &lt;LIST&gt;</code>
+(comma-separated), <code class="wf-nowrap" dir="auto">--all-features</code>, and <code class="wf-nowrap" dir="auto">--no-default-features</code>. Passing any
+of these replaces <code class="wf-nowrap" dir="auto">[build] features</code>, <code class="wf-nowrap" dir="auto">all_features</code>, and
+<code class="wf-nowrap" dir="auto">no_default_features</code> for every build the command runs.</li>
+<li><strong>Targets</strong> (<code class="wf-nowrap" dir="auto">generate</code> and <code class="wf-nowrap" dir="auto">package</code>): <code class="wf-nowrap" dir="auto">-t, --target &lt;TARGETS&gt;</code>, a
+comma-separated list of target names: <code class="wf-nowrap" dir="auto">c</code>, <code class="wf-nowrap" dir="auto">cpp</code>, <code class="wf-nowrap" dir="auto">swift</code>, <code class="wf-nowrap" dir="auto">kotlin</code>, <code class="wf-nowrap" dir="auto">node</code>,
+<code class="wf-nowrap" dir="auto">wasm</code>, <code class="wf-nowrap" dir="auto">python</code>, <code class="wf-nowrap" dir="auto">dotnet</code>, <code class="wf-nowrap" dir="auto">dart</code>, <code class="wf-nowrap" dir="auto">go</code>, and <code class="wf-nowrap" dir="auto">ruby</code> (see
+<a href="/dev/generators/">Generators</a>). It defaults to <code class="wf-nowrap" dir="auto">[project] targets</code>, else every
+target. An unknown name is a usage error.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="commands">Commands</h2><a class="sl-anchor-link" href="#commands"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Commands”</span></a></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-init"><code class="wf-nowrap" dir="auto">weaveffi init</code></h3><a class="sl-anchor-link" href="#weaveffi-init"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi init”</span></a></div>
+<p>Create a starter <code class="wf-nowrap" dir="auto">weaveffi.toml</code> and, outside a Rust crate, a starter IDL file.</p>
+<div class="expressive-code"><link rel="stylesheet" href="/dev/_astro/ec.baynh.css"><script type="module" src="/dev/_astro/ec.0vx5m.js"></script><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi init [DIR] [OPTIONS]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="weaveffi init [DIR] [OPTIONS]"><div></div></button></div></figure></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Argument or flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">[DIR]</code></td>
+<td><code class="wf-nowrap" dir="auto">.</code></td>
+<td>Project directory, created if it doesn’t exist</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--name &lt;NAME&gt;</code></td>
+<td>the directory name</td>
+<td>Package name for a new IDL project; also names the IDL file. Ignored inside a crate</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--force</code></td>
+<td>off</td>
+<td>Overwrite an existing <code class="wf-nowrap" dir="auto">weaveffi.toml</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>For a Rust crate, run it in the directory that holds the crate’s own <code class="wf-nowrap" dir="auto">Cargo.toml</code>. In a
+subdirectory such as <code class="wf-nowrap" dir="auto">src/</code>, or a workspace root that isn’t a crate itself, it starts an
+IDL project instead.</p>
+<p>Inside a crate, <code class="wf-nowrap" dir="auto">init</code> sets <code class="wf-nowrap" dir="auto">[project] input</code> to <code class="wf-nowrap" dir="auto">"."</code> and lists what the crate
+still needs: the <code class="wf-nowrap" dir="auto">weaveffi</code> dependency, an exported item, or a
+<code class="wf-nowrap" dir="auto">weaveffi::export_runtime!()</code> call. It never edits <code class="wf-nowrap" dir="auto">Cargo.toml</code> or source files. If a
+crate has the call but exports nothing, <code class="wf-nowrap" dir="auto">init</code> wrongly says it’s ready (<a href="https://github.com/weavefoundry/weaveffi/issues/150">issue
+150</a>).</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-generate"><code class="wf-nowrap" dir="auto">weaveffi generate</code></h3><a class="sl-anchor-link" href="#weaveffi-generate"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi generate”</span></a></div>
+<p>Build a Rust producer (unless <code class="wf-nowrap" dir="auto">--library</code> is given) or load an IDL, validate
+the API, and render bindings for every selected target. Only files whose
+contents changed are rewritten. If a previous run wrote a file that a selected
+target no longer produces, the file is removed, using the generation records in
+<code class="wf-nowrap" dir="auto">{out}/.weaveffi/{target}.json</code>.</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi generate [INPUT] [OPTIONS]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="weaveffi generate [INPUT] [OPTIONS]"><div></div></button></div></figure></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-t, --target &lt;TARGETS&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[project] targets</code>, else every target</td>
+<td>Comma-separated targets to generate</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-o, --out &lt;DIR&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[project] out</code>, else <code class="wf-nowrap" dir="auto">bindings</code> next to <code class="wf-nowrap" dir="auto">weaveffi.toml</code> (or in the current directory without one)</td>
+<td>Output directory</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--config &lt;PATH&gt;</code></td>
+<td>discovered</td>
+<td>Path to <code class="wf-nowrap" dir="auto">weaveffi.toml</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--library &lt;PATH&gt;</code></td>
+<td>build the crate</td>
+<td>Read a Rust producer’s API from an existing <code class="wf-nowrap" dir="auto">cdylib</code>, <code class="wf-nowrap" dir="auto">staticlib</code>, or <code class="wf-nowrap" dir="auto">.wasm</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--profile &lt;NAME&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">dev</code></td>
+<td>Cargo profile for building a Rust producer</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-F, --features &lt;FEATURES&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] features</code></td>
+<td>Comma-separated Cargo features to build with</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--all-features</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] all_features</code></td>
+<td>Build with every Cargo feature</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--no-default-features</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] no_default_features</code></td>
+<td>Build without the default Cargo features</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--warn</code></td>
+<td>off</td>
+<td>Also report advisory lints</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--dry-run</code></td>
+<td>off</td>
+<td>List every file the targets render, without writing (conflicts with <code class="wf-nowrap" dir="auto">--check</code>, <code class="wf-nowrap" dir="auto">--diff</code>, and <code class="wf-nowrap" dir="auto">--dev</code>)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--check</code></td>
+<td>off</td>
+<td>Write nothing; list the files that would change and exit <code class="wf-nowrap" dir="auto">1</code> if any would (conflicts with <code class="wf-nowrap" dir="auto">--dev</code>)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--diff</code></td>
+<td>off</td>
+<td>Write nothing; print a unified diff of what would change (with <code class="wf-nowrap" dir="auto">--check</code>, also exit <code class="wf-nowrap" dir="auto">1</code> on drift; conflicts with <code class="wf-nowrap" dir="auto">--dev</code>)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--dev</code></td>
+<td>off</td>
+<td>After writing, copy the Rust producer’s shared library into the packages that bundle one and print how the others find it (Rust producers only)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-validate"><code class="wf-nowrap" dir="auto">weaveffi validate</code></h3><a class="sl-anchor-link" href="#weaveffi-validate"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi validate”</span></a></div>
+<p>Validate a Rust producer’s embedded API or an IDL document without generating
+files.</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi validate [INPUT] [OPTIONS]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="weaveffi validate [INPUT] [OPTIONS]"><div></div></button></div></figure></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--config &lt;PATH&gt;</code></td>
+<td>discovered</td>
+<td>Path to <code class="wf-nowrap" dir="auto">weaveffi.toml</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--library &lt;PATH&gt;</code></td>
+<td>build the crate</td>
+<td>Read a Rust producer’s API from an existing <code class="wf-nowrap" dir="auto">cdylib</code>, <code class="wf-nowrap" dir="auto">staticlib</code>, or <code class="wf-nowrap" dir="auto">.wasm</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--profile &lt;NAME&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">dev</code></td>
+<td>Cargo profile for building a Rust producer</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-F, --features &lt;FEATURES&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] features</code></td>
+<td>Comma-separated Cargo features to build with</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--all-features</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] all_features</code></td>
+<td>Build with every Cargo feature</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--no-default-features</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] no_default_features</code></td>
+<td>Build without the default Cargo features</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--warn</code></td>
+<td>off</td>
+<td>Also report advisory lints (<code class="wf-nowrap" dir="auto">Undocumented</code>, <code class="wf-nowrap" dir="auto">DeepNesting</code>, <code class="wf-nowrap" dir="auto">LargeEnumVariantCount</code>; see <a href="/dev/reference/idl/#warnings">Warnings</a>)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-f, --format &lt;FORMAT&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">human</code></td>
+<td><code class="wf-nowrap" dir="auto">human</code> or <code class="wf-nowrap" dir="auto">json</code>: one JSON object on standard output with <code class="wf-nowrap" dir="auto">ok</code> and either the declaration counts and warnings or the errors, even when the project can’t be loaded</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-build"><code class="wf-nowrap" dir="auto">weaveffi build</code></h3><a class="sl-anchor-link" href="#weaveffi-build"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi build”</span></a></div>
+<p>Cross-compile a Rust producer for each requested platform into
+<code class="wf-nowrap" dir="auto">weaveffi/&lt;platform&gt;/</code> in the crate’s Cargo target directory (usually
+<code class="wf-nowrap" dir="auto">target/weaveffi/&lt;platform&gt;/</code>). See
+<a href="/dev/guides/packaging/#build">Packaging</a> for the platform table and the
+artifacts produced per OS.</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi build [INPUT] [OPTIONS]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="weaveffi build [INPUT] [OPTIONS]"><div></div></button></div></figure></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--platforms &lt;LIST&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] platforms</code>, else the host</td>
+<td>Comma-separated platform IDs (<code class="wf-nowrap" dir="auto">darwin-arm64</code>, <code class="wf-nowrap" dir="auto">darwin-x64</code>, <code class="wf-nowrap" dir="auto">linux-x64</code>, <code class="wf-nowrap" dir="auto">linux-arm64</code>, <code class="wf-nowrap" dir="auto">windows-x64</code>, <code class="wf-nowrap" dir="auto">ios-arm64</code>, <code class="wf-nowrap" dir="auto">ios-sim-arm64</code>, <code class="wf-nowrap" dir="auto">ios-sim-x64</code>, <code class="wf-nowrap" dir="auto">android-arm64</code>, <code class="wf-nowrap" dir="auto">android-x64</code>, <code class="wf-nowrap" dir="auto">wasm32</code>)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--profile &lt;NAME&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] profile</code>, else <code class="wf-nowrap" dir="auto">release</code></td>
+<td>Cargo profile</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--manifest-path &lt;PATH&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] manifest</code>, else the input’s crate (for an IDL, the <code class="wf-nowrap" dir="auto">Cargo.toml</code> next to <code class="wf-nowrap" dir="auto">weaveffi.toml</code>, or next to the IDL without one)</td>
+<td>Producer crate’s <code class="wf-nowrap" dir="auto">Cargo.toml</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--config &lt;PATH&gt;</code></td>
+<td>discovered</td>
+<td>Path to <code class="wf-nowrap" dir="auto">weaveffi.toml</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-F, --features &lt;FEATURES&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] features</code></td>
+<td>Comma-separated Cargo features to build with</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--all-features</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] all_features</code></td>
+<td>Build with every Cargo feature</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--no-default-features</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] no_default_features</code></td>
+<td>Build without the default Cargo features</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--warn</code></td>
+<td>off</td>
+<td>Also report advisory lints</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--strict</code></td>
+<td>off</td>
+<td>Exit <code class="wf-nowrap" dir="auto">1</code> if a platform is skipped because this machine can’t build it (the wrong operating system, or a missing toolchain)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-package"><code class="wf-nowrap" dir="auto">weaveffi package</code></h3><a class="sl-anchor-link" href="#weaveffi-package"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi package”</span></a></div>
+<p>Build native libraries (unless <code class="wf-nowrap" dir="auto">--binaries</code> points to prebuilt ones) and
+write installable artifacts for each target: wheels, npm tarballs, gems, a
+SwiftPM package with its <code class="wf-nowrap" dir="auto">XCFramework</code>, a NuGet package, and Gradle, pub,
+Go, and C/C++ distributions. See <a href="/dev/guides/packaging/#package">Packaging</a>.</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi package [INPUT] [OPTIONS]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="weaveffi package [INPUT] [OPTIONS]"><div></div></button></div></figure></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-t, --target &lt;TARGETS&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[project] targets</code>, else every target</td>
+<td>Comma-separated targets to package</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-o, --out &lt;DIR&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[package] dist</code>, else <code class="wf-nowrap" dir="auto">dist</code> next to <code class="wf-nowrap" dir="auto">weaveffi.toml</code> (or in the current directory without one)</td>
+<td>Dist directory for the artifacts</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--binaries &lt;DIR&gt;</code></td>
+<td>run <code class="wf-nowrap" dir="auto">build</code></td>
+<td>Package existing builds laid out as <code class="wf-nowrap" dir="auto">&lt;dir&gt;/&lt;platform&gt;/</code> instead of compiling</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--platforms &lt;LIST&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] platforms</code>, else the host; with <code class="wf-nowrap" dir="auto">--binaries</code>, every platform directory that holds the library</td>
+<td>Comma-separated platform IDs, as for <code class="wf-nowrap" dir="auto">build</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--profile &lt;NAME&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] profile</code>, else <code class="wf-nowrap" dir="auto">release</code></td>
+<td>Cargo profile</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--manifest-path &lt;PATH&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] manifest</code>, else the input’s crate (for an IDL, the <code class="wf-nowrap" dir="auto">Cargo.toml</code> next to <code class="wf-nowrap" dir="auto">weaveffi.toml</code>, or next to the IDL without one)</td>
+<td>Producer crate’s <code class="wf-nowrap" dir="auto">Cargo.toml</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--config &lt;PATH&gt;</code></td>
+<td>discovered</td>
+<td>Path to <code class="wf-nowrap" dir="auto">weaveffi.toml</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-F, --features &lt;FEATURES&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] features</code></td>
+<td>Comma-separated Cargo features to build with</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--all-features</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] all_features</code></td>
+<td>Build with every Cargo feature</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--no-default-features</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] no_default_features</code></td>
+<td>Build without the default Cargo features</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--warn</code></td>
+<td>off</td>
+<td>Also report advisory lints</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--strict</code></td>
+<td>off</td>
+<td>Exit <code class="wf-nowrap" dir="auto">1</code> if a platform or artifact is skipped because this machine can’t build it (the wrong operating system, or a missing toolchain, Xcode, or .NET SDK)</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-extract"><code class="wf-nowrap" dir="auto">weaveffi extract</code></h3><a class="sl-anchor-link" href="#weaveffi-extract"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi extract”</span></a></div>
+<p>Print the IDL embedded in a Rust producer’s built library. See
+<a href="/dev/guides/extract/">Library Mode</a>.</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi extract [INPUT] [OPTIONS]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="weaveffi extract [INPUT] [OPTIONS]"><div></div></button></div></figure></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-o, --out &lt;FILE&gt;</code></td>
+<td>standard output</td>
+<td>Write the extracted IDL to a file</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-f, --format &lt;FORMAT&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">yaml</code></td>
+<td><code class="wf-nowrap" dir="auto">yaml</code> or <code class="wf-nowrap" dir="auto">json</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--library &lt;PATH&gt;</code></td>
+<td>build the crate</td>
+<td>Read an existing built library instead of compiling</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--profile &lt;NAME&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">dev</code></td>
+<td>Cargo profile</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--config &lt;PATH&gt;</code></td>
+<td>discovered</td>
+<td>Path to <code class="wf-nowrap" dir="auto">weaveffi.toml</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">-F, --features &lt;FEATURES&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] features</code></td>
+<td>Comma-separated Cargo features to build with</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--all-features</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] all_features</code></td>
+<td>Build with every Cargo feature</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--no-default-features</code></td>
+<td><code class="wf-nowrap" dir="auto">[build] no_default_features</code></td>
+<td>Build without the default Cargo features</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-schema"><code class="wf-nowrap" dir="auto">weaveffi schema</code></h3><a class="sl-anchor-link" href="#weaveffi-schema"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi schema”</span></a></div>
+<p>Print the JSON Schema (draft 7) for the IDL document, or its schema version.</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi schema [OPTIONS]</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="weaveffi schema [OPTIONS]"><div></div></button></div></figure></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--version</code></td>
+<td>off</td>
+<td>Print the IDL schema version this build reads and writes (<code class="wf-nowrap" dir="auto">0.13.0</code>) instead</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">--format &lt;FORMAT&gt;</code></td>
+<td><code class="wf-nowrap" dir="auto">json-schema</code></td>
+<td>Export format; <code class="wf-nowrap" dir="auto">json-schema</code> is the only one</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffi-completions"><code class="wf-nowrap" dir="auto">weaveffi completions</code></h3><a class="sl-anchor-link" href="#weaveffi-completions"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “weaveffi completions”</span></a></div>
+<p>Print a shell completion script to standard output. See
+<a href="/dev/reference/completions/">Shell Completions</a> for installation instructions.</p>
+<div class="expressive-code"><figure class="frame not-content"><figcaption class="header"></figcaption><pre data-language="text"><code><div class="ec-line"><div class="code"><span style="--0:#e6edf3;--1:#1f2328">weaveffi completions &lt;SHELL&gt;</span></div></div></code></pre><div class="copy"><div aria-live="polite"></div><button title="Copy to clipboard" data-copied="Copied!" data-code="weaveffi completions <SHELL>"><div></div></button></div></figure></div>
+<p><code class="wf-nowrap" dir="auto">&lt;SHELL&gt;</code> is one of <code class="wf-nowrap" dir="auto">bash</code>, <code class="wf-nowrap" dir="auto">zsh</code>, <code class="wf-nowrap" dir="auto">fish</code>, <code class="wf-nowrap" dir="auto">powershell</code>, or <code class="wf-nowrap" dir="auto">elvish</code>.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="exit-codes">Exit codes</h2><a class="sl-anchor-link" href="#exit-codes"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Exit codes”</span></a></div>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">0</code></td>
+<td>Success, including advisory <code class="wf-nowrap" dir="auto">--warn</code> diagnostics and skipped platforms or artifacts without <code class="wf-nowrap" dir="auto">--strict</code>, as long as something was built</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">1</code></td>
+<td>A validation error, generation drift under <code class="wf-nowrap" dir="auto">--check</code>, a skipped platform or artifact under <code class="wf-nowrap" dir="auto">--strict</code>, nothing left to build after skipping, an unknown platform ID, or any other failure (a build, I/O, or configuration error)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">2</code></td>
+<td>Invalid usage, reported by the argument parser: an unknown flag or target, a missing or invalid value, or conflicting flags</td>
+</tr>
+</tbody>
+</table></div>
+</div></div><script type="module">var e=document.querySelectorAll(`.wf-table`);function t(e){for(let t=e;t;t=t.previousElementSibling??t.parentElement){let e=t.matches(`.sl-heading-wrapper`)?t.querySelector(`h1, h2, h3, h4, h5, h6`):t.matches(`h1, h2, h3, h4, h5, h6`)?t:null;if(e)return e.textContent?.trim()??``}return document.querySelector(`h1`)?.textContent?.trim()??``}function n(e,n,r){let i=t(e),a=[...r].filter(e=>t(e)===i).indexOf(e);return`${i} ${n}${a>0?` ${a+1}`:``}`}function r(t){if(t.scrollWidth>t.clientWidth){if(t.tabIndex===0)return;t.tabIndex=0,t.setAttribute(`role`,`region`),t.setAttribute(`aria-label`,n(t,`table`,e))}else t.removeAttribute(`tabindex`),t.removeAttribute(`role`),t.removeAttribute(`aria-label`)}if(e.length>0){let t=new ResizeObserver(e=>{for(let t of e)r(t.target)});for(let n of e)t.observe(n)}var i=document.querySelectorAll(`.expressive-code pre`);function a(e){e.getAttribute(`role`)===`region`?e.setAttribute(`aria-label`,n(e,`code`,i)):e.removeAttribute(`aria-label`)}if(i.length>0){let e=new MutationObserver(e=>{for(let{target:t}of e)a(t)});for(let t of i)a(t),e.observe(t,{attributeFilter:[`role`]})}var o=document.querySelector(`#starlight__search`);if(o&&!o.querySelector(`input`)&&new MutationObserver((e,t)=>{let n=o.querySelector(`input`);n&&(t.disconnect(),o.closest(`dialog`)?.open&&n.focus())}).observe(o,{childList:!0,subtree:!0}),o){let e=document.createElement(`p`);e.className=`sr-only`,e.setAttribute(`role`,`status`),o.after(e),new MutationObserver(()=>{let t=o.querySelector(`.pagefind-ui__message`)?.textContent??``;e.textContent!==t&&(e.textContent=t)}).observe(o,{childList:!0,subtree:!0,characterData:!0})}</script><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k><a href="https://github.com/weavefoundry/weaveffi/edit/main/docs/src/content/docs/reference/cli.md" class="sl-flex print:hidden" data-astro-cid-qlekgd3o><svg data-astro-cid-qlekgd3o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;" data-astro-cid-hkc32dio><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/dev/guides/troubleshooting/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Troubleshooting</span></span></a><a href="/dev/reference/idl/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>IDL Schema</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>

@@ -1,0 +1,389 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Naming | WeaveFFI (dev)</title><link rel="canonical" href="https://weaveffi.com/dev/reference/naming/"/><link rel="sitemap" href="/dev/sitemap-index.xml"/><link rel="apple-touch-icon" href="/dev/apple-touch-icon.png"/><link rel="shortcut icon" href="/dev/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.3.8"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="Naming"/><meta property="og:type" content="article"/><meta property="og:url" content="https://weaveffi.com/dev/reference/naming/"/><meta property="og:locale" content="en"/><meta property="og:description" content="How package identity and IDL identifiers map to C symbols, package names, error types, and target language conventions."/><meta property="og:site_name" content="WeaveFFI (dev)"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="How package identity and IDL identifiers map to C symbols, package names, error types, and target language conventions."/><meta property="og:image" content="https://weaveffi.com/dev/og-image.png"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image:alt" content="WeaveFFI: one API definition, eleven idiomatic languages."/><meta name="twitter:image" content="https://weaveffi.com/dev/og-image.png"/><meta name="robots" content="noindex, follow"/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/dev/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/dev/_astro/middleware.DkHVIBCg.css"><style>@layer starlight.components.icon{svg[data-astro-cid-hkc32dio]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+</style><script type="module" src="/dev/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/dev/" class="site-title sl-flex" data-astro-cid-6rvad3va><img alt src="/dev/_astro/logo.3PbL8HrC.svg" width="64" height="64" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>WeaveFFI (dev)</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;,&quot;zero_results&quot;:&quot;No results for [SEARCH_TERM]. Try fewer words, and leave out your own names and paths.&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/dev/_astro/Search.astro_astro_type_script_index_0_lang.D5NZx2JZ.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj><a class="wf-nav-pill" href="/dev/playground/" data-astro-cid-o2gh7vpa>Playground</a><div class="wf-version-switcher" data-current-base="/dev/" data-astro-cid-g3bouzgm><select class="wf-version-select" aria-label="Documentation version" data-astro-cid-g3bouzgm><option value="/dev/" selected data-astro-cid-g3bouzgm>dev (main)</option></select></div><script type="module">var e=e=>e.endsWith(`/`)?e:`${e}/`;async function t(){try{let e=await fetch(`/versions.json`,{cache:`no-cache`});if(!e.ok)return;let t=await e.json();return Array.isArray(t.versions)&&t.versions.length>0?t.versions:void 0}catch{return}}async function n(e,t){let n=window.location.pathname,r=n.startsWith(e)?n.slice(e.length):``,i=`${t}${r}`,a=t;if(r)for(let e of[i,i.replace(/\/$/,``)])try{if(!(await fetch(e,{method:`HEAD`})).ok)continue;a=`${e}${window.location.hash}`;break}catch{}window.location.href=a}var r=document.querySelectorAll(`.wf-version-switcher`),i=r.length>0?t():Promise.resolve(void 0);for(let t of r){let r=t.querySelector(`select`);if(!r)continue;let a=t.dataset.currentBase||`/`,o=r.options[0];i.then(t=>{if(!t)return;let n=t.map(({label:t,base:n})=>{let r=new Option(t,e(n));return r.selected=e(n)===a,r});o&&!n.some(e=>e.selected)&&n.unshift(o),r.replaceChildren(...n)}),r.addEventListener(`change`,()=>{r.disabled=!0,n(a,e(r.value))}),window.addEventListener(`pageshow`,()=>{r.disabled=!1,r.value=a})}</script><a href="https://github.com/weavefoundry/weaveffi" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="107o476" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Start Here</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/getting-started/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Getting Started</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/using-a-package/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Using a Package</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/playground/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Playground</span><span class="sl-badge tip small" data-astro-cid-rmhv4bp6="true" data-astro-cid-f4zorn72>Wasm</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Guides</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/guides/producer-macro/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>The Rust Producer Macros</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/existing-crate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Export an Existing Crate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/c-producer/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Writing a Producer in C or C++</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/errors-and-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Errors and Memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/async/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Async and Cancellation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/config/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Project Configuration</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/packaging/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Packaging</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/extract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Library Mode</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/troubleshooting/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Troubleshooting</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Reference</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/reference/cli/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>CLI Reference</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/idl/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>IDL Schema</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/abi/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C ABI Contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/value-buffers/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Value Buffers</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/naming/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Naming</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/completions/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Shell Completions</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Generators</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/generators/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Capability Matrix</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/c/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/cpp/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C++</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/swift/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Swift</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/kotlin/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Kotlin</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/node/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Node.js</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/wasm/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>WebAssembly</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/python/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Python</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/dotnet/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>.NET</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/dart/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Dart</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/go/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Go</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/ruby/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Ruby</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Project</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/architecture/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Architecture</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/samples/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Samples and Examples</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/comparison/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Comparison</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/faq/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>FAQ</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/stability/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Stability and Versioning</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/roadmap/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Roadmap</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>API</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/api/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rust Crates</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/rust-map/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rust API Map</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/doc-style/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Doc Comment Style</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/rust/weaveffi/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rustdoc Reference</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh><a class="wf-nav-pill" href="/dev/playground/" data-astro-cid-o2gh7vpa>Playground</a><div class="wf-version-switcher" data-current-base="/dev/" data-astro-cid-g3bouzgm><select class="wf-version-select" aria-label="Documentation version" data-astro-cid-g3bouzgm><option value="/dev/" selected data-astro-cid-g3bouzgm>dev (main)</option></select></div><a href="https://github.com/weavefoundry/weaveffi" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><aside class="right-sidebar-container print:hidden" data-astro-cid-lrzkfocr><div class="right-sidebar" data-astro-cid-lrzkfocr><div class="lg:sl-hidden" data-astro-cid-qok35upx><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-66cqc7ze="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-66cqc7ze><details id="starlight__mobile-toc" data-astro-cid-66cqc7ze><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-66cqc7ze><span class="toggle sl-flex" data-astro-cid-66cqc7ze>On this page<svg class="caret" data-astro-cid-66cqc7ze="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-66cqc7ze></span></summary><div class="dropdown" data-astro-cid-66cqc7ze><ul class="isMobile" style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#identity" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Identity</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#package-names" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Package names</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#one-namespace" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>One namespace</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#c-identifiers" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>C identifiers</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#identifiers-in-generated-code" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Identifiers in generated code</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#errors" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Errors</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#reserved-words" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Reserved words</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#target-names" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Target names</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/dev/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-qok35upx><div class="sl-container" data-astro-cid-qok35upx><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#identity" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Identity</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#package-names" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Package names</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#one-namespace" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>One namespace</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#c-identifiers" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>C identifiers</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#identifiers-in-generated-code" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Identifiers in generated code</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#errors" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Errors</span></a></li><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#reserved-words" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>Reserved words</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#target-names" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Target names</span></a></li></ul></nav></starlight-toc><script type="module" src="/dev/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="wf-version-banner" data-pagefind-ignore data-astro-cid-uljtwisc>You're reading the unreleased documentation for <code>main</code>. <a href="/" data-root-link data-astro-cid-uljtwisc>Go to the latest release</a>.</div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>Naming</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div data-pagefind-weight="1"><div class="sl-markdown-content"><p>Every name WeaveFFI emits derives from two things: the library’s
+<strong>identity</strong> (what the library is called) and the <strong>IDL names</strong> (what the
+API calls things). This page states both sets of rules.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="identity">Identity</h2><a class="sl-anchor-link" href="#identity"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Identity”</span></a></div>
+<p>The CLI resolves one identity per library from <code class="wf-nowrap" dir="auto">weaveffi.toml</code> and, for a
+Rust producer, <code class="wf-nowrap" dir="auto">Cargo.toml</code> (the full rules are in
+<a href="/dev/guides/config/#package">Project Configuration</a>):</p>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Meaning</th>
+<th>Rust producer</th>
+<th>IDL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">name</code></td>
+<td>package name as published</td>
+<td><code class="wf-nowrap" dir="auto">[package] name</code>, else the crate’s package name</td>
+<td><code class="wf-nowrap" dir="auto">[package] name</code>, else the IDL file’s name up to its first <code class="wf-nowrap" dir="auto">.</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">prefix</code></td>
+<td>C symbol prefix (<code class="wf-nowrap" dir="auto">{p}</code>)</td>
+<td>the crate’s library name</td>
+<td><code class="wf-nowrap" dir="auto">[package] c_prefix</code>, else snake(<code class="wf-nowrap" dir="auto">name</code>)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">library</code></td>
+<td>native library base name</td>
+<td>same as <code class="wf-nowrap" dir="auto">prefix</code></td>
+<td><code class="wf-nowrap" dir="auto">[package] library</code>, else snake(<code class="wf-nowrap" dir="auto">name</code>)</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">version</code>, <code class="wf-nowrap" dir="auto">description</code>, <code class="wf-nowrap" dir="auto">license</code>, <code class="wf-nowrap" dir="auto">authors</code>, <code class="wf-nowrap" dir="auto">homepage</code>, <code class="wf-nowrap" dir="auto">repository</code></td>
+<td>metadata</td>
+<td><code class="wf-nowrap" dir="auto">[package]</code>, falling back to <code class="wf-nowrap" dir="auto">Cargo.toml</code></td>
+<td><code class="wf-nowrap" dir="auto">[package]</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Two conversions turn an arbitrary name into identifiers:</p>
+<ul>
+<li><strong>snake</strong>: lowercase ASCII letters and digits, with every run of other
+characters collapsed to one <code class="wf-nowrap" dir="auto">_</code> and leading and trailing <code class="wf-nowrap" dir="auto">_</code> dropped; a
+leading digit gets a <code class="wf-nowrap" dir="auto">lib_</code> prefix. <code class="wf-nowrap" dir="auto">my-kv.store</code> becomes <code class="wf-nowrap" dir="auto">my_kv_store</code>,
+<code class="wf-nowrap" dir="auto">3d-engine</code> becomes <code class="wf-nowrap" dir="auto">lib_3d_engine</code>.</li>
+<li><strong>PascalCase</strong> (of a package name): each run of letters and digits starts a word whose
+first letter is uppercased, and existing capitals are kept; a leading digit gets
+an <code class="wf-nowrap" dir="auto">N</code> prefix. <code class="wf-nowrap" dir="auto">my-kv.store</code> becomes <code class="wf-nowrap" dir="auto">MyKvStore</code>. (Iterator and error types use <a href="#c-identifiers">another
+conversion</a>.)</li>
+</ul>
+<p>A <code class="wf-nowrap" dir="auto">c_prefix</code> you set is itself converted with snake. Setting <code class="wf-nowrap" dir="auto">c_prefix</code> or
+<code class="wf-nowrap" dir="auto">library</code> for a Rust producer is an error, because the attributes derive the
+prefix from the crate. A library read on its own with <code class="wf-nowrap" dir="auto">--library</code> (no crate or
+IDL) takes its prefix from its embedded metadata, its <code class="wf-nowrap" dir="auto">library</code> from its file
+name, and its <code class="wf-nowrap" dir="auto">name</code> from <code class="wf-nowrap" dir="auto">[package] name</code>, else the prefix.</p>
+<p>Throughout these docs, <code class="wf-nowrap" dir="auto">{p}</code> stands for the prefix and <code class="wf-nowrap" dir="auto">{P}</code> for the prefix
+uppercased.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="package-names">Package names</h2><a class="sl-anchor-link" href="#package-names"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Package names”</span></a></div>
+<p>Each target names its package, module, or namespace after the identity, and
+a <code class="wf-nowrap" dir="auto">[generators.&lt;target&gt;]</code> table can override it with <code class="wf-nowrap" dir="auto">name</code> (see
+<a href="/dev/guides/config/#generatorstarget">Project Configuration</a>). By default:</p>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Default names</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C</td>
+<td>header <code class="wf-nowrap" dir="auto">{library}.h</code> (and <code class="wf-nowrap" dir="auto">{library}_buffer.h</code>); include guard <code class="wf-nowrap" dir="auto">{P}_H</code>; export macro <code class="wf-nowrap" dir="auto">{P}_API</code></td>
+</tr>
+<tr>
+<td>C++</td>
+<td>header <code class="wf-nowrap" dir="auto">{library}.hpp</code>, which includes <code class="wf-nowrap" dir="auto">{library}.h</code>; one namespace <code class="wf-nowrap" dir="auto">{library}</code></td>
+</tr>
+<tr>
+<td>Swift</td>
+<td>SwiftPM package, product, and module <code class="wf-nowrap" dir="auto">PascalCase(name)</code></td>
+</tr>
+<tr>
+<td>Kotlin</td>
+<td>package <code class="wf-nowrap" dir="auto">{p}</code>; free functions on an <code class="wf-nowrap" dir="auto">object</code> named <code class="wf-nowrap" dir="auto">PascalCase(name)</code></td>
+</tr>
+<tr>
+<td>Node.js, WebAssembly</td>
+<td>npm package <code class="wf-nowrap" dir="auto">{name}</code></td>
+</tr>
+<tr>
+<td>Python</td>
+<td>distribution <code class="wf-nowrap" dir="auto">{name}</code>; import package <code class="wf-nowrap" dir="auto">{p}</code></td>
+</tr>
+<tr>
+<td>.NET</td>
+<td>namespace, assembly, and NuGet ID <code class="wf-nowrap" dir="auto">PascalCase(name)</code>; free functions on the static class <code class="wf-nowrap" dir="auto">{Namespace}Library</code></td>
+</tr>
+<tr>
+<td>Dart</td>
+<td>package <code class="wf-nowrap" dir="auto">{p}</code></td>
+</tr>
+<tr>
+<td>Go</td>
+<td>module path <code class="wf-nowrap" dir="auto">{name}</code>; package <code class="wf-nowrap" dir="auto">{p}</code> without its underscores</td>
+</tr>
+<tr>
+<td>Ruby</td>
+<td>gem <code class="wf-nowrap" dir="auto">{name}</code>; module <code class="wf-nowrap" dir="auto">PascalCase(name)</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Each language page is authoritative for its names and their overrides. For
+the <code class="wf-nowrap" dir="auto">kvstore</code> sample (crate <code class="wf-nowrap" dir="auto">kvstore</code>) that’s <code class="wf-nowrap" dir="auto">kvstore.h</code>, the Swift module
+<code class="wf-nowrap" dir="auto">Kvstore</code>, and <code class="wf-nowrap" dir="auto">import kvstore</code> in Python.</p>
+<p><strong>Library loading.</strong> Every target finds the native library by its <code class="wf-nowrap" dir="auto">library</code> name, in the
+platform’s file naming (<code class="wf-nowrap" dir="auto">lib{library}.dylib</code>, <code class="wf-nowrap" dir="auto">lib{library}.so</code>, <code class="wf-nowrap" dir="auto">{library}.dll</code>, or
+<code class="wf-nowrap" dir="auto">{library}.wasm</code>):</p>
+<ul>
+<li><strong>C, C++, Swift, and Go</strong> link it when they’re built, through the platform linker. A
+packaged Swift library is linked statically. For C++, the CMake target that <code class="wf-nowrap" dir="auto">generate</code>
+writes also links the file that <code class="wf-nowrap" dir="auto">{P}_LIBRARY</code> names when it’s set (the packaged one
+doesn’t).</li>
+<li><strong>The other targets</strong> load it at run time. They also accept a full path in the
+environment variable <code class="wf-nowrap" dir="auto">{P}_LIBRARY</code> (for example <code class="wf-nowrap" dir="auto">KVSTORE_LIBRARY</code>), which wins over
+bundled and system copies. WebAssembly reads it only in Node.js.</li>
+</ul>
+<p>Nothing a generator emits is named after WeaveFFI; the only mentions are
+comments (the generated-file header and notes on regenerating or packaging), the
+file name of the Swift runtime source (<code class="wf-nowrap" dir="auto">WeaveFFIRuntime.swift</code>), and the
+<code class="wf-nowrap" dir="auto">.weaveffi/</code> directory of generation records. Two
+libraries built with WeaveFFI therefore never collide in symbol names, packages,
+types, or environment variables.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="one-namespace">One namespace</h2><a class="sl-anchor-link" href="#one-namespace"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “One namespace”</span></a></div>
+<p>A library is one namespace. Record, enum, error domain, interface, callback
+interface, and free-function names are unique across the whole library
+(<code class="wf-nowrap" dir="auto">DuplicateName</code>), and error-code names are unique across every domain
+(<code class="wf-nowrap" dir="auto">DuplicateErrorCodeName</code>). That holds however the definition is split: an
+IDL across files with <code class="wf-nowrap" dir="auto">imports:</code>, a Rust crate across modules and files. A
+type reference is therefore always the bare name. Member names (parameters,
+fields, variants, interface members, and callback methods) are scoped to
+their owner.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="c-identifiers">C identifiers</h2><a class="sl-anchor-link" href="#c-identifiers"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “C identifiers”</span></a></div>
+<p>C identifiers are the prefix and the IDL name, verbatim: <code class="wf-nowrap" dir="auto">kvstore_open_store</code>
+for a function, <code class="wf-nowrap" dir="auto">kvstore_Store_open</code> for a member, and
+<code class="wf-nowrap" dir="auto">kvstore_KvError_KeyNotFound</code> for an error code. The one exception is an
+iterator’s type, which spells the function name in PascalCase
+(<code class="wf-nowrap" dir="auto">kvstore_Store_KeysIterator</code> for <code class="wf-nowrap" dir="auto">Store.keys</code>). The full table is in the
+<a href="/dev/reference/abi/#signatures">C ABI contract</a>; validation rejects any API in
+which two declarations produce the same identifier (<code class="wf-nowrap" dir="auto">SymbolCollision</code>).</p>
+<p>The PascalCase of an iterator’s type, and of the <a href="#errors">error types</a>, isn’t the one
+that <a href="#identity">package names</a> use:</p>
+<ol>
+<li>Split the name into words at each <code class="wf-nowrap" dir="auto">_</code>, before a capital that follows a lowercase
+letter, and before the last capital of a run when a lowercase letter comes right after
+it. A digit doesn’t end a run or a word, so <code class="wf-nowrap" dir="auto">scan_v2Beta</code> splits before <code class="wf-nowrap" dir="auto">Beta</code>.</li>
+<li>Uppercase each word’s first letter, and lowercase the rest, so <code class="wf-nowrap" dir="auto">get_HTTP_items</code> becomes
+<code class="wf-nowrap" dir="auto">GetHttpItems</code>.</li>
+</ol>
+<p>The contract check doesn’t cover an iterator type’s name. If you write bindings by hand
+and get it wrong, you find out from a missing symbol.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="identifiers-in-generated-code">Identifiers in generated code</h2><a class="sl-anchor-link" href="#identifiers-in-generated-code"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Identifiers in generated code”</span></a></div>
+<p>IDL names are expected in <code class="wf-nowrap" dir="auto">snake_case</code> for functions, parameters, and
+fields, and in <code class="wf-nowrap" dir="auto">PascalCase</code> for types, variants, and error codes. The
+validator accepts any <a href="/dev/reference/idl/#validation">identifier</a>, so names in
+other styles are re-cased on a best-effort basis.</p>
+<p><strong>Functions, methods, parameters, and fields</strong> follow each language’s
+convention:</p>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Functions and methods</th>
+<th>Parameters</th>
+<th>Fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C, C++, Python, Ruby</td>
+<td><code class="wf-nowrap" dir="auto">get_stats</code></td>
+<td><code class="wf-nowrap" dir="auto">max_size</code></td>
+<td><code class="wf-nowrap" dir="auto">created_at</code></td>
+</tr>
+<tr>
+<td>Swift, Kotlin, Dart</td>
+<td><code class="wf-nowrap" dir="auto">getStats</code></td>
+<td><code class="wf-nowrap" dir="auto">maxSize</code></td>
+<td><code class="wf-nowrap" dir="auto">createdAt</code></td>
+</tr>
+<tr>
+<td>Node.js, WebAssembly</td>
+<td><code class="wf-nowrap" dir="auto">getStats</code></td>
+<td><code class="wf-nowrap" dir="auto">maxSize</code></td>
+<td><code class="wf-nowrap" dir="auto">created_at</code> (the IDL’s spelling)</td>
+</tr>
+<tr>
+<td>Go, .NET</td>
+<td><code class="wf-nowrap" dir="auto">GetStats</code></td>
+<td><code class="wf-nowrap" dir="auto">maxSize</code></td>
+<td><code class="wf-nowrap" dir="auto">CreatedAt</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Types</strong> (records, enums, interfaces, callback interfaces, error domains)
+keep their IDL names, except where a language idiom adds a prefix or suffix (an <code class="wf-nowrap" dir="auto">I</code> on a
+.NET interface, for example). Go also capitalizes initialisms, in types as in every other
+name, so <code class="wf-nowrap" dir="auto">HttpRequest</code> becomes <code class="wf-nowrap" dir="auto">HTTPRequest</code>. <strong>C-style enum
+variants</strong> follow the target’s enum idiom (<code class="wf-nowrap" dir="auto">.volatile</code> in Swift, say).</p>
+<p><strong>Constructors.</strong> A constructor named <code class="wf-nowrap" dir="auto">new</code> becomes the language’s
+constructor (<code class="wf-nowrap" dir="auto">init</code>, <code class="wf-nowrap" dir="auto">__init__</code>, <code class="wf-nowrap" dir="auto">initialize</code>, a C++ or C# constructor);
+other constructors become static factories (<code class="wf-nowrap" dir="auto">Store.open</code>). Each language
+page describes its layout.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="errors">Errors</h3><a class="sl-anchor-link" href="#errors"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Errors”</span></a></div>
+<p>Each target has a root error type and one type (or case) per error domain and
+code, named from the IDL with at most one idiomatic suffix (<code class="wf-nowrap" dir="auto">Error</code> or
+<code class="wf-nowrap" dir="auto">Exception</code>).</p>
+<p>The root’s name depends on the target:</p>
+<ul>
+<li>C++, Python, Go, and Ruby: <code class="wf-nowrap" dir="auto">Error</code>. Python falls back to the library’s name
+in PascalCase plus <code class="wf-nowrap" dir="auto">Error</code> when the API declares its own <code class="wf-nowrap" dir="auto">Error</code>.</li>
+<li>Swift: the module name plus <code class="wf-nowrap" dir="auto">RuntimeError</code> (<code class="wf-nowrap" dir="auto">KvstoreRuntimeError</code>).</li>
+<li>Kotlin: <code class="wf-nowrap" dir="auto">FfiException</code>.</li>
+<li>.NET and Dart: <code class="wf-nowrap" dir="auto">NativeException</code>. .NET puts the last segment of its namespace in
+front (<code class="wf-nowrap" dir="auto">KvstoreNativeException</code>) when a type already has that name.</li>
+<li>Node.js and WebAssembly: the package name in <a href="#c-identifiers">PascalCase</a> plus <code class="wf-nowrap" dir="auto">Error</code>
+(<code class="wf-nowrap" dir="auto">KvstoreError</code>), or plus <code class="wf-nowrap" dir="auto">LibraryError</code> when a declaration already has that
+name (<code class="wf-nowrap" dir="auto">CodecLibraryError</code> beside the <code class="wf-nowrap" dir="auto">codec</code> sample’s <code class="wf-nowrap" dir="auto">CodecError</code> domain).</li>
+</ul>
+<p>Domains and codes mostly follow one rule: convert the name to
+<a href="#c-identifiers">PascalCase</a>, strip one trailing <code class="wf-nowrap" dir="auto">Exceptions</code>, <code class="wf-nowrap" dir="auto">Exception</code>, <code class="wf-nowrap" dir="auto">Errors</code>, or
+<code class="wf-nowrap" dir="auto">Error</code>, then add the target’s suffix. That’s <code class="wf-nowrap" dir="auto">Exception</code> in Kotlin, .NET, and Dart, and
+<code class="wf-nowrap" dir="auto">Error</code> elsewhere:</p>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>IDL name</th>
+<th>With <code class="wf-nowrap" dir="auto">Error</code></th>
+<th>With <code class="wf-nowrap" dir="auto">Exception</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>domain <code class="wf-nowrap" dir="auto">KvError</code></td>
+<td><code class="wf-nowrap" dir="auto">KvError</code></td>
+<td><code class="wf-nowrap" dir="auto">KvException</code></td>
+</tr>
+<tr>
+<td>domain <code class="wf-nowrap" dir="auto">KitchenErrors</code></td>
+<td><code class="wf-nowrap" dir="auto">KitchenError</code></td>
+<td><code class="wf-nowrap" dir="auto">KitchenException</code></td>
+</tr>
+<tr>
+<td>domain <code class="wf-nowrap" dir="auto">Failure</code></td>
+<td><code class="wf-nowrap" dir="auto">FailureError</code></td>
+<td><code class="wf-nowrap" dir="auto">FailureException</code></td>
+</tr>
+<tr>
+<td>code <code class="wf-nowrap" dir="auto">KEY_NOT_FOUND</code></td>
+<td><code class="wf-nowrap" dir="auto">KeyNotFoundError</code></td>
+<td><code class="wf-nowrap" dir="auto">KeyNotFoundException</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Write code names without a suffix (<code class="wf-nowrap" dir="auto">KeyNotFound</code>, not <code class="wf-nowrap" dir="auto">KeyNotFoundError</code>) and let the
+generator add it. The exceptions to the rule:</p>
+<ul>
+<li><strong>C</strong> uses the IDL’s names as they are (<code class="wf-nowrap" dir="auto">kvstore_KvError_KeyNotFound</code>).</li>
+<li><strong>Swift’s enum cases</strong> (<code class="wf-nowrap" dir="auto">.keyNotFound</code>), and the code classes that <strong>Kotlin, .NET, and
+Ruby</strong> nest in their domain (<code class="wf-nowrap" dir="auto">KvException.KeyNotFound</code>), take no suffix. These four
+keep a suffix that the code already has.</li>
+<li><strong>In Python</strong>, a code that would hide a builtin gets the domain’s name in front, so
+<code class="wf-nowrap" dir="auto">Timeout</code> in <code class="wf-nowrap" dir="auto">KvError</code> becomes <code class="wf-nowrap" dir="auto">KvTimeoutError</code>.</li>
+<li><strong>In Python, Go, Node.js, and WebAssembly</strong>, a code whose class would have
+another type’s name also gets the domain’s name in front. For example, <code class="wf-nowrap" dir="auto">Parse</code> in
+<code class="wf-nowrap" dir="auto">DocErrors</code> becomes <code class="wf-nowrap" dir="auto">DocParseError</code> beside a record named <code class="wf-nowrap" dir="auto">ParseError</code>. In C++, that
+pair doesn’t compile (<a href="https://github.com/weavefoundry/weaveffi/issues/143">issue
+143</a>).</li>
+</ul>
+<p>Don’t name any type just <code class="wf-nowrap" dir="auto">Error</code>: it clashes with the root type or the language’s
+own, and the C++, Go, and Swift bindings don’t compile. If it’s an error domain, the .NET
+bindings don’t compile either, and TypeScript reports errors (<a href="https://github.com/weavefoundry/weaveffi/issues/69">issue
+69</a>). <a href="/dev/generators/cpp/#known-limitations">C++</a>,
+<a href="/dev/generators/swift/#known-limitations">Swift</a>,
+<a href="/dev/generators/go/#known-limitations">Go</a>,
+<a href="/dev/generators/dotnet/#known-limitations">.NET</a>,
+<a href="/dev/generators/python/#known-limitations">Python</a>,
+<a href="/dev/generators/dart/#known-limitations">Dart</a>, and <a href="/dev/generators/node/#known-limitations">Node.js and
+WebAssembly</a> have more names to avoid.</p>
+<div class="sl-heading-wrapper level-h3"><h3 id="reserved-words">Reserved words</h3><a class="sl-anchor-link" href="#reserved-words"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Reserved words”</span></a></div>
+<p>A generated name gains a trailing <code class="wf-nowrap" dir="auto">_</code> when it would clash in the target
+language:</p>
+<ul>
+<li><strong>Keywords.</strong> <code class="wf-nowrap" dir="auto">default</code> becomes <code class="wf-nowrap" dir="auto">default_</code>. Ruby, Node.js, and WebAssembly allow
+keywords as method names, so their members keep them (<code class="wf-nowrap" dir="auto">entry.end</code>). .NET escapes
+a keyword parameter instead (<code class="wf-nowrap" dir="auto">@default</code>). A few keywords are missed and don’t
+compile, such as a callback parameter named <code class="wf-nowrap" dir="auto">long</code> in Go (<a href="https://github.com/weavefoundry/weaveffi/issues/143">issue
+143</a>).</li>
+<li><strong>Interface members</strong> whose target spelling matches a member the generated
+object wrapper declares or inherits (its release method, say), so the
+wrapper keeps working. Each <a href="/dev/generators/">language page</a> lists its reserved
+member names.</li>
+<li><strong>Free functions</strong> that clash with another name the target emits:
+<ul>
+<li>in Go, one spelled like a type, a constructor, or a static: the <code class="wf-nowrap" dir="auto">kvstore</code> sample’s
+async <code class="wf-nowrap" dir="auto">open_store</code> is <code class="wf-nowrap" dir="auto">OpenStore_</code>, because the constructor <code class="wf-nowrap" dir="auto">Store.open</code> is
+<code class="wf-nowrap" dir="auto">OpenStore</code>;</li>
+<li>in Go, .NET, and C++, one with a name the bindings define themselves, such as <code class="wf-nowrap" dir="auto">Check</code>
+or <code class="wf-nowrap" dir="auto">detail</code> (each language page lists its own);</li>
+<li>in Node.js and WebAssembly, one named <code class="wf-nowrap" dir="auto">init</code> (<code class="wf-nowrap" dir="auto">init_</code>), a name the WebAssembly package
+exports itself;</li>
+<li>in Kotlin and Ruby, one that every object has a method for (<code class="wf-nowrap" dir="auto">toString_</code>, <code class="wf-nowrap" dir="auto">freeze_</code>).</li>
+</ul>
+</li>
+</ul>
+<p>In C, members are prefixed symbols, but a member named <code class="wf-nowrap" dir="auto">clone</code> or <code class="wf-nowrap" dir="auto">destroy</code>
+lowers to the same symbol as the interface’s own <code class="wf-nowrap" dir="auto">_clone</code> or <code class="wf-nowrap" dir="auto">_destroy</code>, so
+validation rejects it (<code class="wf-nowrap" dir="auto">SymbolCollision</code>).</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="target-names">Target names</h2><a class="sl-anchor-link" href="#target-names"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Target names”</span></a></div>
+<p>A target is named after what its consumer identifies with. That’s the language
+when the output is idiomatic to one language (<code class="wf-nowrap" dir="auto">swift</code>, <code class="wf-nowrap" dir="auto">python</code>, <code class="wf-nowrap" dir="auto">kotlin</code>). It’s
+the runtime when several languages consume the output equally or two targets
+share a language: <code class="wf-nowrap" dir="auto">dotnet</code> serves C#, F#, and Visual Basic, and <code class="wf-nowrap" dir="auto">node</code> and
+<code class="wf-nowrap" dir="auto">wasm</code> both emit JavaScript. A deployment platform is never a target name:
+<code class="wf-nowrap" dir="auto">kotlin</code> covers Android and the desktop JVM. The same token names the <code class="wf-nowrap" dir="auto">--target</code>
+value, the <code class="wf-nowrap" dir="auto">[generators.&lt;target&gt;]</code> table, the output directory, and the page
+under <a href="/dev/generators/">Generators</a>.</p>
+</div></div><script type="module">var e=document.querySelectorAll(`.wf-table`);function t(e){for(let t=e;t;t=t.previousElementSibling??t.parentElement){let e=t.matches(`.sl-heading-wrapper`)?t.querySelector(`h1, h2, h3, h4, h5, h6`):t.matches(`h1, h2, h3, h4, h5, h6`)?t:null;if(e)return e.textContent?.trim()??``}return document.querySelector(`h1`)?.textContent?.trim()??``}function n(e,n,r){let i=t(e),a=[...r].filter(e=>t(e)===i).indexOf(e);return`${i} ${n}${a>0?` ${a+1}`:``}`}function r(t){if(t.scrollWidth>t.clientWidth){if(t.tabIndex===0)return;t.tabIndex=0,t.setAttribute(`role`,`region`),t.setAttribute(`aria-label`,n(t,`table`,e))}else t.removeAttribute(`tabindex`),t.removeAttribute(`role`),t.removeAttribute(`aria-label`)}if(e.length>0){let t=new ResizeObserver(e=>{for(let t of e)r(t.target)});for(let n of e)t.observe(n)}var i=document.querySelectorAll(`.expressive-code pre`);function a(e){e.getAttribute(`role`)===`region`?e.setAttribute(`aria-label`,n(e,`code`,i)):e.removeAttribute(`aria-label`)}if(i.length>0){let e=new MutationObserver(e=>{for(let{target:t}of e)a(t)});for(let t of i)a(t),e.observe(t,{attributeFilter:[`role`]})}var o=document.querySelector(`#starlight__search`);if(o&&!o.querySelector(`input`)&&new MutationObserver((e,t)=>{let n=o.querySelector(`input`);n&&(t.disconnect(),o.closest(`dialog`)?.open&&n.focus())}).observe(o,{childList:!0,subtree:!0}),o){let e=document.createElement(`p`);e.className=`sr-only`,e.setAttribute(`role`,`status`),o.after(e),new MutationObserver(()=>{let t=o.querySelector(`.pagefind-ui__message`)?.textContent??``;e.textContent!==t&&(e.textContent=t)}).observe(o,{childList:!0,subtree:!0,characterData:!0})}</script><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k><a href="https://github.com/weavefoundry/weaveffi/edit/main/docs/src/content/docs/reference/naming.md" class="sl-flex print:hidden" data-astro-cid-qlekgd3o><svg data-astro-cid-qlekgd3o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;" data-astro-cid-hkc32dio><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/dev/reference/value-buffers/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Value Buffers</span></span></a><a href="/dev/reference/completions/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Shell Completions</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>

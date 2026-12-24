@@ -1,2 +1,2 @@
-window.ALL_CRATES = ["calculator","codec","kvstore","producer_fixture","weaveffi","weaveffi_cli","weaveffi_fuzz","weaveffi_macros","weaveffi_model","xtask"];
-//{"start":21,"fragment_lengths":[12,8,10,19,11,15,16,18,17,8]}
+window.ALL_CRATES = [{"c":"calculator"},{"c":"codec"},{"c":"kvstore"},{"c":"producer_fixture"},{"c":"weaveffi"},{"c":"weaveffi_cli"},{"c":"weaveffi_fuzz"},{"c":"weaveffi_macros"},{"c":"weaveffi_model"},{"c":"xtask"}];
+//{"start":21,"fragment_lengths":[18,14,16,25,17,21,22,24,23,14]}

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://weaveffi.com/sitemap-index.xml

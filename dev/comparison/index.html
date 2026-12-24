@@ -1,0 +1,616 @@
+<!DOCTYPE html><html lang="en" dir="ltr" data-theme="dark" data-has-toc data-has-sidebar data-astro-cid-g5ptsecz><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>Comparison | WeaveFFI (dev)</title><link rel="canonical" href="https://weaveffi.com/dev/comparison/"/><link rel="sitemap" href="/dev/sitemap-index.xml"/><link rel="apple-touch-icon" href="/dev/apple-touch-icon.png"/><link rel="shortcut icon" href="/dev/favicon.svg" type="image/svg+xml"/><meta name="generator" content="Astro v7.3.8"/><meta name="generator" content="Starlight v0.43.3"/><meta property="og:title" content="Comparison"/><meta property="og:type" content="article"/><meta property="og:url" content="https://weaveffi.com/dev/comparison/"/><meta property="og:locale" content="en"/><meta property="og:description" content="Side-by-side comparison of WeaveFFI against UniFFI, Diplomat, cbindgen, swift-bridge, napi-rs, wasm-bindgen, SWIG, and autocxx."/><meta property="og:site_name" content="WeaveFFI (dev)"/><meta name="twitter:card" content="summary_large_image"/><meta name="description" content="Side-by-side comparison of WeaveFFI against UniFFI, Diplomat, cbindgen, swift-bridge, napi-rs, wasm-bindgen, SWIG, and autocxx."/><meta property="og:image" content="https://weaveffi.com/dev/og-image.png"/><meta property="og:image:width" content="1200"/><meta property="og:image:height" content="630"/><meta property="og:image:alt" content="WeaveFFI: one API definition, eleven idiomatic languages."/><meta name="twitter:image" content="https://weaveffi.com/dev/og-image.png"/><meta name="robots" content="noindex, follow"/><script>
+	(() => {
+		const storedTheme =
+			typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme');
+		const theme =
+			storedTheme ||
+			(window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+		document.documentElement.dataset.theme = theme === 'light' ? 'light' : 'dark';
+	})();
+</script><link rel="stylesheet" href="/dev/_astro/print.C9eyqPGL.css" media="print"><link rel="stylesheet" href="/dev/_astro/middleware.DkHVIBCg.css"><style>@layer starlight.components.icon{svg[data-astro-cid-hkc32dio]{color:var(--sl-icon-color);font-size:var(--sl-icon-size,1em);width:1em;height:1em;overflow:visible}}
+</style><script type="module" src="/dev/_astro/page.cNngjUgL.js"></script></head><body data-astro-cid-g5ptsecz><a class="sl-skip-link" href="#_top" data-astro-cid-qb7clj6f>Skip to content</a><div class="page sl-flex" data-astro-cid-yntsjkba><header class="header" data-astro-cid-yntsjkba><div class="header" data-astro-cid-by6fddyj><div class="title-wrapper sl-flex" data-astro-cid-by6fddyj><a href="/dev/" class="site-title sl-flex" data-astro-cid-6rvad3va><img alt src="/dev/_astro/logo.3PbL8HrC.svg" width="64" height="64" data-astro-cid-6rvad3va><span translate="no" data-astro-cid-6rvad3va>WeaveFFI (dev)</span></a></div><div class="sl-flex print:hidden" data-astro-cid-by6fddyj><site-search data-translations="{&quot;placeholder&quot;:&quot;Search&quot;,&quot;zero_results&quot;:&quot;No results for [SEARCH_TERM]. Try fewer words, and leave out your own names and paths.&quot;}" data-astro-cid-b5kgnn7o="true"><button data-open-modal disabled aria-label="Search" aria-keyshortcuts="Control+K" data-astro-cid-b5kgnn7o><svg data-astro-cid-b5kgnn7o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.71 20.29 18 16.61A9 9 0 1 0 16.61 18l3.68 3.68a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.39ZM11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14Z"/></svg><span class="sl-hidden md:sl-block" aria-hidden="true" data-astro-cid-b5kgnn7o>Search</span><kbd class="sl-hidden md:sl-flex" style="display: none" data-astro-cid-b5kgnn7o><kbd data-astro-cid-b5kgnn7o>Ctrl</kbd><kbd data-astro-cid-b5kgnn7o>K</kbd></kbd></button><dialog style="padding: 0" aria-label="Search" data-astro-cid-b5kgnn7o><div class="dialog-frame sl-flex" data-astro-cid-b5kgnn7o><button data-close-modal class="sl-flex md:sl-hidden" data-astro-cid-b5kgnn7o>Cancel</button><div class="search-container" data-astro-cid-b5kgnn7o><div id="starlight__search" data-astro-cid-b5kgnn7o></div></div></div></dialog></site-search><script>
+	(() => {
+		const openBtn = document.querySelector('button[data-open-modal]');
+		const shortcut = openBtn?.querySelector('kbd');
+		if (!openBtn || !(shortcut instanceof HTMLElement)) return;
+		const platformKey = shortcut.querySelector('kbd');
+		if (platformKey && /(Mac|iPhone|iPod|iPad)/i.test(navigator.platform)) {
+			platformKey.textContent = '⌘';
+			openBtn.setAttribute('aria-keyshortcuts', 'Meta+K');
+		}
+		shortcut.style.display = '';
+	})();
+</script><script type="module" src="/dev/_astro/Search.astro_astro_type_script_index_0_lang.D5NZx2JZ.js"></script></div><div class="sl-hidden md:sl-flex print:hidden right-group" data-astro-cid-by6fddyj><div class="sl-flex social-icons" data-astro-cid-by6fddyj><a class="wf-nav-pill" href="/dev/playground/" data-astro-cid-o2gh7vpa>Playground</a><div class="wf-version-switcher" data-current-base="/dev/" data-astro-cid-g3bouzgm><select class="wf-version-select" aria-label="Documentation version" data-astro-cid-g3bouzgm><option value="/dev/" selected data-astro-cid-g3bouzgm>dev (main)</option></select></div><script type="module">var e=e=>e.endsWith(`/`)?e:`${e}/`;async function t(){try{let e=await fetch(`/versions.json`,{cache:`no-cache`});if(!e.ok)return;let t=await e.json();return Array.isArray(t.versions)&&t.versions.length>0?t.versions:void 0}catch{return}}async function n(e,t){let n=window.location.pathname,r=n.startsWith(e)?n.slice(e.length):``,i=`${t}${r}`,a=t;if(r)for(let e of[i,i.replace(/\/$/,``)])try{if(!(await fetch(e,{method:`HEAD`})).ok)continue;a=`${e}${window.location.hash}`;break}catch{}window.location.href=a}var r=document.querySelectorAll(`.wf-version-switcher`),i=r.length>0?t():Promise.resolve(void 0);for(let t of r){let r=t.querySelector(`select`);if(!r)continue;let a=t.dataset.currentBase||`/`,o=r.options[0];i.then(t=>{if(!t)return;let n=t.map(({label:t,base:n})=>{let r=new Option(t,e(n));return r.selected=e(n)===a,r});o&&!n.some(e=>e.selected)&&n.unshift(o),r.replaceChildren(...n)}),r.addEventListener(`change`,()=>{r.disabled=!0,n(a,e(r.value))}),window.addEventListener(`pageshow`,()=>{r.disabled=!1,r.value=a})}</script><a href="https://github.com/weavefoundry/weaveffi" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script><script type="module">var e=`starlight-theme`,t=e=>e===`auto`||e===`dark`||e===`light`?e:`auto`,n=()=>t(typeof localStorage<`u`&&localStorage.getItem(e));function r(t){typeof localStorage<`u`&&localStorage.setItem(e,t===`light`||t===`dark`?t:``)}var i=()=>matchMedia(`(prefers-color-scheme: light)`).matches?`light`:`dark`;function a(e){document.querySelectorAll(`starlight-theme-select select`).forEach(t=>{t.value=e}),document.documentElement.dataset.theme=e===`auto`?i():e,r(e)}matchMedia(`(prefers-color-scheme: light)`).addEventListener(`change`,()=>{n()===`auto`&&a(`auto`)});var o=class extends HTMLElement{constructor(){super(),a(n()),this.querySelector(`select`)?.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&a(t(e.currentTarget.value))})}};customElements.define(`starlight-theme-select`,o);</script><script type="module">var e=class extends HTMLElement{constructor(){super();let e=this.querySelector(`select`);e&&(e.addEventListener(`change`,e=>{e.currentTarget instanceof HTMLSelectElement&&(window.location.pathname=e.currentTarget.value)}),window.addEventListener(`pageshow`,t=>{if(!t.persisted)return;let n=e.querySelector(`option[selected]`)?.index;n!==e.selectedIndex&&(e.selectedIndex=n??0)}))}};customElements.define(`starlight-lang-select`,e);</script></div></div></header><nav class="sidebar print:hidden" aria-label="Main" data-astro-cid-yntsjkba><button popovertarget="starlight__sidebar" class="sl-menu-button sl-flex md:sl-hidden print:hidden" data-astro-cid-r2osgdlg><svg class="open-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M3 8h18a1 1 0 1 0 0-2H3a1 1 0 0 0 0 2Zm18 8H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Zm0-5H3a1 1 0 0 0 0 2h18a1 1 0 0 0 0-2Z"/></svg><svg class="close-menu" data-astro-cid-r2osgdlg="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="m13.41 12 6.3-6.29a1.004 1.004 0 1 0-1.42-1.42L12 10.59l-6.29-6.3a1.004 1.004 0 0 0-1.42 1.42l6.3 6.29-6.3 6.29a1 1 0 0 0 0 1.42.998.998 0 0 0 1.42 0l6.29-6.3 6.29 6.3a.999.999 0 0 0 1.42 0 1 1 0 0 0 0-1.42L13.41 12Z"/></svg><span class="sr-only" data-astro-cid-r2osgdlg>Menu</span></button><script type="module">var e=class extends HTMLElement{constructor(){super();let e=matchMedia(`(min-width: 50em)`),t=()=>{this.popover=e.matches?null:`auto`};t(),e.addEventListener(`change`,()=>t()),this.addEventListener(`toggle`,({newState:e})=>this.trapFocus(e===`open`))}trapFocus(e){document.querySelectorAll(`.main-frame, .sl-skip-link`).forEach(t=>{t.toggleAttribute(`inert`,e)})}};customElements.define(`sl-sidebar-pane`,e);</script><sl-sidebar-pane popover id="starlight__sidebar" class="sidebar-pane" data-astro-cid-yntsjkba="true"><div class="sidebar-content sl-flex" data-astro-cid-yntsjkba><sl-sidebar-state-persist data-hash="107o476" data-astro-cid-ipdry5cl="true"><script aria-hidden="true">
+		(() => {
+			try {
+				if (!matchMedia('(min-width: 50em)').matches) return;
+				/** @type {HTMLElement | null} */
+				const target = document.querySelector('sl-sidebar-state-persist');
+				const state = JSON.parse(sessionStorage.getItem('sl-sidebar-state') || '0');
+				if (!target || !state || target.dataset.hash !== state.hash) return;
+				window._starlightScrollRestore = state.scroll;
+				customElements.define(
+					'sl-sidebar-restore',
+					class SidebarRestore extends HTMLElement {
+						connectedCallback() {
+							try {
+								const idx = parseInt(this.dataset.index || '');
+								const details = this.closest('details');
+								if (details && typeof state.open[idx] === 'boolean') details.open = state.open[idx];
+							} catch {}
+						}
+					}
+				);
+			} catch {}
+		})();
+	</script><ul class="top-level" data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Start Here</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="0"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/getting-started/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Getting Started</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/using-a-package/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Using a Package</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/playground/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Playground</span><span class="sl-badge tip small" data-astro-cid-rmhv4bp6="true" data-astro-cid-f4zorn72>Wasm</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Guides</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="1"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/guides/producer-macro/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>The Rust Producer Macros</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/existing-crate/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Export an Existing Crate</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/c-producer/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Writing a Producer in C or C++</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/errors-and-memory/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Errors and Memory</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/async/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Async and Cancellation</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/config/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Project Configuration</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/packaging/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Packaging</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/extract/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Library Mode</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/guides/troubleshooting/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Troubleshooting</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Reference</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="2"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/reference/cli/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>CLI Reference</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/idl/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>IDL Schema</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/abi/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C ABI Contract</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/value-buffers/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Value Buffers</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/naming/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Naming</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/reference/completions/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Shell Completions</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Generators</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="3"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/generators/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Capability Matrix</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/c/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/cpp/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>C++</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/swift/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Swift</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/kotlin/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Kotlin</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/node/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Node.js</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/wasm/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>WebAssembly</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/python/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Python</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/dotnet/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>.NET</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/dart/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Dart</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/go/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Go</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/generators/ruby/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Ruby</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>Project</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="4"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/architecture/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Architecture</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/samples/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Samples and Examples</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/comparison/" aria-current="page" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Comparison</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/faq/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>FAQ</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/stability/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Stability and Versioning</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/roadmap/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Roadmap</span></a></li></ul></details></li><li data-astro-cid-rmhv4bp6><details open data-astro-cid-rmhv4bp6><summary data-astro-cid-rmhv4bp6><span class="group-label" data-astro-cid-rmhv4bp6><span class="large" data-astro-cid-rmhv4bp6>API</span></span><svg class="caret" data-astro-cid-rmhv4bp6="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.25rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></summary><sl-sidebar-restore data-index="5"></sl-sidebar-restore><ul data-astro-cid-rmhv4bp6><li data-astro-cid-rmhv4bp6><a href="/dev/api/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rust Crates</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/rust-map/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rust API Map</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/doc-style/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Doc Comment Style</span></a></li><li data-astro-cid-rmhv4bp6><a href="/dev/api/rust/weaveffi/" data-astro-cid-rmhv4bp6><span data-astro-cid-rmhv4bp6>Rustdoc Reference</span></a></li></ul></details></li></ul><script aria-hidden="true">
+		(() => {
+			const scroller = document.getElementById('starlight__sidebar');
+			if (!window._starlightScrollRestore || !scroller) return;
+			scroller.scrollTop = window._starlightScrollRestore;
+			delete window._starlightScrollRestore;
+		})();
+	</script></sl-sidebar-state-persist><div class="md:sl-hidden"><div class="mobile-preferences sl-flex" data-astro-cid-p4azlveh><div class="social-icons" data-astro-cid-p4azlveh><a class="wf-nav-pill" href="/dev/playground/" data-astro-cid-o2gh7vpa>Playground</a><div class="wf-version-switcher" data-current-base="/dev/" data-astro-cid-g3bouzgm><select class="wf-version-select" aria-label="Documentation version" data-astro-cid-g3bouzgm><option value="/dev/" selected data-astro-cid-g3bouzgm>dev (main)</option></select></div><a href="https://github.com/weavefoundry/weaveffi" rel="me" class="sl-flex" data-astro-cid-n2mnl6yq><span class="sr-only" data-astro-cid-n2mnl6yq>GitHub</span><svg data-astro-cid-n2mnl6yq="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M12 .3a12 12 0 0 0-3.8 23.38c.6.12.83-.26.83-.57L9 21.07c-3.34.72-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.08-.74.09-.73.09-.73 1.2.09 1.83 1.24 1.83 1.24 1.08 1.83 2.81 1.3 3.5 1 .1-.78.42-1.31.76-1.61-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.14-.3-.54-1.52.1-3.18 0 0 1-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.28-1.55 3.29-1.23 3.29-1.23.64 1.66.24 2.88.12 3.18a4.65 4.65 0 0 1 1.23 3.22c0 4.61-2.8 5.63-5.48 5.92.42.36.81 1.1.81 2.22l-.01 3.29c0 .31.2.69.82.57A12 12 0 0 0 12 .3Z"/></svg></a></div><starlight-theme-select data-astro-cid-smhvfpqh="true"><label style="--sl-select-width: 6.25em" data-astro-cid-2z5xp7gb><span class="sr-only" data-astro-cid-2z5xp7gb>Select theme</span><span class="icon label-icon" data-astro-cid-2z5xp7gb><svg class="sl-theme-icon-dark" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21.64 13a1 1 0 0 0-1.05-.14 8.049 8.049 0 0 1-3.37.73 8.15 8.15 0 0 1-8.14-8.1 8.59 8.59 0 0 1 .25-2A1 1 0 0 0 8 2.36a10.14 10.14 0 1 0 14 11.69 1 1 0 0 0-.36-1.05Zm-9.5 6.69A8.14 8.14 0 0 1 7.08 5.22v.27a10.15 10.15 0 0 0 10.14 10.14 9.784 9.784 0 0 0 2.1-.22 8.11 8.11 0 0 1-7.18 4.32v-.04Z"/></svg><svg class="sl-theme-icon-light" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M5 12a1 1 0 0 0-1-1H3a1 1 0 0 0 0 2h1a1 1 0 0 0 1-1Zm.64 5-.71.71a1 1 0 0 0 0 1.41 1 1 0 0 0 1.41 0l.71-.71A1 1 0 0 0 5.64 17ZM12 5a1 1 0 0 0 1-1V3a1 1 0 0 0-2 0v1a1 1 0 0 0 1 1Zm5.66 2.34a1 1 0 0 0 .7-.29l.71-.71a1 1 0 1 0-1.41-1.41l-.66.71a1 1 0 0 0 0 1.41 1 1 0 0 0 .66.29Zm-12-.29a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.71-.71a1.004 1.004 0 1 0-1.43 1.41l.73.71ZM21 11h-1a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2Zm-2.64 6A1 1 0 0 0 17 18.36l.71.71a1 1 0 0 0 1.41 0 1 1 0 0 0 0-1.41l-.76-.66ZM12 6.5a5.5 5.5 0 1 0 5.5 5.5A5.51 5.51 0 0 0 12 6.5Zm0 9a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm0 3.5a1 1 0 0 0-1 1v1a1 1 0 0 0 2 0v-1a1 1 0 0 0-1-1Z"/></svg><svg class="sl-theme-icon-auto" data-astro-cid-smhvfpqh="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M21 14h-1V7a3 3 0 0 0-3-3H7a3 3 0 0 0-3 3v7H3a1 1 0 0 0-1 1v2a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-2a1 1 0 0 0-1-1ZM6 7a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v7H6V7Zm14 10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-1h16v1Z"/></svg></span><select autocomplete="off" data-astro-cid-2z5xp7gb><option value="dark" data-astro-cid-2z5xp7gb>Dark</option><option value="light" data-astro-cid-2z5xp7gb>Light</option><option value="auto" selected data-astro-cid-2z5xp7gb>Auto</option></select><svg class="icon caret" data-astro-cid-2z5xp7gb="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1em;" data-astro-cid-hkc32dio><path d="M17 9.17a1 1 0 0 0-1.41 0L12 12.71 8.46 9.17a1 1 0 1 0-1.41 1.42l4.24 4.24a1.002 1.002 0 0 0 1.42 0L17 10.59a1.002 1.002 0 0 0 0-1.42Z"/></svg></label></starlight-theme-select><script>(() => {
+		const theme = (typeof localStorage !== 'undefined' && localStorage.getItem('starlight-theme'));
+		if (theme) document.querySelectorAll('starlight-theme-select select').forEach((s) => { s.value = theme; });
+	})();</script></div></div></div></sl-sidebar-pane></nav><div class="main-frame" data-astro-cid-yntsjkba><script type="module">var e=document.getElementById(`starlight__sidebar`),t=e?.querySelector(`sl-sidebar-state-persist`),n=`sl-sidebar-state`,r=()=>{let r=[],i=t?.dataset.hash||``;try{let e=sessionStorage.getItem(n),t=JSON.parse(e||`{}`);Array.isArray(t.open)&&t.hash===i&&(r=t.open)}catch{}return{hash:i,open:r,scroll:e?.scrollTop||0}},i=e=>{try{sessionStorage.setItem(n,JSON.stringify(e))}catch{}},a=()=>i(r()),o=(e,t)=>{let n=r();n.open[t]=e,i(n)};t?.addEventListener(`click`,e=>{if(!(e.target instanceof Element))return;let t=e.target.closest(`summary`)?.closest(`details`);if(!t)return;let n=t.querySelector(`sl-sidebar-restore`),r=parseInt(n?.dataset.index||``);isNaN(r)||o(!t.open,r)}),addEventListener(`visibilitychange`,()=>{document.visibilityState===`hidden`&&a()});</script><div class="lg:sl-flex" data-astro-cid-lrzkfocr><aside class="right-sidebar-container print:hidden" data-astro-cid-lrzkfocr><div class="right-sidebar" data-astro-cid-lrzkfocr><div class="lg:sl-hidden" data-astro-cid-qok35upx><mobile-starlight-toc data-min-h="2" data-max-h="3" data-astro-cid-66cqc7ze="true"><nav aria-labelledby="starlight__on-this-page--mobile" data-astro-cid-66cqc7ze><details id="starlight__mobile-toc" data-astro-cid-66cqc7ze><summary id="starlight__on-this-page--mobile" class="sl-flex" data-astro-cid-66cqc7ze><span class="toggle sl-flex" data-astro-cid-66cqc7ze>On this page<svg class="caret" data-astro-cid-66cqc7ze="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1rem;" data-astro-cid-hkc32dio><path d="m14.83 11.29-4.24-4.24a1 1 0 1 0-1.42 1.41L12.71 12l-3.54 3.54a1 1 0 0 0 0 1.41 1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.24-4.24a1.002 1.002 0 0 0 0-1.42Z"/></svg></span><span class="display-current" data-astro-cid-66cqc7ze></span></summary><div class="dropdown" data-astro-cid-66cqc7ze><ul class="isMobile" style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#when-to-choose-something-else" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>When to choose something else</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#weaveffi-vs-uniffi-and-other-tools" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>WeaveFFI vs. UniFFI and other tools</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#at-a-glance" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>At a glance</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#where-competitors-are-stronger" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Where competitors are stronger</span></a><ul class="isMobile" style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffis-own-limits" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>WeaveFFI’s own limits</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#when-to-choose-weaveffi" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>When to choose WeaveFFI</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#other-tools" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Other tools</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#migrating-to-or-from-weaveffi" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Migrating to or from WeaveFFI</span></a></li></ul></div></details></nav></mobile-starlight-toc><script type="module" src="/dev/_astro/MobileTableOfContents.astro_astro_type_script_index_0_lang.C3fM4Kra.js"></script></div><div class="right-sidebar-panel sl-hidden lg:sl-block" data-astro-cid-qok35upx><div class="sl-container" data-astro-cid-qok35upx><starlight-toc data-min-h="2" data-max-h="3"><nav aria-labelledby="starlight__on-this-page"><h2 id="starlight__on-this-page">On this page</h2><ul style="--depth: 0;" data-astro-cid-jugkfwgx><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#_top" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Overview</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#when-to-choose-something-else" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>When to choose something else</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#weaveffi-vs-uniffi-and-other-tools" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>WeaveFFI vs. UniFFI and other tools</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#at-a-glance" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>At a glance</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#where-competitors-are-stronger" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Where competitors are stronger</span></a><ul style="--depth: 1;" data-astro-cid-jugkfwgx><li style="--depth: 1;" data-astro-cid-jugkfwgx><a href="#weaveffis-own-limits" style="--depth: 1;" data-astro-cid-jugkfwgx><span style="--depth: 1;" data-astro-cid-jugkfwgx>WeaveFFI’s own limits</span></a></li></ul></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#when-to-choose-weaveffi" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>When to choose WeaveFFI</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#other-tools" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Other tools</span></a></li><li style="--depth: 0;" data-astro-cid-jugkfwgx><a href="#migrating-to-or-from-weaveffi" style="--depth: 0;" data-astro-cid-jugkfwgx><span style="--depth: 0;" data-astro-cid-jugkfwgx>Migrating to or from WeaveFFI</span></a></li></ul></nav></starlight-toc><script type="module" src="/dev/_astro/TableOfContents.astro_astro_type_script_index_0_lang.BpJaGz7G.js"></script></div></div></div></aside><div class="main-pane" data-astro-cid-lrzkfocr><main data-pagefind-body lang="en" dir="ltr" data-astro-cid-g5ptsecz><div class="wf-version-banner" data-pagefind-ignore data-astro-cid-uljtwisc>You're reading the unreleased documentation for <code>main</code>. <a href="/" data-root-link data-astro-cid-uljtwisc>Go to the latest release</a>.</div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><h1 id="_top" data-astro-cid-bebwqqxs>Comparison</h1></div></div><div class="content-panel" data-astro-cid-a7po4psb><div class="sl-container" data-astro-cid-a7po4psb><div data-pagefind-weight="1"><div class="sl-markdown-content"><p>This page compares WeaveFFI with the projects you’re most likely to evaluate against it:</p>
+<ul>
+<li><a href="https://github.com/mozilla/uniffi-rs"><strong>UniFFI</strong></a>, Mozilla’s multi-language generator;</li>
+<li><a href="https://github.com/rust-diplomat/diplomat"><strong>Diplomat</strong></a>, the Rust-to-many-languages tool
+behind ICU4X;</li>
+<li><a href="https://github.com/mozilla/cbindgen"><strong>cbindgen</strong></a> plus hand-written glue;</li>
+<li>the single-language bridges
+<a href="https://github.com/chinedufn/swift-bridge"><strong>swift-bridge</strong></a>,
+<a href="https://github.com/napi-rs/napi-rs"><strong>napi-rs</strong></a>, and
+<a href="https://github.com/wasm-bindgen/wasm-bindgen"><strong>wasm-bindgen</strong></a>;</li>
+<li>the C- and C++-first generators <a href="https://www.swig.org/"><strong>SWIG</strong></a> and
+<a href="https://github.com/Choochmeque/autocxx"><strong>autocxx</strong></a>.</li>
+</ul>
+<p><a href="#other-tools">Other tools</a> covers interoptopus, flapigen, flutter_rust_bridge, PyO3 with
+maturin, cxx, and Crubit.</p>
+<blockquote>
+<p>All comparisons reflect the public state of each project in December 2026
+(WeaveFFI C ABI revision 6, schema <code class="wf-nowrap" dir="auto">0.13.0</code>). If something here is out of
+date or unfair to a project, please open a PR.</p>
+</blockquote>
+<div class="sl-heading-wrapper level-h2"><h2 id="when-to-choose-something-else">When to choose something else</h2><a class="sl-anchor-link" href="#when-to-choose-something-else"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “When to choose something else”</span></a></div>
+<ul>
+<li><strong>You only need Kotlin, Swift, and Python and want maximum maturity, or
+you need async callbacks</strong>: use UniFFI.</li>
+<li><strong>You only need a C header for a Rust crate</strong>: use cbindgen.</li>
+<li><strong>You ship to exactly one of Swift, Node.js, Python, the browser, or Dart</strong>: use
+swift-bridge, napi-rs, PyO3 with maturin, wasm-bindgen, or flutter_rust_bridge
+respectively.</li>
+<li><strong>You need Rust and C++ calling each other in one codebase</strong>: use cxx.</li>
+<li><strong>You need only C#, or only Java and C++</strong>: interoptopus or flapigen may
+be enough.</li>
+<li><strong>You’re wrapping a large existing C++ codebase from Rust</strong>: use autocxx (or
+cxx plus bindgen directly).</li>
+<li><strong>You want bindings generated from C or C++ headers, or your target is Lua, Tcl,
+R, Octave, Perl, or PHP</strong>: use SWIG.</li>
+<li><strong>You have a C++ library and ship only to Python</strong>: use
+<a href="https://github.com/pybind/pybind11">pybind11</a> or
+<a href="https://github.com/wjakob/nanobind">nanobind</a>.</li>
+<li><strong>You want a Rust-only bridge crate with borrowed-reference semantics and a
+polished C++ backend</strong>: use Diplomat (<code class="wf-nowrap" dir="auto">#[diplomat::bridge]</code>, from the
+<code class="wf-nowrap" dir="auto">rust-diplomat/diplomat</code> repository).</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="weaveffi-vs-uniffi-and-other-tools">WeaveFFI vs. UniFFI and other tools</h2><a class="sl-anchor-link" href="#weaveffi-vs-uniffi-and-other-tools"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “WeaveFFI vs. UniFFI and other tools”</span></a></div>
+<p>WeaveFFI’s distinguishing bet is <em>one language-neutral IDL, one C ABI, eleven
+generators</em>:</p>
+<ul>
+<li><strong>Any producer.</strong> It can be Rust, with WeaveFFI’s attributes writing the ABI
+for you, or anything else that can export C symbols.</li>
+<li><strong>Your names.</strong> Every symbol and package is named after the library, never
+after WeaveFFI, so several WeaveFFI-built libraries can share a process.
+(<a href="/dev/faq/#can-two-weaveffi-libraries-live-in-one-process">Static ones need care</a>.)</li>
+</ul>
+<p>The disadvantage is that WeaveFFI is pre-1.0 and its type system is deliberately
+<a href="#where-competitors-are-stronger">smaller than UniFFI’s</a>. The <a href="/dev/roadmap/">roadmap</a> lists
+what’s planned.</p>
+<div class="sl-heading-wrapper level-h2"><h2 id="at-a-glance">At a glance</h2><a class="sl-anchor-link" href="#at-a-glance"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “At a glance”</span></a></div>
+<p>Legend: ✓ = first-class support; <em>partial</em> = supported with caveats, on a
+subset of backends, or via extensions; ✗ = not supported; <em>manual</em> = you write
+it by hand; <em>n/a</em> = not applicable to that tool’s scope.</p>
+<div class="wf-table wf-table--wide wf-table--matrix"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th><strong>WeaveFFI</strong></th>
+<th><strong>UniFFI</strong></th>
+<th><strong>Diplomat</strong></th>
+<th><strong>cbindgen + glue</strong></th>
+<th><strong>swift-bridge</strong></th>
+<th><strong>napi-rs</strong></th>
+<th><strong>wasm-bindgen</strong></th>
+<th><strong>SWIG</strong></th>
+<th><strong>autocxx</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td role="rowheader">Producer language</td>
+<td>Rust, C, C++, Zig (anything with a C ABI)</td>
+<td>Rust</td>
+<td>Rust</td>
+<td>Rust</td>
+<td>Rust</td>
+<td>Rust</td>
+<td>Rust</td>
+<td>C / C++</td>
+<td>C++ (consumed from Rust)</td>
+</tr>
+<tr>
+<td role="rowheader">Input</td>
+<td>YAML / JSON IDL (one or several files) or annotated Rust (read from the built library)</td>
+<td>UDL or proc-macros (read from the built library or, since 0.33, from Rust source)</td>
+<td>annotated Rust bridge crate</td>
+<td>Rust source</td>
+<td>annotated Rust bridge module</td>
+<td>annotated Rust</td>
+<td>annotated Rust</td>
+<td>C/C++ headers + <code class="wf-nowrap" dir="auto">.i</code> file</td>
+<td>C++ headers</td>
+</tr>
+<tr>
+<td role="rowheader">Consumer languages</td>
+<td>C, C++, Swift, Kotlin, Node.js, Wasm/JS, Python, .NET, Dart, Go, Ruby</td>
+<td>Kotlin, Swift, Python, Ruby first-party; C, C++, C#, Go, Dart, Java, Kotlin Multiplatform, Node.js, and React Native and web (<code class="wf-nowrap" dir="auto">uniffi-bindgen-react-native</code>), among others, as external bindgens</td>
+<td>C, C++, JS/TS (Wasm), Dart, Kotlin (JNA), Python (nanobind), .NET (C#), and an experimental Rust backend</td>
+<td>C, C++, and Cython declarations (you write the rest)</td>
+<td>Swift</td>
+<td>Node.js (plus a Wasm fallback for browsers)</td>
+<td>JS/TS (Wasm)</td>
+<td>many (Python, Java, C#, Ruby, Lua, Perl, PHP, R, …)</td>
+<td>Rust</td>
+</tr>
+<tr>
+<td role="rowheader">Standalone C header</td>
+<td>✓ (the contract every target shares)</td>
+<td>partial (external <code class="wf-nowrap" dir="auto">uniffi-bindgen-c</code>; UniFFI’s own ABI is private)</td>
+<td>✓ (C backend)</td>
+<td>✓ (its purpose)</td>
+<td>✗ (private bridge header)</td>
+<td>✗</td>
+<td>✗</td>
+<td>partial (experimental C target)</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td role="rowheader"><strong>Type system</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td role="rowheader">Records / enums / optionals / lists / maps</td>
+<td>✓ (value buffers)</td>
+<td>✓</td>
+<td>partial (structs, C-like enums, <code class="wf-nowrap" dir="auto">Option</code>, slices; no maps, no enums with data)</td>
+<td>partial (structs and tagged enums; the rest is manual)</td>
+<td>partial (transparent structs and enums, <code class="wf-nowrap" dir="auto">Option</code>, <code class="wf-nowrap" dir="auto">Vec</code>; no maps)</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">#[napi(object)]</code> structs, tagged unions, plain-object maps)</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">serde-wasm-bindgen</code> or classes)</td>
+<td>✓</td>
+<td>partial (POD structs by value; containers as opaque types)</td>
+</tr>
+<tr>
+<td role="rowheader">Objects with methods</td>
+<td>✓ reference counted, shareable, nestable</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">Arc&lt;T&gt;</code>)</td>
+<td>✓ (opaques, borrowed or owned)</td>
+<td>manual</td>
+<td>✓ (opaque types)</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">#[napi]</code> classes)</td>
+<td>✓ (classes)</td>
+<td>✓ (classes)</td>
+<td>✓ (C++ classes)</td>
+</tr>
+<tr>
+<td role="rowheader">Callback interfaces</td>
+<td>partial (vtable; synchronous, any return, <code class="wf-nowrap" dir="auto">throws</code>, optional, failures as <code class="wf-nowrap" dir="auto">Result</code>; limits in Node.js and Wasm; in Dart, only with SDK 3.10 through 3.13, where some uses crash)</td>
+<td>✓ (foreign traits; any return, <code class="wf-nowrap" dir="auto">throws</code>, async)</td>
+<td>partial (experimental; not Dart or JS; input-only)</td>
+<td>manual fn pointers</td>
+<td>partial (Rust can call methods on Swift classes, sync or async; <code class="wf-nowrap" dir="auto">FnOnce</code> closures from Rust to Swift)</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">ThreadsafeFunction</code>)</td>
+<td>✓ (closures)</td>
+<td>partial (directors, on most targets)</td>
+<td>partial (closures as <code class="wf-nowrap" dir="auto">std::function</code>, experimental subclassing)</td>
+</tr>
+<tr>
+<td role="rowheader">Typed error domains</td>
+<td>✓ (any number per library, open to new codes, payload fields; <code class="wf-nowrap" dir="auto">throws</code> a domain or an untyped <code class="wf-nowrap" dir="auto">any</code>)</td>
+<td>✓ (error enums)</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">Result</code>)</td>
+<td>manual</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">Result</code>)</td>
+<td>partial (JS <code class="wf-nowrap" dir="auto">Error</code> with custom codes)</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">Result&lt;T, E&gt;</code>, any <code class="wf-nowrap" dir="auto">E</code> that converts to <code class="wf-nowrap" dir="auto">JsValue</code>)</td>
+<td>partial (C++ exceptions via specifications or <code class="wf-nowrap" dir="auto">%catches</code>)</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">throws!</code> returns <code class="wf-nowrap" dir="auto">Result</code>)</td>
+</tr>
+<tr>
+<td role="rowheader">Async functions</td>
+<td>partial (callback ABI, pluggable spawner, native cancellation on every target but Wasm; calls block in Go and Ruby, and a Wasm future can’t wait for anything outside the call)</td>
+<td>✓ (poll-based, foreign executors; no built-in cancellation)</td>
+<td>✗</td>
+<td>manual</td>
+<td>✓ (both directions)</td>
+<td>✓ (Tokio or a custom runtime)</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">Promise</code>)</td>
+<td>✗</td>
+<td>✗</td>
+</tr>
+<tr>
+<td role="rowheader">Iterators</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">iter&lt;T&gt;</code>, lazy on every target)</td>
+<td>✗ (materialize or use a trait)</td>
+<td>partial (native iterators on most backends)</td>
+<td>manual</td>
+<td>✗</td>
+<td>partial (sync and async, experimental)</td>
+<td>partial (Rust consumes JS iterators; exporting one is by hand)</td>
+<td>partial</td>
+<td>✓ (C++ ranges via <code class="wf-nowrap" dir="auto">iterable!</code>)</td>
+</tr>
+<tr>
+<td role="rowheader">Generics / trait objects</td>
+<td>✗ (fixed set of built-in shapes)</td>
+<td>partial (traits, no generics)</td>
+<td>partial (traits on some backends)</td>
+<td>partial (generic types; no generic functions or trait objects)</td>
+<td>partial</td>
+<td>✗</td>
+<td>partial (imported JS types only)</td>
+<td>✓ (templates via <code class="wf-nowrap" dir="auto">%template</code>)</td>
+<td>partial (template instantiations via <code class="wf-nowrap" dir="auto">concrete!</code>)</td>
+</tr>
+<tr>
+<td role="rowheader">Multi-file / multi-crate definitions</td>
+<td>partial (an IDL split across files with <code class="wf-nowrap" dir="auto">imports:</code>, or one crate’s modules; no types shared between libraries)</td>
+<td>✓ (external types across crates)</td>
+<td>partial (one bridge crate, many modules)</td>
+<td>n/a</td>
+<td>partial (many bridge modules, types shared with <code class="wf-nowrap" dir="auto">already_declared</code>)</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">%include</code>)</td>
+<td>✓</td>
+</tr>
+<tr>
+<td role="rowheader"><strong>Workflow</strong></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td role="rowheader">Standalone CLI</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">cargo install weaveffi-cli</code>)</td>
+<td><code class="wf-nowrap" dir="auto">uniffi-bindgen</code> (usually a small binary in your own project)</td>
+<td><code class="wf-nowrap" dir="auto">diplomat-tool</code></td>
+<td>✓</td>
+<td><code class="wf-nowrap" dir="auto">swift-bridge-cli</code></td>
+<td><code class="wf-nowrap" dir="auto">napi</code> CLI (npm)</td>
+<td><code class="wf-nowrap" dir="auto">wasm-bindgen-cli</code></td>
+<td>system package</td>
+<td>cargo build</td>
+</tr>
+<tr>
+<td role="rowheader">Publishable per-ecosystem packages</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">weaveffi package</code>: wheels, npm tarballs, gems, an XCFramework SwiftPM package, a <code class="wf-nowrap" dir="auto">.nupkg</code>; Gradle, pub, and Go as ready-to-publish directories)</td>
+<td>partial (via companion tools: <code class="wf-nowrap" dir="auto">cargo-swift</code>, <code class="wf-nowrap" dir="auto">maturin</code>, <code class="wf-nowrap" dir="auto">uniffi-bindgen-react-native</code>)</td>
+<td>partial (can write project files for Kotlin and .NET)</td>
+<td>n/a</td>
+<td>✓ (SwiftPM)</td>
+<td>✓ (npm)</td>
+<td>✓ (npm via wasm-pack)</td>
+<td>✗</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td role="rowheader">Schema-checked IDL with JSON Schema</td>
+<td>✓</td>
+<td>✗</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>n/a</td>
+<td>✗</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td role="rowheader">Load-time ABI check</td>
+<td>✓ (ABI revision plus a contract function per declaration; in C, only if you call the check)</td>
+<td>✓ (checksums)</td>
+<td>✗</td>
+<td>✗</td>
+<td>✗</td>
+<td>partial (Node-API level; opt-in package version check)</td>
+<td>✗</td>
+<td>✗</td>
+<td>n/a</td>
+</tr>
+<tr>
+<td role="rowheader">Generated-output drift check in CI</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">weaveffi generate --check</code>)</td>
+<td>regenerate and diff</td>
+<td>regenerate and diff</td>
+<td>✓ (<code class="wf-nowrap" dir="auto">cbindgen --verify</code>)</td>
+<td>build-time</td>
+<td>build-time</td>
+<td>build-time</td>
+<td>regenerate and diff</td>
+<td>build-time</td>
+</tr>
+<tr>
+<td role="rowheader">Maturity</td>
+<td>pre-1.0</td>
+<td>pre-1.0; shipping in Firefox and other Mozilla products for years</td>
+<td>pre-1.0; shipping in ICU4X and V8</td>
+<td>pre-1.0, widely deployed</td>
+<td>0.1.x</td>
+<td>3.x, widely deployed</td>
+<td>0.2.x, ubiquitous</td>
+<td>30+ years</td>
+<td>pre-1.0, community-maintained since 2026</td>
+</tr>
+<tr>
+<td role="rowheader">License</td>
+<td>MIT OR Apache-2.0</td>
+<td>MPL-2.0</td>
+<td>MIT OR Apache-2.0</td>
+<td>MPL-2.0</td>
+<td>MIT OR Apache-2.0</td>
+<td>MIT</td>
+<td>MIT OR Apache-2.0</td>
+<td>GPL-3.0 (generated code exempt)</td>
+<td>MIT OR Apache-2.0</td>
+</tr>
+</tbody>
+</table></div>
+<div class="sl-heading-wrapper level-h2"><h2 id="where-competitors-are-stronger">Where competitors are stronger</h2><a class="sl-anchor-link" href="#where-competitors-are-stronger"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Where competitors are stronger”</span></a></div>
+<ul>
+<li><strong>UniFFI has the richer type system and more production mileage.</strong> It ships in Firefox,
+Firefox Sync, Glean, and Nimbus and has years of battle-testing across iOS, Android, and
+desktop. It also has:
+<ul>
+<li><strong>Async callbacks.</strong> Its foreign traits can be <code class="wf-nowrap" dir="auto">async</code>; WeaveFFI’s
+callback-interface methods can return any type and <code class="wf-nowrap" dir="auto">throw</code>, but are
+synchronous.</li>
+<li><strong>Consumer-side custom types.</strong> They can map to a type in each language;
+WeaveFFI’s are converted only on the producer side.</li>
+<li><strong>Zero-copy bytes.</strong> In Kotlin, a synchronous function’s <code class="wf-nowrap" dir="auto">&amp;[u8]</code> argument borrows a
+direct <code class="wf-nowrap" dir="auto">ByteBuffer</code>, which WeaveFFI copies. In Kotlin, Swift, and Python, such a
+function can also write to the caller’s buffer through <code class="wf-nowrap" dir="auto">&amp;mut [u8]</code>, which WeaveFFI
+doesn’t accept.</li>
+<li><strong>JNI for Kotlin.</strong> An experimental generator calls Rust through JNI; WeaveFFI’s
+Kotlin target always uses JNA.</li>
+<li><strong>External types across crates.</strong> A WeaveFFI library is one namespace: one
+IDL, possibly split across files, or one Rust producer crate.</li>
+<li><strong>More companion tools.</strong> <code class="wf-nowrap" dir="auto">cargo-swift</code> builds the XCFramework and SwiftPM
+package, <code class="wf-nowrap" dir="auto">maturin</code> builds Python wheels, and <code class="wf-nowrap" dir="auto">uniffi-bindgen-react-native</code>
+targets React Native, the web, and Node.js. <code class="wf-nowrap" dir="auto">weaveffi package</code> does the
+first two jobs itself, but WeaveFFI has no React Native target.</li>
+</ul>
+</li>
+<li><strong>Diplomat’s C++ and JS support for a Rust library is better proven.</strong> It powers ICU4X
+and the C++ API of the <code class="wf-nowrap" dir="auto">temporal</code> crate, which V8 uses. Its bridge-crate model keeps
+everything in Rust, and its C++ backend is polished for slotting into existing C++
+builds. Its opaques support borrowed as well as owned references, which WeaveFFI doesn’t
+model (every WeaveFFI object crossing is a strong reference).</li>
+<li><strong>cbindgen is simpler if all you want is a C or C++ header.</strong> It has less ceremony and
+a smaller footprint. You write the object lifecycle, error channel, and any callback
+plumbing yourself.</li>
+<li><strong>swift-bridge, napi-rs, and wasm-bindgen are deeper in their one
+language.</strong> Each exposes idioms WeaveFFI’s common denominator can’t.
+swift-bridge bridges transparent Swift structs, and async functions in <em>both</em>
+directions. napi-rs gives you the full N-API surface (<code class="wf-nowrap" dir="auto">ThreadsafeFunction</code>,
+typed arrays, <code class="wf-nowrap" dir="auto">AsyncTask</code>, sync and async iterators) and Tokio integration.
+wasm-bindgen talks to the whole Web platform through <code class="wf-nowrap" dir="auto">web-sys</code> and <code class="wf-nowrap" dir="auto">js-sys</code>,
+and runs futures on the JS event loop.</li>
+<li><strong>The single-language tools package better for their one ecosystem.</strong>
+<code class="wf-nowrap" dir="auto">maturin</code> (with PyO3) and napi-rs’s CLI build wheels and npm packages for
+every platform from one CI matrix with years of edge cases handled;
+<code class="wf-nowrap" dir="auto">weaveffi package</code> is newer.</li>
+<li><strong>SWIG covers languages WeaveFFI doesn’t.</strong> Lua, Tcl, R, Octave, Perl, PHP,
+Java: if your target is exotic, SWIG probably has a generator. It reads C and C++
+headers, so you write only a short interface file. It also handles C++ templates.</li>
+<li><strong>autocxx is built for wrapping an existing C++ library.</strong> It reads your
+C++ headers and uses bindgen plus cxx under the hood. Google no longer
+maintains the original repository, and development continues in a
+<a href="https://github.com/Choochmeque/autocxx">community fork</a>. WeaveFFI doesn’t
+parse C++; you describe the surface you want to expose and implement the
+generated header.</li>
+</ul>
+<div class="sl-heading-wrapper level-h3"><h3 id="weaveffis-own-limits">WeaveFFI’s own limits</h3><a class="sl-anchor-link" href="#weaveffis-own-limits"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “WeaveFFI’s own limits”</span></a></div>
+<ul>
+<li><strong>The Wasm target is single-threaded.</strong> The default
+<code class="wf-nowrap" dir="auto">wasm32-unknown-unknown</code> build has no threads, so async functions are
+polled inline until they finish. A future that waits on something outside the
+call fails with <code class="wf-nowrap" dir="auto">-1</code>, there’s little for an <code class="wf-nowrap" dir="auto">AbortSignal</code> to cancel, and
+callback-interface methods fire only while a call into the module is on the
+stack. wasm-bindgen’s <code class="wf-nowrap" dir="auto">wasm-bindgen-futures</code> integrates
+with the JS event loop natively.</li>
+<li><strong>Dart callbacks don’t work on current Dart.</strong> Since Dart 3.14, a
+library that declares a callback interface needs an experimental VM flag, so
+its Dart consumers have to stay on 3.13 or earlier. Even there, some ordinary
+uses <a href="/dev/generators/dart/#callback-crashes">crash the process</a>, and a callback that
+returns a value fails if the producer calls it from another thread.</li>
+<li><strong>Node.js, Go, and Ruby have limits too.</strong> In Node.js, a callback from another thread
+<a href="/dev/generators/node/#threading">waits for the event loop</a> and can deadlock. In Go and
+Ruby, an async call blocks the goroutine or thread that makes it.</li>
+<li><strong>No formal stability guarantee yet.</strong> WeaveFFI is pre-1.0, and its schema and C ABI may
+change between minor releases (see <a href="/dev/stability/">Stability</a>). napi-rs and cxx are past
+1.0, and SWIG promises strong backward compatibility for its supported languages.
+UniFFI, cbindgen, and wasm-bindgen are pre-1.0 too, but have far longer production track
+records.</li>
+<li><strong>Not every target is equally mature.</strong> C, C++, Swift, Kotlin, Python,
+Node.js, and .NET are Tier 1; Go, Ruby, Dart, and WebAssembly are Tier 2
+and may lag Tier 1 on new ABI work (see
+<a href="/dev/stability/#target-tiers">Target tiers</a>). CI runs the Swift and Kotlin tests on
+desktop systems, not on iOS or Android.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="when-to-choose-weaveffi">When to choose WeaveFFI</h2><a class="sl-anchor-link" href="#when-to-choose-weaveffi"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “When to choose WeaveFFI”</span></a></div>
+<p>WeaveFFI is the right pick when you want:</p>
+<ol>
+<li><strong>One source of truth for many languages.</strong> Your library might have to land in npm,
+SwiftPM, PyPI, NuGet, and Gradle. UniFFI and Diplomat cover a smaller set out of the
+box, though third-party generators add the rest for UniFFI.</li>
+<li><strong>A native library that isn’t (only) Rust.</strong> You can write the producer in Rust
+(with WeaveFFI’s attributes generating the ABI for you), C, C++, Zig, or any other
+language that exports C symbols. A library you already have <a href="/dev/guides/c-producer/">needs
+wrappers</a>. UniFFI, Diplomat,
+swift-bridge, napi-rs, and wasm-bindgen assume Rust; autocxx assumes C++.</li>
+<li><strong>Objects that behave the same everywhere.</strong> Interfaces are reference
+counted, with deterministic release (<code class="wf-nowrap" dir="auto">close()</code>, <code class="wf-nowrap" dir="auto">Dispose()</code>, <code class="wf-nowrap" dir="auto">deinit</code>, RAII)
+and automatic cleanup on every garbage-collected target. On all eleven
+targets, an object can go inside a record, a list, a map, an optional, an
+iterator, or an async result.</li>
+<li><strong>Callback interfaces without hand-written trampolines.</strong> Declare the
+methods once and each target gets a protocol, interface, or abstract class
+to implement; the producer receives an <code class="wf-nowrap" dir="auto">Arc&lt;dyn Trait&gt;</code> it can retain and
+call from any thread. Methods can return strings, records, and objects. A
+consumer-side exception reaches the producer as a typed domain error (when
+the method throws one) or through <code class="wf-nowrap" dir="auto">From&lt;ForeignError&gt;</code>, which it can
+propagate to the original caller with <code class="wf-nowrap" dir="auto">?</code>. Node.js, Dart, and WebAssembly
+<a href="/dev/generators/#capability-matrix">have limits</a>.</li>
+<li><strong>Standalone, publishable consumer packages.</strong> Generated packages are
+self-contained; <code class="wf-nowrap" dir="auto">weaveffi build</code> cross-compiles a Rust producer per platform
+and <code class="wf-nowrap" dir="auto">weaveffi package</code> bundles it into wheels, npm tarballs, gems, an
+XCFramework SwiftPM package, a NuGet package, and Gradle, pub, Go, and
+C/C++ distributions. There’s no “install WeaveFFI” step on the consumer
+side.</li>
+<li><strong>Idiomatic per-target output, not a lowest-common-denominator API.</strong> Async
+functions become <code class="wf-nowrap" dir="auto">async/await</code> in Swift, <code class="wf-nowrap" dir="auto">Promise</code>s in Node and Wasm,
+<code class="wf-nowrap" dir="auto">suspend fun</code> in Kotlin, <code class="wf-nowrap" dir="auto">async def</code> in Python, <code class="wf-nowrap" dir="auto">Task&lt;T&gt;</code> in C#, and
+<code class="wf-nowrap" dir="auto">Future&lt;T&gt;</code> in Dart, all from the same <code class="wf-nowrap" dir="auto">async: true</code> flag. (In Go and Ruby, the call
+blocks instead.) Rust producers can plug their own executor with
+<code class="wf-nowrap" dir="auto">weaveffi::set_spawner</code>. When the function is
+declared cancellable, cancelling the awaiting task or coroutine, or aborting
+its <code class="wf-nowrap" dir="auto">AbortSignal</code>, cancels the native call.</li>
+<li><strong>A CI-first CLI.</strong> <code class="wf-nowrap" dir="auto">validate</code>, <code class="wf-nowrap" dir="auto">generate --check</code>, <code class="wf-nowrap" dir="auto">extract</code>, <code class="wf-nowrap" dir="auto">schema</code>,
+<code class="wf-nowrap" dir="auto">build</code>, and <code class="wf-nowrap" dir="auto">package</code> are designed to drop into pipelines, and every
+generator’s output is byte-for-byte deterministic.</li>
+</ol>
+<div class="sl-heading-wrapper level-h2"><h2 id="other-tools">Other tools</h2><a class="sl-anchor-link" href="#other-tools"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Other tools”</span></a></div>
+<ul>
+<li><a href="https://github.com/ralfbiedert/interoptopus"><strong>interoptopus</strong></a> generates C# bindings from annotated Rust (<code class="wf-nowrap" dir="auto">#[ffi]</code>), with
+patterns for services, async, data enums, and callbacks. Its C and Python
+backends are currently suspended, and a separate crate covers Delphi. Libraries
+are written in Rust, though experimental plugins can load .NET code into a Rust
+app. It covers fewer languages than WeaveFFI, and C# is its focus.</li>
+<li><a href="https://github.com/Dushistov/flapigen-rs"><strong>flapigen</strong></a> (formerly rust_swig) generates Java (JNI) and C++ bindings
+from a declarative <code class="wf-nowrap" dir="auto">foreign_class!</code> description that the producer’s build
+script processes. It’s a good fit when exactly those two consumers matter.</li>
+<li><a href="https://github.com/PyO3/pyo3"><strong>PyO3</strong></a> with <a href="https://github.com/PyO3/maturin"><strong>maturin</strong></a> builds a native
+CPython extension module from Rust: Python classes, exceptions, iterators,
+and async integration (through <code class="wf-nowrap" dir="auto">pyo3-async-runtimes</code>), with direct access to
+the Python object model and wheels for every platform. For a Python-only
+library it’s deeper and better integrated than any
+multi-language tool, WeaveFFI’s Python target included.</li>
+<li><a href="https://github.com/fzyzcjy/flutter_rust_bridge"><strong>flutter_rust_bridge</strong></a> generates
+Dart bindings from ordinary Rust code, for Flutter apps on mobile, desktop, and the web,
+and for Dart alone. It supports async functions, streams, trait objects, and Dart
+closures that Rust can call. For a Rust library that ships only to Dart, it’s more
+complete than WeaveFFI’s Dart target.</li>
+<li><a href="https://github.com/google/crubit"><strong>Crubit</strong></a> generates bindings between Rust and C++
+in both directions from the crates and headers themselves, with no bridge module. It has
+no binary releases yet, and it needs a recent Rust toolchain with the <code class="wf-nowrap" dir="auto">rustc-dev</code>
+component.</li>
+<li><a href="https://github.com/dtolnay/cxx"><strong>cxx</strong></a> is a safe, statically checked bridge between Rust and C++ in both
+directions (<code class="wf-nowrap" dir="auto">#[cxx::bridge]</code>), sharing types like <code class="wf-nowrap" dir="auto">String</code>, <code class="wf-nowrap" dir="auto">Vec</code>, and
+<code class="wf-nowrap" dir="auto">unique_ptr</code> without a hand-written C layer in between. If both sides are
+your own Rust and C++, it gives stronger guarantees than WeaveFFI’s C++
+target, which wraps a C ABI.</li>
+</ul>
+<div class="sl-heading-wrapper level-h2"><h2 id="migrating-to-or-from-weaveffi">Migrating to or from WeaveFFI</h2><a class="sl-anchor-link" href="#migrating-to-or-from-weaveffi"><span aria-hidden="true" class="sl-anchor-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="m12.11 15.39-3.88 3.88a2.52 2.52 0 0 1-3.5 0 2.47 2.47 0 0 1 0-3.5l3.88-3.88a1 1 0 1 0-1.42-1.42l-3.88 3.89a4.48 4.48 0 0 0 6.33 6.33l3.89-3.88a1 1 0 0 0-1.42-1.42m8.58-12.08a4.49 4.49 0 0 0-6.33 0l-3.89 3.88a1 1 0 1 0 1.42 1.42l3.88-3.88a2.52 2.52 0 0 1 3.5 0 2.47 2.47 0 0 1 0 3.5l-3.88 3.88a1 1 0 0 0 0 1.42 1 1 0 0 0 1.42 0l3.88-3.89a4.49 4.49 0 0 0 0-6.33M8.83 15.17a1 1 0 0 0 .71.29 1 1 0 0 0 .71-.29l4.92-4.92a1 1 0 1 0-1.42-1.42l-4.92 4.92a1 1 0 0 0 0 1.42"></path></svg></span><span class="sr-only" data-pagefind-ignore>Section titled “Migrating to or from WeaveFFI”</span></a></div>
+<p>WeaveFFI’s IDL is intentionally close to UniFFI’s UDL surface area (records,
+enums, interfaces, callback interfaces, error enums, <code class="wf-nowrap" dir="auto">async</code>), which makes
+hand-porting straightforward in either direction. There’s no automatic UDL to
+WeaveFFI converter today. A Rust crate that uses UniFFI’s macros maps like this:</p>
+<div class="wf-table"><table>
+<thead>
+<tr>
+<th>UniFFI</th>
+<th>WeaveFFI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="wf-nowrap" dir="auto">uniffi::setup_scaffolding!()</code></td>
+<td><code class="wf-nowrap" dir="auto">weaveffi::export_runtime!()</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">#[uniffi::export]</code></td>
+<td><code class="wf-nowrap" dir="auto">#[weaveffi::export]</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">#[derive(uniffi::Record)]</code></td>
+<td><code class="wf-nowrap" dir="auto">#[weaveffi::record]</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">#[derive(uniffi::Enum)]</code></td>
+<td><code class="wf-nowrap" dir="auto">#[weaveffi::enumeration]</code>, with named fields only</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">#[derive(uniffi::Error)]</code></td>
+<td><code class="wf-nowrap" dir="auto">#[weaveffi::error]</code>, with a positive number for every variant</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">#[derive(uniffi::Object)]</code></td>
+<td><code class="wf-nowrap" dir="auto">#[weaveffi::interface]</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">#[uniffi::constructor]</code></td>
+<td>nothing: a function that returns <code class="wf-nowrap" dir="auto">Self</code> is a constructor</td>
+</tr>
+<tr>
+<td>a callback interface or foreign trait</td>
+<td><code dir="auto">#[weaveffi::callback_interface]</code>, whose methods all return a <code class="wf-nowrap" dir="auto">Result</code></td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">uniffi::custom_type!</code></td>
+<td><code class="wf-nowrap" dir="auto">#[weaveffi::custom]</code></td>
+</tr>
+<tr>
+<td>a trait that Rust implements</td>
+<td>an <a href="/dev/guides/producer-macro/#interfaces">interface</a> that holds it</td>
+</tr>
+<tr>
+<td>types from another UniFFI crate</td>
+<td>none: a library is one crate</td>
+</tr>
+<tr>
+<td>default arguments</td>
+<td>none</td>
+</tr>
+<tr>
+<td><code class="wf-nowrap" dir="auto">Duration</code> and <code class="wf-nowrap" dir="auto">SystemTime</code></td>
+<td>a <a href="/dev/guides/producer-macro/#types-that-dont-cross">custom type</a></td>
+</tr>
+</tbody>
+</table></div>
+<p>The generated names and package layouts differ, so the app code that calls the
+library changes too.</p>
+<p>To reimplement a Rust producer in another language, start from the IDL that
+<code class="wf-nowrap" dir="auto">weaveffi extract</code> prints from its built library (see <a href="/dev/guides/extract/">Library
+Mode</a>). <a href="/dev/guides/c-producer/">Writing a Producer in C or
+C++</a> shows how to implement the generated header.</p>
+</div></div><script type="module">var e=document.querySelectorAll(`.wf-table`);function t(e){for(let t=e;t;t=t.previousElementSibling??t.parentElement){let e=t.matches(`.sl-heading-wrapper`)?t.querySelector(`h1, h2, h3, h4, h5, h6`):t.matches(`h1, h2, h3, h4, h5, h6`)?t:null;if(e)return e.textContent?.trim()??``}return document.querySelector(`h1`)?.textContent?.trim()??``}function n(e,n,r){let i=t(e),a=[...r].filter(e=>t(e)===i).indexOf(e);return`${i} ${n}${a>0?` ${a+1}`:``}`}function r(t){if(t.scrollWidth>t.clientWidth){if(t.tabIndex===0)return;t.tabIndex=0,t.setAttribute(`role`,`region`),t.setAttribute(`aria-label`,n(t,`table`,e))}else t.removeAttribute(`tabindex`),t.removeAttribute(`role`),t.removeAttribute(`aria-label`)}if(e.length>0){let t=new ResizeObserver(e=>{for(let t of e)r(t.target)});for(let n of e)t.observe(n)}var i=document.querySelectorAll(`.expressive-code pre`);function a(e){e.getAttribute(`role`)===`region`?e.setAttribute(`aria-label`,n(e,`code`,i)):e.removeAttribute(`aria-label`)}if(i.length>0){let e=new MutationObserver(e=>{for(let{target:t}of e)a(t)});for(let t of i)a(t),e.observe(t,{attributeFilter:[`role`]})}var o=document.querySelector(`#starlight__search`);if(o&&!o.querySelector(`input`)&&new MutationObserver((e,t)=>{let n=o.querySelector(`input`);n&&(t.disconnect(),o.closest(`dialog`)?.open&&n.focus())}).observe(o,{childList:!0,subtree:!0}),o){let e=document.createElement(`p`);e.className=`sr-only`,e.setAttribute(`role`,`status`),o.after(e),new MutationObserver(()=>{let t=o.querySelector(`.pagefind-ui__message`)?.textContent??``;e.textContent!==t&&(e.textContent=t)}).observe(o,{childList:!0,subtree:!0,characterData:!0})}</script><footer class="sl-flex" data-astro-cid-ddtxxk7k><div class="meta sl-flex" data-astro-cid-ddtxxk7k><a href="https://github.com/weavefoundry/weaveffi/edit/main/docs/src/content/docs/comparison.md" class="sl-flex print:hidden" data-astro-cid-qlekgd3o><svg data-astro-cid-qlekgd3o="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.2em;" data-astro-cid-hkc32dio><path d="M22 7.24a1 1 0 0 0-.29-.71l-4.24-4.24a1 1 0 0 0-1.1-.22 1 1 0 0 0-.32.22l-2.83 2.83L2.29 16.05a1 1 0 0 0-.29.71V21a1 1 0 0 0 1 1h4.24a1 1 0 0 0 .76-.29l10.87-10.93L21.71 8c.1-.1.17-.2.22-.33a1 1 0 0 0 0-.24v-.14l.07-.05ZM6.83 20H4v-2.83l9.93-9.93 2.83 2.83L6.83 20ZM18.17 8.66l-2.83-2.83 1.42-1.41 2.82 2.82-1.41 1.42Z"/></svg>Edit page</a></div><div class="pagination-links print:hidden" dir="ltr" data-astro-cid-b5raizh3><a href="/dev/samples/" rel="prev" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17 11H9.41l3.3-3.29a1.004 1.004 0 1 0-1.42-1.42l-5 5a1 1 0 0 0-.21.33 1 1 0 0 0 0 .76 1 1 0 0 0 .21.33l5 5a1.002 1.002 0 0 0 1.639-.325 1 1 0 0 0-.219-1.095L9.41 13H17a1 1 0 0 0 0-2Z"/></svg><span data-astro-cid-b5raizh3>Previous<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>Samples and Examples</span></span></a><a href="/dev/faq/" rel="next" data-astro-cid-b5raizh3><svg data-astro-cid-b5raizh3="true" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="--sl-icon-size: 1.5rem;" data-astro-cid-hkc32dio><path d="M17.92 11.62a1.001 1.001 0 0 0-.21-.33l-5-5a1.003 1.003 0 1 0-1.42 1.42l3.3 3.29H7a1 1 0 0 0 0 2h7.59l-3.3 3.29a1.002 1.002 0 0 0 .325 1.639 1 1 0 0 0 1.095-.219l5-5a1 1 0 0 0 .21-.33 1 1 0 0 0 0-.76Z"/></svg><span data-astro-cid-b5raizh3>Next<br data-astro-cid-b5raizh3><span class="link-title" data-astro-cid-b5raizh3>FAQ</span></span></a></div></footer></div></div></main></div></div></div></div></body></html>
