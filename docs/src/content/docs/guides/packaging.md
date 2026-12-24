@@ -108,7 +108,9 @@ If your crate compiles C++ for Android, do two more things:
   `aarch64-linux-android21-clang++` ([issue
   167](https://github.com/weavefoundry/weaveffi/issues/167)).
 - After you package, copy the NDK's `libc++_shared.so`, which the library needs at run
-  time, into each `src/main/jniLibs/<abi>/` of the packaged Kotlin project.
+  time, into each `src/main/jniLibs/<abi>/` of the packaged Kotlin project. Use NDK r27 or
+  later, because some older copies don't support the 16 KB pages that Google Play
+  requires.
 
 ### Skipped platforms and tools
 

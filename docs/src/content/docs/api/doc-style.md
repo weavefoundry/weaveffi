@@ -40,7 +40,7 @@ as the repository's `AGENTS.md` asks. Highlights:
 ## Doc comments
 
 WeaveFFI follows the conventions in
-[RFC 1574](https://github.com/rust-lang/rfcs/blob/master/text/1574-more-api-documentation-conventions.md)
+[RFC 1574](https://github.com/rust-lang/rfcs/blob/main/text/1574-more-api-documentation-conventions.md)
 and the
 [rustdoc book](https://doc.rust-lang.org/rustdoc/how-to-write-documentation.html).
 The standard section headings are `# Examples`, `# Errors`, `# Panics`, and
