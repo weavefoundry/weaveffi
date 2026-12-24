@@ -121,6 +121,19 @@ if (empty.length > 0) {
   process.exit(1);
 }
 
+// The minified scripts drop their license comments, so publish the notices.
+const notices = ['@astrojs/starlight', 'highlight.js', 'pagefind'].flatMap((name) => {
+  const license = path.join(DOCS_DIR, 'node_modules', name, 'LICENSE');
+  // Pagefind's `LICENSE` is a directory of several.
+  const files = fs.statSync(license).isDirectory()
+    ? fs.readdirSync(license, { recursive: true }).map((file) => path.join(license, file))
+    : [license];
+  return files
+    .filter((file) => fs.statSync(file).isFile())
+    .map((file) => `${name}\n${'='.repeat(name.length)}\n\n${fs.readFileSync(file, 'utf8').trim()}\n`);
+});
+fs.writeFileSync(path.join(DIST_DIR, 'third-party-licenses.txt'), notices.join('\n\n'), 'utf8');
+
 const rewrittenCount = rewriteVersionedLinks(DIST_DIR);
 
 for (const [legacyFile, targetSlug] of LEGACY_REDIRECTS) {

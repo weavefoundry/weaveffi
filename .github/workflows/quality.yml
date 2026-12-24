@@ -57,3 +57,10 @@ jobs:
           cache-dependency-path: docs/package-lock.json
       - run: npm --prefix docs ci
       - run: scripts/check-links.sh
+      # A push to `main` deploys under `/dev/`, not at the root.
+      - name: The site builds under a version's path too
+        run: npm --prefix docs run build
+        env:
+          DOCS_BASE: /dev/
+          DOCS_VERSION_KIND: dev
+          DOCS_VERSION_LABEL: dev
