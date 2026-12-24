@@ -278,7 +278,8 @@ with their generation records (`bindings/.weaveffi/`) and gate CI on
 ## Documentation
 
 The docs site lives at <https://weaveffi.com/>, with an
-[interactive Wasm playground](https://weaveffi.com/playground/). Start with one of these:
+[interactive Wasm playground](https://weaveffi.com/dev/playground/). Start with one of
+these:
 
 - [Getting Started](docs/src/content/docs/getting-started.mdx): build a library and call
   it from C and Python.

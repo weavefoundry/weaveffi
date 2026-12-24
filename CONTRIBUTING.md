@@ -369,8 +369,7 @@ feat!: switch JS generator from callbacks to Promises
 - Publishing needs `CARGO_REGISTRY_TOKEN`, a repository secret, and `RELEASE_TOKEN`, an
   organization secret. With GitHub's built-in token instead, the release would start
   neither the binaries nor the docs.
-- The release also publishes the docs. Don't push to `main` until they're up, because a
-  push can cancel a docs run that's still waiting.
+- The release also publishes the docs, once any docs run ahead of it finishes.
 
 ### If a release stops partway
 

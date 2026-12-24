@@ -27,12 +27,12 @@ on:
 permissions:
   contents: write
 
-# Deploys push to one branch, so they run one at a time. GitHub keeps only the
-# newest waiting run, so a push to `main` can cancel a release's deploy that
-# hasn't started; if it does, run this workflow by hand with the release's tag.
+# Deploys push to one branch, so they run one at a time. Without `queue: max`,
+# a push to `main` would cancel a release's deploy that hasn't started.
 concurrency:
   group: docs-deploy
   cancel-in-progress: false
+  queue: max
 
 jobs:
   deploy:
