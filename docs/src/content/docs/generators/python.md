@@ -205,9 +205,10 @@ value buffer that's truncated, has trailing bytes, an invalid flag, invalid UTF-
 an undeclared enum value, or a repeated map key raises `InternalError` with code
 `-3`.
 
-Records are `@dataclass(frozen=True, slots=True)`: they compare and hash
-by value (a record holding a `list` or `dict` field compares by value but
-can't be hashed), and a changed copy comes from `dataclasses.replace`:
+Records are `@dataclass(frozen=True, slots=True)`. Pass every field, with `None` for an
+absent optional. Records compare and hash by value (a record holding a `list` or `dict`
+field compares by value but can't be hashed), and a changed copy comes from
+`dataclasses.replace`:
 
 ```python
 entry = store.get("alpha")

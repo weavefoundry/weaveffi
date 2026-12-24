@@ -362,6 +362,9 @@ runs on a plain thread of its own. Keep the default `tokio` feature, or install
 a Tokio spawner with `weaveffi::set_spawner` (see [Async and
 Cancellation](/guides/async/#choosing-an-executor)).
 
+With any features, a function that isn't `async` fails this way if it calls
+`tokio::spawn`, because it runs on the consumer's thread. Make it `async`.
+
 ### "async function suspended with no executor on wasm32"
 
 On `wasm32` there are no threads, so the runtime polls the future inline

@@ -163,7 +163,7 @@ call with code `-5` and the message `cancelled`, unless that call had already co
 Producer code doesn't need to check the token: dropping the future cancels
 it at its next suspension point, and RAII guards run as usual. Poll
 `cancel.is_cancelled()` only for work that dropping the future doesn't stop, such
-as a thread it spawned (the `kvstore` sample's `Store::compact` stops its
+as a thread or Tokio task it spawned (the `kvstore` sample's `Store::compact` stops its
 background pause that way).
 
 Work that you pass to `spawn_blocking` is another example, so move the token into the

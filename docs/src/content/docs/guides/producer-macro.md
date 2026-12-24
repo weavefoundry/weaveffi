@@ -71,7 +71,7 @@ exported record, enum, error domain, interface, callback interface, and free
 function needs a name unique across the crate.
 
 If two items have the same name, the build fails with a `symbol ... is already
-defined` error on the second one.
+defined` error on the second one. A method named `clone` or `destroy` fails the same way.
 (`cargo check` doesn't generate symbols, so it doesn't catch this.)
 
 ## The attributes
@@ -89,10 +89,11 @@ defined` error on the second one.
 
 Two helper attributes refine an item: `#[weaveffi(skip)]` leaves a `pub fn`
 of an exported `impl` block out of the bindings, and
-`#[weaveffi(message = "...")]` sets an error code's message template. Doc
-comments flow into the IDL and every binding, and
+`#[weaveffi(message = "...")]` sets an error code's message template. No
+attribute renames an item. Doc comments flow into the IDL and every binding, and
 `#[deprecated(note = "...")]` becomes the IDL's `deprecated:` text and each
-language's deprecation marker.
+language's deprecation marker, except on a field, variant, or error code, where it's
+ignored.
 
 Only tagged items are exported; private helpers, `use` items, and state are
 left alone.
@@ -220,6 +221,7 @@ ABI". This is what to use instead of common ones:
 | a generic parameter or `impl Trait` | one concrete type |
 | a closure | a [callback interface](#callback-interfaces) with one method |
 | a returned `impl Iterator` | [`weaveffi::Iter<T>`](#iterators); if the iterator borrows, collect its items into a `Vec` first |
+| a returned iterator of `Result` items | an object whose `next` method returns `Result<Option<T>, E>` |
 | a builder, whose methods take `self` | a constructor that takes a record of options |
 | a returned `impl Stream` | an object with an [async `next` method](/guides/async/#declaring-async-functions) |
 | a returned `Arc<dyn Trait>` that Rust implements | an [interface](#interfaces) that holds it, such as `struct Backend(Box<dyn Storage + Send + Sync>)` |
@@ -241,9 +243,11 @@ for `Result<(), E>`), and `E` decides what it can catch: an [error
 domain](#error-domains) gives each failure a code, and an [untyped
 error](#untyped-errors) has only a message.
 
-A function that returns a plain `T` can't fail. A panic in producer code is
-caught at the boundary and reported as code `-2`, which bindings treat as a
-bug (see [Errors and Memory](/guides/errors-and-memory/#the-trap-policy)).
+A function that returns a plain `T` can't report an error of its own. A panic in producer
+code is caught at the boundary and reported as code `-2`, which bindings treat as a bug
+(see [Errors and Memory](/guides/errors-and-memory/#the-trap-policy)). By default, integer
+overflow panics in a dev build but wraps around in a release build, so check for it with
+`checked_add`.
 
 ### Error domains
 
@@ -491,7 +495,8 @@ The rules:
   position](/guides/errors-and-memory/#ownership-by-position) has the whole table.)
 - **The trait.** It isn't generic, has at least one method, and has no associated types or
   constants. Its methods take `&self` and are synchronous. It can't require another trait
-  that the generated implementation lacks, such as `Debug`.
+  that the generated implementation lacks, such as `Debug`. Bindings ignore a method's
+  default body, so consumers must implement every method.
 - **Threads.** Declare the trait `Send + Sync`, so your crate can keep an implementation
   and call it from any thread. The macro doesn't check.
 - **Names.** Don't name a method `free`, `size`, or `flags`, which the vtable uses itself
@@ -532,6 +537,10 @@ and a `code`, which is one of:
 Don't hold a lock across a callback call: the consumer's implementation may
 call back into your library and wait on the same lock. Snapshot the state
 you need, release the lock, then call out, as `Book::add` does.
+
+Dropping the last `Arc` of a callback also runs the consumer's code, so
+`*lock(&self.listener) = new` can deadlock too. Take the old one out with
+`std::mem::replace`, and drop it after you release the lock.
 
 ## Async functions and cancellation
 
@@ -661,7 +670,7 @@ cross the WeaveFFI C ABI", see [Types that don't cross](#types-that-dont-cross).
 | `impl Trait` as a parameter or return (`` `impl Trait` is not allowed in paths ``) | each exported item has one C shape; [name a type](#types-that-dont-cross) |
 | a parameter that isn't a plain name (a pattern) | each parameter becomes one named C slot |
 | a method parameter named `this`, or some parameters named `a0`, `a1`, and so on | the names clash with the macro's own ([issue 135](https://github.com/weavefoundry/weaveffi/issues/135)); rename the parameter |
-| a function, method, type, variant, callback method, or error field with a raw name (`r#match`) | it fails to link or to validate, or the bindings don't compile ([issue 136](https://github.com/weavefoundry/weaveffi/issues/136)); use another name |
+| a function, method, type, variant, callback method, or error field with a raw name (`r#match`), or a parameter or record field named after an [IDL keyword](/reference/idl/#validation) (`r#type`) | it fails to link or to validate, or the bindings don't compile ([issue 136](https://github.com/weavefoundry/weaveffi/issues/136)); use another name |
 | `&mut T`, `*const T`, `*mut T` parameters | take `&T` or a value and return the result; declare a pointee as an interface |
 | `Box<dyn Trait>` | callbacks are shared: take `Arc<dyn Trait>` |
 
