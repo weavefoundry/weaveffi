@@ -259,13 +259,13 @@ them, unless the library's documentation says otherwise. There are a few limits:
 - In C and C++, don't release an object, or assign to its variable, while another
   thread is using it.
 
-**An ordinary call runs on the thread that makes it**, which waits until the call
-returns. A slow call on your main thread freezes the UI, and one in a JavaScript or
-`asyncio` event loop blocks everything else there. If the library has an async
-version, use that. Otherwise, make the call on another thread: use
+**An ordinary call runs on the thread that makes it**, which waits until the call returns.
+A slow call on your main thread freezes the UI, and one in a JavaScript or `asyncio` event
+loop blocks everything else there. If the library has an async version, use that, except
+in WebAssembly, where it blocks too. Otherwise, make the call on another thread: use
 `asyncio.to_thread` in Python, `Dispatchers.IO` in Kotlin, `Task.Run` in .NET, or a
-detached task in Swift. In Dart, Node.js, and WebAssembly, use an
-isolate or a worker, and create the object there.
+detached task in Swift. In Dart, Node.js, and WebAssembly, use an isolate or a worker, and
+create the object there (after `init()`, in WebAssembly).
 
 **An ordinary call can't be interrupted.** A timeout or Ctrl-C can end only your
 wait: the thread stays busy until the call returns. To stop a call early, run it in a
@@ -354,7 +354,7 @@ into your app.
 |---|---|
 | `cannot load the kvstore native library` (or `the bundled kvstore ...`) | Python |
 | `the native library libkvstore.dylib was not found` | Node.js |
-| `no such file or directory` or `failed to fetch`, naming `kvstore.wasm` | WebAssembly |
+| `no such file or directory` or `failed to fetch`, naming `kvstore.wasm`, or [`expected magic word`](/generators/wasm/#install-and-load) | WebAssembly |
 | `could not load the kvstore library` | Ruby |
 | `can't load the kvstore library`, then `NoClassDefFoundError: Could not initialize class` on later calls | Kotlin |
 | `couldn't find the kvstore native library` | .NET |
@@ -384,7 +384,8 @@ that was built for another processor or operating system, it usually includes on
    Redistributable](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
 2. **Point to the library yourself** if you have the file. Set an environment
    variable named after the library, such as `KVSTORE_LIBRARY`, to its full path.
-   (C, C++, Swift, and Go don't read this variable.)
+   (C, C++, Swift, and Go don't read this variable. In a browser, pass a URL to
+   `init()`.)
 3. **Ship the library with your app.** A compiled Go, C, C++, or Dart program
    doesn't contain it, so copy the file along with the program. The
    [Go](/generators/go/#packaging), [C and

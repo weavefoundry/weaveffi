@@ -115,8 +115,8 @@ Without an argument, `init()` reads the file named by the `{P}_LIBRARY`
 environment variable (`KVSTORE_LIBRARY`) when it's set on Node.js, and
 otherwise loads `{library}.wasm` from next to `index.js` (by `fetch` in a
 browser, from disk on Node.js). It also takes a URL, a path (resolved
-against `index.js`), bytes, a `Response`, or a compiled
-`WebAssembly.Module`:
+against `index.js`; for a full Windows path, pass `pathToFileURL(path)`), bytes, a
+`Response`, or a compiled `WebAssembly.Module`:
 
 ```ts
 export declare function init(
@@ -124,14 +124,21 @@ export declare function init(
 ): Promise<void>;
 ```
 
-Vite includes the `.wasm` file without any configuration. If you bundle a Node.js
-program into one file, copy the `.wasm` next to it, or pass its bytes to `init()`.
+If TypeScript can't find `BufferSource`, add `DOM` to `lib` in your `tsconfig.json`.
+
+Without a bundler, import `index.js` by its URL, or use an import map. Vite includes the
+`.wasm` file without any configuration. If you bundle a Node.js program into one file,
+copy the `.wasm` next to it, or pass its bytes to `init()`. With esbuild, set
+`--format=esm`, or `init()` fails with `Invalid URL`.
 
 If the `.wasm` file is missing, a development server such as Vite may send its HTML page
 instead. `init()` then fails with a `CompileError` that says `expected magic word 00 61 73
 6d, found 3c 21 64 6f` (Chrome; the second number is the start of the HTML), `failed to
 match magic number` (Firefox), or `module doesn't start with '\0asm'` (Safari). Put the
 file next to `index.js`.
+
+If your site has a Content Security Policy, add `'wasm-unsafe-eval'` to its `script-src`.
+Otherwise, `init()` fails with a `CompileError`.
 
 You can call `init()` more than once: later calls return the same promise, and
 a failed load can be retried.
@@ -152,14 +159,13 @@ code -3.
 
 ## Async and cancellation
 
-Async functions return a `Promise`, and cancellable ones take an optional
-`{ signal }` last argument, exactly as on
-[Node.js](/generators/node/#async-and-cancellation). But the module is
-single-threaded, so by default an async call runs to completion before its
-`Promise` is returned:
+Async functions return a `Promise`, and cancellable ones take an optional `{ signal }`
+last argument, exactly as on [Node.js](/generators/node/#async-and-cancellation). But the
+module is single-threaded, so by default an async call runs to completion before its
+`Promise` is returned. A long call freezes the page, so make it in a worker.
 
-- Only a signal aborted before the call can cancel it. The call then rejects
-  with `CancelledError` (code -5).
+- Only a signal aborted before the call, or by a callback during it, can cancel it. The
+  call then rejects with `CancelledError` (code -5).
 - If a call waits for another thread or an event source, it can never finish. It rejects
   with code -1 (`async function suspended with no executor on wasm32`). A call that awaits
   a Tokio timer or socket panics instead, which [traps](#traps).
@@ -174,13 +180,13 @@ module, and the Node.js target's threading rules don't apply.
 
 A Rust panic aborts on `wasm32-unknown-unknown`, which *traps* the module: it
 stops where it is. The call that trapped fails with the package's root error,
-code -2 (`the native library trapped: unreachable`).
+code -2 (`the native library trapped: unreachable`, or similar).
 
-A trap can leave the module's memory inconsistent, so the instance can't be
-used again. Every later call fails with code -2 without running (`kvstore: the
-WebAssembly instance trapped earlier (...) and can't be used anymore`). Closing
-a wrapper or an iterator does nothing. To recover, load the module again in a
-new process or page.
+A trap can leave the module's memory inconsistent, so the instance can't be used again.
+Every later call fails with code -2 without running
+(`kvstore: the WebAssembly instance trapped earlier (...) and can't be used anymore`).
+Closing a wrapper or an iterator does nothing. To recover, load the module again in a new
+process, page, or worker. A trap in a worker stays there.
 
 ## How values cross
 
@@ -238,15 +244,15 @@ the `wasm32` module from `weaveffi build` inside it as `{library}.wasm`. See
 
 - A producer panic traps rather than unwinding, and the instance is
   unusable afterward (see [Traps](#traps)).
-- Calls nested more than a few hundred deep (callbacks that call back into the
-  module) overflow the JavaScript stack or the transport's own 16 KiB stack of
-  struct copies (see [How values cross](#how-values-cross)), and throw a
-  `RangeError`. Load the module again afterward in a new process or page, because later
-  calls may fail or trap ([issue
+- Calls nested more than a few hundred deep (callbacks that call back into the module)
+  overflow the JavaScript stack or the transport's own 16 KiB stack of struct copies (see
+  [How values cross](#how-values-cross)). The innermost throws a `RangeError`, and the
+  outer ones may report a failed callback. Load the module again afterward in a new
+  process or page, because later calls may fail or trap ([issue
   115](https://github.com/weavefoundry/weaveffi/issues/115)). Calling `init()` again
   doesn't help, because it returns the module that's already loaded.
-- An async call can't be cancelled once it starts, and one that waits on
-  another thread or an external event fails with code -1 (see [Async and
+- Only a callback can cancel an async call once it starts, and one that waits on another
+  thread or an external event fails with code -1 (see [Async and
   cancellation](#async-and-cancellation)).
 - Some [Node.js limitations](/generators/node/#known-limitations) apply here too. A
   string from the library loses a leading U+FEFF, a map from it loses the key

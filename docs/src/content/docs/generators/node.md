@@ -169,7 +169,7 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 | `f32`, `f64` | `number` | NaN, the infinities, and `-0` round-trip; an `f32` argument rounds as `Float32Array` does |
 | `bool` | `boolean` | |
 | `string` | `string` | UTF-8 in a run, so interior NULs survive; an unpaired surrogate becomes U+FFFD |
-| `bytes` | `Uint8Array` | |
+| `bytes` | `Uint8Array` | TypeScript 5.9 rejects it in `new Blob` or a `fetch` body, so pass `new Uint8Array(bytes)` there |
 | record | `interface` | A plain object; fields keep their IDL names |
 | C-style enum | `enum` | A frozen object with forward and reverse mappings (negative values too) |
 | rich enum | tagged union | `{ tag: 'Circle', radius: 2.5 }` |
@@ -200,11 +200,12 @@ array.
 
 ## Objects and lifetime
 
-An interface is a class whose instances each own one strong reference to the
-native object. `close()` releases it, and so does `[Symbol.dispose]()`, which a
-`using` declaration calls; both are idempotent. (`using` needs TypeScript 5.2 or
-a JavaScript engine that supports it; Node.js 22 doesn't.) Using a closed
-wrapper throws the package's root error with code -3.
+An interface is a class whose instances each own one strong reference to the native
+object. `close()` releases it, and so does `[Symbol.dispose]()`, which a `using`
+declaration calls; both are idempotent. (`using` needs TypeScript 5.2, with a `target` of
+`es2024` or lower, or a JavaScript engine that supports it; Node.js 22 doesn't. WebKit
+26.5, Safari's engine, doesn't either, even with compiled TypeScript, so call `close()`
+there.) Using a closed wrapper throws the package's root error with code -3.
 
 A `FinalizationRegistry` releases a wrapper that's garbage collected without
 being closed. But if the native object keeps one of your callbacks, and that callback
