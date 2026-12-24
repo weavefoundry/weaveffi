@@ -77,16 +77,19 @@ holds it (see [Using a Package](/guides/using-a-package/#install-it)):
 dotnet add package Kvstore --source /path/to/folder
 ```
 
-Or reference the generated project from yours:
+Or reference the generated project from yours. Keep the bindings outside your app's
+folder. Otherwise, your app compiles their source files too, and the build fails with
+errors such as CS0227 and CS0579:
 
 ```bash
-dotnet add reference bindings/dotnet/Kvstore.csproj
+dotnet add reference ../bindings/dotnet/Kvstore.csproj
 ```
 
-A project reference doesn't bring the library with it, so copy the library next
-to your app or set `{P}_LIBRARY`. That's also true of the project `weaveffi
-package` writes, although it contains the library ([issue
-98](https://github.com/weavefoundry/weaveffi/issues/98)).
+A project reference doesn't bring the library with it, so set `{P}_LIBRARY`, or copy the
+library to the folder your app is built in. If it's beside your `.csproj`, this item does
+that: `<None Update="libkvstore.dylib" CopyToOutputDirectory="PreserveNewest" />`. The
+project that `weaveffi package` writes needs this too, although it contains the library
+([issue 98](https://github.com/weavefoundry/weaveffi/issues/98)).
 
 NuGet caches packages by version, so a package rebuilt with the same version
 installs the old copy. Change the version, or first delete the cached one
@@ -370,8 +373,9 @@ during the call (copy them with `ToArray()` to keep them). Each object argument
 is a new wrapper that the implementation owns.
 
 A method may return any type but an iterator or a callback interface. An object you return
-passes on a new reference, so your wrapper keeps its own. Don't return `null` for a
-required object: the producer rejects it as a marshalling failure (-3).
+passes on a new reference, so your wrapper keeps its own. Don't dispose it in the method,
+though, or the return fails. Don't return `null` for a required object: the producer
+rejects it as a marshalling failure (-3).
 
 An exception thrown by an implementation never unwinds into native code. When a
 method declared `throws: SomeDomain` throws that domain's exception, the

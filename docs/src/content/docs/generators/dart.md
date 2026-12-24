@@ -108,9 +108,11 @@ revision 6, and that the [contract](/reference/abi/#the-contract) of every
 declaration they were generated with is unchanged. They throw a
 `NativeLibraryException` if the library can't be opened or doesn't match.
 
-If the library can't be found, the message is `can't open 'libkvstore.so'` on
-Linux, `can't open 'kvstore.dll'` on Windows, and `the native library 'kvstore' isn't loaded` on macOS, where the
-bindings also look in the program itself.
+If the library can't be found, the message is `can't open 'libkvstore.so'` on Linux,
+`can't open 'kvstore.dll'` on Windows, and `the native library 'kvstore' isn't loaded` on
+macOS, where the bindings also look in the program itself. The last message can also mean
+that the file is a different library ([issue
+165](https://github.com/weavefoundry/weaveffi/issues/165)).
 
 For a mismatch, the message names the first declaration that differs:
 `kvstore: Store.put is missing from the library` or
@@ -156,28 +158,29 @@ buffer*](/reference/value-buffers/) is a run holding a serialized value.
 | `bytes` | `Uint8List`; a parameter takes any `List<int>` | a `{p}_run` of the bytes |
 | `[T]` of a number (`i8` to `i64`, `u16` to `u64`, `f32`, `f64`) | `List<int>` or `List<double>` | a `{p}_run` of the packed elements |
 | Record | a `final class` with final fields, named constructor arguments, and value equality | a `{p}_run` holding a value buffer |
-| Rich enum | a `sealed` class with one `final` subclass per variant | a `{p}_run` holding a value buffer |
+| Rich enum | a `sealed` class with one `final` subclass per variant, built with positional arguments (`ChangeRemoved('k', true)`) | a `{p}_run` holding a value buffer |
 | Any other `T?`, `[T]`, `{K:V}` | `T?`, `List<T>`, `Map<K, V>` | a `{p}_run` holding a value buffer |
 | Interface | a `final class` wrapper | object pointer (`Interface?` is a nullable pointer) |
 | `iter<T>` | `Iterable<T>` | native iterator |
 | Callback interface | an `abstract class` you implement | a `{p}_{Cb}` struct (`{ctx, vtable}`) by value; `Cb?` passes a null vtable for none |
 
-**Integers aren't range-checked.** A value that doesn't fit the IDL type wraps
-silently: `-1` passed as a `u32` arrives as 4294967295 ([issue
-96](https://github.com/weavefoundry/weaveffi/issues/96)). Check untrusted numbers
-before you pass them.
+**Integers aren't range-checked.** A value that doesn't fit the IDL type wraps silently:
+`-1` passed as a `u32` arrives as 4294967295 ([issue
+96](https://github.com/weavefoundry/weaveffi/issues/96)). Check untrusted numbers before
+you pass them. A `u64` too large for an `int` arrives as a negative number, `n`. Its value
+is `BigInt.from(n).toUnsigned(64)`.
 
 An argument that crosses as a run (a string, bytes, a numeric list, or a value
 buffer) is copied into native memory for the call. A typed list such as
 `Int32List` is copied as is; any other list is converted first. A returned run
 is copied into Dart memory and released with `{p}_run_free`.
 
-A returned numeric list is a fixed-length typed list (`Int32List`,
-`Float64List`, and so on) behind the `List<int>` or `List<double>` type. A
-`bytes` value from the bindings is always a `Uint8List`, while a `bytes`
-parameter (or a callback's `bytes` return) takes any `List<int>`, so a list
-literal works too. Inside records and other value buffers, optionals and lists
-keep the value-buffer encoding.
+A returned numeric list is a fixed-length typed list (`Int32List`, `Float64List`, and so
+on) behind the `List<int>` or `List<double>` type. A `bytes` value from the bindings is
+always a `Uint8List`, while a `bytes` parameter (or a callback's `bytes` return) takes any
+`List<int>`, so a list literal works too. A record's `bytes` field needs a `Uint8List`.
+Inside records and other value buffers, optionals and lists keep the value-buffer
+encoding.
 
 Records and rich-enum variants implement `==`, `hashCode`, and `toString`:
 lists, maps, and byte arrays compare element by element. Interface wrappers

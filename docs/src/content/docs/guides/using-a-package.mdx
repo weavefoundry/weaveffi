@@ -80,6 +80,10 @@ dependencies. The project's `build.gradle.kts` has the exact coordinates:
 implementation("kvstore:kvstore:1.0.0")
 ```
 
+To call its async functions with `launch` or `withTimeout`, also add
+`org.jetbrains.kotlinx:kotlinx-coroutines-core`. The package uses it, but doesn't pass it
+on to your code.
+
 In an Android app, set `minSdk` to 24 or higher, even if the package allows 21. On older
 versions of Android, the app crashes when it calls the library ([issue
 179](https://github.com/weavefoundry/weaveffi/issues/179)).
@@ -357,9 +361,9 @@ into your app.
 | `no such file or directory` or `failed to fetch`, naming `kvstore.wasm`, or [`expected magic word`](/generators/wasm/#install-and-load) | WebAssembly |
 | `could not load the kvstore library` | Ruby |
 | `can't load the kvstore library`, then `NoClassDefFoundError: Could not initialize class` on later calls | Kotlin |
-| `couldn't find the kvstore native library` | .NET |
+| `couldn't find the kvstore native library`, or `couldn't load` and a path | .NET |
 | `the native library 'kvstore' isn't loaded` | Dart on macOS |
-| `can't open 'libkvstore.so'` (or `'kvstore.dll'`) | Dart on Linux (or Windows) |
+| `can't open`, and a file name or path | Dart |
 | `Library not loaded: @rpath/libkvstore.dylib` | Go, C, and C++ on macOS |
 | `error while loading shared libraries` | Go, C, and C++ on Linux |
 | `0xc0000135`, or a message that `kvstore.dll` wasn't found | Go, C, and C++ on Windows |

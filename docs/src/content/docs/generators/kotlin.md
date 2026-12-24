@@ -309,10 +309,10 @@ yourself takes its message from the IDL by default, but placeholders in it
 
 ## Async and cancellation
 
-Async functions are `suspend` functions. A cancellable one creates a native
-cancel token for the call, and cancelling the awaiting coroutine (directly,
-by its scope, or through `withTimeout`) cancels the token, so the producer
-drops the pending work:
+Async functions are `suspend` functions. A cancellable one creates a native cancel token
+for the call, and cancelling the awaiting coroutine (directly, by its scope, or through
+`withTimeout`) cancels the token, so the producer drops the pending work. To use
+`launch` or `withTimeout`, your app needs its own dependency on `kotlinx-coroutines-core`:
 
 ```kotlin
 try {
@@ -364,11 +364,11 @@ val ranked = store.rank { sizes -> sizes.map { it.toDouble() } }
 - **Arguments.** Strings, bytes, typed arrays, and value buffers are decoded
   before the method runs. An object argument is a new wrapper that owns its own
   reference; close it, or let the garbage collector release it.
-- **Returns.** A method may return any type but an iterator or a callback
-  interface. A scalar or enum is returned by value, and an optional one as its
-  `Opt*` struct. An object is returned as a new strong reference (the wrapper
-  keeps its own). A string, bytes, value buffer, or typed array is copied into
-  a run allocated with `{p}_alloc`, which the producer adopts.
+- **Returns.** A method may return any type but an iterator or a callback interface. A
+  scalar or enum is returned by value, and an optional one as its `Opt*` struct. An object
+  is returned as a new strong reference (the wrapper keeps its own, but don't close it in
+  the method, or the return fails). A string, bytes, value buffer, or typed array is
+  copied into a run allocated with `{p}_alloc`, which the producer adopts.
 - **Errors.** Nothing a method throws unwinds through native frames. A method
   declared `throws: KvError` may throw that domain's exceptions
   (`KvException.Rejected`, say), which reach the producer with their code and
