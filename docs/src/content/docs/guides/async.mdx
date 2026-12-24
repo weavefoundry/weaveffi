@@ -68,7 +68,9 @@ one of the alternatives below.
 The `weaveffi` crate's `tokio` feature is on by default, and with it the
 executor is Tokio: the current runtime when the function is called from inside
 one, otherwise a multi-thread runtime the library creates on first use (its
-threads are named `weaveffi-async`).
+threads are named `weaveffi-async`). That runtime starts one worker thread per CPU core,
+or as many as the `TOKIO_WORKER_THREADS` environment variable says, and keeps them until
+the process ends. Later calls reuse them.
 
 That runtime enables every Tokio driver the build compiles in, so turn on the
 Tokio features your futures need (`time`, `net`, and so on) in your own

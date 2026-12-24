@@ -227,7 +227,10 @@ brew install weavefoundry/tap/weaveffi
 Prebuilt archives for Linux (x64, arm64), macOS (x64, arm64), and Windows
 (x64) are attached to every [GitHub
 release](https://github.com/weavefoundry/weaveffi/releases) since 0.25. Releases after 0.26.0
-also include `SHA256SUMS`. The Homebrew formula lives in WeaveFoundry's
+also include `SHA256SUMS`. To check your download against it, run
+`shasum -a 256 --check --ignore-missing SHA256SUMS`. The archives aren't signed, so that
+shows only that the download is intact, not who built it. The Homebrew formula lives in
+WeaveFoundry's
 [tap](https://github.com/weavefoundry/homebrew-tap), which every release
 updates, and installs the shell completions too.
 

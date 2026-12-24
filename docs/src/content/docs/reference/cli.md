@@ -29,7 +29,10 @@ Three groups of arguments appear on several subcommands:
   nearest one at or above the input (or the current directory when there's no
   input). Start a relative input with `./`, because [a
   bug](/guides/config/#discovery) can otherwise keep the CLI from finding
-  `weaveffi.toml`.
+  `weaveffi.toml`. **Use only a crate or an IDL that you trust.** Reading a crate compiles
+  it, even for `validate`, and that runs its build scripts and procedural macros. An IDL's
+  `imports` can read files outside its folder. To read the API of a library without
+  running its code, use `weaveffi extract --library <PATH>` outside any project.
 - **Cargo features** (the same commands): `-F, --features <LIST>`
   (comma-separated), `--all-features`, and `--no-default-features`. Passing any
   of these replaces `[build] features`, `all_features`, and

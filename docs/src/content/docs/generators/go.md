@@ -311,7 +311,8 @@ library's text alone.
 A function that declares no errors panics with that `*Error` instead, following
 the [trap policy](/guides/errors-and-memory/#the-trap-policy). You can recover
 the panic, and its text names the code and the library's message, as in
-`kvstore: <message> (code -3)`.
+`kvstore: <message> (code -3)`. A string argument that isn't valid UTF-8 causes one, so
+check text from outside your program with `utf8.ValidString` first.
 
 ## Async and cancellation
 

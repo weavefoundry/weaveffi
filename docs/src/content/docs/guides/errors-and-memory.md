@@ -497,7 +497,8 @@ instead: the call fails with `-2`, and the instance can't be used again (see
 [Traps](/generators/wasm/#traps)).
 
 Catching a panic needs the default `panic = "unwind"`. With `panic = "abort"` in
-the Cargo profile, a panic ends the consumer's process.
+the Cargo profile, a panic ends the consumer's process. So does running out of memory in
+Rust code, with either setting, because Rust aborts instead of panicking.
 
 ## Leak checks
 
