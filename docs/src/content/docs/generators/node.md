@@ -10,8 +10,8 @@ its [C ABI](/reference/abi/) (revision 6) directly. There's no generated C, no
 addon, and nothing to compile at install time.
 
 The JavaScript API is shared with the [WebAssembly target](/generators/wasm/).
-Only the transport underneath differs, so code written against one runs against
-the other, except that WebAssembly needs a call to `init()` first.
+Only the transport underneath differs, so the same code runs on both targets, except
+that WebAssembly needs a call to `init()` first.
 
 Node.js is a [Tier 1](/stability/#target-tiers) target: it tracks every
 ABI revision as it lands and runs the full conformance suite in CI.
@@ -120,9 +120,9 @@ declaration the bindings were generated with is unchanged.
 
 If a check fails, the import throws an `Error` naming the declaration:
 `kvstore: Store.put is missing from the library` or
-`kvstore: Store.put changed since these bindings were generated`. Declarations
-the library has and the bindings don't are fine, so a library that adds
-functions, error codes, or callback methods keeps working with older bindings.
+`kvstore: Store.put changed since these bindings were generated`. A library with extra
+declarations passes the check, so a library that adds functions, error codes, or callback
+methods keeps working with older bindings.
 
 An app that can run without the library should use `await import(...)` in a `try`,
 which catches a missing library and a failed check alike.
@@ -207,9 +207,9 @@ a JavaScript engine that supports it; Node.js 22 doesn't.) Using a closed
 wrapper throws the package's root error with code -3.
 
 A `FinalizationRegistry` releases a wrapper that's garbage collected without
-being closed. But if an object keeps a callback that holds the object's own
-wrapper, the two keep each other alive, so close that wrapper or release the
-callback yourself.
+being closed. But if the native object keeps one of your callbacks, and that callback
+refers to the wrapper, neither is released automatically. Close the wrapper or release
+the callback yourself.
 
 Every call lends the wrapper to the native side for its duration. When
 `close()` runs during a call (from a callback, or while an async method is
@@ -257,10 +257,10 @@ What a failed call throws follows its `throws`:
 - `throws: any`: the root class, with code -1 and the library's message.
 - A runtime failure of a throwing call: the root class, with code -2 for a
   producer panic, -3 for a marshalling failure, or -4 for a callback
-  implementation that failed (which a Rust producer reports as -1 or one of its
-  own codes).
-- Nothing declared: a failure is a producer bug, and the binding throws the root
-  class with the code and the producer's message (see [the trap
+  implementation that failed. A Rust producer reports a failed callback as -1 or one
+  of its own codes instead.
+- Nothing declared: a failure is a bug, in the library or in an argument you passed. The
+  binding throws the root class with the code and the producer's message (see [the trap
   policy](/guides/errors-and-memory/#the-trap-policy)).
 - A cancelled call: a rejection with `CancelledError` (code -5).
 
@@ -273,10 +273,9 @@ in; only the producer does that ([issue
 
 ## Async and cancellation
 
-An async function returns a `Promise`. Its completion may arrive on any
-producer thread; koffi runs it on the JavaScript thread, where it settles the
-promise. A pending call keeps the event loop alive, so a script that awaits
-nothing else still waits for it.
+An async function returns a `Promise`. Its completion may arrive on any producer thread;
+koffi runs it on the JavaScript thread, where it settles the promise. A pending call keeps
+the event loop alive, so a script doesn't end before the call completes.
 
 A cancellable function takes an optional last argument with an `AbortSignal`:
 
@@ -324,9 +323,9 @@ store.setPolicy(policy);
 A parameter of an optional callback interface (`Cb?`) takes `null` for none.
 
 - **Methods must be synchronous.** An `async` method that should return a value always
-  fails. TypeScript accepts an `async` method where the interface's returns nothing, but
-  the library doesn't wait for its promise, so an error in it is an unhandled rejection,
-  which ends a Node.js program.
+  fails. If the interface's method returns nothing, TypeScript accepts an `async` one. But
+  the library doesn't wait for the method's promise, so an error in the method is an
+  unhandled rejection, which ends a Node.js program.
 - **Arguments** arrive converted: strings and bytes as `string` and `Uint8Array`, records
   decoded, and objects as new wrappers the implementation owns (close them, or let the
   garbage collector release them).
@@ -353,8 +352,8 @@ follows the method's `throws`:
 The producer may call back from any thread, and every JavaScript call runs
 on the JavaScript thread:
 
-- A call made on the JavaScript thread, which is then inside a call into the
-  library, runs directly, nested inside that call.
+- If the library calls back on the JavaScript thread (during your own call to
+  the library), the method runs directly, inside your call.
 - A call made on any other thread is queued by koffi for the JavaScript
   thread and runs from its event loop, while the producer thread waits for
   it to return. Nothing runs while the JavaScript thread is busy, so such
@@ -367,8 +366,8 @@ The waiting in the second rule can deadlock. If the JavaScript thread is inside
 a synchronous call that itself waits for the thread making the callback (joins
 it, or waits on a lock it holds), neither thread can proceed. So:
 
-- Make calls that wait for callbacks from other threads `async`, or have
-  the producer call back on the calling thread.
+- If a function waits for callbacks from other threads, the library's author should
+  make it `async`, or call back on the calling thread.
 - Return to the event loop regularly while callbacks from other threads are
   expected: a long-running JavaScript task delays them.
 
@@ -411,8 +410,8 @@ import { debugLive } from 'kvstore/debug';
 debugLive(0); // live objects, as a bigint
 ```
 
-`debugLive(-1)` is `1n` when the library counts at all (a Rust producer needs
-the `weaveffi` crate's `leak-check` feature); otherwise every count is `0n`.
+`debugLive(-1)` is `1n` if the library counts its resources. A Rust producer does so
+only with the `weaveffi` crate's `leak-check` feature. Without it, every count is `0n`.
 
 ## How values cross
 

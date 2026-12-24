@@ -4,9 +4,9 @@ description: "Use the C# class library WeaveFFI generates for .NET 8 and later: 
 ---
 
 The .NET target emits a standalone C# class library over the [C
-ABI](/reference/abi/) (revision 6). Records become C# records, interfaces
-`IDisposable` classes, error domains exception classes, async functions
-`Task`s, and `iter<T>` returns `IEnumerable<T>`s.
+ABI](/reference/abi/) (revision 6). Records become C# records, interfaces become
+`IDisposable` classes, and error domains become exception classes. Async functions
+return `Task`s, and `iter<T>` functions return `IEnumerable<T>`s.
 
 The bindings are trim- and AOT-friendly. Native calls go through
 source-generated
@@ -104,16 +104,15 @@ Before the first native call, the bindings check that the library implements C
 ABI revision 6, and that the [contract](/reference/abi/#the-contract) of every
 declaration they were generated with is unchanged.
 
-A library that can't be loaded, or that doesn't match, throws
-`NativeLoadException`, a catchable exception whose message names the problem,
-such as `Store.put is missing from the library kvstore` or
-`Store.put changed since these bindings were generated`. The failure is
-remembered: every later call throws the same exception, before any call can
-misread memory. It doesn't derive from `NativeException`, so catch it separately.
+A library that can't be loaded, or that doesn't match, throws `NativeLoadException`, a
+catchable exception whose message names the problem, such as
+`Store.put is missing from the library kvstore` or
+`Store.put changed since these bindings were generated`. The failure is remembered: every
+later call throws the same exception, before any call can misread memory.
+`NativeLoadException` doesn't derive from `NativeException`, so catch it separately.
 
-Declarations the library has and the bindings don't are fine, so a library that
-adds functions, error codes, or callback methods keeps working with older
-bindings.
+A library with extra declarations passes the check, so a library that adds functions,
+error codes, or callback methods keeps working with older bindings.
 
 To check at startup instead of on the first call, use the library class:
 
@@ -211,8 +210,8 @@ public sealed record Entry(string Key, byte[] Value, EntryKind Kind, uint Versio
 ```
 
 A record with a byte array, list, or map field overrides `Equals` and
-`GetHashCode` to compare those fields by content, so two decodes of the same
-entry are equal, and `entry with { Tags = new[] { "x" } }` isn't. Any
+`GetHashCode` to compare those fields by content, so two decodes of the same entry
+are equal, and `entry with { Tags = new[] { "x" } }` isn't equal to `entry`. Any
 `IReadOnlyList<T>` or `IReadOnlyDictionary<K, V>` works as a field value (an
 array, a `List<T>`, an immutable collection).
 
@@ -240,12 +239,11 @@ using (var store = Store.Open("/tmp/data"))
 }
 ```
 
-An interface wrapper holds one strong reference. `Dispose` releases it (an
-in-flight call finishes first), and a finalizer covers wrappers that are never
-disposed. A wrapper that's disposed on another thread or collected mid-call can't
-free the object under it. But if an object keeps a callback that holds the object's
-own wrapper, the two keep each other alive, so dispose that wrapper yourself.
-Calling a disposed wrapper, or passing one as an argument, throws
+An interface wrapper holds one strong reference. `Dispose` releases it, and a finalizer
+releases it if you never call `Dispose`. If either happens during a call, the object stays
+valid until the call returns. But if the object keeps one of your callbacks, and that
+callback refers to the wrapper, neither is released automatically. Dispose the wrapper
+yourself. Calling a disposed wrapper, or passing one as an argument, throws
 `ObjectDisposedException`.
 
 Returned objects, object fields of decoded records, and objects handed to a
@@ -292,10 +290,10 @@ What a failed call throws follows its `throws` clause
   constants name them (`PanicErrorCode`, `MarshalErrorCode`,
   `ForeignErrorCode`). A Rust producer reports a failed callback as -1 or one of
   its own codes instead.
-- **A call that can't fail** (no `throws`) failing anyway is a producer
-  bug: it throws `NativeBugException`, an `InvalidOperationException` whose
-  `Code` is the runtime code and whose message names the code and the
-  producer's message.
+- **A call with no `throws`** reports any failure as a bug, although the cause can also be
+  an argument that the library rejects. It throws `NativeBugException`, an
+  `InvalidOperationException` whose `Code` is the runtime code and whose message names the
+  code and the producer's message.
 - **Cancellation** (-5) always throws `OperationCanceledException`.
 
 The message is the producer's, or the IDL default when the producer sends an empty one.
@@ -332,7 +330,8 @@ catch (OperationCanceledException)
   canceled at once, and the native call, which can't be stopped, finishes
   in the background. Its result is released then (a returned object
   wrapper is disposed right away).
-- An already-cancelled token returns a canceled task without launching.
+- With an already-cancelled token, you get a canceled task, and the call never
+  starts.
 
 A call that can't start, because an object is disposed or the library won't load,
 throws immediately instead of returning a failed task.
@@ -418,8 +417,8 @@ the producer's decision. The `kvstore` sample turns a failed `IPolicy`,
 `ILoader`, or `IScorer` into `KvException.CallbackFailed` carrying the message,
 and unsubscribes a failed `IListener` without a message.
 
-The library keeps your implementation alive until it's done with it, so you don't need to
-hold another reference. It may let go of it on another thread.
+Your implementation stays alive until the library releases it, so you don't need to hold
+another reference. The release can happen on another thread.
 
 ## Iterators
 

@@ -3,12 +3,12 @@ title: "Dart"
 description: "Use the Dart package WeaveFFI generates in command-line and Flutter apps: loading, types, disposal, exceptions, Futures, callbacks, and threading rules."
 ---
 
-The Dart target generates a standalone Dart package that calls the
-producer's [C ABI](/reference/abi/) (revision 6) through `dart:ffi`. It
-works in Dart command-line apps and in Flutter apps on the desktop, Android,
-and iOS. Records become value classes, rich enums sealed class hierarchies,
-interfaces disposable wrapper classes, async functions `Future`s, iterators
-lazy `Iterable`s, and callback interfaces abstract classes you implement.
+The Dart target generates a standalone Dart package that calls the producer's [C
+ABI](/reference/abi/) (revision 6) through `dart:ffi`. It works in Dart command-line apps
+and in Flutter apps on the desktop, Android, and iOS. Records become value classes, rich
+enums become sealed class hierarchies, interfaces become disposable wrapper classes, and
+callback interfaces become abstract classes you implement. Async functions return
+`Future`s, and iterators are lazy `Iterable`s.
 
 Dart is a [Tier 2](/stability/#target-tiers) target: it may lag Tier 1 on
 new ABI work, but it passes the same conformance suite as every other target
@@ -114,9 +114,9 @@ bindings also look in the program itself.
 
 For a mismatch, the message names the first declaration that differs:
 `kvstore: Store.put is missing from the library` or
-`kvstore: Store.put changed since these bindings were generated`. Declarations
-the library has and the bindings don't are fine, so a library that adds
-functions, error codes, or callback methods keeps working with older bindings.
+`kvstore: Store.put changed since these bindings were generated`. A library with extra
+declarations passes the check, so a library that adds functions, error codes, or callback
+methods keeps working with older bindings.
 
 `NativeLibraryException` is an `Exception`, thrown from whichever call into
 the library comes first, so an app can catch it and report a broken install.
@@ -244,7 +244,8 @@ What a failed call throws follows its `throws`:
   message (kvstore's `importLines` fails with "line 2: expected key=value").
 - A runtime failure of a throwing call: a plain `NativeException` with the
   negative code.
-- Nothing declared: a failure is a bug in the producer, so it follows the [trap
+- Nothing declared: a failure is a bug, in the library or in an argument you
+  passed, so it follows the [trap
   policy](/guides/errors-and-memory/#the-trap-policy). The binding throws a
   `NativeError`, an `Error` (not an `Exception`) carrying the runtime `code` and
   the producer's `message`. For example, the codec sample's `echoChar('ab')`
@@ -314,8 +315,8 @@ store.dispose();
 
 - **Arguments.** Arguments are copied before the method runs (a numeric list
   into a typed list). The implementation owns the objects it receives, so call
-  `dispose()` on them when you're done. One that you return, such as `home` above,
-  is copied after the method ends, so you can't dispose it there.
+  `dispose()` on them when you're done. But don't dispose an object that you return, such
+  as `home` above, because the bindings still use it after the method ends.
 - **Returns.** A method may return any type but an iterator or a callback
   interface. A scalar is returned by value, an optional scalar as its
   `{p}_opt_{prim}` struct, and an object as a fresh strong reference the
@@ -335,8 +336,8 @@ store.dispose();
 
 ### Callback crashes
 
-Two bugs can crash a program that uses callbacks, on Dart 3.11 at least. Dart
-code can't catch either one:
+Two bugs, found on Dart 3.11, can crash a program that uses callbacks. Other versions
+might have them too. Dart code can't catch either crash:
 
 - **A void method, then one that returns a value, in the same call.** The
   process aborts with `Cannot invoke native callback from a leaf call` ([issue
@@ -375,11 +376,11 @@ How a method runs depends on its return type:
   before it.
 
 For example, the kvstore sample's `compact` notifies listeners from a worker
-thread. A Dart `Listener`'s `accepts` returns a value, so it's refused there;
-the listener is detached, and compaction carries on.
+thread. A Dart `Listener`'s `accepts` returns a value, so that call fails. The sample
+then removes the listener, and compaction continues.
 
-A library that later appends a callback method keeps working with these
-bindings: calling the method they lack fails in the producer with -4.
+A library that later appends a method still accepts your implementation, and the
+library's calls to that method fail with -4.
 
 ## Iterators
 

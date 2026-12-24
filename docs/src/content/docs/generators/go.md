@@ -109,12 +109,11 @@ export LD_LIBRARY_PATH="/path/to/lib"
 go build ./...
 ```
 
-The program links the library when it's built, and the platform's dynamic
-loader finds it when the program starts. The `{P}_LIBRARY` variable that other
-targets honor doesn't apply; to choose the library at run time, set the
-loader's search path (`LD_LIBRARY_PATH`, `DYLD_LIBRARY_PATH`, or `PATH` on
-Windows). To record the directory in the binary instead, add an rpath when
-building:
+The program links the library when it's built, and the platform's dynamic loader finds it
+when the program starts. The program ignores the `{P}_LIBRARY` variable that other targets
+read. To choose the library at run time, set the loader's search path (`LD_LIBRARY_PATH`,
+`DYLD_LIBRARY_PATH`, or `PATH` on Windows). To record the directory in the binary instead,
+add an rpath when building:
 
 ```bash
 export CGO_LDFLAGS="-L/path/to/lib -Wl,-rpath,/path/to/lib"
@@ -147,11 +146,12 @@ The error names the first declaration whose hash differs. If the library has
 another ABI revision, the error gives both numbers: `kvstore: the linked library
 implements C ABI revision 5, but these bindings were generated for revision 6`.
 
-A library that lacks a declaration never reaches the check: it fails to link,
-or, for a shared library swapped in later, stops the program when it starts or, on some systems, the first time it needs a missing function.
-Declarations the library has and the bindings don't are fine, so a library that
-adds functions, error codes, or callback methods keeps working with older
-bindings.
+If the library lacks a declaration, the program doesn't link. If you later replace the
+library with an incomplete one, the program stops when it starts or, on some systems, the
+first time it needs a missing function.
+
+A library with extra declarations passes the check, so a library that adds
+functions, error codes, or callback methods keeps working with older bindings.
 
 ## Naming
 
@@ -180,11 +180,11 @@ lives on its own type. But every wrapper has a `Close`, so an IDL method named
 `close` is `Close_` ([reserved member
 names](/reference/naming/#identifiers-in-generated-code)).
 
-Doc comments are the IDL's docs. A package-level comment that doesn't start
-with the declaration's name, as Go convention asks, is prefixed with `Name: `.
-Backticked API names become Go doc links (`` `new_op` `` is `[NewOp]`) or their
-Go spelling (a field `ExpiresAt`), and a deprecation becomes the final
-`Deprecated:` paragraph that Go tools recognize.
+Doc comments are the IDL's docs. By Go convention, the comment on a package-level
+declaration starts with the declaration's name. A comment that doesn't gets the prefix
+`Name: `. Backticked API names become Go doc links
+(`` `new_op` `` is `[NewOp]`) or their Go spelling (a field `ExpiresAt`), and a deprecation becomes the final `Deprecated:`
+paragraph that Go tools recognize.
 
 ## Type mapping
 
@@ -245,8 +245,8 @@ fmt.Println(entry.Version) // 1
 Each wrapper embeds the runtime's object core, which owns one strong reference.
 `Close() error` releases it (so a wrapper satisfies `io.Closer`), and a
 `runtime.AddCleanup` cleanup releases it some time after an unclosed wrapper
-becomes unreachable. But if an object keeps a callback that holds the object's
-own wrapper, the two keep each other alive, so close that wrapper yourself.
+becomes unreachable. But if the object keeps one of your callbacks, and that callback
+refers to the wrapper, neither is released automatically. Close the wrapper yourself.
 
 Every call borrows the native pointer for its duration.
 
@@ -258,7 +258,7 @@ Every call borrows the native pointer for its duration.
 - **Nested objects.** An object inside a record, list, or map crosses as a
   token that carries a fresh reference, so the wrapper you passed stays valid.
 - **Shared objects.** Two wrappers may refer to the same object (a method that
-  returns its receiver hands back a new wrapper); each is closed on its own.
+  returns its receiver gives you a new wrapper). Close each one separately.
 
 ## Errors
 
@@ -286,11 +286,10 @@ if errors.As(err, &kvErr) {
 }
 ```
 
-Domains are open: a positive code the bindings don't declare (from a newer
-library) comes back as the domain's `*Unknown{Domain}` type
-(`*UnknownKvError`), which keeps the code and message and still matches the
-domain's interface. Codes are unique only within a domain, so each function
-maps codes through its own.
+Domains are open: a positive code the bindings don't declare (from a newer library) comes
+back as the domain's `*Unknown{Domain}` type (`*UnknownKvError`), which keeps the code and
+message and still matches the domain's interface. Codes are unique only within a domain,
+so each function uses only its own domain's codes.
 
 `Error()` returns the library's message, or the code's default message when
 `Message` is empty. In an error you construct yourself, placeholders in the default
@@ -300,18 +299,18 @@ message (`{key}`) aren't filled in ([issue
 A runtime code comes back as the package's `*Error`, which never matches a
 domain interface. The codes are `-1` for a generic error, `-2` for a panic in
 the library, `-3` for a marshalling failure, and `-4` for a callback
-implementation that failed (which a Rust producer reports as `-1` or one of its
-own codes).
+implementation that failed. A Rust producer reports a failed callback as `-1` or one
+of its own codes instead.
 
-`Code` and `Message` are fields of `*Error`, although `Code()` is a method on a
-domain's types. Its `Error()` text adds the package and the code
-(`kvstore: line 2: expected key=value (code -1)`), so read `Message` for the
-library's text alone.
+`Code` and `Message` are fields of `*Error`, although `Code()` is a method on a domain's
+types. The text of an `*Error` adds the package and the code
+(`kvstore: line 2: expected key=value (code -1)`), so read `Message` for the library's
+text alone.
 
 A function that declares no errors panics with that `*Error` instead, following
 the [trap policy](/guides/errors-and-memory/#the-trap-policy). You can recover
 the panic, and its text names the code and the library's message, as in
-`kvstore: <message> (code -3)`. A string argument that isn't valid UTF-8 causes one, so
+`kvstore: <message> (code -3)`. Text that isn't valid UTF-8 causes this panic, so
 check text from outside your program with `utf8.ValidString` first.
 
 ## Async and cancellation
@@ -320,10 +319,10 @@ Async functions take a `context.Context` first and block the calling goroutine
 until the library completes the call. For concurrency, call them from
 goroutines of your own.
 
-They always return an error. A function with no `throws` reports a failure as
-an `*Error`, like a `throws: any` one, rather than panicking. Only an argument
-that the bindings can't pass (such as a closed or nil object, or nil for a required
-callback) or a call after a failed `Check` still panics.
+Their signatures always include an `error` result. An async function with no `throws`
+reports a failure as an `*Error`, as a `throws: any` function does, and doesn't panic. It
+still panics if the bindings can't pass an argument (such as a closed or nil object, or
+nil for a required callback), or if `Check` failed.
 
 A `cancellable` function cancels the native call when the context is done, and
 returns `ctx.Err()` (`context.Canceled` or `context.DeadlineExceeded`), unless the
@@ -422,7 +421,7 @@ for concurrent use.
   callback. A typed nil (an interface holding a nil pointer, map, slice, func,
   or channel) means the same. A required parameter panics on either.
 
-The library keeps your implementation until it's done with it, so you don't need to hold
+Your implementation stays alive until the library releases it, so you don't need to hold
 another reference.
 
 ## Iterators
@@ -479,9 +478,9 @@ pushing the directory to the module path's repository; see
 
 `DebugLive(kind)` reads the library's live-resource counters, for tests of code
 that uses the bindings: live objects (0), callbacks (1), iterators (2), cancel
-tokens (3), and runs (4). `DebugLive(-1)` is 1 when the library counts at all
-(a Rust producer needs the `weaveffi` crate's `leak-check` feature); otherwise
-every count is 0. Wrappers you don't close are released by cleanups, so run
+tokens (3), and runs (4). `DebugLive(-1)` is 1 if the library counts its
+resources. A Rust producer does so only with the `weaveffi` crate's `leak-check` feature.
+Without it, every count is 0. Wrappers you don't close are released by cleanups, so run
 `runtime.GC()` and give the cleanups a moment before reading the counts.
 
 ## Known limitations

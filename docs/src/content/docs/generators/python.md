@@ -10,11 +10,11 @@ works on any Python 3.10 or later interpreter that can load the producer's
 library. It's fully annotated and ships `py.typed`, so type checkers read the
 bindings themselves, and the generated code is written to pass `mypy --strict`.
 
-Records and rich enums become frozen dataclasses, interfaces reference-counted
-wrapper classes with a context manager, error domains exception classes, and
-callback interfaces abstract base classes you subclass. Async functions are
-coroutines whose cancellation cancels the native call, and `iter<T>` returns
-are lazy `NativeIterator[T]` objects.
+Records and rich enums become frozen dataclasses, interfaces become reference-counted
+wrapper classes with a context manager, error domains become exception classes, and
+callback interfaces become abstract base classes you subclass. Async functions are
+coroutines whose cancellation cancels the native call, and `iter<T>` returns are lazy
+`NativeIterator[T]` objects.
 
 Python is a [Tier 1](/stability/#target-tiers) target: it tracks every
 ABI revision as it lands and runs the full conformance suite in CI.
@@ -125,9 +125,8 @@ except ImportError as e:
     print(f"can't use kvstore: {e}")
 ```
 
-Declarations the library has and the bindings don't are fine, so a library that
-adds functions, error codes, or callback methods keeps working with older
-bindings.
+A library with extra declarations passes the check, so a library that adds functions,
+error codes, or callback methods keeps working with older bindings.
 
 ## Naming
 
@@ -140,7 +139,7 @@ These names change to avoid a clash ([reserved member
 names](/reference/naming/#identifiers-in-generated-code)):
 
 - An interface member named `close` is `close_`, so it never replaces the
-  wrapper's own.
+  wrapper's own `close()`.
 - An error field named like an exception attribute (`message`, `code`, `args`)
   gains a trailing `_`.
 - An error code whose class would shadow a Python builtin (`TimeoutError`) or
@@ -239,8 +238,8 @@ An interface wrapper holds one strong reference and releases it exactly once:
 from `close()`, at the end of a `with` block, or in `__del__` when it's garbage
 collected. `close()` is idempotent, and using a closed wrapper raises
 `ValueError`. When another thread calls `close()` during a call, the release
-waits until the call returns. If an object keeps a callback that holds the
-object's own wrapper, the two keep each other alive, so close that wrapper
+waits until the call returns. If the object keeps one of your callbacks, and that
+callback refers to the wrapper, neither is released automatically. Close the wrapper
 yourself.
 
 Every call releases the GIL (Python's global interpreter lock) while the library runs, so
@@ -257,10 +256,10 @@ by identity.
 A constructor named `new` becomes `__init__`. Other constructors are `@classmethod`
 factories, such as `Store.open(path)`.
 
-Objects returned by the producer, decoded from a buffer, or passed to a
-callback are adopted into new wrappers. Writing an object into a value
-buffer (a record field or a list element) mints a new reference only after
-the whole argument list has encoded, so a failed encoding leaks nothing.
+Objects returned by the producer, decoded from a buffer, or passed to a callback are
+adopted into new wrappers. Writing an object into a value buffer (a record field or a list
+element) creates a new reference only after the whole argument list has encoded, so a
+failed encoding leaks nothing.
 
 ## Errors
 
@@ -300,11 +299,11 @@ What a failed call raises follows its `throws`:
   `MARSHAL_ERROR_CODE` (-3), and `FOREIGN_ERROR_CODE` (-4). A Rust producer
   reports a failed callback as `-1` or one of its own codes instead.
 
-A call that declares no errors can only fail through a bug, so it follows
-the [trap policy](/guides/errors-and-memory/#the-trap-policy): it
-raises `InternalError`, a `RuntimeError` subclass outside the `Error`
-hierarchy whose message names the code and the producer's message
-(`InternalError: (-3) ...`). A cancelled async call (-5) raises
+A call that declares no errors can only fail through a bug, in the library or in an
+argument you passed, so it follows the [trap
+policy](/guides/errors-and-memory/#the-trap-policy): it raises `InternalError`, a
+`RuntimeError` subclass outside the `Error` hierarchy whose message names the code and the
+producer's message (`InternalError: (-3) ...`). A cancelled async call (-5) raises
 `asyncio.CancelledError` instead.
 
 ## Async and cancellation
@@ -320,12 +319,11 @@ async def main() -> None:
         pass  # the native call was cancelled
 ```
 
-For a `cancellable` function, each call owns a native cancel token.
-Cancelling the awaiting task (directly, through `asyncio.wait_for`, or by
-cancelling a `gather`) cancels the token, waits for the producer's
-cancelled completion, and raises `asyncio.CancelledError`. Cancelling the
-task awaiting a function that isn't `cancellable` stops the wait only; the
-native call runs to completion and its result is dropped.
+For a `cancellable` function, each call owns a native cancel token. Cancelling the
+awaiting task (directly, through `asyncio.wait_for`, or by cancelling a `gather`) cancels
+the token, waits for the producer's cancelled completion, and raises
+`asyncio.CancelledError`. If the function isn't `cancellable`, cancelling the task ends
+only the wait. The native call runs to completion, and its result is dropped.
 
 ## Callback interfaces
 
@@ -360,8 +358,9 @@ from a callback, use `loop.call_soon_threadsafe`.
   interface. A number is checked for its type, and an integer for its range,
   so a wrong return is reported as a failure rather than truncated. An enum is
   checked only as an `i32`; the producer rejects a value the enum doesn't declare. A
-  `bool` goes by the value's truthiness, so a method that forgets to return means
-  `False`. A returned object passes on a new reference, so your wrapper keeps its own.
+  `bool` accepts any value and converts it by its truthiness, so a method that forgets to
+  return reports `False`. A returned object passes on a new reference, so your wrapper
+  keeps its own.
   For an object, `None` is allowed only when the return is optional.
 - **Errors.** Nothing unwinds through C. A method declared `throws: KvError`
   may raise that domain's codes, which reach the producer with their fields; a
@@ -376,7 +375,7 @@ from a callback, use `loop.call_soon_threadsafe`.
   or make the call look successful ([issue
   157](https://github.com/weavefoundry/weaveffi/issues/157)).
 - **Exiting.** `sys.exit()` and Ctrl-C are reported the same way when they arrive
-  while a callback runs, so they may not stop the program.
+  while a callback runs, so they might not stop the program.
 
 Under the hood, passing an instance registers it in a table, and the producer calls
 it through a *vtable*, a table of functions. When the producer releases the instance,
@@ -423,7 +422,7 @@ for Android, iOS, or `wasm32`, so it skips those builds. See
   158](https://github.com/weavefoundry/weaveffi/issues/158)).
 - If a process makes an async call and then forks, async calls in the child can wait
   forever. That happens in Gunicorn when you pass `--preload` and the app makes an
-  async call as it loads, so make the first one in the worker. With
+  async call as it loads, so make the app's first async call in the worker process. With
   `multiprocessing`, use the `spawn` start method. (See [Tokio](/guides/async/#tokio).)
 - Some errors break a process pool. If a worker raises `Error`, `InternalError`, or an
   error with two or more fields, `ProcessPoolExecutor` reports `BrokenProcessPool`, and
@@ -432,11 +431,11 @@ for Android, iOS, or `wasm32`, so it skips those builds. See
   `InternalError` in the worker, and raise an exception of your own.
 - An object can't be sent to another process, so create it in the worker. Records can be
   sent, unless they hold an object.
-- A callback that waits for the thread blocked in the calling Python code
-  deadlocks. A long-running callback stalls the producer thread that called it.
+- A callback deadlocks if it waits for the thread whose call triggered it. A long-running
+  callback stalls the producer thread that called it.
 - `bytes` and `bool` values aren't type-checked. An integer passed as `bytes` becomes that
-  many zero bytes, and any `bool` goes by its truthiness, so `"no"` is `True`. A `str`
-  passed as a list of strings becomes a list of its characters ([issue
+  many zero bytes, and a `bool` is converted by its truthiness, so `"no"` is `True`. A
+  `str` passed as a list of strings becomes a list of its characters ([issue
   93](https://github.com/weavefoundry/weaveffi/issues/93)). A type checker such as mypy
   reports the first two mistakes, but not the last.
 - A function named after a builtin or module that the bindings use, such as `len` or
@@ -457,9 +456,8 @@ for Android, iOS, or `wasm32`, so it skips those builds. See
   hand-written producer can do, fails the import with `AttributeError` instead
   of `LibraryLoadError` ([issue
   97](https://github.com/weavefoundry/weaveffi/issues/97)).
-- `ctypes` dispatch costs more per call than a compiled extension; hot
-  loops that cross the boundary per element will feel it. The bindings
-  keep the per-call work small (prototypes and vtable addresses are
-  resolved once, and the error check is inline), but each call still
-  allocates its error slot, and each integer argument costs a range check.
+- `ctypes` dispatch costs more per call than a compiled extension, so a loop that makes
+  one call per element is slower. The bindings keep the per-call work small (prototypes
+  and vtable addresses are resolved once, and the error check is inline), but each call
+  still allocates its error slot, and each integer argument costs a range check.
 - A NumPy array passed as a numeric list is copied element by element.

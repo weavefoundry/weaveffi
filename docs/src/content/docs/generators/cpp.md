@@ -86,18 +86,19 @@ name, which resolves to a CMake target of that name or to `libkvstore` on the
 linker search path.
 
 With MSVC, set the CMake variable to the import library, `kvstore.dll.lib`. MSVC can't
-link the DLL itself, and by name it looks for a `kvstore.lib` that `weaveffi build`
-doesn't write ([issue 168](https://github.com/weavefoundry/weaveffi/issues/168)).
+link the DLL itself. Without the variable, it looks for `kvstore.lib`, which
+`weaveffi build` doesn't write ([issue
+168](https://github.com/weavefoundry/weaveffi/issues/168)).
 
 Without CMake, add `cpp/` to the include path and link `-lkvstore`. Both
 headers can be included in one translation unit, in either order.
 
 ### Ship the library with your program
 
-A program doesn't contain the library. On macOS and Linux, one that CMake built runs on
-your own machine because CMake records the library's full path, but it fails on another
-computer. To ship it, put the library next to the program and tell the loader to
-look there:
+A program doesn't contain the library. On macOS and Linux, a program that CMake built runs
+on your own computer, because CMake records the library's full path, but the program fails
+on another computer. To ship the program, put the library next to it and tell the loader
+to look there:
 
 ```cmake
 if(APPLE)
@@ -136,7 +137,7 @@ next to the program.
 
 On macOS, the library's install name must start with `@rpath`, as it does in the
 output of `weaveffi build`. A plain `cargo build` records its own build path, and
-the program looks for the library there. `otool -L app` shows which one it uses.
+the program looks for the library there. `otool -L app` shows which path it uses.
 
 ## Load-time checks
 
@@ -151,11 +152,12 @@ its first native call, and the result is cached. Call it yourself at startup to
 fail early. `LoadError` derives from `Error` (with code 0), so one `catch` handles
 it with everything else.
 
-A declaration the library lacks fails to link instead. If you swap in such a
-library after the program is built, the program stops when it starts or, on some
-systems, the first time it needs a missing function. Declarations the library has
-and the header doesn't are fine, so a library that adds functions, error codes, or
-callback methods keeps working with older bindings.
+If the library lacks a declaration, the program doesn't link. If you later replace the
+library with an incomplete one, the program stops when it starts or, on some systems, the
+first time it needs a missing function.
+
+A library with extra declarations passes the check, so a library that adds
+functions, error codes, or callback methods keeps working with older bindings.
 
 ## Naming
 
@@ -224,11 +226,12 @@ initializer:
 
 - An interface wrapper has no empty state. If its interface has a `new`
   constructor with no parameters, leaving the member out creates a new object:
-  `StoreInfo{}` opens a store. Otherwise, a record that holds one by value,
-  directly or inside another record, has no default constructor.
+  `StoreInfo{}` opens a store. Without such a constructor, a record that holds the
+  wrapper by value, directly or inside another record, has no default constructor.
 - C++20 needs a complete type for an initializer, so an optional of a type
-  defined later (two types can hold each other) goes without one. It still
-  starts empty, but a partial initializer that skips it can warn.
+  defined later (two types can hold each other) has no default initializer. The
+  optional still starts empty, but a partial initializer that skips it can cause a
+  warning.
 
 Records and rich enums compare memberwise with `==` and `!=`. Floating-point
 members compare as IEEE values (a NaN member is unequal to itself), and
@@ -282,8 +285,8 @@ object:
 - A parameter borrows the caller's reference for the call. A returned
   object, an async result, an iterator element, and an object argument
   handed to a callback are adopted.
-- An object inside a record, list, map, or optional crosses as a token
-  minted with `_clone`, so a record can be copied and destroyed freely.
+- An object inside a record, list, map, or optional crosses as a token created with
+  `_clone`, so a record can be copied and destroyed freely.
 - `==` and `!=` compare identity: two wrappers are equal when they share one
   producer object. `handle()` borrows the C pointer; `clone_handle()` returns a
   new reference the caller owns.
@@ -335,10 +338,10 @@ Which class a failed call throws depends on what it declares:
 
 Runtime codes and the wrapper's own checks follow these rules:
 
-- On a call that declares errors, a runtime code throws the root `Error` with
-  that code: -2 for a producer panic, -3 for a marshalling failure, and -4 for
-  a callback implementation that failed (which a Rust producer reports as -1 or
-  one of its own codes).
+- On a call that declares errors, a runtime code throws the root `Error` with that code:
+  -2 for a producer panic, -3 for a marshalling failure, and -4 for a callback
+  implementation that failed. A Rust producer reports a failed callback as -1 or one of
+  its own codes instead.
 - Whatever the call declares, -5 throws `Cancelled`.
 - A value buffer the wrapper can't decode throws `InternalError` with code -3.
 - An empty `std::shared_ptr` passed for a required callback interface throws
@@ -466,13 +469,12 @@ kvstore sample turns any other failure of a `Policy`, `Loader`, or `Scorer` into
 `CallbackFailedError` carrying your exception's message, and unsubscribes a
 failed `Listener` without a message.
 
-Under the hood, the wrapper passes a `{p}_{Cb}` struct: a boxed copy of your
-pointer as the context, and a static vtable, the table of functions the
-producer calls (from `detail::Callbacks<Policy>`). When the producer releases
-the implementation, the vtable's `free` deletes the box, which runs your
-destructor if nothing else holds the object. Vtables are open: a library that
-later appends a method still accepts your implementation, and calling the
-method it lacks fails in the producer with -4.
+Under the hood, the wrapper passes a `{p}_{Cb}` struct: a boxed copy of your pointer as
+the context, and a static vtable, the table of functions the producer calls (from
+`detail::Callbacks<Policy>`). When the producer releases the implementation, the vtable's
+`free` deletes the box, which runs your destructor if nothing else holds the
+implementation. Vtables are open: a library that later appends a method still accepts your
+implementation, and the library's calls to that method fail with -4.
 
 ## Iterators
 

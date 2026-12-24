@@ -79,8 +79,8 @@ Configuration](/guides/config/#generatorstarget)):
 The package adds JavaScript functions to the module's function table (for async
 completions and callback methods), so the module needs an exported, growable
 table. `weaveffi build` passes the linker flags for that itself. If you run Cargo
-yourself, pass them too, and ask for a `cdylib`, because a plain `cargo build` writes no
-`.wasm` file unless the crate sets that `crate-type`:
+yourself, pass the flags too, and ask for a `cdylib`. A plain `cargo build` writes a
+`.wasm` file only if the crate sets that `crate-type`:
 
 ```bash
 RUSTFLAGS="-C link-arg=--export-table -C link-arg=--growable-table" \
@@ -160,17 +160,15 @@ single-threaded, so by default an async call runs to completion before its
 
 - Only a signal aborted before the call can cancel it. The call then rejects
   with `CancelledError` (code -5).
-- A call that waits for something only another thread or an event source could
-  complete can never finish. It rejects with code -1
-  (`async function suspended with no executor on wasm32`). One that awaits a Tokio
-  timer or socket panics instead, which [traps](#traps).
+- If a call waits for another thread or an event source, it can never finish. It rejects
+  with code -1 (`async function suspended with no executor on wasm32`). A call that awaits
+  a Tokio timer or socket panics instead, which [traps](#traps).
 
 ## Callback interfaces
 
-Callback interfaces work as on
-[Node.js](/generators/node/#callback-interfaces), except for threading. There
-are no threads, so a callback runs only during a call into the module, and the
-Node.js target's threading rules don't arise.
+Callback interfaces work as on [Node.js](/generators/node/#callback-interfaces), except
+for threading. There are no threads, so a callback runs only during a call into the
+module, and the Node.js target's threading rules don't apply.
 
 ## Traps
 

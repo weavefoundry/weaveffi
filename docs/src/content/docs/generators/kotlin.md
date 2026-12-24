@@ -10,10 +10,10 @@ JNI shim, and no CMake build; the only native code you ship is the library
 itself. The default flavor is an Android library. The `jvm` flavor is a plain
 Kotlin/JVM library for desktop and server JVMs.
 
-Records become data classes, interfaces `AutoCloseable` wrappers, async
-functions `suspend` functions, and callback interfaces Kotlin `interface`s. The
-free functions are members of one `object` named after the library. They're
-`@JvmStatic`, so Java calls most of them as static methods (see [Known
+Records become data classes, interfaces become `AutoCloseable` wrappers, async
+functions become `suspend` functions, and callback interfaces become Kotlin
+`interface`s. The free functions are members of one `object` named after the library.
+They're `@JvmStatic`, so Java calls most of them as static methods (see [Known
 limitations](#known-limitations) for the exceptions).
 
 Kotlin is a [Tier 1](/stability/#target-tiers) target: it tracks every
@@ -85,7 +85,7 @@ The Gradle root project and the artifact ID take the package name.
 If someone gave you a package, see [Using a
 Package](/guides/using-a-package/#install-it) for how to install it.
 
-The tree builds with Gradle as is (no wrapper is generated), and
+The tree builds with Gradle as is (it has no Gradle wrapper), and
 `gradle publishToMavenLocal` publishes the module. The build uses:
 
 - JDK 17 or 21;
@@ -130,9 +130,8 @@ with an `UnsatisfiedLinkError` that names the problem:
 If the library can't be found or opened at all, the message starts with `can't
 load the kvstore library`.
 
-Declarations the library has and the bindings don't are fine, so a library that
-adds functions, error codes, or callback methods keeps working with older
-bindings.
+A library with extra declarations passes the check, so a library that adds functions,
+error codes, or callback methods keeps working with older bindings.
 
 A failed load is catchable. `NativeLibrary.load()` loads and checks the library
 eagerly, and throws the same `UnsatisfiedLinkError` on every call, so an app
@@ -217,9 +216,9 @@ collection elements. Each crosses in the signed type of the same width,
 converted bit for bit (`toUInt()`, `toInt()`), so `u64` max is
 `ULong.MAX_VALUE`.
 
-An optional scalar or C-style enum (`i64?`, `Priority?`) and a list of
-fixed-width numbers (`[f64]`, `[u64]`) never go through a value buffer at a
-call boundary. The same types nested in a record or a collection do.
+An optional scalar or C-style enum (`i64?`, `Priority?`) and a list of fixed-width numbers
+(`[f64]`, `[u64]`) never go through a value buffer at a call boundary. Inside a record or
+a collection, they're part of its value buffer.
 
 Value buffers are encoded and decoded by generated functions: one `pack_` and
 `unpack_` pair per record and rich enum, next to its declaration, and one per
@@ -250,12 +249,12 @@ companion object: `Store.open(path)`, `Store.defaultCapacity()`.
 A wrapper owns one strong reference to its object, which `close()` (or `use { }`)
 releases. Closing twice is safe, and using a closed wrapper throws
 `IllegalStateException`. A wrapper you never close is released by a daemon thread after
-it's garbage collected. But if an object keeps a callback that holds the object's own
-wrapper, the two keep each other alive, so close that wrapper yourself.
+it's garbage collected. But if the object keeps one of your callbacks, and that callback
+refers to the wrapper, neither is released automatically. Close the wrapper yourself.
 
 Every call borrows the receiver and every object argument for its whole
-duration, so the object is never freed under native code: a `close()` during a
-call takes effect when the call returns.
+duration, so the object is never freed while native code uses it: a `close()` during
+a call takes effect when the call returns.
 
 Objects inside records and collections cross as new strong references: the
 encoder clones each one (and releases that argument's clones again if encoding fails),
@@ -284,19 +283,19 @@ What a failed call throws follows its `throws`:
 - `throws: KvError`: that domain's exceptions. Domains are open: a code the
   bindings don't declare (one a newer library added) raises a plain
   `KvException` with that `code` and the library's message. Codes are unique
-  only within a domain, so each call maps codes through its own.
+  only within a domain, so each call uses only its own domain's codes.
 - `throws: any`: the root `FfiException`, with code `-1` and the producer's
   message.
-- A runtime failure of a throwing call: the root `FfiException` with a negative
-  `code`, `-2` for a producer panic, `-3` for a marshalling failure, or `-4`
-  for a callback implementation that failed (which a Rust producer reports as
-  `-1` or one of its own codes).
+- A runtime failure of a throwing call: the root `FfiException` with a negative `code`,
+  `-2` for a producer panic, `-3` for a marshalling failure, or `-4` for a callback
+  implementation that failed. A Rust producer reports a failed callback as `-1` or one of
+  its own codes instead.
 
-A callable that isn't `throws` can't report an error, so any failure is a
-bug in the library, and the binding raises the unchecked
-`NativeBugException` (an `IllegalStateException`) instead, following the
-[trap policy](/guides/errors-and-memory/#the-trap-policy). Its `code`
-and message name the runtime code and the producer's message, as in
+A callable that isn't `throws` can't report an error, so any failure is a bug, in the
+library or in an argument you passed. The binding raises the unchecked
+`NativeBugException` (an `IllegalStateException`) instead, following the [trap
+policy](/guides/errors-and-memory/#the-trap-policy). Its `code` and message name the
+runtime code and the producer's message, as in
 `native call failed with code -2: producer panicked: {the panic message}`.
 
 A malformed value buffer or an undeclared enum value read from the producer
@@ -328,9 +327,9 @@ the producer completes the call with code `-5`. Completions arrive on producer
 threads, which JNA attaches to the JVM for the call. The token is destroyed
 once the call completes.
 
-Cancelling a coroutine that awaits a function that isn't cancellable stops the
-wait only: the coroutine resumes at once, and the native call runs to completion
-in the background and its result is dropped.
+If the function isn't cancellable, cancelling the coroutine ends only the wait.
+The coroutine resumes at once. The native call runs to completion in the
+background, and its result is dropped.
 
 ## Callback interfaces
 

@@ -9,9 +9,9 @@ ABI](/reference/abi/) (revision 6) through the
 the gem depends on `ffi ~> 1.16` and loads the producer's shared library at
 `require` time. It needs Ruby 3.2 or later.
 
-Records become `Data` classes, interfaces wrapper classes with `close`, error
-domains exception classes, and callback interfaces modules you include. Async
-functions block the calling thread, and `iter<T>` returns are lazy
+Records become `Data` classes, interfaces become wrapper classes with `close`, error
+domains become exception classes, and callback interfaces become modules you include.
+Async functions block the calling thread, and `iter<T>` returns are lazy
 `Enumerator`s.
 
 Ruby is a [Tier 2](/stability/#target-tiers) target: it may lag Tier 1 on
@@ -75,7 +75,7 @@ gem install ./kvstore-1.0.0-arm64-darwin.gem
 ```
 
 Or build a gem from the generated directory. It has no library inside, even after
-`weaveffi generate --dev`, so the loader has to find one another way:
+`weaveffi generate --dev`, so the loader must find the library somewhere else:
 
 ```bash
 cd bindings/ruby
@@ -121,9 +121,8 @@ subclass of Ruby's `LoadError`, so a plain `rescue LoadError` around the
 start a new process, because a retry checks the first library again ([issue
 163](https://github.com/weavefoundry/weaveffi/issues/163)).
 
-Declarations the library has and the bindings don't are fine, so a library that
-adds functions, error codes, or callback methods keeps working with older
-bindings.
+A library with extra declarations passes the check, so a library that adds functions,
+error codes, or callback methods keeps working with older bindings.
 
 ## Naming
 
@@ -184,8 +183,8 @@ Arguments are checked before the call:
   `Float`. That holds for scalars, optional scalars, typed-array elements,
   and integers inside value buffers.
 - A float may be any real number. One too large for an `f32` becomes infinity.
-- A `bool` isn't checked. It goes by truthiness, so `nil` is `false`, and `0` and `"false"`
-  are `true`.
+- A `bool` isn't checked. Any value is converted by its truthiness, so `nil` is `false`,
+  and `0` and `"false"` are `true`.
 - A string must be a `String` (or convert with `to_str`) holding valid UTF-8; a
   string in another encoding is converted. Anything else raises `TypeError` or
   `ArgumentError`. Strings cross with their length, so interior NUL characters
@@ -220,9 +219,9 @@ is the wire tag.
 Each interface becomes a wrapper class that holds one strong reference in an
 `FFI::AutoPointer`.
 
-- `close` releases the reference now and is idempotent; otherwise the GC
-  finalizer releases it. The object itself lives until its last reference goes,
-  whether that's another wrapper, a record field, or the library.
+- `close` releases the reference now and is idempotent. Without that call, the GC
+  finalizer releases the reference. The object itself lives until its last reference
+  is released, whether in another wrapper, a record field, or the library.
 - Before you close an object that you gave a callback to, remove the callback
   (`store.set_policy(nil)` or `store.unsubscribe(id)`). If the garbage collector
   releases the object instead, the callback leaks, and Ruby can print `Exception in
@@ -240,9 +239,8 @@ Each interface becomes a wrapper class that holds one strong reference in an
 - Every call pins its receiver and object arguments, so a `close` from
   another thread or from a callback during the call takes effect only when
   the call returns.
-- An object inside a value buffer carries its own reference, minted just
-  before the call; an object decoded from one is adopted into a new
-  wrapper.
+- An object inside a value buffer carries its own reference, created just before the call;
+  an object decoded from one is adopted into a new wrapper.
 
 ## Errors
 
@@ -286,16 +284,15 @@ The runtime codes are constants on `Error`:
 | `-1` | `Error::GENERIC` | a generic error, with a message |
 | `-2` | `Error::PANIC` | a panic in the library |
 | `-3` | `Error::MARSHAL` | a marshalling failure |
-| `-4` | `Error::CALLBACK` | a callback implementation that failed (which a Rust producer reports as `-1` or one of its own codes) |
+| `-4` | `Error::CALLBACK` | a callback implementation that failed (a Rust producer reports it as `-1` or one of its own codes instead) |
 | `-5` | `Error::CANCELLED` | a cancelled call |
 
-`Cancelled` and `NativeBugError` are subclasses of `Error`, so
-`rescue Kvstore::Error` catches them too. `NativeBugError` marks a bug in the
-library rather than an outcome to handle: a panic, an argument it couldn't
-accept, or a callback failure that a call with no `throws` let through. Its
-message names the code and the library's message, as in `native call failed with
-code -2: producer panicked: {the panic message}`. A malformed value from the
-library raises it with code `-3`.
+`Cancelled` and `NativeBugError` are subclasses of `Error`, so `rescue Kvstore::Error`
+catches them too. `NativeBugError` marks a bug rather than an outcome to handle: a panic
+in the library, an argument it couldn't accept, or a callback failure that a call with no
+`throws` let through. Its message names the code and the library's message, as in
+`native call failed with code -2: producer panicked: {the panic message}`. A malformed
+value from the library raises it with code `-3`.
 
 An error code's class can be raised from a callback implementation; its
 payload fields are required keywords:
@@ -379,30 +376,29 @@ one, `nil` means none. The library may call methods from any thread (see
   copies, and an optional scalar as the value or `nil`. An object argument is a
   new wrapper that owns its own reference, so the implementation may keep it.
 - **Returns.** A method may return any type but an iterator or a callback interface. An
-  integer or a float is checked as an [argument](#type-mapping) is. A `bool` goes by
-  truthiness, so `nil` there means `false` unless the return is optional. An object you
-  return passes on a new reference, so your wrapper keeps its own. The library rejects
-  `nil` for an object unless the return is optional.
+  integer or a float is checked as an [argument](#type-mapping) is. A `bool` accepts any
+  value and converts it by its truthiness. An object you return passes on a new reference,
+  so your wrapper keeps its own. If the return isn't optional, `nil` is `false` for a
+  `bool`, and the library rejects `nil` for an object.
 - **Errors.** No exception unwinds through C. A method declared `throws: KvError`
   may raise that domain's code classes, which reach the library with their
   fields; the original caller then sees the domain's own message for those
   fields. Any other exception, including `NotImplementedError`, is reported as
   code `-1` with its message, or as `-4` from a method that declares no errors.
 - **Exiting.** `exit`, `Timeout`, and Ctrl-C are reported the same way when they
-  arrive while a callback runs, so they may not stop the program or the call.
+  arrive while a callback runs, so they might not stop the program or the call.
 - **Leaving early.** Don't leave a callback with `throw`, and don't kill its
   thread. Both skip the library's cleanup and leak ([issue
   114](https://github.com/weavefoundry/weaveffi/issues/114)).
 
-The library keeps your implementation until it's done with it, so you don't need to hold
+Your implementation stays alive until the library releases it, so you don't need to hold
 another reference.
 
 ### Threads and the GVL
 
-Every API call releases the GVL, so a long call doesn't stall other Ruby
-threads. (The trivial runtime helpers, such as `_clone` and `{p}_run_free`,
-don't.) That's also what lets a callback run while the call
-that triggered it is in flight:
+Every API call releases the GVL, so a long call doesn't stall other Ruby threads. (The
+trivial runtime helpers, such as `_clone` and `{p}_run_free`, keep it.) Releasing the GVL
+also lets a callback run during the call that triggered it:
 
 - A callback on the calling thread reacquires the GVL there.
 - A callback from a library thread, such as the notifications `compact` sends
@@ -438,11 +434,10 @@ and `x64-mingw-ucrt`. The gems install with `gem install` and publish with
 
 - If a process makes an async call and then forks, async calls in the child can wait
   forever. That happens in Puma when you set `preload_app!` and the app makes an async
-  call as it loads, so make the first one in the worker (see
+  call as it loads, so make the app's first async call in the worker process (see
   [Tokio](/guides/async/#tokio)). A child with only one thread raises `fatal` ("No live
   threads left. Deadlock?") instead.
-- A callback that blocks waiting for the thread that made the triggering
-  call deadlocks.
+- A callback deadlocks if it waits for the thread whose call triggered it.
 - Don't subclass a wrapper class. `new` on the subclass raises `KeyError` and leaks the
   object ([issue
   162](https://github.com/weavefoundry/weaveffi/issues/162)). Hold the wrapper in a class

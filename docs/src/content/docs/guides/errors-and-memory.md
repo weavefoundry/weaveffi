@@ -403,10 +403,11 @@ consumer-side constructors use.
 
 ### The trap policy
 
-When a function that declares no errors fails anyway, that's a producer bug: it
-panicked, it couldn't convert an argument, or it passed on a callback's
-failure. Every binding traps, which means it reports the failure as a bug, with
-the runtime code and the producer's message to help you diagnose it:
+A function that declares no errors can still fail: it panicked, it couldn't convert
+an argument (such as text that isn't valid UTF-8), or it passed on a callback's
+failure. That's a bug in the producer, or in the code that passed the argument. Every
+binding traps, which means it reports the failure as a bug, with the runtime code and
+the producer's message to help you diagnose it:
 
 - In **C**, the caller reads `err.code` itself.
 - **Swift**, which has no unchecked errors, stops with `fatalError`.

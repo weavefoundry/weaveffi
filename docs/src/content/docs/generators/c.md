@@ -103,14 +103,13 @@ cc -std=c11 -I bindings/c app.c -L target/debug -lkvstore -o app
 
 With MSVC, link the import library, `kvstore.dll.lib`, instead of `-lkvstore`.
 
-The program links the library when it's built, and the platform's dynamic loader
-finds it when the program starts (through an rpath, `LD_LIBRARY_PATH`,
-`DYLD_LIBRARY_PATH`, or `PATH`). On macOS the program records the library's own
-install name, so build a hand-written producer with
-`-install_name @rpath/lib{library}.dylib` if you want an rpath to find it. The
-`{P}_LIBRARY` variable that other targets honor doesn't apply; a C program that
-wants it calls `dlopen` itself. To ship the library with your program, see
-[C++](/generators/cpp/#ship-the-library-with-your-program): the steps are the
+The program links the library when it's built, and the platform's dynamic loader finds it
+when the program starts (through an rpath, `LD_LIBRARY_PATH`, `DYLD_LIBRARY_PATH`, or
+`PATH`). On macOS the program records the library's own install name, so build a
+hand-written producer with `-install_name @rpath/lib{library}.dylib` if you want an rpath
+to find it. The program ignores the `{P}_LIBRARY` variable that other targets read. To
+choose the library at run time, call `dlopen` yourself. To ship the library with your
+program, see [C++](/generators/cpp/#ship-the-library-with-your-program): the steps are the
 same.
 
 Every C identifier starts with the prefix (`kvstore_`, or `KVSTORE_` for
@@ -136,10 +135,13 @@ if (mismatch != NULL) {
 ```
 
 `{p}_contract_check()` returns the path of the first declaration that changed since
-the header was generated, or `NULL` when they all match. A library missing a
-declaration fails to link. If you swap one in after the program is built, the program
-stops when it starts or, on some systems, the first time it needs a missing function. A library with extra declarations passes, so adding a function, error code, or
-appended callback method never breaks existing consumers.
+the header was generated, or `NULL` when they all match. A library with extra declarations
+passes, so adding a function, error code, or appended callback method never breaks
+existing consumers.
+
+If the library lacks a declaration, the program doesn't link. If you later replace the
+library with an incomplete one, the program stops when it starts or, on some systems, the
+first time it needs a missing function.
 
 The C ABI Contract describes [the functions behind the
 check](/reference/abi/#contract-functions-in-the-header).
@@ -237,8 +239,8 @@ Records, rich enums, and most optionals, lists, and maps cross as value buffers
 fields use the same encoding in `payload_ptr` and `payload_len`. When
 `buffer_helpers` is on (the default), `{library}_buffer.h` declares a C struct
 and `static inline` codecs for every buffered type in the API. For example,
-`kitchen_sink_maybe_item` returns an `Item?`, so you read it with that type's `_take`
-function, which also frees the run, and release it with its `_free` function:
+`kitchen_sink_maybe_item` returns an `Item?`, so you read the run with that type's `_take`
+function, which also frees the run, and release the item with the type's `_free` function:
 
 ```c
 kitchen_sink_error err;
@@ -313,8 +315,8 @@ static inline void kitchen_sink_Item_free(kitchen_sink_Item* v);
   `{p}_writer_run(&w)` to the call and release the writer with
   `{p}_writer_free(&w)` afterward. An allocation failure, or a string, list, or
   map too long for a 32-bit length, sets `w.failed`, so check it before the
-  call. If `val` holds objects, pass the buffer to exactly one call: a second one releases
-  references you still hold, and a buffer you never pass leaks them.
+  call. If `val` holds objects, pass the buffer to exactly one call: a second call
+  releases references you still hold, and a buffer you never pass leaks them.
 - `T_free(&val)` releases a decoded value (including nested strings, lists,
   maps, and object references). Only values produced by `T_read`,
   `T_decode`, or `T_take` go to `T_free`; never call it on a value that
@@ -440,7 +442,7 @@ KITCHEN_SINK_API void kitchen_sink_do_cancellable(
   each call holds its own reference. A cancelled call completes with `-5`.
   Pass `NULL` for no cancellation.
 
-The completion owns `err` and `result`, whichever it gets:
+The completion callback receives either `err` or `result`, and owns it:
 
 ```c
 /* kvstore's `Store.compact(pause_ms: u32) -> u32`, async and cancellable. */
@@ -619,11 +621,11 @@ See [Packaging](/guides/packaging/).
 
 ## Leak counters
 
-`{p}_debug_live(kind)` reads the library's live-resource counters, for tests
-that check a consumer releases everything: object references (0), callbacks
-(1), iterators (2), cancel-token references (3), and runs (4). Kind -1 returns 1
-when the library counts at all (a Rust producer needs the `weaveffi` crate's
-`leak-check` feature); otherwise every kind returns 0. See [Leak
+`{p}_debug_live(kind)` reads the library's live-resource counters, for tests that check a
+consumer releases everything: object references (0), callbacks (1), iterators (2),
+cancel-token references (3), and runs (4). Kind -1 returns 1 if the library counts its
+resources. A Rust producer does so only with the `weaveffi` crate's `leak-check` feature.
+Without it, every kind returns 0. See [Leak
 checks](/guides/errors-and-memory/#leak-checks).
 
 ## Implementing an IDL in C

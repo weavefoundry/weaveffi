@@ -70,8 +70,8 @@ Notes that apply across targets:
   [trap](/guides/errors-and-memory/#the-trap-policy).
 - **Callbacks.** The producer may call a callback method from any thread. The
   implementation owns any object passed to it. Each binding sets its vtable's
-  `size`, so a library that gained callback methods still accepts it. Three targets
-  have limits:
+  `size`, so a library that later appends methods still accepts older bindings. Three
+  targets have limits:
   - In Node.js, a call from another thread [waits for the event
     loop](/generators/node/#threading) and can deadlock.
   - In Dart, a method that returns a value can't be called from another thread.

@@ -5,9 +5,9 @@ description: "Use the SwiftPM package WeaveFFI generates: linking, load-time che
 
 The Swift target emits a standalone SwiftPM package that wraps the [C
 ABI](/reference/abi/) (revision 6) in idiomatic Swift. Records and rich enums
-become `Hashable` structs and enums, interfaces ARC-managed `final class`
-wrappers, error domains `Error` enums, and callback interfaces class-bound
-protocols. Async functions are `async` with task cancellation, and `iter<T>`
+become `Hashable` structs and enums, interfaces become ARC-managed `final class`
+wrappers, error domains become `Error` enums, and callback interfaces become
+class-bound protocols. Async functions are `async` with task cancellation, and `iter<T>`
 returns are lazy `Sequence`s.
 
 Swift is a [Tier 1](/stability/#target-tiers) target: it tracks every
@@ -98,10 +98,10 @@ but don't compile the package's own sources in that mode: if the API has callbac
 interfaces, the process crashes when the library calls one (see [Known
 limitations](#known-limitations)).
 
-The program links the library when it's built, and the platform's dynamic
-loader finds it when the program starts (through its install name, an rpath,
-`DYLD_LIBRARY_PATH`, or `LD_LIBRARY_PATH`). The `{P}_LIBRARY` variable that
-other targets honor doesn't apply.
+The program links the library when it's built, and the platform's dynamic loader finds it
+when the program starts (through its install name, an rpath, `DYLD_LIBRARY_PATH`, or
+`LD_LIBRARY_PATH`). The program ignores the `{P}_LIBRARY` variable that other targets
+read.
 
 When a `CKvstore.xcframework` sits next to `Package.swift`, the manifest uses
 it as a binary target instead of the system library, so apps link without
@@ -113,8 +113,8 @@ Before the first call, the bindings check that the library implements C ABI
 revision 6, and that the [contract](/reference/abi/#the-contract) of every
 declaration they were generated with is unchanged. The check runs once per process.
 
-A library that lacks a declaration fails to link. Declarations the library has and
-the bindings don't are fine, so a library that adds functions, error codes, or
+If the library lacks a declaration, the program doesn't link. A library with
+extra declarations passes the check, so a library that adds functions, error codes, or
 callback methods keeps working with older bindings.
 
 To handle a mismatch, call `{Module}Library.check()` at startup. It throws a
@@ -138,10 +138,10 @@ Any other call into a library that doesn't match stops the process with the same
 message, whether or not `check()` ran, since a stale binding would otherwise
 corrupt memory. `KvstoreLibrary.abiVersion` is the revision the bindings need.
 
-`check()` can't report a library that the dynamic loader can't find, because the
-process stops before `main` runs. It can't report one that lacks a declaration,
-either: the program stops when it starts or, on some systems, the first time
-it needs a missing function.
+`check()` can't report two problems. If the dynamic loader can't find the library, the
+process stops before `main` runs. If you later replace the library with an incomplete one,
+the program stops when it starts or, on some systems, the first time it needs a missing
+function.
 
 ## Naming
 
@@ -229,14 +229,14 @@ wrapper can't be freed mid-call.
 A constructor named `new` becomes `init`. Other constructors and statics become
 `static func`s, such as `Store.open(path:)`.
 
-A callback implementation that holds the object retaining it forms a cycle that's
-never released: a listener that holds its store, for example. Hold the object with
-a `weak` reference, or unsubscribe the callback when you're done.
+If an object keeps a callback that refers to the same object, neither is ever released: a
+store and a listener that holds it, for example. Make the callback's reference `weak`, or
+unsubscribe the callback when you're done.
 
 Writing an object into a value buffer, or returning it from a callback method,
 clones its reference, and reading one adopts the reference into a new wrapper.
-Two wrappers can therefore share one native object. They're `==` exactly when
-they do, so `store.share() == store`, and a record or enum carrying objects is
+Two wrappers can therefore share one native object. Wrappers that share an object are
+`==`, and others aren't, so `store.share() == store`. A record or enum carrying objects is
 `Hashable` too.
 
 ## Errors
@@ -271,8 +271,8 @@ What a failed call throws follows its `throws`:
   `-1`, which is `KvstoreRuntimeError.untypedCode`.
 - A runtime failure of a throwing call: the runtime error, with code `-2` for a
   producer panic, `-3` for a marshalling failure, or `-4` for a callback
-  implementation that failed (which a Rust producer reports as `-1` or one of
-  its own codes).
+  implementation that failed. A Rust producer reports a failed callback as `-1` or
+  one of its own codes instead.
 
 For example, `Store.import_lines` is declared `throws: any`:
 
@@ -301,7 +301,7 @@ declares errors or is cancellable.
 
 Cancelling the calling task cancels a cancellable function's native call. The
 call then throws `CancellationError`, even when the task was cancelled before the call
-started, unless the call had already finished:
+started. If the call had already finished, cancelling has no effect:
 
 ```swift
 let task = Task { try await store.compact(pauseMs: 60_000) }
@@ -395,9 +395,9 @@ let entry = try store.getOrLoad(key: "settings", loader: FileLoader())
   failure. Don't give it code 0, which reports a success ([issue
   155](https://github.com/weavefoundry/weaveffi/issues/155)).
 
-The library keeps your implementation until it's done with it, and may release it on
+Your implementation stays alive until the library releases it, which can happen on
 another thread. A library that later appends a method still accepts your implementation,
-and calling the method it lacks fails with `-4`.
+and the library's calls to that method fail with `-4`.
 
 ## Iterators
 
@@ -431,17 +431,17 @@ See [Packaging](/guides/packaging/#swift-and-the-xcframework).
 - Calls made while the library doesn't match (whether or not `check()` ran),
   malformed value buffers, and failures of non-throwing calls stop the
   process instead of throwing.
-- Don't raise the manifest's `swift-tools-version` to 6.0 or later, or compile the
-  sources in the Swift 6 language mode another way, if the API has callback
-  interfaces: the process crashes when the library calls one ([issue
+- If the API has callback interfaces, don't compile the sources in the Swift 6 language
+  mode, for example by raising the manifest's `swift-tools-version` to 6.0 or later. The
+  process would crash when the library calls a callback ([issue
   132](https://github.com/weavefoundry/weaveffi/issues/132)). The manifest stays at
   5.9 for Xcode 15 users, so SwiftPM uses the Swift 5 mode even under a Swift 6
   toolchain.
-- The runtime declares the public types `{Module}Library`,
-  `{Module}RuntimeError`, and `NativeSequence`; an IDL type with one of those
-  names doesn't compile. Neither does one named like a standard type the
-  generated code uses, such as `Error`, `Data`, `String`, `Array`, `Dictionary`,
-  `Optional`, `Bool`, `Int`, `Double`, `Hashable`, `Sendable`, or `Sequence` ([issue
+- The runtime declares the public types `{Module}Library`, `{Module}RuntimeError`, and
+  `NativeSequence`; an IDL type with one of those names doesn't compile. A type named like
+  a standard type that the generated code uses (such as `Error`, `Data`, `String`,
+  `Array`, `Dictionary`, `Optional`, `Bool`, `Int`, `Double`, `Hashable`, `Sendable`, or
+  `Sequence`) doesn't compile either ([issue
   69](https://github.com/weavefoundry/weaveffi/issues/69)).
-- Qualifying a free function with the module name (`Kvstore.openStore`) works
-  only while no type in scope shares the module's name.
+- Qualifying a free function with the module name (`Kvstore.openStore`) doesn't
+  work if a type in scope has the module's name.
