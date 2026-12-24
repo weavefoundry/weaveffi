@@ -286,6 +286,9 @@ synchronous function stores a cleared error in `out_err` on success:
 {{#include ../../examples/idl/greeter/greeter.c:api}}
 ```
 
+To stay short, `greeter_greet` doesn't check `name`. A real producer must [reject invalid
+arguments](/guides/c-producer/#what-to-check-yourself), such as text that isn't UTF-8.
+
 Every producer also exports the runtime surface: the ABI revision, one
 allocator for every run it hands out (8-aligned, and released by
 `greeter_run_free`), the error helpers, cancel tokens, and the leak counter:

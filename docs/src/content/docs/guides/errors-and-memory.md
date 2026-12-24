@@ -56,9 +56,8 @@ uint8_t* kvstore_alloc(size_t len);       /* a zero-filled, 8-aligned run; NULL 
 void kvstore_run_free(kvstore_run run);   /* returned runs and alloc runs */
 ```
 
-Every run the producer allocates has alignment 8, so a consumer can read a
-returned run in place as any element type (a typed array of `double`, say)
-without copying it first.
+Every run the producer returns has alignment 8, so a consumer can read it in place as any
+element type (a typed array of `double`, say) without copying it first.
 
 ### Freeing and allocating runs
 

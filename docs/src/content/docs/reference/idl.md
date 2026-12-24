@@ -595,7 +595,7 @@ Validation misses problems with some names, so check them yourself:
 - **An error code's `fields`.** Keep their names valid and unique ([issue
   68](https://github.com/weavefoundry/weaveffi/issues/68)).
 - **Functions.** A function named `str`, `bytes`, `reader`, `writer`, or a type's name
-  plus `_take`, breaks the C value-buffer helpers ([issue
+  plus `_take` breaks the C value-buffer helpers ([issue
   84](https://github.com/weavefoundry/weaveffi/issues/84)).
 - **Types.** Nothing can refer to one named after a built-in type, such as `i32` ([issue
   123](https://github.com/weavefoundry/weaveffi/issues/123)), and one named

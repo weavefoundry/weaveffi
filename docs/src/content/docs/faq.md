@@ -222,8 +222,9 @@ Memory](/guides/errors-and-memory/#objects).
 
 By default, Tokio (the `weaveffi` crate's default `tokio` feature). If the call is
 made inside a Tokio runtime, that runtime runs the function. Otherwise, the library
-creates one. With `default-features = false`, each call runs on a thread of its
-own. `weaveffi::set_spawner` installs any other executor and overrides both.
+creates a runtime on first use and keeps it for later calls. With
+`default-features = false`, each call runs on a thread of its own.
+`weaveffi::set_spawner` installs any other executor and overrides both.
 
 Consumers see their native async idiom. A function is cancellable when it takes
 a `weaveffi::CancelToken` parameter in Rust or sets `cancellable: true` in an

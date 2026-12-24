@@ -5,8 +5,10 @@ description: "Normative specification for WeaveFFI C ABI revision 6: C types, si
 
 This page is the normative description of the WeaveFFI C ABI, **revision 6**. The producer
 macros implement it, the C generator renders it as a header, and every other generator
-consumes it. If another page disagrees, follow this one. Statements such as "the producer
-borrows it" are requirements.
+consumes it. If another page disagrees, follow this one. A statement about the producer,
+the consumer, or the runtime, such as "the producer borrows it," is a requirement. A
+statement that names a Rust producer, the Rust runtime, or one language's bindings
+describes only that implementation.
 
 ## Vocabulary
 
@@ -140,10 +142,12 @@ avoid that it doesn't catch yet.
 ## Load-time checks
 
 A consumer must make two checks, once, when it loads the library and before any other
-call. If either check fails, the consumer must refuse to load. The failure is the
-language's load or import error. In Swift and Go, it comes from a check function
-instead, and in C++, from the first call. In C, nothing is checked unless your program
-[makes both checks itself](/guides/errors-and-memory/#load-time-checks).
+call. If either check fails, the consumer must refuse to load, and the failure is the
+language's load or import error. In C++, Swift, and Go, the bindings can't stop the
+library from loading, so they check on the first call, or in a check function that your
+program can call earlier. After a failed check, they must refuse every call. In C, nothing
+is checked unless your program [makes both checks
+itself](/guides/errors-and-memory/#load-time-checks).
 
 **The revision.** `{P}_ABI_VERSION` in the header and `{p}_abi_version()` in
 the library must be equal. The revision changes only when the runtime
@@ -349,8 +353,10 @@ Who owns a run depends on its position:
 - **An error's message and payload** belong to the error struct. They're
   released by `{p}_error_clear` or `{p}_error_free`, never by `{p}_run_free`.
 
-Every run the producer allocates, including those from `{p}_alloc`, has
-alignment 8, so it can be read in place as any element type.
+Every run that the producer hands over (a return, an async result, an iterator item, or
+an error's message or payload) or allocates with `{p}_alloc` has alignment 8, so it can
+be read in place as any element type. A run that it lends to a callback method may have a
+smaller alignment, but a typed array is always aligned for its element.
 
 ### Leak counters
 
@@ -415,11 +421,11 @@ What a callable may report depends on its `throws`:
 
 ### Arguments of a failed call
 
-A producer lifts **every** argument of a call before it reports the first
-one that failed. The inputs it adopts (a callback argument, the
-[object tokens](/reference/value-buffers/#objects) in a value buffer) are
-therefore adopted and released even when another argument, or a null `self`,
-fails.
+Some inputs pass to the producer: a callback argument, and the [object
+tokens](/reference/value-buffers/#objects) in a value buffer. The producer must adopt
+them, and release them when it's done, even when the call fails because of another
+argument or a null `self`. The Rust runtime does this by lifting **every** argument
+before it reports the first one that failed.
 
 ## Objects
 
