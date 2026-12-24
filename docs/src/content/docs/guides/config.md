@@ -88,7 +88,7 @@ these three.
 
 | Key | Meaning |
 |-----|---------|
-| `name` | Distribution name (may contain `-` or `.`) |
+| `name` | Distribution name. Use only lowercase letters, digits, `-`, `_`, and `.`: WeaveFFI doesn't check it, and some package managers reject others ([issue 89](https://github.com/weavefoundry/weaveffi/issues/89)) |
 | `version` | Version stamped into every manifest that has one (default `0.1.0`); Swift and Go manifests don't |
 | `description`, `license`, `authors`, `homepage`, `repository` | Manifest metadata, written where the target's manifest supports it |
 | `c_prefix` | C symbol prefix; IDL inputs only |
@@ -132,9 +132,11 @@ library to read its API (`generate`, `validate`, and `extract`) use the
 
 **Deployment targets don't reach the manifests.** They set what the library is
 compiled for. To make the packages declare the same versions, also set
-`min_macos` and `min_ios` in `[generators.swift]`. For Android, set `min_sdk` in
-`[generators.kotlin]` to your `android_api` or to `24`, whichever is higher, because
-[the bindings need 24](/generators/kotlin/#configuration).
+`min_macos` and `min_ios` in `[generators.swift]`.
+
+**For Android, set `android_api = 24`,** and `min_sdk = 24` in `[generators.kotlin]`. The
+[Kotlin bindings need 24](/generators/kotlin/#configuration), and NDK r31 drops the
+default, 21 ([issue 171](https://github.com/weavefoundry/weaveffi/issues/171)). If you need a higher level, use it for both.
 
 After you change a deployment target, run `cargo clean` before you build. Otherwise, Cargo
 reuses the old library, and a wheel can claim to support a macOS version that its library
@@ -161,6 +163,11 @@ Go module path, and so on). Name overrides never change which native library a
 package loads (that's always the identity's `library`) or the C prefix, which
 belongs to the library rather than to a target. To load a file from somewhere else, see
 [Library loading](/reference/naming/#package-names).
+
+An unknown key or a value of the wrong type is an error, but the CLI doesn't check that a
+name or version is valid in its language. For example, `package = "my-kv"` under
+`[generators.go]` generates code that doesn't compile ([issue
+112](https://github.com/weavefoundry/weaveffi/issues/112)).
 
 The C target, for example, has one key:
 

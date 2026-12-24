@@ -93,19 +93,19 @@ For Apple platforms, `build` sets `MACOSX_DEPLOYMENT_TARGET` and
 wheel's name without checking the library. So run `cargo clean` after you change the
 setting, because Cargo otherwise reuses the old library ([issue
 88](https://github.com/weavefoundry/weaveffi/issues/88)). If you build the library another
-way, compile it with the same `MACOSX_DEPLOYMENT_TARGET`.
-Otherwise, a wheel's name can promise an older macOS than the library supports, and
-nothing warns you ([issue 197](https://github.com/weavefoundry/weaveffi/issues/197)).
+way, compile it with the same `MACOSX_DEPLOYMENT_TARGET`. Otherwise, a wheel's name can
+promise an older macOS than the library supports, and nothing warns you ([issue 197](https://github.com/weavefoundry/weaveffi/issues/197)).
 
 For Android, `build` finds the NDK (`ANDROID_NDK_HOME`, `ANDROID_NDK_ROOT`, or the newest
 `ndk/<version>` of the Android SDK) and points Cargo's linker and the `cc` crate's C
-compiler at the NDK's clang for the configured API level.
+compiler at the NDK's clang for the configured API level. [Set that level to
+24](/guides/config/#build), because the default is too low.
 
 If your crate compiles C++ for Android, do two more things:
 
 - Before you build, set `CXX_aarch64_linux_android` and `CXX_x86_64_linux_android` to the
   full paths of the NDK's compilers for that API level, whose names look like
-  `aarch64-linux-android21-clang++` ([issue
+  `aarch64-linux-android24-clang++` ([issue
   167](https://github.com/weavefoundry/weaveffi/issues/167)).
 - After you package, copy the NDK's `libc++_shared.so`, which the library needs at run
   time, into each `src/main/jniLibs/<abi>/` of the packaged Kotlin project. Use NDK r27 or
