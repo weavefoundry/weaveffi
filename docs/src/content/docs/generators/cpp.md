@@ -81,16 +81,18 @@ CMake needs a build directory too when the path is outside your project, as in
 The target adds the directory to the include path, requires the configured C++
 standard (C++17 by default), and links the producer library. To link a specific
 file, set the CMake cache variable or environment variable `{P}_LIBRARY`
-(`KVSTORE_LIBRARY`) to its full path. Otherwise, the target links `kvstore` by
-name, which resolves to a CMake target of that name or to `libkvstore` on the
-linker search path.
+(`KVSTORE_LIBRARY`) to its full path. CMake reads the environment variable only the first
+time it configures a build directory, so pass `-DKVSTORE_LIBRARY=...` after that.
+Otherwise, the target links `kvstore` by name, which resolves to a CMake target of that
+name or to `libkvstore` on the linker search path.
 
 With MSVC, set the CMake variable to the import library, `kvstore.dll.lib`. MSVC can't
 link the DLL itself. Without the variable, it looks for `kvstore.lib`, which
 `weaveffi build` doesn't write ([issue
 168](https://github.com/weavefoundry/weaveffi/issues/168)).
 
-Without CMake, add `cpp/` to the include path and link `-lkvstore`. Both
+Without CMake, compile with `-std=c++17`, add `cpp/` to the include path, and link with
+`-L/path/to/lib -lkvstore -Wl,-rpath,/path/to/lib`. Both
 headers can be included in one translation unit, in either order.
 
 ### Ship the library with your program
@@ -431,8 +433,9 @@ unwinds through the C frame:
 
 - `throws: SomeDomain`: throw the domain's class or one of its codes'
   classes. The code, the message (`what()`), and the code's fields reach the
-  producer, which decodes them into its own error type. Any other exception
-  is a plain failure (code -1 with its `what()`).
+  producer, which decodes them into its own error type. (For a code with
+  fields, throw the code's class, because the domain's can't carry them.) Any other
+  exception is a plain failure (code -1 with its `what()`).
 - `throws: any`: any exception is a failure, code -1 with its `what()`.
 - Nothing declared: any exception is a callback failure, -4.
 

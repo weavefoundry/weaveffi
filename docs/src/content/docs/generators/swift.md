@@ -85,8 +85,10 @@ targets: [
 ```
 
 ```bash
-swift build -Xlinker -L/path/to/lib
+swift build -Xlinker -L/path/to/lib -Xlinker -rpath -Xlinker /path/to/lib
 ```
+
+Pass the same flags to `swift run` and `swift test`.
 
 SwiftPM identifies a path dependency by its directory's name, which is why the
 example says `package: "swift"`. Two generated packages in one app need

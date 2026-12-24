@@ -426,10 +426,10 @@ another reference.
 
 ## Iterators
 
-An `iter<T>` return becomes a lazy sequence: each `range` launches the
-native iterator, pulls one element per step, and destroys the iterator when
-the loop ends, including on an early `break`. A function that declares
-errors returns an `iter.Seq2[T, error]` that yields its error as a final
+An `iter<T>` return becomes a lazy sequence: each `range` launches the native iterator,
+pulls one element per step, and destroys the iterator when the loop ends, including on an
+early `break`. Loop before you close the object, or the loop panics. A function that
+declares errors returns an `iter.Seq2[T, error]` that yields its error as a final
 `(zero, err)` pair:
 
 ```go

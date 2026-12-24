@@ -204,7 +204,9 @@ which release objects automatically, remove the callback when you're done with i
 Most functions that can fail say so in their documentation, and throw an error type of the
 library's own. Catch the specific error you can handle, and then catch a more general type
 too: a newer version of the library may add errors that your package doesn't have a class
-for.
+for. An argument that the package itself refuses can raise a built-in error instead, which
+neither one catches: `OverflowError` or `UnicodeEncodeError` in Python, for example, and
+`TypeError` in Node.js.
 
 **In Swift, check for an error after a `for` loop.** If the sequence fails partway, the
 loop ends without throwing, so check the sequence's `error` property afterward.
@@ -316,7 +318,9 @@ app](/generators/dart/#callback-crashes).
 
 ## Save records as JSON
 
-A record is plain data, but JSON support depends on the language:
+A record is plain data, unless it holds an object, which JSON can't save. (Python raises
+`cannot pickle '_thread.lock' object`, and Go writes `{}`.) Support depends on the
+language:
 
 - **Python.** Use `dataclasses.asdict`, and convert `bytes` values yourself. For an enum
   with data, the result doesn't name the variant, so save that name too.
@@ -407,6 +411,7 @@ environment variable (`KVSTORE_LIBRARY`) if it names an old copy.
 These messages have the same cause and the same fix:
 
 - `implements C ABI revision 5, but these bindings need revision 6`, or similar;
+- `the library doesn't export kvstore_abi_version`, or similar (it's another library);
 - `Symbol not found` or `undefined symbol` as a C, C++, Swift, or Go program
   starts or runs, or `Undefined symbols` as you build it.
 

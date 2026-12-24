@@ -104,7 +104,8 @@ Swift, run `swift build -Xlinker -L/path/to/lib`. With MSVC, link the import lib
 can't, it says `Library not loaded` (macOS), `error while loading shared libraries`
 (Linux), or that `kvstore.dll` was not found (Windows). On Windows, it looks beside the
 program and on `PATH`. On macOS and Linux, set an rpath at
-link time (`-Wl,-rpath,/path/to/lib`). On macOS, `DYLD_LIBRARY_PATH` is less reliable,
+link time (`-Wl,-rpath,/path/to/lib`, or in Swift,
+`-Xlinker -rpath -Xlinker /path/to/lib`). On macOS, `DYLD_LIBRARY_PATH` is less reliable,
 because System Integrity Protection strips it from any process started through a protected
 binary (`/bin/sh`, `/usr/bin/env`, the system `python3`).
 
@@ -114,6 +115,10 @@ records Cargo's own absolute path. A program linked against it, or against a cop
 loads the original file, unless `DYLD_LIBRARY_PATH` names a directory with another
 copy. Link against the output of `weaveffi build` instead. `otool -D` prints a library's
 install name.
+
+If macOS kills the program with no message (`Killed: 9`, exit code 137) after you replace
+its library, the new file was probably copied over the old one. Delete the old file first,
+and then copy the new one.
 
 ### "the library doesn't export ..._abi_version"
 
