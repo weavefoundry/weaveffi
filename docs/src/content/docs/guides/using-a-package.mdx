@@ -200,10 +200,10 @@ which release objects automatically, remove the callback when you're done with i
 
 ## Catch errors
 
-Most functions that can fail say so in their documentation, and throw an error
-type of the library's own. Its fields and message come from the library. Catch
-the specific error you can handle, and let a broader one catch the rest: a newer
-version of the library may add errors that your package doesn't have a class for.
+Most functions that can fail say so in their documentation, and throw an error type of the
+library's own. Catch the specific error you can handle, and let a broader one catch the
+rest: a newer version of the library may add errors that your package doesn't have a class
+for.
 
 **In Swift, check for an error after a `for` loop.** A loop over a sequence that
 fails partway just ends, so check the sequence's `error` property afterward.

@@ -6,15 +6,13 @@ description: "How to upgrade WeaveFFI, what changed in 0.26, what the crate, IDL
 WeaveFFI will follow [Semantic Versioning](https://semver.org/) (SemVer) from
 1.0.0. Until then it's in active pre-1.0 development and any surface may change
 between minor releases. Every release from 0.23 to 0.26 changed both the IDL schema and
-the C ABI. This page says what the version numbers mean, what
-1.0 will promise, and how to keep a downstream project steady today.
+the C ABI.
 
 ## Three version numbers
 
 - **The crate version** is shared by every published crate (`weaveffi`,
-  `weaveffi-macros`, `weaveffi-model`, `weaveffi-cli`) and by the CLI. Releases
-  are cut from Conventional Commits by release-plz, which bumps it and tags
-  `v{version}`.
+  `weaveffi-macros`, `weaveffi-model`, `weaveffi-cli`) and by the CLI. Each release is
+  tagged `v{version}`.
 - **The IDL schema version** (`0.13.0`) is the `version:` an IDL document
   declares, and every file it imports declares the same one. Pre-1.0, only the
   current version is accepted. A document declaring any other is rejected with
@@ -179,17 +177,14 @@ migration tool and accept more than one version.
 ## Determinism
 
 Regenerating with the same WeaveFFI version from the same definition and
-`weaveffi.toml` produces byte-identical output on every platform. Generators
-never iterate hash maps into output, and a test regenerates the fixtures
-twice and compares. Non-determinism is a bug; please report it with the
-definition that triggers it.
+`weaveffi.toml` produces byte-identical output on every platform. Non-determinism is a
+bug; please report it with the definition that triggers it.
 
 ## CI workflow
 
 Pin the CLI version and commit the generated output, generation records
-(`{out}/.weaveffi/`) included, so an upgrade is an explicit, reviewable
-change. Then gate CI on `weaveffi generate --check`, which renders in memory
-and compares with the committed directory without writing anything:
+(`{out}/.weaveffi/`) included, so an upgrade is an explicit, reviewable change. Then gate
+CI on `weaveffi generate --check`:
 
 ```yaml
 - name: Bindings are up to date
@@ -201,20 +196,17 @@ and compares with the committed directory without writing anything:
     weaveffi generate --check
 ```
 
-For a Rust producer, both commands build the crate first (see
-[Library Mode](/guides/extract/)), with the features in `[build]`, so the
-job needs the Rust toolchain; pass `--library <path>` to reuse a library an
-earlier step built. [Project Configuration](/guides/config/#ci) explains what
-`--check` prints and its exit codes.
+For a Rust producer, both commands build the crate first (see [Library
+Mode](/guides/extract/)); pass `--library <path>` to reuse a library an earlier step
+built. [Project Configuration](/guides/config/#ci) explains what `--check` prints and its
+exit codes.
 
 ## Documentation versions
 
 The docs site at <https://weaveffi.com/> documents the latest release. The
 documentation of each release since 0.26 also stays published under
 `/v{major}.{minor}/` (for example `/v0.26/`), and the docs for the development head of `main` are under
-`/dev/`. Use the version switcher in the top navigation bar to move between
-releases and `dev`. A banner on every other version links back to the latest release.
-(The 0.26 docs have neither.)
+`/dev/`.
 
 For an older release, read `docs/src` at its tag on GitHub, such as
 [0.25.0](https://github.com/weavefoundry/weaveffi/tree/v0.25.0/docs/src).

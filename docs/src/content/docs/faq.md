@@ -57,10 +57,8 @@ depends mostly on what you pass:
   copies only what it keeps. Kotlin, Ruby, Dart, and WebAssembly first copy them
   into memory the library can read. Python, .NET, and Node.js convert each string to
   a new UTF-8 buffer, but don't copy bytes.
-- **Numeric lists** pass the same way, as typed arrays the producer reads in
-  place: a `&[f64]` parameter borrows memory the binding passes without copying it.
-  Kotlin, Ruby, Dart, and WebAssembly first copy their own array into that memory,
-  and so do Python and Node.js unless you pass the matching typed array.
+- **Numeric lists** pass the same way, as typed arrays. The same four languages copy them
+  first, and so do Python and Node.js unless you pass the matching typed array.
 - **Objects** pass as one pointer.
 - **Records and other collections** are encoded into one [value
   buffer](/reference/value-buffers/) per value.
@@ -78,10 +76,6 @@ depends mostly on what you pass:
 
 In Rust, take large arguments as `&[u8]`, `&str`, or `&[f64]`. A `Vec<u8>`, `String`, or
 `Vec<f64>` parameter is copied before your function runs.
-
-The runtime itself is a small module inside the `weaveffi` crate. The
-`leak-check` counters cost an atomic update per counted operation and are off
-by default.
 
 WeaveFFI has no benchmarks of calls yet, only of the generator, so time your own. As a
 rough guide, on an Apple M3, a call that adds two integers takes about 0.1 µs or less in
@@ -202,11 +196,8 @@ The same package works in plain Dart.
 
 ## Is it Windows-friendly?
 
-The CLI is plain Rust and runs on Windows, and the workspace's tests run on
-Windows in CI. Generated headers carry an export macro (`KVSTORE_API` for a
-library named `kvstore`) that resolves to `__declspec(dllimport)` for consumers
-and `dllexport` when a C or C++ producer defines `KVSTORE_BUILD`. Every loader
-looks for the Windows file name, `kvstore.dll`. [Getting
+The CLI is plain Rust and runs on Windows, and the workspace's tests run on Windows in CI.
+Every loader looks for the Windows file name, such as `kvstore.dll`. [Getting
 Started](/getting-started/#on-windows) says how its commands differ on Windows.
 
 The conformance harness runs every language on Linux and macOS, and the
@@ -215,24 +206,16 @@ languages are on the [roadmap](/roadmap/#windows-lanes-for-every-language-planne
 
 ## How do I distribute the native library?
 
-Build it per platform and let `weaveffi package` bundle it into each
-ecosystem's package layout (npm platform packages, platform wheels, NuGet
-`runtimes/`, an XCFramework, and so on), then publish with each ecosystem's own
-tools. Generated manifests take their name and version from `[package]`, or from a
-Rust crate's `Cargo.toml` where `[package]` doesn't set them. A target's `name` option
-overrides the name, and Go and SwiftPM take the version from the git tag. See [Packaging](/guides/packaging/).
+Build it per platform and let `weaveffi package` bundle it into each ecosystem's package
+layout (npm platform packages, platform wheels, NuGet `runtimes/`, an XCFramework, and so
+on), then publish with each ecosystem's own tools. See [Packaging](/guides/packaging/).
 
 ## Who owns an object, and when is it freed?
 
 The producer reference-counts it. Each wrapper holds one strong reference and
 releases it through the language's disposal idiom (`close()`, `Dispose()`,
 `deinit`, a destructor), with a backstop in languages that have a garbage
-collector. The object is freed when the last reference anywhere goes.
-
-Whoever receives an object from the producer (as a return, an async result, an
-iterator element, or a callback argument) owns one reference to it. An object you
-pass as an argument is only borrowed for the call. One that a callback returns, or
-that's inside a record or collection, gives the producer a reference of its own. See [Errors and
+collector. The object is freed when the last reference anywhere goes. See [Errors and
 Memory](/guides/errors-and-memory/#objects).
 
 ## Which executor runs my async functions, and how does cancellation work?

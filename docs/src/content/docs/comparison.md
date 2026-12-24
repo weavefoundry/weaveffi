@@ -3,9 +3,7 @@ title: "Comparison"
 description: "Side-by-side comparison of WeaveFFI against UniFFI, Diplomat, cbindgen, swift-bridge, napi-rs, wasm-bindgen, SWIG, and autocxx."
 ---
 
-WeaveFFI sits in a crowded ecosystem of FFI tooling. This page is an honest,
-side-by-side look at how it compares to the projects you're most likely to
-evaluate against it:
+This page compares WeaveFFI with the projects you're most likely to evaluate against it:
 
 - [**UniFFI**](https://github.com/mozilla/uniffi-rs), Mozilla's multi-language generator;
 - [**Diplomat**](https://github.com/rust-diplomat/diplomat), the Rust-to-many-languages tool
@@ -53,25 +51,14 @@ WeaveFFI's distinguishing bet is *one language-neutral IDL, one C ABI, eleven
 generators*:
 
 - **Any producer.** It can be Rust, with WeaveFFI's attributes writing the ABI
-  for you, or anything else that can export C symbols. A Rust producer's API is
-  read from the library it compiled (library mode, as in UniFFI).
-- **Shared objects.** Interface objects are reference counted (`Arc<T>`), as in
-  the Rust-first tools. They can be shared between wrappers and nested inside
-  records, lists, maps, optionals, iterators, and async results.
-- **Callbacks.** Callback interfaces let the producer call consumer code
-  through a vtable whose methods can return any value and raise typed errors.
-- **Standalone packages.** Consumers never install WeaveFFI, and
-  `weaveffi package` turns the builds into installable artifacts for every
-  ecosystem.
+  for you, or anything else that can export C symbols.
 - **Your names.** Every symbol and package is named after the library, never
   after WeaveFFI, so several WeaveFFI-built libraries can share a process.
   ([Static ones need care](/faq/#can-two-weaveffi-libraries-live-in-one-process).)
 
-The honest flip side is that WeaveFFI is pre-1.0 and its type system is
-deliberately smaller than UniFFI's: no user-defined generics or trait
-objects, custom types only on the producer side (bindings see the type's
-builtin representation), and no async callback methods. The
-[roadmap](/roadmap/) lists what's planned.
+The flip side is that WeaveFFI is pre-1.0 and its type system is deliberately
+[smaller than UniFFI's](#where-competitors-are-stronger). The [roadmap](/roadmap/) lists
+what's planned.
 
 ## At a glance
 
@@ -105,14 +92,9 @@ it by hand; *n/a* = not applicable to that tool's scope.
 
 ## Where competitors are stronger
 
-Pick the right tool for the job. These are the places where another project
-is ahead of WeaveFFI today.
-
-- **UniFFI has the richer type system and more production mileage.** It
-  ships in Firefox, Firefox Sync, Glean, and Nimbus and has years of
-  battle-testing across iOS, Android, and desktop. If your matrix is Kotlin,
-  Swift, and Python and you want maximum maturity, UniFFI is the safer pick. It
-  also has:
+- **UniFFI has the richer type system and more production mileage.** It ships in Firefox,
+  Firefox Sync, Glean, and Nimbus and has years of battle-testing across iOS, Android, and
+  desktop. It also has:
   - **Async callbacks.** Its foreign traits can be `async`; WeaveFFI's
     callback-interface methods can return any type and `throw`, but are
     synchronous.
@@ -135,30 +117,24 @@ is ahead of WeaveFFI today.
   bridge-crate model keeps everything in Rust, and its
   C++ backend is polished for slotting into existing C++ builds. Its opaques
   support borrowed as well as owned references, which WeaveFFI doesn't
-  model (every WeaveFFI object crossing is a strong reference). Diplomat has
-  no async support and no maps, its enums can't carry data, and callbacks
-  exist only on some backends.
-- **cbindgen is simpler if all you want is a C or C++ header.** WeaveFFI generates
-  a C header *and* ten other targets. If you only consume the C surface from
-  C or C++ code, cbindgen has less ceremony, no IDL, and a smaller footprint.
-  You write the object lifecycle, error channel, and any callback plumbing
-  yourself.
+  model (every WeaveFFI object crossing is a strong reference).
+- **cbindgen is simpler if all you want is a C or C++ header.** It has less ceremony and
+  a smaller footprint. You write the object lifecycle, error channel, and any callback
+  plumbing yourself.
 - **swift-bridge, napi-rs, and wasm-bindgen are deeper in their one
   language.** Each exposes idioms WeaveFFI's common denominator can't.
   swift-bridge bridges transparent Swift structs, and async functions in *both*
   directions. napi-rs gives you the full N-API surface (`ThreadsafeFunction`,
   typed arrays, `AsyncTask`, sync and async iterators) and Tokio integration.
   wasm-bindgen talks to the whole Web platform through `web-sys` and `js-sys`,
-  and runs futures on the JS event loop. If you ship to exactly one
-  of those ecosystems, the dedicated bridge is the better fit.
+  and runs futures on the JS event loop.
 - **The single-language tools package better for their one ecosystem.**
   `maturin` (with PyO3) and napi-rs's CLI build wheels and npm packages for
   every platform from one CI matrix with years of edge cases handled;
   `weaveffi package` is newer.
 - **SWIG covers languages WeaveFFI doesn't.** Lua, Tcl, R, Octave, Perl, PHP,
-  Java: if your target is exotic, SWIG probably has a generator, and it reads
-  C and C++ headers directly so you author no IDL. It also handles C++
-  templates.
+  Java: if your target is exotic, SWIG probably has a generator. It reads C and C++
+  headers, so you write only a short interface file. It also handles C++ templates.
 - **autocxx is built for wrapping an existing C++ library.** It reads your
   C++ headers and uses bindgen plus cxx under the hood. Google no longer
   maintains the original repository, and development continues in a
@@ -183,12 +159,11 @@ is ahead of WeaveFFI today.
 - **Node.js, Go, and Ruby have limits too.** In Node.js, a callback from another thread
   [waits for the event loop](/generators/node/#threading) and can deadlock. In Go and
   Ruby, an async call blocks the goroutine or thread that makes it.
-- **No formal stability guarantee yet.** WeaveFFI is pre-1.0, and its
-  schema and C ABI may change between minor releases (see
-  [Stability](/stability/)). Revision 6 is designed to grow additively. napi-rs
-  and cxx are past 1.0, and SWIG promises strong backward compatibility for
-  its supported languages. UniFFI, cbindgen, and wasm-bindgen are pre-1.0
-  too, but have far longer production track records.
+- **No formal stability guarantee yet.** WeaveFFI is pre-1.0, and its schema and C ABI may
+  change between minor releases (see [Stability](/stability/)). napi-rs and cxx are past
+  1.0, and SWIG promises strong backward compatibility for its supported languages.
+  UniFFI, cbindgen, and wasm-bindgen are pre-1.0 too, but have far longer production track
+  records.
 - **Not every target is equally mature.** C, C++, Swift, Kotlin, Python,
   Node.js, and .NET are Tier 1; Go, Ruby, Dart, and WebAssembly are Tier 2
   and may lag Tier 1 on new ABI work (see
@@ -199,11 +174,9 @@ is ahead of WeaveFFI today.
 
 WeaveFFI is the right pick when you want:
 
-1. **One source of truth for many languages.** If your library has to land in
-   npm *and* SwiftPM *and* PyPI *and* NuGet *and* pub.dev *and* RubyGems
-   *and* a Go module *and* a Gradle artifact, that's the WeaveFFI sweet spot.
-   UniFFI and Diplomat cover a smaller set out of the box, though third-party generators
-   add the rest for UniFFI. The single-language bridges don't try.
+1. **One source of truth for many languages.** Your library might have to land in npm,
+   SwiftPM, PyPI, NuGet, and Gradle. UniFFI and Diplomat cover a smaller set out of the
+   box, though third-party generators add the rest for UniFFI.
 2. **A native library that isn't (only) Rust.** You can write the producer in Rust
    (with WeaveFFI's attributes generating the ABI for you), C, C++, Zig, or any other
    language that exports C symbols. A library you already have [needs
@@ -238,10 +211,7 @@ WeaveFFI is the right pick when you want:
    its `AbortSignal`, cancels the native call.
 7. **A CI-first CLI.** `validate`, `generate --check`, `extract`, `schema`,
    `build`, and `package` are designed to drop into pipelines, and every
-   generator's output is byte-for-byte deterministic. Generated consumers refuse a
-   library with a different ABI revision or a changed declaration (in C, only if you
-   call the check function). The check is per declaration, so adding one never breaks a
-   deployed binding.
+   generator's output is byte-for-byte deterministic.
 
 ## Other tools
 

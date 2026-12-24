@@ -61,8 +61,6 @@ own `crate-type` doesn't matter.
     reports](/guides/producer-macro/#logs-and-crash-reports).
 - **Cargo features.** The project's: `-F`/`--features`, `--all-features`,
   `--no-default-features`, or the `[build]` keys.
-- **API.** Read from the first library built (see [Library
-  Mode](/guides/extract/)), so nothing is compiled twice.
 
 | Platform | What `build` produces |
 |----------|------------------------|
@@ -114,17 +112,13 @@ If your crate compiles C++ for Android, do two more things:
 
 ### Skipped platforms and tools
 
-Every platform is checked before anything compiles. One this machine can't
-build is skipped with a warning naming the fix: its rustup target or the NDK is
-missing, or the host is the wrong one (Apple platforms need macOS, Windows
-needs Windows, and Linux needs Linux). A skipped platform fails the run only when
-there's no other to build.
-
-`build` and `package` follow one policy for a missing external tool (the NDK,
-Xcode, or the .NET SDK): they warn, skip the artifact that needs it, finish
-everything else, and list every skipped artifact at the end. The run still exits
-`0` if it produced anything; pass `--strict` to exit `1` when anything was skipped (as
-CI should).
+`build` and `package` skip what this machine can't make, with a warning that says why.
+They finish everything else, and list every skipped artifact at the end. A platform is
+skipped if its rustup target or the NDK is missing, or if the host is the wrong one (Apple
+platforms need macOS, Windows needs Windows, and Linux needs Linux). An artifact is
+skipped if the tool that makes it, Xcode or the .NET SDK, is missing. The run still exits
+`0` if it produced anything; pass `--strict` to exit `1` when anything was skipped (as CI
+should).
 
 They don't check for a C compiler or linker first. Without one, the build fails,
 and the run stops there with exit code `1`. Building `linux-arm64` on an x64 host
@@ -133,13 +127,11 @@ runner is simpler.
 
 ## Package
 
-`weaveffi package` runs `build` for the requested platforms, then writes
-each target's artifacts to the dist directory (`-o`, else `[package] dist`,
-else `dist`). With `--binaries <dir>`, it skips the build and reads a
-directory laid out like `target/weaveffi/` instead; that's how CI hands
-libraries built on separate runners to one packaging job, and how a
-producer that isn't a Rust crate is packaged. A Rust producer's API is read
-from the first library in the directory.
+`weaveffi package` runs `build` for the requested platforms, then writes each target's
+artifacts to the dist directory (`-o`, else `[package] dist`, else `dist`). With
+`--binaries <dir>`, it skips the build and reads a directory laid out like
+`target/weaveffi/` instead. A Rust producer's API is read from the first library in the
+directory.
 
 | Target | Artifacts | Publish with |
 |--------|-----------|--------------|
@@ -253,11 +245,9 @@ To see what your library needs, run `otool -L` (macOS), `ldd` (Linux), or
 
 ## Swift and the XCFramework
 
-`package` combines the Apple static libraries into `C{Module}.xcframework`,
-zips it, and writes its SHA-256 checksum. The XCFramework has one slice each for
-iOS devices, the iOS simulator, and macOS, with `lipo` combining the
-architectures within a slice. This step runs `xcodebuild`, so it needs macOS
-with Xcode; elsewhere the Swift package is skipped.
+The XCFramework has one slice each for iOS devices, the iOS simulator, and macOS, with
+`lipo` combining the architectures within a slice. Creating it runs `xcodebuild`, so it
+needs macOS with Xcode; elsewhere the Swift package is skipped.
 
 The packaged `Package.swift` declares the C module as a `.binaryTarget(url:checksum:)`,
 so apps link the library with no flags. (If yours uses a system library such as SQLite or

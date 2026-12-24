@@ -3,11 +3,10 @@ title: "Troubleshooting"
 description: "Diagnose common WeaveFFI problems: libraries that won't load or fail their contract check, build and validation errors, error codes, async hangs, and leaks."
 ---
 
-Each entry names a symptom (often the message you see), its cause, and the fix.
-In names such as `{P}_LIBRARY` and `{p}_run_free`, `{p}` stands for the
-library's prefix and `{P}` for the prefix uppercased. The [error
-codes](/guides/errors-and-memory/#error-codes) and the [C ABI
-contract](/reference/abi/) explain the rules behind them.
+In names such as `{P}_LIBRARY` and `{p}_run_free`, `{p}` stands for the library's prefix
+and `{P}` for the prefix uppercased. The [error
+codes](/guides/errors-and-memory/#error-codes) and the [C ABI contract](/reference/abi/)
+explain the rules behind these messages.
 
 ## Running the CLI
 
@@ -222,20 +221,18 @@ call `weaveffi::export_runtime!()` once at the crate root, and build again.
 ### `symbol ... is already defined` or "duplicate name ..."
 
 A library is one namespace: neither Rust modules nor [imported IDL
-files](/reference/idl/#multi-file-idls) scope exported names. Two exported
-records, enums, error domains, interfaces, callback interfaces, or free
-functions with the same name fail the build of a Rust producer with
-`symbol ... is already defined`. (`cargo check` doesn't generate symbols, so only
-a full build reports the clash.) In an IDL, even across imported files, the
-validator reports the same clash as `DuplicateName`. Rename one of them.
+files](/reference/idl/#multi-file-idls) scope exported names. Two exported types or free
+functions with the same name fail the build of a Rust producer with `symbol ... is already
+defined`. (`cargo check` doesn't generate symbols, so only a full build reports the
+clash.) In an IDL, the validator reports the same clash as `DuplicateName`. Rename one of
+them.
 
 ### "`[package] c_prefix` and `[package] library` apply only to IDL inputs"
 
-A Rust producer's C prefix and library name are its crate's library name
-(`[lib] name`, else the package name with `-` mapped to `_`), which the
-attributes compile into its symbols. Remove `c_prefix` and `library` from
-`[package]` in `weaveffi.toml`. To publish under another name, set
-`[package] name` or a target's `[generators.<target>] name`.
+A Rust producer's C prefix and library name are its [crate's library
+name](/guides/config/#package). Remove `c_prefix` and `library` from `[package]` in
+`weaveffi.toml`. To publish under another name, set `[package] name` or a target's
+`[generators.<target>] name`.
 
 ### "none of the requested platforms can be built on this machine"
 

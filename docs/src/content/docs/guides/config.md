@@ -43,8 +43,7 @@ inside the project, like `cargo build`. With an explicit input
 the nearest `weaveffi.toml` at or above the input. `--config <path>` names a file
 explicitly. Without any file, every setting takes its default.
 
-Commit the file next to the definition. Two checkouts with different `weaveffi.toml` files
-generate different packages from the same source.
+Commit the file next to the definition.
 
 :::caution[Start a relative input with `./`]
 From the project root, write `weaveffi generate ./idl/api.yml`, or give an absolute path.
@@ -75,9 +74,6 @@ paths are relative to the current directory. The
 its `Cargo.toml`, and run the commands from there. If you set `out`, don't use one
 directory for two libraries, because generating one deletes the other's bindings ([issue
 185](https://github.com/weavefoundry/weaveffi/issues/185)).
-
-A `targets` entry that isn't a target fails `generate` and `package`, so a typo
-can't silently generate nothing.
 
 ## `[package]`
 
@@ -139,17 +135,14 @@ compiled for. To make the packages declare the same versions, also set
 default, 21 ([issue 171](https://github.com/weavefoundry/weaveffi/issues/171)). If you need a higher level, use it for both.
 
 After you change a deployment target, run `cargo clean` before you build. Otherwise, Cargo
-reuses the old library, and a wheel can claim to support a macOS version that its library
-doesn't ([issue 88](https://github.com/weavefoundry/weaveffi/issues/88)).
+reuses the old library ([issue 88](https://github.com/weavefoundry/weaveffi/issues/88)).
 
 **Features reach every build.** `-F`/`--features`, `--all-features`, and
-`--no-default-features` on `generate`, `validate`, `extract`, `build`, or
-`package` replace the three feature keys, and whichever set applies is passed
-to every build of the producer: both the host build that the API is read from
-and each platform's build. So a declaration behind `#[cfg(feature = "...")]` is
-in the bindings exactly when it's in the libraries they load. Put the features you ship in
-`[build] features`. If only `generate` has a feature, the bindings may not load the
-library. If only the library has it, they load, but they lack what the feature adds.
+`--no-default-features` on `generate`, `validate`, `extract`, `build`, or `package`
+replace the three feature keys, both for the host build that the API is read from and for
+each platform's build. Put the features you ship in `[build] features`. If only `generate`
+has a feature, the bindings may not load the library. If only the library has it, they
+load, but they lack what the feature adds.
 
 ## `[generators.<target>]`
 
@@ -168,12 +161,6 @@ An unknown key or a value of the wrong type is an error, but the CLI doesn't che
 name or version is valid in its language. For example, `package = "my-kv"` under
 `[generators.go]` generates code that doesn't compile ([issue
 112](https://github.com/weavefoundry/weaveffi/issues/112)).
-
-The C target, for example, has one key:
-
-| Key | Default | Meaning |
-|-----|---------|---------|
-| `buffer_helpers` | `true` | Also emit `{library}_buffer.h`, with a C struct and codec for every value-buffer type, when the API passes any value buffers |
 
 ## Generated files
 

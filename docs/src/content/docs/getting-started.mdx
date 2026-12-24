@@ -123,12 +123,10 @@ no arguments and works from any directory in the project:
 weaveffi generate
 ```
 
-The output has one directory per target: the C target writes
-`bindings/c/mathlib.h`, and the Python target writes an installable package
-named `mathlib`. Run `weaveffi generate` again after you change the API: it
-rewrites only the files whose contents changed, and removes files a previous run
-wrote that it no longer produces. It tracks them in the generation records under
-`bindings/.weaveffi/`, so commit those with the bindings.
+The output has one directory per target: the C target writes `bindings/c/mathlib.h`, and
+the Python target writes an installable package named `mathlib`. Run `weaveffi generate`
+again after you change the API. It tracks the files it writes in `bindings/.weaveffi/`, so
+commit that directory with the bindings.
 
 `weaveffi generate` builds the library with Cargo's `dev` profile and reads the API
 from it, so the bindings match the compiled code exactly, `#[cfg]` included.
@@ -224,9 +222,6 @@ If you commit the bindings, ignore the copied library and pip's build output:
 /bindings/python/mathlib/mathlib.dll
 ```
 
-If the library doesn't match the bindings, the import fails with an error that says what
-differs.
-
 To load a library from somewhere else, set `MATHLIB_LIBRARY` to its full path;
 every target that loads the library at run time honors the same variable, named
 after the library's prefix. The [Python page](/generators/python/) documents the
@@ -300,9 +295,7 @@ allocator for every run it hands out (8-aligned, and released by
 ```
 
 Build it as `libgreeter.so` (`libgreeter.dylib` on macOS, `greeter.dll` on
-Windows; the commands below use the Linux name). Because the file defines
-`GREETER_BUILD` before it includes the header, the header's `GREETER_API`
-exports the symbols on Windows too:
+Windows; the commands below use the Linux name):
 
 ```bash
 cc -shared -fPIC -I bindings/c greeter.c -o libgreeter.so
@@ -345,12 +338,8 @@ others:
 
 - [The Rust Producer Macros](/guides/producer-macro/): adding records, typed
   errors, objects, callbacks, and async functions to your crate.
-- [Writing a Producer in C or C++](/guides/c-producer/): the same for a library
-  that isn't in Rust.
 - [Project Configuration](/guides/config/): `[package]` metadata, `[build]`
   settings, per-target options, and how regeneration cleans up stale files.
-- [Packaging](/guides/packaging/): building every platform and publishing the
-  artifacts.
 - [Samples and Examples](/samples/): the tested example crates, and three
   complete producers from the minimal `calculator` to the feature-complete
   `kvstore`.
