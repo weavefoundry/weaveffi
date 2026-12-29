@@ -241,7 +241,7 @@ internal inline fun <R> NativeHandle?.borrowOrNull(block: (Pointer?) -> R): R =
 /**
  * Releases the native reference of every wrapper that becomes unreachable
  * without being closed. A daemon thread drains a phantom-reference queue, so
- * this works on every Android API level and every JVM.
+ * this works on Android API level 24 and later, and on every JVM.
  */
 internal object NativeCleaner {
     private val queue = ReferenceQueue<Any>()

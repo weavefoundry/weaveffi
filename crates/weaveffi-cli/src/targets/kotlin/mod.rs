@@ -74,7 +74,7 @@ pub struct KotlinConfig {
     pub name: Option<String>,
     /// The Gradle module flavor (default `android`).
     pub flavor: KotlinFlavor,
-    /// The Android flavor's `minSdk` (default 21).
+    /// The Android flavor's `minSdk` (default 24).
     pub min_sdk: u32,
     /// The Android flavor's `compileSdk` (default 35).
     pub compile_sdk: u32,
@@ -86,7 +86,7 @@ impl Default for KotlinConfig {
         Self {
             name: None,
             flavor: KotlinFlavor::Android,
-            min_sdk: 21,
+            min_sdk: 24,
             compile_sdk: 35,
         }
     }

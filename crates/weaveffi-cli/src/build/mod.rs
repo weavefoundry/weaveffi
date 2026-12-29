@@ -41,14 +41,14 @@ pub(crate) struct BuildSettings {
 }
 
 impl Default for BuildSettings {
-    /// Release builds for macOS 11.0, iOS 13.0, and Android API 21.
+    /// Release builds for macOS 11.0, iOS 13.0, and Android API 24.
     fn default() -> Self {
         Self {
             profile: "release".into(),
             features: CargoFeatures::default(),
             macos_deployment_target: "11.0".into(),
             ios_deployment_target: "13.0".into(),
-            android_api: 21,
+            android_api: 24,
         }
     }
 }
