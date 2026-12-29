@@ -169,7 +169,7 @@ fn layout_follows_the_identity() {
     let gradle = file(&files, "build.gradle.kts");
     assert!(gradle.contains("id(\"com.android.library\")"));
     assert!(gradle.contains("namespace = \"event_bus\""));
-    assert!(gradle.contains("minSdk = 21"));
+    assert!(gradle.contains("minSdk = 24"));
     assert!(gradle.contains("`maven-publish`"));
     assert!(gradle.contains("implementation(\"net.java.dev.jna:jna:5.18.1@aar\")"));
     assert!(gradle.contains("kotlinx-coroutines-core"));

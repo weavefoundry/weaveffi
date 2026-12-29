@@ -71,12 +71,12 @@ Configuration](/guides/config/#generatorstarget)):
 |---|---|---|
 | `name` | the C prefix | Kotlin package, such as `com.example.kvstore`; also the Gradle group |
 | `flavor` | `"android"` | `"android"` or `"jvm"` |
-| `min_sdk` | `21` | The Android flavor's `minSdk` |
+| `min_sdk` | `24` | The Android flavor's `minSdk` |
 | `compile_sdk` | `35` | The Android flavor's `compileSdk` |
 
-**For Android, set `min_sdk = 24`.** The default is too low: JNA 5.18.1 uses Java methods
-that Android added in API level 24, so on Android 5 and 6 the app crashes at nearly any
-call ([issue 179](https://github.com/weavefoundry/weaveffi/issues/179)).
+**For Android, `min_sdk` defaults to `24`.** JNA 5.18.1 uses Java methods that Android
+added in API level 24, so on Android 5 and 6 an app crashes at nearly any call
+([issue 179](https://github.com/weavefoundry/weaveffi/issues/179)).
 
 The Gradle root project and the artifact ID take the package name.
 

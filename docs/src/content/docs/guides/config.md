@@ -123,16 +123,16 @@ library to read its API (`generate`, `validate`, and `extract`) use the
 | `profile` | `"release"` | The Cargo profile `build` and `package` use (`--profile` overrides it) |
 | `macos_deployment_target` | `"11.0"` | `MACOSX_DEPLOYMENT_TARGET`, and the macOS version wheel tags carry. If you ship Python, use `11.0`, `12.0`, or another version that ends in `.0`, because `pip` rejects a wheel tagged `12.3` ([issue 210](https://github.com/weavefoundry/weaveffi/issues/210)) |
 | `ios_deployment_target` | `"13.0"` | `IPHONEOS_DEPLOYMENT_TARGET` |
-| `android_api` | `21` | The minimum Android API level, which picks the NDK compiler |
+| `android_api` | `24` | The minimum Android API level, which picks the NDK compiler |
 | `manifest` | the project's crate; for an IDL, the `Cargo.toml` next to `weaveffi.toml` | The producer's `Cargo.toml`, for an IDL project built from a Rust crate |
 
 **Deployment targets don't reach the manifests.** They set what the library is
 compiled for. To make the packages declare the same versions, also set
 `min_macos` and `min_ios` in `[generators.swift]`.
 
-**For Android, set `android_api = 24`,** and `min_sdk = 24` in `[generators.kotlin]`. The
-[Kotlin bindings need 24](/generators/kotlin/#configuration), and NDK r31 drops the
-default, 21 ([issue 171](https://github.com/weavefoundry/weaveffi/issues/171)). If you need a higher level, use it for both.
+**For Android, `android_api` and `min_sdk` in `[generators.kotlin]` default to 24.** The
+[Kotlin bindings need 24](/generators/kotlin/#configuration), and NDK r31 drops 21
+([issue 171](https://github.com/weavefoundry/weaveffi/issues/171)). If you need a higher level, use it for both.
 
 After you change a deployment target, run `cargo clean` before you build. Otherwise, Cargo
 reuses the old library ([issue 88](https://github.com/weavefoundry/weaveffi/issues/88)).

@@ -432,7 +432,7 @@ mod tests {
         assert_eq!(settings.profile, "release");
         assert_eq!(settings.macos_deployment_target, "11.0");
         assert_eq!(settings.ios_deployment_target, "13.0");
-        assert_eq!(settings.android_api, 21);
+        assert_eq!(settings.android_api, 24);
         assert_eq!(cfg.dist_dir(None), Utf8PathBuf::from("dist"));
         assert_eq!(cfg.out_dir(None), Utf8PathBuf::from("bindings"));
     }
